@@ -1,0 +1,18 @@
+{
+  "_about": "Logo redo (first wordmarks and emblems rejected, no comment). Three new lettering styles.",
+  "variants_from": "~/Projects/rogue-stars/tools/art/prompts/direction-icon-n.json",
+  "name": "pkg-brand-logo2",
+  "width": 1024,
+  "height": 512,
+  "seeds": [
+    9461,
+    9462
+  ],
+  "suffix": ", mobile game title logo, centered, isolated on a plain pure white background, bold cartoon style",
+  "negative": "background scenery, watermark, blurry, photo, extra words, misspelled letters, small text, subtitle, characters, worm, frame, border, shadow",
+  "subjects": {
+    "logo_gold_planet": "the two words \"ROGUE STARS\" in chunky 3D gold letters with a deep bevel and a thick dark purple outline, the letter O drawn as a small ringed planet",
+    "logo_candy": "the two words \"ROGUE STARS\" in bold rounded glossy pink and teal letters with a thick dark navy outline and a few small gold stars around them",
+    "logo_comic": "the two words \"ROGUE STARS\" in heavy comic-book letters with a purple-to-blue fill, a white highlight stripe and a thick black outline, slightly tilted upward"
+  }
+}

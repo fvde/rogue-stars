@@ -1,0 +1,19 @@
+{
+  "_about": "Owner review 2026-11-28: city, arena, quests kit icons and the filled arm glyph got no comment = rejected; redo in the small-size style. (Invasion / starter pack are covered by approved hub icons: no redo.)",
+  "variants_from": "~/Projects/rogue-stars/tools/art/prompts/direction-icon-n.json",
+  "name": "pkg-kit-icons-redo",
+  "width": 512,
+  "height": 512,
+  "seeds": [
+    7551,
+    7552
+  ],
+  "suffix": ", game UI icon, one single simple solid object, centered, isolated on a plain pure white background",
+  "negative": "text, letters, numbers, frame, border, background scenery, watermark, blurry, photo, halo, sparkles, pedestal, ground, shadow, face, multiple objects, badge",
+  "subjects": {
+    "icon_city": "city: one chunky round dome building with a tall antenna and two glowing yellow windows, simple bold shape",
+    "icon_arena": "arena: one chunky golden trophy cup with two big handles, simple bold shape",
+    "icon_quests": "quests: one chunky clipboard with a big green check mark on it, simple bold shape",
+    "slot_glyph_arm": "a simple solid dark navy silhouette of a chunky robot arm ending in a round closed fist, one solid shape, flat single color"
+  }
+}
