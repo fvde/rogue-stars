@@ -291,9 +291,12 @@ namespace RogueStars.Client.Tests
                 Assert.That(SummonArt.CurrencyIcon(cur), Is.SameAs(ArtCatalog.Load(SummonArt.IconFolder + "/" + id)).And.Not.Null, cur);
             }
             Assert.That(SummonArt.Icon("metal"), Is.SameAs(SummonArt.Icon("gear_cores")), "metal without its own icon: the Gear Core icon");
-            // the kit's currency icons (top bar, biome chips): the imported art for these resources, not the drawn stand-ins
+            // the kit's currency icons (top bar, biome chips): the normalised bar icon when imported, else this imported art, never the drawn stand-in
             foreach (var cur in new[] { Currencies.HeroXp, Currencies.GearCores, Currencies.ArenaMedals, Currencies.GuildMarks, Currencies.BurrowKeys, Currencies.PartTokens, Currencies.BlueprintTokens, Currencies.Fuel })
-                Assert.That(KitV2.CurrencyIcon(cur), Is.SameAs(ArtCatalog.Load(SummonArt.IconFolder + "/" + SummonArt.IconOfCurrency(cur))).And.Not.Null, cur);
+            {
+                var bar = KitV2.CurrencyIconIds.TryGetValue(cur, out var kit) ? KitArt.Get(kit) : null;
+                Assert.That(KitV2.CurrencyIcon(cur), Is.SameAs(bar ?? ArtCatalog.Load(SummonArt.IconFolder + "/" + SummonArt.IconOfCurrency(cur))).And.Not.Null, cur);
+            }
             foreach (var id in new[] { "luck_gem", "reactor" }) Assert.That(SummonArt.Icon(id), Is.SameAs(ArtCatalog.Load(SummonArt.IconFolder + "/" + id)).And.Not.Null, id);
         }
 
