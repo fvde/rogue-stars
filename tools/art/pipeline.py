@@ -93,6 +93,7 @@ REASON_HINTS = [
     (r"cut off|edge|cropped", "fully visible with a wide empty margin around it, small in the frame"),
     (r"multiple|several|objects", "only one single object, nothing else around it"),
     (r"text|letter|word", "plain blank surfaces"),
+    (r"face|eyes|mouth|character|alien holding", "a plain inanimate object with smooth blank surfaces"),   # E7
     (r"outline", "thick dark outline around the whole object"),
     (r"white area|portal hole|tile", "the inside filled with colour, no white areas, no tile behind it"),
     (r"background", "plain pure white background, nothing else"),

@@ -77,4 +77,18 @@ Caveat: "owner_rejected" also counts candidates archived because another candida
 - Change: packages can set `retry_keep`, a must-have shape phrase that `pipeline.py` puts first among the retry hints.
   mounts.json: "small spaceship mount with an open-top round cockpit and an empty padded seat on top, one solid piece".
 - Expect: no-open-seat fails among mount retries < 1 in 4 (was 4 of 7 QC'd mount images); worm-in-seat stays 0.
+- Result (2026-11-28 15:42, window 12:42-15:42): not measured yet on retries. The mount retries in this window (s10602)
+  came from a retry sheet built at 12:23, before the change, and still carried the old "an empty cockpit seat" hint:
+  1 passed of 5 (closed canopies, a motorbike). The new rift_racer package (mounts-redo, same seat suffix) passed 2/2 with
+  an open seat, and worm-in-seat stayed 0. Kept; measure on the next mount retries.
+
+### E7 (2026-11-28 15:45): retries after a face fail get a positive "inanimate object" hint
+- Window 12:42-15:42: 76 generated, 40 reviewable (yield 0.54, was 0.41). The biggest loss in the icon packages was faces,
+  eyes and lettering on objects: 8 QC fails (data cube text x2, arena ticket text, signal orb face, biomass blob face,
+  alien with coins, eyes on the tail glyph, faces on both tuning forks). Text fails already get the "plain blank
+  surfaces" retry hint; face fails got none, so their retries could draw the face again.
+- Change: `REASON_HINTS` adds a face / eyes / mouth / character pattern with the positive hint "a plain inanimate object
+  with smooth blank surfaces" (no negated nouns, E3). Not added to the shared icon style, since skill icons with aliens
+  need their faces.
+- Expect: face fails among retries of face-failed items 0 (the retries queued this window still carry the old hint).
 - Result: (next check)
