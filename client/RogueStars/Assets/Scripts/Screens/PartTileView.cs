@@ -116,7 +116,7 @@ namespace RogueStars.Client.Screens
             KitV2.Text(root, "Lv." + d.Level, size - (wideRank ? 7 : 13) - 110, size - 50, 110, 44, wideRank ? 25 : 32, Color.white, TextAnchor.MiddleRight, "Level");
             if (d.Locked)
             {
-                var lk = KitV2.Icon(root, SummonArt.Icon("lock"), size - 46, 52, 34, 34, "LockIcon");
+                var lk = KitV2.Icon(root, KitV2.LockSprite(), size - 46, 52, 34, 34, "LockIcon");
             }
             if (d.Equipped)
             {

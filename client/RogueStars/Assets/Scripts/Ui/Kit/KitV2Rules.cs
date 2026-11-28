@@ -215,9 +215,14 @@ namespace RogueStars.Client.UiKit
         // ---- stamina ----------------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// The stamina icon everywhere (owner: a blue lightning bolt): the kit sprite <see cref="KitArt.StaminaIcon"/> once the
-        /// approved bolt is imported, until then the code-drawn blue bolt.
+        /// The stamina icon in kit chrome (top bar, START cost, portal header, explainers; owner: a blue lightning bolt): the
+        /// approved bar icon <see cref="KitArt.StaminaIcon"/>; only when that file is missing the code-drawn blue bolt.
         /// </summary>
         public static Sprite StaminaIcon() => KitArt.Get(KitArt.StaminaIcon) ?? RogueStars.Client.World.ScreenArt.Icon("stamina");
+
+        // ---- lock ---------------------------------------------------------------------------------------------------------
+
+        /// <summary>The kit id of the one lock glyph (spec 22 × 22), drawn by <see cref="LockSprite"/>.</summary>
+        public const string LockId = "pip_lock";
     }
 }

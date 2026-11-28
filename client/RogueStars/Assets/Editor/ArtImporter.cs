@@ -220,6 +220,23 @@ namespace RogueStars.Client.Editor
             // the normalised bar icon set (2026-11-28, tools/art/bar_icons.py): every icon on the same 128 px canvas, centred by
             // visual mass at the same visual size. NOT trimmed: trimming throws the centring away (KitImportRules.BarIcons)
             { "bar-icons", ("Art/Ui/Kit", false) },
+            // bolt / ore import (2026-11-28): the blue stamina bolt and the single ore lump (routed like currencies, under the
+            // game's icon ids: SliceRename), the kit bits (part-slot glyphs, pip_lock; trimmed like kit icons) and the redone mounts
+            { "currency-stamina-bolt", ("Art/Summon/Icons", true) },
+            { "currency-ore-redo", ("Art/Summon/Icons", true) },
+            { "ui-kit-v2-bits", ("Art/Ui/Kit", true) },
+            { "mounts-redo", ("Art/Slice/Mounts", true) },
+        };
+
+        /// <summary>
+        /// Picks imported under another name than their package id ("&lt;category&gt;/&lt;id&gt;" → file name without .png): a redo
+        /// whose subject id differs from the game's icon id (<c>SummonArt.Icon("stamina")</c> / <c>("ore")</c>).
+        /// </summary>
+        public static readonly Dictionary<string, string> SliceRename = new Dictionary<string, string>
+        {
+            { "currency-stamina-bolt/stamina_bolt_core", "stamina" },
+            { "currency-ore-redo/ore_lump", "ore" },
+            { "skills-v3-redo5/combo_opening_ribbon", "combo_opening" }, // Opening Flurry (the ribbon redo)
         };
 
         /// <summary>
@@ -273,7 +290,7 @@ namespace RogueStars.Client.Editor
                 {
                     Kind = ArtKind.Slice, Id = kv.Key,
                     Source = PickSource(assetsRoot, parts[0], parts[1], kv.Value),
-                    Dest = dest.folder + "/" + parts[1] + ".png", Trim = dest.trim,
+                    Dest = dest.folder + "/" + (SliceRename.TryGetValue(kv.Key, out var rename) ? rename : parts[1]) + ".png", Trim = dest.trim,
                 });
             }
             items.Sort((a, b) => string.CompareOrdinal(a.Dest, b.Dest));
@@ -341,21 +358,29 @@ namespace RogueStars.Client.Editor
         public static readonly string[] Icons = { "icon_settings" };
 
         /// <summary>
+        /// Small kit bits (picks "ui-kit-v2-bits/…"), trimmed and downscaled like the kit icons (mip-mapped): the part-slot
+        /// glyphs (navy art, whitened in code: <c>KitArt.White</c> via <c>PartArt.SlotGlyph</c>; the arm glyph is still code-drawn)
+        /// and <c>pip_lock</c> (22 × 22 spec, the one lock glyph: <c>KitV2.LockSprite</c>).
+        /// </summary>
+        public static readonly string[] Bits = { "slot_glyph_head", "slot_glyph_body", "slot_glyph_legs", "slot_glyph_tail", "pip_lock" };
+
+        /// <summary>
         /// The normalised bar icons (picks "bar-icons/…", tools/art/bar_icons.py): one 128 px canvas each, centred by visual mass,
         /// the same visual size, imported whole (never trimmed) and drawn as the full canvas in the one bar slot
-        /// (<c>KitV2.BarIcon</c>). <c>icon_stamina</c> joins once the blue bolt is approved (until then: the code-drawn bolt).
+        /// (<c>KitV2.BarIcon</c>); <c>icon_stamina</c> is the approved blue bolt (<c>KitV2.StaminaIcon</c>).
         /// </summary>
         public static readonly string[] BarIcons =
         {
             "icon_hp", "icon_exp", "icon_run_coin", "icon_diamond", "icon_ore", "icon_gear_cores", "icon_arena_medals", "icon_guild_marks",
             "icon_schematics", "icon_crates", "icon_star_sigils", "icon_awaken_cores", "icon_fuel",
+            "icon_stamina",
         };
 
         /// <summary>Every imported kit id.</summary>
-        public static IEnumerable<string> All => NineSlice.Keys.Concat(Fixed).Concat(Icons).Concat(BarIcons);
+        public static IEnumerable<string> All => NineSlice.Keys.Concat(Fixed).Concat(Icons).Concat(BarIcons).Concat(Bits);
 
-        /// <summary>Kit ids imported trimmed to their opaque pixels (the reused game icons; never the normalised bar icons).</summary>
-        public static bool IsTrimmed(string id) => Array.IndexOf(Icons, id) >= 0;
+        /// <summary>Kit ids imported trimmed to their opaque pixels (the reused game icons and the kit bits; never the normalised bar icons).</summary>
+        public static bool IsTrimmed(string id) => Array.IndexOf(Icons, id) >= 0 || Array.IndexOf(Bits, id) >= 0;
 
         /// <summary>The kit id of an asset path under <c>…/Art/Ui/Kit/</c>, else null.</summary>
         public static string IdOf(string assetPath)
@@ -366,8 +391,8 @@ namespace RogueStars.Client.Editor
             return Path.GetFileNameWithoutExtension(assetPath.Substring(i + Folder.Length));
         }
 
-        /// <summary>Kit icons (downscaled on import: drawn at ≤ 160 px, no mip maps).</summary>
-        public static bool IsIcon(string id) => id != null && id.StartsWith("icon_", StringComparison.Ordinal);
+        /// <summary>Kit icons and bits (downscaled on import to 256: drawn at ≤ 160 px, mip-mapped: ArtImportSettings.IsSmallIcon).</summary>
+        public static bool IsIcon(string id) => id != null && (id.StartsWith("icon_", StringComparison.Ordinal) || Array.IndexOf(Bits, id) >= 0);
 
         /// <summary>Sprite border (left, bottom, right, top) of <paramref name="id"/> for a file of <paramref name="width"/> × <paramref name="height"/> px.</summary>
         public static Vector4 Border(string id, int width, int height)

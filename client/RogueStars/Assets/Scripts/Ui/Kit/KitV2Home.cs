@@ -90,8 +90,8 @@ namespace RogueStars.Client.UiKit
             return Icon(owner, LockSprite(), x + (w - side) / 2, y + (h - side) / 2, side, side, "Lock");
         }
 
-        /// <summary>The lock drawn on locked entries: the game's lock (<c>SummonArt.Icon("lock")</c>) until the kit's <c>pip_lock</c> art is wired here.</summary>
-        public static Sprite LockSprite() => RogueStars.Client.World.SummonArt.Icon("lock");
+        /// <summary>THE lock glyph of locked UI (nav tiles, quick band, pips, part tiles, tabs, cards, lab nodes): the kit <c>pip_lock</c> (<see cref="LockId"/>), else the drawn lock (<c>SummonArt.Icon("lock")</c>).</summary>
+        public static Sprite LockSprite() => KitArt.Get(LockId) ?? RogueStars.Client.World.SummonArt.Icon("lock");
 
         // ---- top bar ------------------------------------------------------------------------------------------------
 

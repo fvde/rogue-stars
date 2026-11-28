@@ -21,7 +21,7 @@ namespace RogueStars.Client.World
         {
             // worm, parts, levels
             { "parts", Worm }, { "parts_slots", Worm }, { "part_equip", () => HudArt.Icon("shield") }, { "part_rare", () => ScreenArt.Prop("chest_signature") },
-            { "ore", () => HudArt.Icon("cog") }, { "worm_level", Worm }, { "worm_up", () => ScreenArt.Icon("max_hp") }, { "biomass", () => ScreenArt.Icon("blessing") },
+            { "ore", () => SummonArt.Icon("ore") }, { "worm_level", Worm }, { "worm_up", () => ScreenArt.Icon("max_hp") }, { "biomass", () => ScreenArt.Icon("blessing") },
             { "talents", () => HudArt.Icon("exp") }, { "worm_move", Worm },
             // run content
             { "run_shop", () => ScreenArt.Character("shopkeeper") }, { "shop_tile", () => ScreenArt.Character("shopkeeper") }, { "coins", () => ScreenArt.Icon("coins_big") },

@@ -90,10 +90,16 @@ namespace RogueStars.Client.World
 
         private static readonly Dictionary<PartKind, Sprite> Glyphs = new Dictionary<PartKind, Sprite>();
 
-        /// <summary>The white slot glyph (kit <c>slot_glyph_&lt;slot&gt;</c>, else drawn).</summary>
+        /// <summary>The kit id of a slot's glyph art (<c>slot_glyph_head</c> …; no arm art yet: the arm stays code-drawn).</summary>
+        public static string SlotGlyphId(PartKind kind) => "slot_glyph_" + SlotKey(kind);
+
+        /// <summary>
+        /// The white slot glyph: the kit's navy <c>slot_glyph_&lt;slot&gt;</c> art whitened (<see cref="KitArt.White"/>, so callers
+        /// tint it like the drawn one), else drawn (the arm; or no graphics device to whiten on).
+        /// </summary>
         public static Sprite SlotGlyph(PartKind kind)
         {
-            var kit = KitArt.Get("slot_glyph_" + SlotKey(kind));
+            var kit = KitArt.White(KitArt.Get(SlotGlyphId(kind)));
             if (kit != null) return kit;
             if (Glyphs.TryGetValue(kind, out var s) && s != null) return s;
             s = DrawGlyph(kind);

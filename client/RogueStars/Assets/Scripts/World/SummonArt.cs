@@ -27,7 +27,7 @@ namespace RogueStars.Client.World
         {
             "hero_ticket", "mount_ticket", "hero_sigil", "mount_bolt", "luck_gem", "diamond", "exchange", "packs", "pass", "tasks",
             "shards", "hero_xp", "fuel", "token", "grain", "ore", "lock", "check", "ad", "star", "spotlight",
-            "biomass", "data", "core", "awaken_core", "arena_ticket", "medal", "key", "wallet", "metal",
+            "biomass", "data", "core", "awaken_core", "arena_ticket", "medal", "key", "wallet", "metal", "stamina",
         };
 
         private static readonly Dictionary<string, Sprite> Cache = new Dictionary<string, Sprite>();
@@ -45,6 +45,7 @@ namespace RogueStars.Client.World
             if (id == "arena_medals" || id == "guild_marks") return Icon("medal");
             if (id == "crate" || id == "schematic") return Icon("token");
             if (id == "burrow_keys") return Icon("key");
+            if (id == "stamina") return KitV2.StaminaIcon(); // no currency art: the bar bolt (else the code bolt)
             if (Cache.TryGetValue("icon:" + id, out var s) && s != null) return s;
             s = Draw(id);
             Cache["icon:" + id] = s;
@@ -62,6 +63,7 @@ namespace RogueStars.Client.World
             if (currency == Currencies.Diamonds) return "diamond";
             if (currency == Currencies.HeroXp) return "hero_xp";
             if (currency == Currencies.Fuel) return "fuel";
+            if (currency == Currencies.Stamina) return "stamina"; // the approved blue bolt (Art/Summon/Icons/stamina)
             if (currency == Currencies.Grain) return "grain";
             if (currency == Currencies.Ore) return "ore";
             if (currency == Currencies.Biomass) return "biomass";

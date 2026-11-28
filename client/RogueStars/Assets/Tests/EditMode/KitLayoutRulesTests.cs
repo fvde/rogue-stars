@@ -342,13 +342,18 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void Stamina_IsTheBlueBolt_UntilTheKitIconLands()
+        public void Stamina_IsTheApprovedBlueBolt_OneKitId()
         {
             var icon = KitV2.CurrencyIcon(Currencies.Stamina);
             Assert.That(icon, Is.Not.Null);
-            Assert.That(icon, Is.SameAs(KitArt.Get(KitArt.StaminaIcon) ?? ScreenArt.Icon("stamina")), "one id: icon_stamina, else the code-drawn bolt");
-            Assert.That(SummonArt.CurrencyIcon(Currencies.Stamina), Is.SameAs(icon), "every stamina icon is the same bolt");
+            Assert.That(icon, Is.SameAs(KitArt.Get(KitArt.StaminaIcon)).And.Not.SameAs(ScreenArt.Icon("stamina")), "one id: the imported icon_stamina, not the code bolt");
+            Assert.That(KitV2.StaminaIcon(), Is.SameAs(icon));
+            Assert.That(SummonArt.CurrencyIcon(Currencies.Stamina), Is.SameAs(icon), "every stamina icon in kit chrome is the same bolt");
             Assert.That(ResourceBar.KitCurrencyIcon(Currencies.Stamina), Is.SameAs(icon));
+            // lists / rewards / shop: the approved currency bolt (stamina_bolt_core), never the generic token
+            Assert.That(SummonArt.IconOfCurrency(Currencies.Stamina), Is.EqualTo("stamina"));
+            Assert.That(SummonArt.RewardIcon(new RogueStars.Rules.Core.Reward(RogueStars.Rules.Core.RewardKinds.Currency, Currencies.Stamina, 5)),
+                Is.SameAs(ArtCatalog.Load(SummonArt.IconFolder + "/stamina")).And.Not.Null);
         }
     }
 }

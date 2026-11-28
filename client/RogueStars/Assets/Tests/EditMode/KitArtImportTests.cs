@@ -33,9 +33,52 @@ namespace RogueStars.Client.Tests
                 Assert.That(item.Trim, Is.EqualTo(KitImportRules.IsTrimmed(id)), id + ": pieces and the normalised bar icons stay full-frame, reused game icons are trimmed");
             }
             Assert.That(plan.Any(i => i.Dest == "Art/Ui/Kit/copy_diamond.png"), Is.False, "tiles show the copies as xN");
-            // 44 pieces (+ feature_band, hud_pill), the cog, 13 normalised bar icons (2026-11-28; icon_stamina waits for the blue bolt)
-            Assert.That(KitImportRules.All.Count(), Is.EqualTo(44 + 1 + 13));
-            Assert.That(plan.Any(i => i.Dest == "Art/Ui/Kit/" + KitArt.StaminaIcon + ".png"), Is.False, "the old stamina ring is not imported; the code bolt stands in");
+            // 44 pieces (+ feature_band, hud_pill), the cog, 14 normalised bar icons (icon_stamina: the approved blue bolt), 5 kit bits
+            // (4 slot glyphs, pip_lock)
+            Assert.That(KitImportRules.All.Count(), Is.EqualTo(44 + 1 + 14 + 5));
+            var stamina = plan.Find(i => i.Dest == "Art/Ui/Kit/" + KitArt.StaminaIcon + ".png");
+            Assert.That(stamina.Source, Does.EndWith("bar-icons/icon_stamina/N_s9100.png"), "the rebuilt blue bolt, not the old teal ring");
+        }
+
+        [Test]
+        public void BoltOreBatch_RoutesUnderTheGameIds()
+        {
+            var plan = ArtImportRules.PlanSlice("/assets", ArtImportRules.ReadPicks(File.ReadAllText(PicksPath)));
+            ArtImportItem At(string dest) => plan.Find(i => i.Dest == dest);
+            Assert.That(At("Art/Summon/Icons/stamina.png").Source, Does.EndWith("currency-stamina-bolt/stamina_bolt_core/N_s7482.png"));
+            Assert.That(At("Art/Summon/Icons/ore.png").Source, Does.EndWith("currency-ore-redo/ore_lump/N_s7501.png"));
+            Assert.That(At("Art/Summon/Icons/stamina.png").Trim && At("Art/Summon/Icons/ore.png").Trim, Is.True, "trimmed like the currencies");
+            Assert.That(At("Art/Slice/Mounts/mount_rift_racer.png").Source, Does.EndWith("mounts-redo/mount_rift_racer/S_s10612.png"));
+            Assert.That(At("Art/Skills/combo_opening.png").Source, Does.EndWith("skills-v3-redo5/combo_opening_ribbon/N_s6971.png"), "Opening Flurry by its skill id");
+            Assert.That(ArtImportRules.BaseCategory("skills-v3-redo5"), Is.EqualTo("skills-v3-redo"));
+            Assert.That(At("Art/Ui/Kit/slot_glyph_arm.png"), Is.Null, "the arm glyph is still in review (code-drawn)");
+            Assert.That(plan.Any(i => i.Dest.EndsWith("/stamina_bolt_core.png") || i.Dest.EndsWith("/ore_lump.png") || i.Dest.EndsWith("/combo_opening_ribbon.png")), Is.False);
+            foreach (var id in new[] { "stamina", "ore" }) Assert.That(UiKitArt(id), Is.Not.Null, id + " currency art loads");
+        }
+
+        private static Sprite UiKitArt(string summonIcon) => ArtCatalog.Load(RogueStars.Client.World.SummonArt.IconFolder + "/" + summonIcon);
+
+        [Test]
+        public void SlotGlyphs_AreTheKitArt_ArmStaysDrawn_LockIsPipLock()
+        {
+            foreach (var k in new[] { RogueStars.Rules.Content.PartKind.Head, RogueStars.Rules.Content.PartKind.Body, RogueStars.Rules.Content.PartKind.Legs, RogueStars.Rules.Content.PartKind.Tail })
+                Assert.That(KitArt.Get(RogueStars.Client.World.PartArt.SlotGlyphId(k)), Is.Not.Null, k + " glyph art");
+            Assert.That(KitArt.Get(RogueStars.Client.World.PartArt.SlotGlyphId(RogueStars.Rules.Content.PartKind.Arm)), Is.Null);
+            foreach (RogueStars.Rules.Content.PartKind k in System.Enum.GetValues(typeof(RogueStars.Rules.Content.PartKind)))
+                Assert.That(RogueStars.Client.World.PartArt.SlotGlyph(k), Is.Not.Null, k + ": whitened art, else drawn");
+            // the whitening: navy body → white, the white detail lines → navy, alpha kept
+            var body = KitArt.WhitePixel(new Color32(0x14, 0x2C, 0x4C, 200));
+            Assert.That(body.r == 255 && body.g == 255 && body.b == 255 && body.a == 200, Is.True, body.ToString());
+            var line = KitArt.WhitePixel(new Color32(255, 255, 255, 255));
+            Assert.That(line.r < 60 && line.b < 80, Is.True, line.ToString());
+            Assert.That(KitV2.LockSprite(), Is.SameAs(KitArt.Get(KitV2.LockId)).And.Not.Null, "THE lock glyph: pip_lock");
+            var go = new GameObject("KitHost", typeof(RectTransform));
+            try
+            {
+                var strip = KitV2.PipStrip(go.transform, 0, 0, new System.Collections.Generic.List<Color?>(), 1);
+                Assert.That(strip.Find("Lock").GetComponent<UnityEngine.UI.Image>().sprite, Is.SameAs(KitV2.LockSprite()), "locked pips show the padlock");
+            }
+            finally { Object.DestroyImmediate(go); }
         }
 
         [Test]
