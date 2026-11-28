@@ -214,9 +214,9 @@ namespace RogueStars.Client.Tests
             Assert.That(GearGuide.HasAffordableUpgrade(S, C), Is.True);
             var hub = new HubScreen();
             _f.App.Router.Reset(hub);
-            Assert.That(hub.TabBadge("worm"), Is.EqualTo(HubScreen.UpgradeBadge));
+            Assert.That(hub.TabBadge("worm"), Is.True);
             var tab = Child(hub.Root, "Tab:worm");
-            Assert.That(Child(tab, "BadgeText").GetComponent<Text>().text, Is.EqualTo(HubScreen.UpgradeBadge));
+            Assert.That(Child(Child(tab, "Badge").transform, "Text").GetComponent<Text>().text, Is.EqualTo(KitV2.BadgeGlyph), "the one red \"!\" (no \"▲ UP\")");
 
             var worm = OpenWorm();
             Assert.That(Child(Named(worm.Root, "Slot:Head").transform, "LevelUpBadge"), Is.Not.Null);
@@ -227,8 +227,9 @@ namespace RogueStars.Client.Tests
             Assert.That(GearGuide.HasAffordableUpgrade(S, C), Is.False);
             worm.Rebuild();
             Assert.That(Child(Named(worm.Root, "Slot:Head").transform, "LevelUpBadge"), Is.Null);
+            _f.Clock.NowMs += GameClock.Day; // past the unlock day (its own "!")
             _f.App.Router.Reset(hub = new HubScreen());
-            Assert.That(hub.TabBadge("worm"), Is.Not.EqualTo(HubScreen.UpgradeBadge));
+            Assert.That(hub.TabBadge("worm"), Is.False, "nothing to do on the Worm any more");
         }
 
         // ---- currency explainers -----------------------------------------------------------------

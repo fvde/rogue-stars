@@ -123,20 +123,15 @@ namespace RogueStars.Client.Screens
                 var eq = KitV2.Box(root, "tile_equipped", size - 44, size - 102, 40, 40, Theme.Good, 20, 4, KitV2.Ink, null, "EquippedMark");
                 if (KitArt.Get("tile_equipped") == null) KitV2.Icon(eq.rectTransform, SummonArt.Icon("check"), 6, 6, 28, 28, "Check");
             }
-            if (d.LevelUp)
-            {
-                // equipped and the wallet pays its next level: a small green arrow (the hub's Worm badge says the same)
-                var up = KitV2.Circle(root, "badge_levelup", 4, 62, 46, Theme.Hex(0x3FBF4A), (KitV2.Ink, 4f));
-                up.name = "LevelUpBadge";
-                KitV2.Text(up.rectTransform, "▲", 0, 0, 46, 44, 26, Color.white, TextAnchor.MiddleCenter, "Arrow", false);
-            }
+            // equipped and the wallet pays its next level: the one red "!" marker (the hub's Worm tab says the same)
             if (d.Alert) AlertBadge(root, size);
+            else if (d.LevelUp) KitV2.Badge(root, "LevelUpBadge");
             if (d.Pips) KitV2.PipStrip(root, (size - 149) / 2, size + 14, d.Gems, d.OpenSockets);
             if (onClick != null) KitV2.Tap(root, onClick);
             return root;
         }
 
         /// <summary>The red "!" inside the tile's top-right corner (the one kit badge, <see cref="KitV2.Badge"/>).</summary>
-        private static void AlertBadge(RectTransform root, float size) => KitV2.Badge(root, "!", "Alert");
+        private static void AlertBadge(RectTransform root, float size) => KitV2.Badge(root, "Alert");
     }
 }

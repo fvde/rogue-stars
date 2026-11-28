@@ -49,7 +49,7 @@ namespace RogueStars.Client.PlayTests
 
             // 2) day 1 (onboarding v2): only PLAY — the first run is played by a worm without parts
             Assert.That(Tutorial.Next(_svc.State, _svc.Content, _svc.NowMs)?.ScreenId, Is.EqualTo("portals"));
-            Assert.That(FirstNamed("Tab:worm"), Is.Null, "no Worm tab before level 1");
+            Assert.That(FirstNamed("Tab:worm").transform.Find("Lock"), Is.Not.Null, "the Worm tab is locked before level 1 (in its place)");
             Assert.That(_svc.State.Parts.Equipped, Is.Empty);
 
             // 3) portals → first level
@@ -124,7 +124,7 @@ namespace RogueStars.Client.PlayTests
             _app.Router.Pop();
             yield return Wait(0.3f);
             Assert.That(_app.Router.Current, Is.InstanceOf<HubScreen>());
-            Assert.That(FirstNamed("Tab:worm"), Is.Not.Null, "Worm tab after level 1");
+            Assert.That(FirstNamed("Tab:worm").transform.Find("Lock"), Is.Null, "the Worm tab unlocks after level 1");
             yield return Shot("11_hub_after_first_run");
 
             // spend rewards: equip parts, level the worm, build the farm

@@ -317,13 +317,13 @@ namespace RogueStars.Client.App
                 return;
             }
             var entries = HubLayout.Tabs(State, Content);
-            var badges = new List<string>();
+            var badges = new List<bool>();
             var key = new System.Text.StringBuilder(ActiveMainTab);
             foreach (var e in entries)
             {
-                string badge = HubLayout.TabBadge(State, Content, Now, e.Id);
+                bool badge = HubLayout.TabBadge(State, Content, Now, e.Id);
                 badges.Add(badge);
-                key.Append('|').Append(e.Id).Append(e.Label).Append(e.Icon).Append(badge);
+                key.Append('|').Append(e.Id).Append(e.Label).Append(e.Icon).Append(e.Locked).Append(badge);
             }
             if (_mainTabs != null && _mainTabsKey == key.ToString()) return; // unchanged: keep the bar
             if (_mainTabs != null) Ui.DestroyGo(_mainTabs.gameObject);
@@ -334,10 +334,11 @@ namespace RogueStars.Client.App
                 var entry = entries[i];
                 tabs.Add(new KitTab
                 {
-                    Id = entry.Id, Label = entry.Label, Badge = badges[i], Active = entry.Id == ActiveMainTab,
+                    Id = entry.Id, Label = entry.Label, Badge = badges[i], Active = entry.Id == ActiveMainTab, Locked = entry.Locked,
                     Icon = HubLayout.TabIcon(entry),
                     OnClick = () =>
                     {
+                        if (entry.Locked) { App.Feedback.Tip(HubLayout.LockedHint(Content, entry.Label, entry.Feature)); return; } // "City unlocks at level 6"
                         if (entry.Id == ActiveMainTab) return;
                         App.OpenTab(entry.ScreenId);
                     },

@@ -196,7 +196,7 @@ namespace RogueStars.Client.Screens
             long need = AlienSystem.StarCost(Content, a);
             bool max = a.Stars >= AlienSystem.MaxStars;
             Kit.ProgressPill(c, max ? 1 : need > 0 ? Mathf.Clamp01((float)shards / need) : 0, shards >= need && !max ? Theme.Good : Theme.Blue, max ? "MAX" : shards + "/" + need, 30);
-            if (!max && shards >= need) Kit.CornerBadge(c, "▲", Theme.Good, "StarUpBadge", 48);
+            if (!max && shards >= need) KitV2.Badge((RectTransform)c.transform, "StarUpBadge");
         }
 
         private RectTransform AlienCard(RectTransform body, OwnedAlien a, int slots)
