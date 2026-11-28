@@ -371,7 +371,7 @@ namespace RogueStars.Client.Screens
             mount.preserveAspect = true; mount.raycastTarget = false;
             At(mount.rectTransform, s, 380, 840, 560, 280);
             var worm = Ui.Panel(frame, Color.white, "Worm");
-            worm.sprite = ArtCatalog.Hero() ?? HudArt.AlienCritter(new Color32(0xF0, 0x8C, 0xB8, 255));
+            worm.sprite = ArtCatalog.Hero(run?.Loadout?.HeroId) ?? HudArt.AlienCritter(new Color32(0xF0, 0x8C, 0xB8, 255));
             worm.preserveAspect = true; worm.raycastTarget = false;
             At(worm.rectTransform, s, 380, 640, 400, 400);
             mount.transform.SetAsLastSibling(); // the saucer's rim in front of the worm's tail

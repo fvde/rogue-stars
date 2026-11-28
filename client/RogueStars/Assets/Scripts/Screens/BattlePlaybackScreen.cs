@@ -622,7 +622,7 @@ namespace RogueStars.Client.Screens
             // the fighter's art (ArtCatalog): the hero worm, an alien by type id, an enemy by def id (bosses / elites without
             // their own art: a family sprite, scaled up; playtest 0.1.325: no coloured glow under it); without art a rounded
             // token with its letter
-            var hero = FighterSprite(f, Content, out bool family, out float spriteSize);
+            var hero = FighterSprite(f, Content, out bool family, out float spriteSize, f.Side == BattleSide.Player ? PlayerHeroId : null);
             Image body;
             if (hero != null)
             {
@@ -690,19 +690,22 @@ namespace RogueStars.Client.Screens
         /// <summary>Drawn size of a regular enemy / alien sprite on the stage (bosses and elites: × the ArtCatalog role scales).</summary>
         public const float EnemySpriteSize = 350, AlienSpriteSize = 220, WormSpriteSize = 450;
 
+        /// <summary>The hero the player's worm fights as: the run's loadout hero, else the equipped hero (its skin: ArtCatalog.Hero).</summary>
+        private string PlayerHeroId => State?.Run?.Active?.Loadout?.HeroId ?? State?.Heroes?.Equipped;
+
         /// <summary>
         /// The art of a fighter (pure lookup through ArtCatalog; tests): the worm → the hero sprite, an alien → its sprite by
         /// type id, an enemy-side fighter → its own sprite by def id, else (bosses, elites, summons) a sprite of its family
         /// (<paramref name="family"/>). Bosses and elites are drawn bigger. Null = the lettered box.
         /// </summary>
-        public static Sprite FighterSprite(BattleFighterInfo f, ContentDb content, out bool family, out float size)
+        public static Sprite FighterSprite(BattleFighterInfo f, ContentDb content, out bool family, out float size, string heroId = null)
         {
             family = false;
             size = EnemySpriteSize;
             if (f == null) return null;
             switch (f.Role)
             {
-                case CombatRole.Worm: size = WormSpriteSize; return ArtCatalog.Hero();
+                case CombatRole.Worm: size = WormSpriteSize; return ArtCatalog.Hero(heroId); // the player's worm in its hero skin
                 case CombatRole.Alien:
                 {
                     // its art, else a drawn critter in its synergy's colour (never the lettered box: sidekicks act on screen)

@@ -12,7 +12,7 @@ namespace RogueStars.Client.World
     /// and falls back to a code-drawn placeholder:
     /// <list type="bullet">
     /// <item><c>Art/Summon/backdrop_hero</c>, <c>Art/Summon/backdrop_mount</c> — the event hub's stage backdrop (full frame, portrait)</item>
-    /// <item><c>Art/Summon/Heroes/&lt;hero id&gt;</c> — featured hero, big (else the hero worm sprite)</item>
+    /// <item>featured hero, big: its skin <c>Art/Hero/Skins/&lt;hero id&gt;</c> (ArtCatalog.Hero), else the hero worm sprite</item>
     /// <item><c>Art/Summon/Mounts/&lt;mount id&gt;</c> — featured mount, big (else the battle mount art / the drawn saucer)</item>
     /// <item><c>Art/Summon/Icons/&lt;id&gt;</c> — <see cref="IconIds"/>: tickets, exchange tokens, the Luck gem, the side
     /// column (exchange, packs, pass, tasks) and reward icons</item>
@@ -105,7 +105,7 @@ namespace RogueStars.Client.World
         public static Sprite Featured(SummonEventType type, string id)
         {
             if (type == SummonEventType.Hero)
-                return ArtCatalog.Load(Root + "/Heroes/" + id) ?? ArtCatalog.Hero() ?? DrawnWorm();
+                return ArtCatalog.Hero(id) ?? DrawnWorm();
             return ArtCatalog.Load(Root + "/Mounts/" + id) ?? ArtCatalog.SliceMount(id) ?? HudArt.Mount();
         }
 
@@ -439,112 +439,6 @@ namespace RogueStars.Client.World
                     break;
             }
             return p.ToSprite("rs_summon_" + id, V(c, c));
-        }
-
-        /// <summary>True when the hero has its own summon art (no outfit overlay needed).</summary>
-        public static bool HasHeroArt(string heroId) => !string.IsNullOrEmpty(heroId) && ArtCatalog.Load(Root + "/Heroes/" + heroId) != null;
-
-        /// <summary>
-        /// SM1 placeholder: a hero without its own art is the worm sprite plus a hero-specific outfit drawn in code — a cape
-        /// (behind) and a hat / helmet (on the head), coloured per hero, so every hero looks different from the plain worm.
-        /// </summary>
-        public static Sprite HeroOutfit(string heroId, bool cape)
-        {
-            string key = (cape ? "cape:" : "hat:") + (heroId ?? "");
-            if (Cache.TryGetValue(key, out var s) && s != null) return s;
-            var o = OutfitOf(heroId);
-            s = cape ? DrawCape(o.Cape, key) : DrawHat(o.Hat, o.Main, o.Trim, key);
-            Cache[key] = s;
-            return s;
-        }
-
-        private struct Outfit { public string Hat; public Color Main, Trim, Cape; }
-
-        private static Outfit OutfitOf(string heroId)
-        {
-            Outfit O(string hat, int main, int trim, int cape) => new Outfit { Hat = hat, Main = Theme.Hex(main), Trim = Theme.Hex(trim), Cape = Theme.Hex(cape) };
-            switch (heroId)
-            {
-                case "hero_star_knight": return O("helmet", 0xC8D2E8, 0xFFD24A, 0x3E5BD8);
-                case "hero_chef": return O("toque", 0xFFFFFF, 0xE0E0E8, 0xE0483C);
-                case "hero_void_pirate": return O("tricorn", 0x2C2440, 0xFFC35C, 0x5A2A8A);
-                case "hero_noodle_ninja": return O("band", 0x22222E, 0xE8403E, 0x2E2E40);
-                case "hero_alchemist": return O("goggles", 0x7FE3FF, 0xB07A3C, 0x2FA878);
-                case "hero_sparkplug": return O("crest", 0xFFD24A, 0xFF8A1F, 0xE87A1F);
-                case "hero_beast_tamer": return O("ears", 0xA8743C, 0xF0D2A8, 0x6A8A2C);
-                case "hero_glacier_monk": return O("hood", 0x9CC8F0, 0xE8F4FF, 0x5A7AC8);
-                case "hero_hourglass_hermit": return O("tophat", 0x4A3424, 0xFFC35C, 0x8A5A2C);
-            }
-            int h = 17;
-            foreach (char ch in heroId ?? "") h = h * 31 + ch;
-            var hats = new[] { "helmet", "tricorn", "crest", "tophat", "band" };
-            float hue = (h & 0x7fffffff) % 360 / 360f;
-            return new Outfit { Hat = hats[(h & 0x7fffffff) % hats.Length], Main = Color.HSVToRGB(hue, 0.55f, 0.9f), Trim = Theme.Gold, Cape = Color.HSVToRGB((hue + 0.5f) % 1f, 0.6f, 0.75f) };
-        }
-
-        private static Sprite DrawCape(Color col, string key)
-        {
-            const int n = 128;
-            var p = new IsoPaint(n, n);
-            var cape = new List<Vector2> { V(40, 120), V(88, 120), V(118, 14), V(92, 24), V(70, 8), V(46, 22), V(16, 10) };
-            p.Shape(cape, VGrad(Shade(col, -0.35f), Shade(col, 0.2f), 8, 120), Ink, 6);
-            p.Line(V(64, 116), V(64, 20), 3, new Color(0, 0, 0, 0.18f));
-            return p.ToSprite("rs_summon_" + key.Replace(':', '_'), V(n / 2f, n / 2f));
-        }
-
-        private static Sprite DrawHat(string hat, Color main, Color trim, string key)
-        {
-            const int n = 128;
-            float c = n / 2f;
-            var p = new IsoPaint(n, n);
-            switch (hat)
-            {
-                case "helmet":
-                    p.Shape(Arc(c, 40, 50, 56), VGrad(Shade(main, -0.3f), Shade(main, 0.3f), 40, 100), Ink, 6);
-                    p.Shape(IsoPaint.RoundRect(18, 30, 92, 16, 6), trim, Ink, 5);
-                    p.Shape(new[] { V(c - 6, 92), V(c + 6, 92), V(c + 20, 126), V(c - 4, 118) }, new Color32(0xE8, 0x40, 0x3E, 255), Ink, 4);
-                    break;
-                case "toque":
-                    p.Blob(c - 24, 84, 26, 24, main, Ink, 5); p.Blob(c + 24, 84, 26, 24, main, Ink, 5); p.Blob(c, 98, 30, 26, main, Ink, 5);
-                    p.Shape(IsoPaint.RoundRect(30, 30, 68, 44, 8), main, Ink, 5);
-                    p.Line(V(34, 40), V(94, 40), 4, trim);
-                    break;
-                case "tricorn":
-                    p.Shape(new[] { V(6, 40), V(c, 30), V(122, 40), V(100, 70), V(c, 96), V(28, 70) }, VGrad(Shade(main, -0.2f), Shade(main, 0.3f), 30, 96), Ink, 6);
-                    p.Line(V(16, 44), V(112, 44), 5, trim);
-                    p.Circle(c, 66, 9, Color.white); p.Circle(c - 4, 68, 3, Ink); p.Circle(c + 4, 68, 3, Ink);
-                    break;
-                case "band":
-                    p.Shape(IsoPaint.RoundRect(10, 44, 108, 26, 10), main, Ink, 5);
-                    p.Shape(new[] { V(104, 56), V(126, 40), V(120, 30), V(100, 50) }, trim, Ink, 4);
-                    p.Shape(new[] { V(104, 56), V(124, 66), V(126, 54) }, trim, Ink, 4);
-                    p.Shape(Star(c, 57, 10, 4, 0.4f), trim, Ink, 2);
-                    break;
-                case "goggles":
-                    p.Shape(IsoPaint.RoundRect(10, 48, 108, 14, 6), trim, Ink, 4);
-                    p.Blob(c - 24, 56, 20, 20, Shade(main, 0.2f), Ink, 6); p.Blob(c + 24, 56, 20, 20, Shade(main, 0.2f), Ink, 6);
-                    p.Circle(c - 30, 62, 5, new Color(1, 1, 1, 0.8f)); p.Circle(c + 18, 62, 5, new Color(1, 1, 1, 0.8f));
-                    break;
-                case "crest":
-                    p.Shape(Arc(c, 40, 46, 40), VGrad(Shade(main, -0.3f), Shade(main, 0.2f), 40, 86), Ink, 6);
-                    p.Shape(new[] { V(c - 8, 74), V(c + 14, 126), V(c + 2, 100), V(c + 18, 102), V(c - 6, 72) }, trim, Ink, 4);
-                    break;
-                case "ears":
-                    p.Shape(Arc(c, 40, 48, 40), VGrad(Shade(main, -0.3f), Shade(main, 0.2f), 40, 86), Ink, 6);
-                    p.Shape(new[] { V(22, 70), V(30, 118), V(52, 82) }, main, Ink, 5); p.Shape(new[] { V(106, 70), V(98, 118), V(76, 82) }, main, Ink, 5);
-                    p.Poly(new[] { V(30, 76), V(34, 104), V(46, 84) }, trim); p.Poly(new[] { V(98, 76), V(94, 104), V(82, 84) }, trim);
-                    break;
-                case "hood":
-                    p.Shape(new[] { V(8, 30), V(24, 96), V(c, 124), V(104, 96), V(120, 30), V(100, 46), V(28, 46) }, VGrad(Shade(main, -0.35f), Shade(main, 0.2f), 30, 124), Ink, 6);
-                    p.Line(V(28, 46), V(100, 46), 4, trim);
-                    break;
-                default: // tophat
-                    p.Shape(IsoPaint.RoundRect(10, 28, 108, 16, 6), main, Ink, 5);
-                    p.Shape(IsoPaint.RoundRect(30, 40, 68, 72, 6), VGrad(Shade(main, -0.25f), Shade(main, 0.25f), 40, 112), Ink, 5);
-                    p.Shape(IsoPaint.RoundRect(30, 46, 68, 12, 3), trim, Ink, 3);
-                    break;
-            }
-            return p.ToSprite("rs_summon_" + key.Replace(':', '_'), V(c, c));
         }
 
         /// <summary>A dome (half ellipse) from y = <paramref name="y"/> upwards.</summary>

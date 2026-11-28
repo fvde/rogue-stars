@@ -131,10 +131,15 @@ namespace RogueStars.Client.Editor
             catch (System.IO.IOException) { return default; }
         }
 
-        /// <summary>The ground contact of a source PNG (read from disk, so the compressed import does not matter).</summary>
+        /// <summary>
+        /// The ground contact of a source PNG (read from disk, so the compressed import does not matter). A hero skin
+        /// (<c>Art/Hero/Skins/</c>) stands where the base worm stands: same canvas, same body, its cape / pets / glow must not
+        /// lift or shift it, so its contact is the base worm's (<see cref="ContactSource"/>).
+        /// </summary>
         public static ContactInfo ContactOfFile(string path, out int w, out int h)
         {
             w = h = 0;
+            path = ContactSource(path);
             try
             {
                 var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
@@ -145,6 +150,14 @@ namespace RogueStars.Client.Editor
                 return c;
             }
             catch (System.IO.IOException) { return default; }
+        }
+
+        /// <summary>The file whose ground contact <paramref name="path"/> uses: a hero skin → the base worm (<c>Art/Hero/hero_worm.png</c>), else itself.</summary>
+        public static string ContactSource(string path)
+        {
+            const string skins = "/Art/Hero/Skins/";
+            int i = path == null ? -1 : path.IndexOf(skins, System.StringComparison.Ordinal);
+            return i < 0 ? path : path.Substring(0, i) + "/Art/Hero/hero_worm.png";
         }
     }
 }

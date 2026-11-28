@@ -510,7 +510,7 @@ namespace RogueStars.Client.World
             var body = new GameObject("Body") { layer = Layer };
             body.transform.SetParent(tokenGo.transform, false);
             TokenBody = body.transform;
-            var hero = ArtCatalog.Hero();
+            var hero = ArtCatalog.Hero(run?.Loadout?.HeroId);
             var wormGo = new GameObject("Worm") { layer = Layer };
             wormGo.transform.SetParent(body.transform, false);
             _tokenSprite = hero != null ? Fit(wormGo, hero, 2.4f, WormHeight, 0, true, TokenFlip) : Fit(wormGo, IsoArt.Marker("portal"), 1.6f, 1.2f, 0, true);

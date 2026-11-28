@@ -52,6 +52,11 @@ namespace RogueStars.Client.UiKit
         /// Imported as standing art (ArtImportSettings: its pivot is the ground contact). Icons use <see cref="WormIcon"/>.
         /// </summary>
         public const string HeroWorm = "Art/Hero/hero_worm";
+        /// <summary>
+        /// The hero skins (owner-made, 2026-11-28): <c>Art/Hero/Skins/&lt;hero id&gt;</c>, the worm in that hero's outfit on the
+        /// base worm's 512 canvas (same frame, same ground contact), standing art like it. <see cref="Hero(string)"/> picks them.
+        /// </summary>
+        public const string HeroSkinFolder = "Art/Hero/Skins";
         /// <summary>Enemy sprites: <c>Art/Enemies/&lt;enemy def id&gt;</c> (transparent, square).</summary>
         public const string EnemyFolder = "Art/Enemies";
         /// <summary>Alien sprites: <c>Art/Aliens/&lt;alien type id&gt;</c> (transparent, square).</summary>
@@ -237,6 +242,15 @@ namespace RogueStars.Client.UiKit
 
         /// <summary>The hero worm sprite, or null (the drawn pill worm).</summary>
         public static Sprite Hero() => Load(HeroWorm);
+
+        /// <summary>The skin of hero <paramref name="heroId"/> (<see cref="HeroSkinFolder"/>), or null (no hero / no skin).</summary>
+        public static Sprite HeroSkin(string heroId) => string.IsNullOrEmpty(heroId) ? null : Load(HeroSkinFolder + "/" + heroId);
+
+        /// <summary>
+        /// The worm as hero <paramref name="heroId"/> shows it (the equipped hero: home, worm screen, board token, battle, run
+        /// scenes; any hero on the Heroes screen): its skin, else the base worm (null id / no skin), else null (drawn stand-ins).
+        /// </summary>
+        public static Sprite Hero(string heroId) => HeroSkin(heroId) ?? Hero();
 
         // ---- vertical slice (iso board, HUD, draft cards, battle) -------------------------------------------------------
         // Generated art of the tools/art/packages/slice-*.json packages, imported by ArtImporter from the owner's picks

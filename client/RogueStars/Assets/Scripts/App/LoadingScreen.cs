@@ -13,7 +13,11 @@ namespace RogueStars.Client.App
     public static class LoadingArt
     {
         public const string Folder = "Art/Ui/Loading/";
-        /// <summary>Full-screen loading illustration (portrait, covers the screen at its own aspect). Placeholder: the calm home sky.</summary>
+        /// <summary>
+        /// Full-screen loading illustration (portrait, covers the screen at its own aspect: a tall phone crops its sides).
+        /// Placeholder: the calm home sky. The same folder holds the battle key art (<c>keyart_battle_landscape</c> /
+        /// <c>_portrait</c>), not shown in game yet.
+        /// </summary>
         public const string BackgroundId = "loading_bg";
         /// <summary>The logo in the upper third. Placeholder: "ROGUE STARS" set in the display font.</summary>
         public const string LogoId = "logo";
@@ -31,7 +35,7 @@ namespace RogueStars.Client.App
 
     /// <summary>
     /// The first thing the app draws (its own overlay canvas above everything): the loading illustration, the logo in the upper
-    /// third, a progress bar (kit <c>hp_frame</c> + <c>hp_rage_yellow</c>) and a rotating gameplay tip in the lower third. It
+    /// third, a progress bar (kit <c>hp_frame</c> + <c>hp_rage_yellow</c>) and a rotating gameplay tip in the bottom band. It
     /// stays until the boot flow is ready (<see cref="ReadyWhen"/>: the service connected — content, auth, session/state sync —
     /// or failed, whose error modal then shows under it), at least <see cref="MinSeconds"/> so it never flashes, at most
     /// <see cref="MaxWaitSeconds"/> so a hanging login never blocks the app, then fades into the home screen.
@@ -45,6 +49,8 @@ namespace RogueStars.Client.App
         public const float FadeSeconds = 0.35f;
         public const float TipSeconds = 4f;
         public const int SortingOrder = 1000;
+        /// <summary>Screen height fraction of the bar / tip block's centre (the bottom band) and the top of the navy shade under it.</summary>
+        public const float BarBlockY = 0.09f, BottomShadeTop = 0.28f;
 
         /// <summary>Short gameplay tips (round numbers; owner rules: no decimals).</summary>
         public static readonly string[] Tips =
@@ -144,10 +150,10 @@ namespace RogueStars.Client.App
                 fit.aspectRatio = Backdrop.sprite.rect.width / Backdrop.sprite.rect.height;
             }
             if (art == null && HubBackdrop.Enabled) { HubBackdrop.Grade(Backdrop); HubBackdrop.Overlay(clip); }
-            // a soft navy shade over the lower third: the bar and the tip read on any illustration
+            // a soft navy shade over the bottom band: the bar and the tip read on any illustration
             var shade = Ui.Panel(clip, Color.white, "BottomShade");
             shade.raycastTarget = false;
-            shade.rectTransform.anchorMin = Vector2.zero; shade.rectTransform.anchorMax = new Vector2(1, 0.4f);
+            shade.rectTransform.anchorMin = Vector2.zero; shade.rectTransform.anchorMax = new Vector2(1, BottomShadeTop);
             shade.rectTransform.offsetMin = shade.rectTransform.offsetMax = Vector2.zero;
             shade.gameObject.AddComponent<KitGradient>().Set(new Color(Navy.r, Navy.g, Navy.b, 0), new Color(Navy.r, Navy.g, Navy.b, 0.75f));
 
@@ -168,8 +174,8 @@ namespace RogueStars.Client.App
                 KitV2.Text(Title, "STARS", 0, big * 0.95f, 1080, big * 0.95f, big, KitV2.Yellow.top, TextAnchor.MiddleCenter, "TitleBottom");
             }
 
-            // the progress bar and the tip (lower third)
-            var low = Block(root, "BarBlock", 0.2f, 300);
+            // the progress bar and the tip (the bottom band, owner 2026-11-28: under the illustration's subject)
+            var low = Block(root, "BarBlock", BarBlockY, 300);
             var holder = KitV2.Place(low, "ProgressBar", 150, 20, 780, 66);
             var fill = KitV2.Bar(holder, "hp_rage_yellow", KitV2.RageYellow, 24, 9, 9, 16);
             Bar = new UiBar(fill, null);

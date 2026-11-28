@@ -93,34 +93,16 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>
-        /// The featured hero / mount as one placed rect: the art, and for a hero without its own art the worm in that hero's
-        /// outfit (cape behind, hat on the head — SM1). Place / bob the returned rect.
+        /// The featured hero / mount as one placed rect: the art (a hero: its skin, else the base worm — ArtCatalog.Hero(id)),
+        /// breathing. Place / bob the returned rect.
         /// </summary>
         public static RectTransform FeaturedArt(Transform parent, SummonEventType type, string id, string name = "Featured")
         {
             var root = Ui.Rect(parent, name);
-            bool outfit = type == SummonEventType.Hero && !SummonArt.HasHeroArt(id);
-            if (outfit)
-            {
-                var cape = Img(root, SummonArt.HeroOutfit(id, true), "HeroCape");
-                Rel(cape.rectTransform, 0.46f, 0.12f, 0.84f, 0.62f);
-            }
             var art = Img(root, SummonArt.Featured(type, id), "Art");
             Ui.Stretch(art.rectTransform);
-            if (!outfit) UiCreature.Attach(art, true); // the cape and hat of an outfit sit on fixed spots: only whole art breathes
-            if (outfit)
-            {
-                var hat = Img(root, SummonArt.HeroOutfit(id, false), "HeroHat");
-                Rel(hat.rectTransform, 0.26f, 0.66f, 0.62f, 0.98f);
-            }
+            UiCreature.Attach(art, true);
             return root;
-        }
-
-        /// <summary>Anchors a child to a normalised rect of its parent (x0, y0, x1, y1 from bottom-left).</summary>
-        private static void Rel(RectTransform rt, float x0, float y0, float x1, float y1)
-        {
-            rt.anchorMin = new Vector2(x0, y0); rt.anchorMax = new Vector2(x1, y1);
-            rt.offsetMin = rt.offsetMax = Vector2.zero;
         }
 
         /// <summary>A reward tile: framed icon with the amount under it (abbreviated, auto-fit — SM3), optional caption below. Returns the root.</summary>

@@ -129,9 +129,9 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>The header: the hero large, the ribbon with its title and the subtitle (reference px, top-anchored).</summary>
-        public static void Header(RectTransform root, float s, Sprite ribbon, string title, string titleName, string subtitle, float heroY = 520, float ribbonY = 760)
+        public static void Header(RectTransform root, float s, Sprite ribbon, string title, string titleName, string subtitle, float heroY = 520, float ribbonY = 760, string heroId = null)
         {
-            var hero = ArtCatalog.Hero();
+            var hero = ArtCatalog.Hero(heroId);
             if (hero != null && heroY > 0)
             {
                 var h = Ui.Panel(root, Color.white, "Hero");

@@ -341,13 +341,9 @@ namespace RogueStars.Client.Screens
             }), new ModalButton("Close", null)).Root.name = "Modal:StatSheet";
         }
 
-        /// <summary>Header portrait (W1): the equipped hero's own art when it has one, else the hero worm sprite.</summary>
-        public static Sprite HeaderSprite(GameState state)
-        {
-            string hero = state?.Heroes?.Equipped;
-            var own = string.IsNullOrEmpty(hero) ? null : ArtCatalog.Load(RogueStars.Client.World.SummonArt.Root + "/Heroes/" + hero);
-            return own ?? RogueStars.Client.World.SummonArt.Featured(SummonEventType.Hero, hero ?? "");
-        }
+        /// <summary>Header portrait (W1): the equipped hero's skin, else the hero worm sprite.</summary>
+        public static Sprite HeaderSprite(GameState state) =>
+            RogueStars.Client.World.SummonArt.Featured(SummonEventType.Hero, state?.Heroes?.Equipped ?? "");
 
         public static string StatText(StatId st, double v) =>
             st == StatId.Hp || st == StatId.Atk || st == StatId.Def || st == StatId.Speed ? Fmt.Num(v) : Fmt.Pct(v);

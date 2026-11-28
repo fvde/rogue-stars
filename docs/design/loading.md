@@ -16,8 +16,8 @@ code-drawn placeholder today; an approved file dropped at its path replaces it 1
    - full-screen illustration (`loading_bg`), placeholder: the calm home sky (`HubBackdrop` grade + vignette);
    - the logo in the upper third (`logo`), placeholder: "ROGUE / STARS" in the display font with the kit's navy outline
      (`KitV2.Text`, so it follows the global display font);
-   - a progress bar in the lower third (kit `hp_frame` + `hp_rage_yellow`) and a gameplay tip under it that changes
-     every 4 s (`LoadingScreen.Tips`: short, round numbers).
+   - a progress bar in the bottom band (kit `hp_frame` + `hp_rage_yellow`, owner 2026-11-28) and a gameplay tip under it
+     that changes every 4 s (`LoadingScreen.Tips`: short, round numbers), over a soft navy shade.
 4. **Fade into the home** (0.35 s) once the boot flow is ready.
 
 ### Readiness
@@ -39,7 +39,8 @@ Batchmode editor runs (tests, screenshot showcases) skip the loading screen so t
 | `app_icon_fg` | `client/RogueStars/Assets/Art/AppIcon/app_icon_fg.png` | 432×432 PNG, transparent; motif inside the central 288 px (adaptive safe zone, ~66%). Also the Android 12 splash icon. | pink disc, navy rim, white star |
 | `app_icon_bg` | `client/RogueStars/Assets/Art/AppIcon/app_icon_bg.png` | 432×432 PNG, opaque, full bleed (the launcher masks it) | navy with a lighter centre |
 | `app_icon_full` | `client/RogueStars/Assets/Art/AppIcon/app_icon_full.png` | 512×512 PNG, opaque, square, full bleed: default icon + Play Store listing icon | bg + fg composited |
-| `loading_bg` | `client/RogueStars/Assets/Art/Resources/Art/Ui/Loading/loading_bg.png` | portrait, ≥1080×2400 (covers the screen at its own aspect, edges may crop); keep the lower third calm for the bar and tip | calm home sky |
+| `loading_bg` | `client/RogueStars/Assets/Art/Resources/Art/Ui/Loading/loading_bg.png` | portrait (owner art 2026-11-28: 942×1670), scaled to cover the screen at its own aspect (a tall phone crops the sides); keep the bottom band calm for the bar and tip | calm home sky |
+| `keyart_battle_landscape` / `keyart_battle_portrait` | `client/RogueStars/Assets/Art/Resources/Art/Ui/Loading/` | battle key art (1672×941 / 941×1672), imported, not used in game yet | — |
 | `logo` | `client/RogueStars/Assets/Art/Resources/Art/Ui/Loading/logo.png` | transparent PNG, ~900×400 box (fitted, aspect kept) | "ROGUE STARS" set in code |
 
 - The app icon files are imported as plain uncompressed textures (`AppIconImport`); `BrandingSetup.Apply` (part of

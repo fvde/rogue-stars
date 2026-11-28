@@ -407,7 +407,7 @@ namespace RogueStars.Client.Screens
             At(planet.rectTransform, 540, cy, size, size);
             BuildCrashSite(cy, size * 0.33f); // the fireplace, the saucer and the Launch Pod (from the Aliens unlock)
             var worm = Ui.Panel(_centre, Color.white, "Worm");
-            worm.sprite = ArtCatalog.Hero() ?? HudArt.AlienCritter(HubKit.Pink); worm.preserveAspect = true; worm.raycastTarget = false;
+            worm.sprite = ArtCatalog.Hero(State?.Heroes?.Equipped) ?? HudArt.AlienCritter(HubKit.Pink); worm.preserveAspect = true; worm.raycastTarget = false;
             At(worm.rectTransform, 538.5f, top + WormSize * k / 2, WormSize * k, WormSize * k);
             UiBob.On(worm.rectTransform, 6 * _s, 1.8f);
             var wormAnim = UiCreature.Attach(worm); // the worm breathes and sways (code spine)

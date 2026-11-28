@@ -42,6 +42,12 @@ namespace RogueStars.Client.Screens
 
         /// <summary>Map geometry: vertical distance between two portals and the portal sizes (next is bigger, locked smaller).</summary>
         public const float NodeStep = 236, NodeSize = 176, NextSize = 220, LockedSize = 156;
+        /// <summary>
+        /// The NEXT node's ring art (kit <c>map_node_next</c>: a purple ring with a gold ribbon, transparent centre), in px of
+        /// the imported 904 × 787 file: the ring's centre, its hole's radius, the ribbon face's centre y and width. The hole
+        /// frames 80% of the node (the biome window, the level number and the glow behind it); "NEXT" is set on the ribbon.
+        /// </summary>
+        public const float NextRingW = 904, NextRingCx = 454, NextRingCy = 388, NextRingHole = 270, NextRibbonY = 628, NextRibbonW = 600, NextHoleShare = 0.8f;
         /// <summary>Bottom level card rows.</summary>
         public const float CardTitleH = 60, GoalH = 46, StartH = 124, BiomeChipsH = 46, SideChipH = 40;
 
@@ -495,6 +501,7 @@ namespace RogueStars.Client.Screens
 
                 var root = Ui.Rect(holder, "Level:" + lv.Id);
                 Place(root, n.X, n.Y, new Vector2(d, d));
+                var ring = n.State == MapNode.Next ? KitArt.Get("map_node_next") : null; // the NEXT node's ring art (else the drawn medal)
                 if (n.State == MapNode.Next)
                 {
                     var glow = Ui.RoundPanel(root, new Color(Theme.Accent.r, Theme.Accent.g, Theme.Accent.b, 0.38f), radius + 30, "Glow");
@@ -502,16 +509,20 @@ namespace RogueStars.Client.Screens
                     Ui.Stretch(glow.rectTransform, -30, -30, -30, -30);
                     UiPulse.On(glow, 0.06f, 1.4f, 0.4f);
                 }
-                var rimColor = locked ? Theme.Hex(0x3A2A38) : n.State == MapNode.Open ? Theme.Hex(0xB07A3C) : Theme.Gold;
-                var rim = Ui.RoundPanel(root, rimColor, radius + 12, "Medal");
-                rim.raycastTarget = false;
-                Ui.Stretch(rim.rectTransform, -12, -12, -12, -12);
-                UiShapes.Outline(rim.rectTransform, SliceKit.Ink, radius + 12, 4);
+                if (ring == null)
+                {
+                    var rimColor = locked ? Theme.Hex(0x3A2A38) : n.State == MapNode.Open ? Theme.Hex(0xB07A3C) : Theme.Gold;
+                    var rim = Ui.RoundPanel(root, rimColor, radius + 12, "Medal");
+                    rim.raycastTarget = false;
+                    Ui.Stretch(rim.rectTransform, -12, -12, -12, -12);
+                    UiShapes.Outline(rim.rectTransform, SliceKit.Ink, radius + 12, 4);
+                }
 
-                // the window: the biome's board art behind a circular mask
+                // the window: the biome's board art behind a circular mask (under the NEXT ring: just past its hole's edge)
                 var face = Ui.Panel(root, Color.white, "Face");
                 face.sprite = UiShapes.Circle;
-                Ui.Stretch(face.rectTransform);
+                float faceInset = ring == null ? 0 : d * (1 - NextHoleShare) / 2 - 6;
+                Ui.Stretch(face.rectTransform, faceInset, faceInset, faceInset, faceInset);
                 face.gameObject.AddComponent<Mask>().showMaskGraphic = true;
                 face.color = Theme.Hex(0x2A1E3A);
                 var art = ArtCatalog.Background(ArtCatalog.BiomeFor(lv));
@@ -533,7 +544,8 @@ namespace RogueStars.Client.Screens
                 var inner = Ui.Panel(face.transform, new Color(0.05f, 0.02f, 0.1f, 0.45f), "Edge");
                 inner.sprite = UiShapes.CircleRing; inner.raycastTarget = false;
                 Ui.Stretch(inner.rectTransform, d * 0.1f, d * 0.1f, d * 0.1f, d * 0.1f);
-                if (selected) UiShapes.Outline(Ui.Stretch(Ui.Rect(root, "Selected"), -20, -20, -20, -20), Theme.Text, radius + 20, 4, "SelectedRing");
+                float sel = ring != null ? 32 : 20; // around the NEXT ring art, else the drawn medal
+                if (selected) UiShapes.Outline(Ui.Stretch(Ui.Rect(root, "Selected"), -sel, -sel, -sel, -sel), Theme.Text, radius + sel, 4, "SelectedRing");
 
                 var btn = root.gameObject.AddComponent<Button>();
                 btn.targetGraphic = face;
@@ -545,18 +557,23 @@ namespace RogueStars.Client.Screens
                 string id = lv.Id;
                 btn.onClick.AddListener(() => _s.Select(id));
 
-                // the level number on a badge at the portal's foot
+                // the level number on a badge at the portal's foot; the NEXT node: in its window, under the ring art, and
+                // "NEXT" on the ring's ribbon
                 string number = burrow ? "Dive" : LevelNum(lv.Number > 0 ? lv.Number : lv.Index);
-                var badge = Ui.RoundPanel(root, n.State == MapNode.Next ? Theme.Accent : locked ? Theme.Hex(0x2A2232) : Theme.Hex(0x3A2414), 28, "Badge");
-                badge.raycastTarget = false;
-                var bdr = badge.rectTransform;
-                bdr.anchorMin = bdr.anchorMax = new Vector2(0.5f, 0);
-                bdr.pivot = new Vector2(0.5f, 0.5f);
-                bdr.sizeDelta = new Vector2(Mathf.Max(96, 30 + 28 * number.Length), 58);
-                bdr.anchoredPosition = new Vector2(0, 2);
-                UiShapes.Outline(bdr, locked ? Theme.Border : Theme.Gold, 28, 4);
-                var num = SliceKit.Chunky(badge.transform, number, n.State == MapNode.Next ? 40 : 36, locked ? Theme.TextFaint : Color.white, TextAnchor.MiddleCenter, "Number");
-                Ui.Stretch(num.rectTransform);
+                if (ring != null) NextRing(root, ring, d, number);
+                else
+                {
+                    var badge = Ui.RoundPanel(root, n.State == MapNode.Next ? Theme.Accent : locked ? Theme.Hex(0x2A2232) : Theme.Hex(0x3A2414), 28, "Badge");
+                    badge.raycastTarget = false;
+                    var bdr = badge.rectTransform;
+                    bdr.anchorMin = bdr.anchorMax = new Vector2(0.5f, 0);
+                    bdr.pivot = new Vector2(0.5f, 0.5f);
+                    bdr.sizeDelta = new Vector2(Mathf.Max(96, 30 + 28 * number.Length), 58);
+                    bdr.anchoredPosition = new Vector2(0, 2);
+                    UiShapes.Outline(bdr, locked ? Theme.Border : Theme.Gold, 28, 4);
+                    var num = SliceKit.Chunky(badge.transform, number, n.State == MapNode.Next ? 40 : 36, locked ? Theme.TextFaint : Color.white, TextAnchor.MiddleCenter, "Number");
+                    Ui.Stretch(num.rectTransform);
+                }
 
                 // beside the portal, towards the middle of the map: the biome, the stars / NEXT, the milestone chip
                 bool right = n.X <= 0.5f;
@@ -599,7 +616,7 @@ namespace RogueStars.Client.Screens
                 }
                 if (n.State == MapNode.Next)
                 {
-                    SideText(burrow ? "best floor " + prog.BestFloor : "NEXT", 26, Theme.AccentLight, "Tag", 32);
+                    if (burrow || ring == null) SideText(burrow ? "best floor " + prog.BestFloor : "NEXT", 26, Theme.AccentLight, "Tag", 32); // the ring's ribbon says NEXT
                     int longest = RunSystem.LongestRolls(_s.State, lv.Id);
                     if (!burrow && longest > 0) SideText("best " + longest + " rolls", 22, Theme.TextDim, "Best", 28);
                 }
@@ -633,7 +650,37 @@ namespace RogueStars.Client.Screens
                 }
                 // centre the side block's content vertically on the portal
                 foreach (RectTransform c in side) c.anchoredPosition += new Vector2(0, -(d - y) / 2);
+                if (ring != null) side.anchoredPosition += new Vector2(right ? 40 : -40, 0); // clear of the ribbon's tails
                 return root;
+            }
+
+            /// <summary>
+            /// The NEXT node's ring art over its window: scaled so the hole frames <see cref="NextHoleShare"/> of the node, the level
+            /// number centred in the hole (under the ring), "NEXT" on the ribbon.
+            /// </summary>
+            private static void NextRing(RectTransform root, Sprite ring, float d, string number)
+            {
+                float px = ring.rect.width / NextRingW; // file px per spec px (a re-export at another size keeps the layout)
+                float k = d * NextHoleShare / 2 / (NextRingHole * px);
+                float w = ring.rect.width * k, h = ring.rect.height * k;
+                var num = SliceKit.Chunky(root, number, (int)(d * 0.3f), Color.white, TextAnchor.MiddleCenter, "Number");
+                var nrt = num.rectTransform;
+                nrt.anchorMin = nrt.anchorMax = nrt.pivot = new Vector2(0.5f, 0.5f);
+                nrt.sizeDelta = new Vector2(d * NextHoleShare, d * 0.4f);
+                nrt.anchoredPosition = Vector2.zero;
+                var img = Ui.Panel(root, Color.white, "NextRing");
+                img.sprite = ring; img.raycastTarget = false;
+                var rt = img.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.pivot = new Vector2(NextRingCx * px / ring.rect.width, 1 - NextRingCy * px / ring.rect.height);
+                rt.sizeDelta = new Vector2(w, h);
+                rt.anchoredPosition = Vector2.zero;
+                var tag = SliceKit.Chunky(rt, "NEXT", (int)(d * 0.17f), Color.white, TextAnchor.MiddleCenter, "Tag");
+                var trt = tag.rectTransform;
+                trt.anchorMin = trt.anchorMax = new Vector2(NextRingCx * px / ring.rect.width, 1 - NextRibbonY * px / ring.rect.height);
+                trt.pivot = new Vector2(0.5f, 0.5f);
+                trt.sizeDelta = new Vector2(NextRibbonW * px * k, d * 0.22f);
+                trt.anchoredPosition = Vector2.zero;
             }
         }
 

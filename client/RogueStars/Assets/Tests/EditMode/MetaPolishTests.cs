@@ -4,6 +4,7 @@ using NUnit.Framework;
 using RogueStars.Client.App;
 using RogueStars.Client.Screens;
 using RogueStars.Client.Services;
+using RogueStars.Client.UiKit;
 using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
@@ -43,20 +44,25 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void Summon_HeroesWithoutArt_WearTheirOwnOutfit()
+        public void Summon_EveryHero_ShowsItsOwnSkin()
         {
             var c = ContentDb.Default;
             var seen = new HashSet<Sprite>();
             foreach (var h in c.HeroConfig.Defs.Keys)
             {
+                var skin = ArtCatalog.HeroSkin(h);
+                Assert.That(skin, Is.Not.Null, h + ": Art/Hero/Skins/" + h);
+                Assert.That(skin.rect.width, Is.EqualTo(512).And.EqualTo(skin.rect.height), h + ": the base worm's canvas (untrimmed)");
+                Assert.That(Vector2.Distance(skin.pivot, ArtCatalog.Hero().pivot), Is.LessThan(1f), h + ": stands where the base worm stands");
                 var root = SummonKit.FeaturedArt(new GameObject("t", typeof(RectTransform)).transform, SummonEventType.Hero, h);
-                if (SummonArt.HasHeroArt(h)) continue;
-                var names = Names(root);
-                Assert.That(names, Does.Contain("HeroHat").And.Contain("HeroCape"), h);
-                seen.Add(SummonArt.HeroOutfit(h, false));
+                Assert.That(root.GetComponentInChildren<UnityEngine.UI.Image>().sprite, Is.SameAs(skin), h);
+                Assert.That(Names(root), Does.Not.Contain("HeroHat").And.Not.Contain("HeroCape"), h + ": no code-drawn outfit over the skin");
+                seen.Add(skin);
                 Object.DestroyImmediate(root.parent.gameObject);
             }
-            Assert.That(seen.Count, Is.GreaterThan(1), "heroes look different from each other");
+            Assert.That(seen.Count, Is.EqualTo(c.HeroConfig.Defs.Count), "heroes look different from each other");
+            Assert.That(ArtCatalog.Hero("no_such_hero"), Is.SameAs(ArtCatalog.Hero()), "no skin: the base worm");
+            Assert.That(ArtCatalog.Hero(null), Is.SameAs(ArtCatalog.Hero()));
         }
 
         [Test]

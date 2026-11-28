@@ -226,6 +226,14 @@ namespace RogueStars.Client.Editor
             { "currency-ore-redo", ("Art/Summon/Icons", true) },
             { "ui-kit-v2-bits", ("Art/Ui/Kit", true) },
             { "mounts-redo", ("Art/Slice/Mounts", true) },
+            // hero art import (2026-11-28): the owner-made hero skins, one per hero id on the base worm's 512 canvas (NOT trimmed:
+            // the same frame as Art/Hero/hero_worm, so pivots and animation bounds line up; ArtCatalog.Hero(heroId)), the loading
+            // screen art (LoadingArt: loading_bg and the battle key art, full frame), the power fist (KitV2.PowerIcon, renamed to
+            // power_icon) and the kit v2 icons (the Growth Fund rail icon, the portal map's NEXT node ring), trimmed like kit icons
+            { "hero-skins", ("Art/Hero/Skins", false) },
+            { "loading", ("Art/Ui/Loading", false) },
+            { "power-icon-redo", ("Art/Ui/Kit", true) },
+            { "ui-kit-v2-icons", ("Art/Ui/Kit", true) },
         };
 
         /// <summary>
@@ -237,6 +245,7 @@ namespace RogueStars.Client.Editor
             { "currency-stamina-bolt/stamina_bolt_core", "stamina" },
             { "currency-ore-redo/ore_lump", "ore" },
             { "skills-v3-redo5/combo_opening_ribbon", "combo_opening" }, // Opening Flurry (the ribbon redo)
+            { "power-icon-redo/power_fist", "power_icon" }, // THE power icon (KitV2.PowerIcon: top bar, worm power plate)
         };
 
         /// <summary>
@@ -355,7 +364,13 @@ namespace RogueStars.Client.Editor
         };
 
         /// <summary>Approved game icons reused as kit icons, trimmed to their opaque pixels (the HUD cog: the settings glyph on <c>round_button</c>).</summary>
-        public static readonly string[] Icons = { "icon_settings" };
+        public static readonly string[] Icons = { "icon_settings", "power_icon", "icon_growth_fund" };
+
+        /// <summary>
+        /// Trimmed kit pieces drawn large (no downscale, no mips): <c>map_node_next</c>, the portal map's NEXT node (a purple ring
+        /// with a gold ribbon and a transparent centre; the level number and glow are drawn behind it, "NEXT" on the ribbon).
+        /// </summary>
+        public static readonly string[] TrimmedPieces = { "map_node_next" };
 
         /// <summary>
         /// Small kit bits (picks "ui-kit-v2-bits/…"), trimmed and downscaled like the kit icons (mip-mapped): the part-slot
@@ -373,14 +388,14 @@ namespace RogueStars.Client.Editor
         {
             "icon_hp", "icon_exp", "icon_run_coin", "icon_diamond", "icon_ore", "icon_gear_cores", "icon_arena_medals", "icon_guild_marks",
             "icon_schematics", "icon_crates", "icon_star_sigils", "icon_awaken_cores", "icon_fuel",
-            "icon_stamina",
+            "icon_stamina", "icon_power",
         };
 
         /// <summary>Every imported kit id.</summary>
-        public static IEnumerable<string> All => NineSlice.Keys.Concat(Fixed).Concat(Icons).Concat(BarIcons).Concat(Bits);
+        public static IEnumerable<string> All => NineSlice.Keys.Concat(Fixed).Concat(Icons).Concat(BarIcons).Concat(Bits).Concat(TrimmedPieces);
 
-        /// <summary>Kit ids imported trimmed to their opaque pixels (the reused game icons and the kit bits; never the normalised bar icons).</summary>
-        public static bool IsTrimmed(string id) => Array.IndexOf(Icons, id) >= 0 || Array.IndexOf(Bits, id) >= 0;
+        /// <summary>Kit ids imported trimmed to their opaque pixels (the reused game icons, the kit bits and the trimmed pieces; never the normalised bar icons).</summary>
+        public static bool IsTrimmed(string id) => Array.IndexOf(Icons, id) >= 0 || Array.IndexOf(Bits, id) >= 0 || Array.IndexOf(TrimmedPieces, id) >= 0;
 
         /// <summary>The kit id of an asset path under <c>…/Art/Ui/Kit/</c>, else null.</summary>
         public static string IdOf(string assetPath)
@@ -392,7 +407,7 @@ namespace RogueStars.Client.Editor
         }
 
         /// <summary>Kit icons and bits (downscaled on import to 256: drawn at ≤ 160 px, mip-mapped: ArtImportSettings.IsSmallIcon).</summary>
-        public static bool IsIcon(string id) => id != null && (id.StartsWith("icon_", StringComparison.Ordinal) || Array.IndexOf(Bits, id) >= 0);
+        public static bool IsIcon(string id) => id != null && (id.StartsWith("icon_", StringComparison.Ordinal) || Array.IndexOf(Icons, id) >= 0 || Array.IndexOf(Bits, id) >= 0);
 
         /// <summary>Sprite border (left, bottom, right, top) of <paramref name="id"/> for a file of <paramref name="width"/> × <paramref name="height"/> px.</summary>
         public static Vector4 Border(string id, int width, int height)

@@ -355,5 +355,9 @@
   "hero-skins/hero_hourglass_hermit": "O_s1.png",
   "loading/loading_bg": "O_s1.png",
   "loading/keyart_battle_landscape": "O_s1.png",
-  "loading/keyart_battle_portrait": "O_s1.png"
+  "loading/keyart_battle_portrait": "O_s1.png",
+  "power-icon-redo/power_fist": "N_s7531.png",
+  "bar-icons/icon_power": "N_s9100.png",
+  "ui-kit-v2-icons/icon_growth_fund": "N_s7511.png",
+  "ui-kit-v2-icons/map_node_next": "N_s9411.png"
 }

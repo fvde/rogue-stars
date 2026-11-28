@@ -182,7 +182,7 @@ namespace RogueStars.Client.Screens
             // C1: the cards live in a scroll area between the ribbon and the footer (note + Back), on any aspect
             const float footer = 2400 - 2120 + 25 + 24;
             var lay = SliceCards.Layout(SliceCards.RefHeight(root, s), Math.Min(n, 3), footer);
-            SliceCards.Header(root, s, SliceCards.GoldRibbon, "TRAIN", "TrainTitle", "Pick a skill to improve!", lay.HeroY, lay.RibbonY);
+            SliceCards.Header(root, s, SliceCards.GoldRibbon, "TRAIN", "TrainTitle", "Pick a skill to improve!", lay.HeroY, lay.RibbonY, State?.Run.Active?.Loadout?.HeroId);
             float top = lay.RibbonY + 150, h = lay.CardH, step = h + 10;
             var view = Ui.Rect(root, "TrainList");
             view.anchorMin = Vector2.zero; view.anchorMax = Vector2.one;
@@ -247,7 +247,7 @@ namespace RogueStars.Client.Screens
             var lay = SliceCards.Layout(SliceCards.RefHeight(root, s), Math.Min(n, 3), footer);
             var gain = RunScenes.EffectLines(o, Content, run).Find(l => l.Key).Value;
             SliceCards.Header(root, s, SliceCards.GoldRibbon, "OFFERING", "OfferingTitle",
-                "Give up 1 " + RunScenes.OfferingName(o.OfferFamily) + (gain != null ? ": " + gain : ""), lay.HeroY, lay.RibbonY);
+                "Give up 1 " + RunScenes.OfferingName(o.OfferFamily) + (gain != null ? ": " + gain : ""), lay.HeroY, lay.RibbonY, State?.Run.Active?.Loadout?.HeroId);
             float top = lay.RibbonY + 150, h = lay.CardH, step = h + 10;
             var view = Ui.Rect(root, "OfferingList");
             view.anchorMin = Vector2.zero; view.anchorMax = Vector2.one;

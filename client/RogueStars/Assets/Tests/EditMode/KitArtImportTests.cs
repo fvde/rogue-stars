@@ -33,11 +33,33 @@ namespace RogueStars.Client.Tests
                 Assert.That(item.Trim, Is.EqualTo(KitImportRules.IsTrimmed(id)), id + ": pieces and the normalised bar icons stay full-frame, reused game icons are trimmed");
             }
             Assert.That(plan.Any(i => i.Dest == "Art/Ui/Kit/copy_diamond.png"), Is.False, "tiles show the copies as xN");
-            // 44 pieces (+ feature_band, hud_pill), the cog, 14 normalised bar icons (icon_stamina: the approved blue bolt), 5 kit bits
-            // (4 slot glyphs, pip_lock)
-            Assert.That(KitImportRules.All.Count(), Is.EqualTo(44 + 1 + 14 + 5));
+            // 44 pieces (+ feature_band, hud_pill), 3 icons (the cog, power_icon, icon_growth_fund), 15 normalised bar icons
+            // (icon_stamina: the approved blue bolt; icon_power), 5 kit bits (4 slot glyphs, pip_lock), map_node_next
+            Assert.That(KitImportRules.All.Count(), Is.EqualTo(44 + 3 + 15 + 5 + 1));
             var stamina = plan.Find(i => i.Dest == "Art/Ui/Kit/" + KitArt.StaminaIcon + ".png");
             Assert.That(stamina.Source, Does.EndWith("bar-icons/icon_stamina/N_s9100.png"), "the rebuilt blue bolt, not the old teal ring");
+        }
+
+        [Test]
+        public void HeroArtBatch_RoutesSkinsLoadingAndKitIcons()
+        {
+            var plan = ArtImportRules.PlanSlice("/assets", ArtImportRules.ReadPicks(File.ReadAllText(PicksPath)));
+            ArtImportItem At(string dest) => plan.Find(i => i.Dest == dest);
+            foreach (var h in RogueStars.Rules.Content.ContentDb.Default.HeroConfig.Defs.Keys)
+            {
+                var skin = At("Art/Hero/Skins/" + h + ".png");
+                Assert.That(skin, Is.Not.Null, h);
+                Assert.That(skin.Trim, Is.False, h + ": the base worm's 512 canvas (pivot and bounds line up)");
+            }
+            Assert.That(At("Art/Hero/hero_worm.png").Source, Does.EndWith("hero/hero_worm/O_s1.png"));
+            foreach (var id in new[] { "loading_bg", "keyart_battle_landscape", "keyart_battle_portrait" })
+                Assert.That(At("Art/Ui/Loading/" + id + ".png").Trim, Is.False, id + ": full frame");
+            Assert.That(At("Art/Ui/Kit/power_icon.png").Source, Does.EndWith("power-icon-redo/power_fist/N_s7531.png"), "the fist is THE power icon");
+            Assert.That(plan.Any(i => i.Dest.EndsWith("/power_fist.png")), Is.False);
+            Assert.That(KitArt.Get("power_icon"), Is.Not.Null);
+            Assert.That(KitArt.Get("icon_growth_fund"), Is.Not.Null);
+            Assert.That(KitArt.Get("map_node_next"), Is.Not.Null);
+            Assert.That(RogueStars.Client.App.LoadingArt.Get(RogueStars.Client.App.LoadingArt.BackgroundId), Is.Not.Null, "loading_bg");
         }
 
         [Test]
