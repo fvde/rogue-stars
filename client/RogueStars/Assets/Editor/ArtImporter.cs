@@ -207,6 +207,16 @@ namespace RogueStars.Client.Editor
             // KitImportRules), plus approved icons reused as kit icons (trimmed). KitArt / KitV2 load them by id.
             { "ui-kit-v2", ("Art/Ui/Kit", false) },
             { "ui-kit-icons", ("Art/Ui/Kit", true) },
+            // backlog import (2026-11-28): skill icons v3 (and their redos: BaseCategory("skills-v3") is "skills-v", so they are
+            // listed as written), currencies and currency icons (SummonArt.Icon), the battle mounts by mount id (ArtCatalog.SliceMount),
+            // the screen backdrops as kit slots (KitArt backdrop_menu / _aliens / _lab / _worm, full frame)
+            { "skills-v3", ("Art/Skills", true) },
+            { "skills-v3-redo", ("Art/Skills", true) },
+            { "currencies", ("Art/Summon/Icons", true) },
+            { "currency-icons", ("Art/Summon/Icons", true) },
+            { "mounts", ("Art/Slice/Mounts", true) },
+            { "ui-backdrops", ("Art/Ui/Kit", false) },
+            { "ui-backdrops-redo", ("Art/Ui/Kit", false) },
         };
 
         /// <summary>

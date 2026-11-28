@@ -65,7 +65,7 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void PicksFile_HoldsEveryApprovedKey_OnceEach_NoCurseNoMaxHp()
+        public void PicksFile_HoldsEveryApprovedKey_OnceEach()
         {
             var plan = ArtImportRules.PlanSlice("/assets", ArtImportRules.ReadPicks(File.ReadAllText(PicksPath)));
             var dests = plan.Select(i => i.Dest).ToList();
@@ -78,8 +78,8 @@ namespace RogueStars.Client.Tests
             want.AddRange(ScreenArt.ResultIds.Select(i => "Art/Result/" + i + ".png"));
             foreach (var g in ArtCatalog.SliceGroundIds) { want.Add("Art/Slice/Ground/" + g + ".png"); want.Add("Art/Slice/Ground/" + g + "_2.png"); }
             Assert.That(dests, Is.SupersetOf(want));
-            Assert.That(dests, Has.None.EqualTo("Art/Run/Icons/curse.png"), "the curse icon's arrow is being removed: not imported yet");
-            Assert.That(dests, Has.None.EqualTo("Art/Run/Icons/max_hp.png"), "max HP shows the heart (owner)");
+            Assert.That(dests, Has.Member("Art/Run/Icons/curse.png"), "the curse icon (approved, backlog import 2026-11-28)");
+            Assert.That(dests, Has.Member("Art/Run/Icons/max_hp.png"), "max HP's own icon (approved, backlog import 2026-11-28)");
             // the result emblems: the lowest approved seed
             foreach (var id in ScreenArt.ResultIds) Assert.That(plan.Find(i => i.Dest == "Art/Result/" + id + ".png").Source, Does.EndWith(id == "banner" ? "N_s6513.png" : "N_s6511.png"), id); // victory pennant: the plain seed (s6511 has "VICTORY" painted in)
         }
@@ -154,13 +154,12 @@ namespace RogueStars.Client.Tests
         private static readonly string[] Batch3Status = { "bleed", "charm", "chill", "delay", "exposed", "freeze", "heat", "radiation", "stun", "guard", "shock" };
         private static readonly string[] Batch3Summon = { "awaken_core", "exchange", "hero_sigil", "packs", "pass", "star", "tasks" };
         /// <summary>
-        /// Approved but not shipped: a pending edit that has not landed (luck_gem), or a visible defect (white fill / cut edge,
-        /// text on the art), (elder_magma / chrono_wyrm shipped with the biome rosters, 2026-11-28). Batch 4 shipped the cleaned magma_tyrant / void_maw /
-        /// prism_tyrant / rust_queen / storm_hive.
+        /// Approved but not shipped: a visible defect (hollow_cantor is cut off at the frame edge; a redo is queued).
+        /// (elder_magma / chrono_wyrm shipped with the biome rosters, 2026-11-28; luck_gem / fuel / reactor with the backlog
+        /// import, 2026-11-28). Batch 4 shipped the cleaned magma_tyrant / void_maw / prism_tyrant / rust_queen / storm_hive.
         /// </summary>
         private static readonly string[] Batch3HeldBack =
         {
-            "Art/Summon/Icons/luck_gem.png", "Art/Summon/Icons/fuel.png", "Art/Summon/Icons/reactor.png",
             "Art/Enemies/boss_hollow_cantor.png",
         };
 
@@ -218,7 +217,7 @@ namespace RogueStars.Client.Tests
             foreach (var id in Batch3Summon) Assert.That(ArtCatalog.Load(SummonArt.IconFolder + "/" + id), Is.Not.Null, id);
             foreach (var id in Batch3Summon) Assert.That(SummonArt.Icon(id), Is.SameAs(ArtCatalog.Load(SummonArt.IconFolder + "/" + id)), id);
             Assert.That(SummonArt.IconOfCurrency(ProgressionCurrencies.PartAwakenCores), Is.EqualTo("awaken_core"));
-            Assert.That(SummonArt.IconOfCurrency(Currencies.GearCores), Is.EqualTo("core"), "gear cores keep their own icon");
+            Assert.That(SummonArt.IconOfCurrency(Currencies.GearCores), Is.EqualTo("gear_cores"), "gear cores keep their own icon");
             Assert.That(SummonArt.IconOfCurrency(Currencies.HeroSigils), Is.EqualTo("hero_sigil"));
             // the drone sidekick, the portal marker, the skill icons without their text label
             var drone = new BattleFighterInfo { Id = "sk_drone", Role = CombatRole.Summon, Side = BattleSide.Player };
@@ -228,6 +227,74 @@ namespace RogueStars.Client.Tests
             Assert.That(ArtCatalog.SkillIcon("gen_guard"), Is.Not.Null);
             Assert.That(ArtCatalog.SkillIcon("gen_regen"), Is.Not.Null);
             foreach (var id in Batch3HeldBack) Assert.That(ArtCatalog.Load(id.Replace(".png", "")), Is.Null, id);
+        }
+
+        // ---- backlog import (2026-11-28): skill icons v3, home icons, scatter, summon / currency icons, mounts, backdrops ----
+
+        /// <summary>hub-icons2 subject → the client's home icon id (ArtCatalog.HubIcon).</summary>
+        private static readonly Dictionary<string, string> BacklogHubIcons = new Dictionary<string, string>
+        {
+            { "side_offer", "offer" }, { "side_mail", "mail" }, { "side_invasion", "invasion" }, { "side_observatory", "observatory" },
+            { "quick_starmap", "map" }, { "quick_trials", "challenges" },
+        };
+        private static readonly string[] BacklogMounts = { "mount_aegis_walker", "mount_frost_frigate", "mount_magma_barge", "mount_scout_saucer" };
+        private static readonly string[] BacklogScatter = { "rock_small", "stump", "crystal_small", "rock_pile", "bush", "flowers" };
+        private static readonly string[] BacklogBackdrops = { "backdrop_menu", "backdrop_aliens", "backdrop_lab", "backdrop_worm" };
+
+        [Test]
+        public void Backlog_PicksRouteToTheArtCatalogKeys()
+        {
+            var plan = ArtImportRules.PlanSlice("/assets", ArtImportRules.ReadPicks(File.ReadAllText(PicksPath)));
+            Assert.That(plan.Select(i => i.Dest), Is.Unique);
+            string Src(string dest) => plan.Find(i => i.Dest == dest)?.Source.Replace('\\', '/');
+            var skills = plan.Where(i => i.Source.Replace('\\', '/').Contains("/skills-v3")).ToList();
+            Assert.That(skills.Count, Is.EqualTo(63), "skills-v3 54 + redo 1 + redo2 8");
+            Assert.That(skills.All(i => i.Dest.StartsWith(ArtCatalog.SkillFolder + "/") && i.Trim), Is.True);
+            Assert.That(Src("Art/Skills/ice_cold_snap.png"), Does.EndWith("skills-v3-redo/ice_cold_snap/N_s6922.png"));
+            Assert.That(Src("Art/Skills/poison_critical.png"), Does.EndWith("skills-v3-redo2/poison_critical/N_s15932.png"));
+            foreach (var kv in BacklogHubIcons) Assert.That(Src(ArtCatalog.HubIcons + "/" + kv.Value + ".png"), Does.Contain("/hub-icons2/" + kv.Key + "/"), kv.Value);
+            foreach (var id in BacklogMounts) Assert.That(Src(ArtCatalog.SliceMounts + "/" + id + ".png"), Does.Contain("/mounts/" + id + "/"), id);
+            foreach (var id in BacklogScatter) Assert.That(Src(ArtCatalog.SliceScatterFolder + "/" + id + ".png"), Is.Not.Null, id);
+            foreach (var id in BacklogBackdrops) Assert.That(plan.Find(i => i.Dest == "Art/Ui/Kit/" + id + ".png").Trim, Is.False, id + " stays full frame");
+            foreach (var id in new[] { "fuel", "luck_gem", "reactor", "shards", "crate", "schematic", "gear_cores", "arena_medals", "guild_marks" })
+                Assert.That(Src(SummonArt.IconFolder + "/" + id + ".png"), Is.Not.Null, id);
+            Assert.That(plan.Any(i => i.Dest.EndsWith("/mount_cores.png")), Is.False, "mount cores are gone from the game");
+        }
+
+        [Test]
+        public void Backlog_EverySpriteLoads_AndReachesItsConsumer()
+        {
+            var content = _f.Service.Content;
+            var plan = ArtImportRules.PlanSlice("/assets", ArtImportRules.ReadPicks(File.ReadAllText(PicksPath)));
+            foreach (var item in plan.Where(i => i.Source.Replace('\\', '/').Contains("/skills-v3")))
+            {
+                var id = Path.GetFileNameWithoutExtension(item.Dest);
+                Assert.That(content.Skill(id), Is.Not.Null, id + " is a real skill");
+                Assert.That(ArtCatalog.SkillIcon(id), Is.Not.Null, id + ": its icon instead of the letter tile");
+            }
+            foreach (var id in BacklogHubIcons.Values) Assert.That(ArtCatalog.HubIcon(id), Is.Not.Null, id);
+            foreach (var id in BacklogScatter) Assert.That(ArtCatalog.SliceScatter(id), Is.Not.Null, id);
+            foreach (var id in BacklogMounts)
+            {
+                Assert.That(content.MountConfig.Defs.ContainsKey(id), Is.True, id + " is a real mount");
+                Assert.That(ArtCatalog.SliceMount(id), Is.Not.Null, id);
+                Assert.That(SummonArt.Featured(SummonEventType.Mount, id), Is.SameAs(ArtCatalog.SliceMount(id)), id + ": the mounts screen and summon stage");
+            }
+            Assert.That(ArtCatalog.SliceMount(BacklogMounts[0]), Is.Not.SameAs(ArtCatalog.SliceMount(BacklogMounts[1])), "each mount its own sprite");
+            foreach (var id in BacklogBackdrops) Assert.That(KitArt.Get(id), Is.Not.Null, id);
+            Assert.That(ArtCatalog.RunIcon("curse"), Is.Not.Null);
+            foreach (var (cur, id) in new[] { (Currencies.GearCores, "gear_cores"), (Currencies.ArenaMedals, "arena_medals"), (Currencies.GuildMarks, "guild_marks"),
+                         (Currencies.PartTokens, "crate"), (Currencies.BlueprintTokens, "schematic"), (Currencies.Fuel, "fuel"), ("shards_x", "shards"),
+                         (Currencies.HeroXp, "hero_xp"), (Currencies.BurrowKeys, "burrow_keys") })
+            {
+                Assert.That(SummonArt.IconOfCurrency(cur), Is.EqualTo(id), cur);
+                Assert.That(SummonArt.CurrencyIcon(cur), Is.SameAs(ArtCatalog.Load(SummonArt.IconFolder + "/" + id)).And.Not.Null, cur);
+            }
+            Assert.That(SummonArt.Icon("metal"), Is.SameAs(SummonArt.Icon("gear_cores")), "metal without its own icon: the Gear Core icon");
+            // the kit's currency icons (top bar, biome chips): the imported art for these resources, not the drawn stand-ins
+            foreach (var cur in new[] { Currencies.HeroXp, Currencies.GearCores, Currencies.ArenaMedals, Currencies.GuildMarks, Currencies.BurrowKeys, Currencies.PartTokens, Currencies.BlueprintTokens, Currencies.Fuel })
+                Assert.That(KitV2.CurrencyIcon(cur), Is.SameAs(ArtCatalog.Load(SummonArt.IconFolder + "/" + SummonArt.IconOfCurrency(cur))).And.Not.Null, cur);
+            foreach (var id in new[] { "luck_gem", "reactor" }) Assert.That(SummonArt.Icon(id), Is.SameAs(ArtCatalog.Load(SummonArt.IconFolder + "/" + id)).And.Not.Null, id);
         }
 
         // ---- batch 4 (2026-11-27): the cleaned bosses, the City buildings ----
@@ -462,13 +529,14 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void MaxHp_ShowsTheHeart()
+        public void MaxHp_ShowsItsOwnIcon_ElseTheHeart()
         {
-            Assert.That(ArtCatalog.Load(ArtCatalog.RunIcons + "/max_hp"), Is.Null, "no max HP icon of its own");
-            Assert.That(ScreenArt.Icon("max_hp"), Is.SameAs(ArtCatalog.SliceHud("heart")).And.Not.Null);
-            var fake = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f));
-            ArtCatalog.Loader = p => p == ArtCatalog.RunIcons + "/max_hp" ? fake : null;
-            Assert.That(ArtCatalog.RunIcon("max_hp"), Is.SameAs(fake), "its own icon wins once one is imported");
+            Assert.That(ArtCatalog.Load(ArtCatalog.RunIcons + "/max_hp"), Is.Not.Null, "max HP's own icon (backlog import 2026-11-28)");
+            Assert.That(ScreenArt.Icon("max_hp"), Is.SameAs(ArtCatalog.Load(ArtCatalog.RunIcons + "/max_hp")));
+            var heart = ArtCatalog.SliceHud("heart");
+            Assert.That(heart, Is.Not.Null);
+            ArtCatalog.Loader = p => p == ArtCatalog.SliceHudFolder + "/heart" ? heart : null;
+            Assert.That(ArtCatalog.RunIcon("max_hp"), Is.SameAs(heart), "without its own file: the HUD heart");
         }
 
         [Test]

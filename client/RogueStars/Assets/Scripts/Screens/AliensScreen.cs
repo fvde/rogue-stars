@@ -120,8 +120,9 @@ namespace RogueStars.Client.Screens
         /// <summary>The stage: the squad's aliens (up to three) on pedestals over an illustrated backdrop, or empty seats.</summary>
         private void Stage(RectTransform body, int slots)
         {
-            var stage = Kit.Surface(body, Theme.Hex(0x2F6F5A), 40, Theme.Border, "backdrop_aliens", "Stage");
+            var stage = Kit.Surface(body, Theme.Hex(0x2F6F5A), 40, Theme.Border, name: "Stage");
             Ui.Size(stage, -1, 540);
+            Kit.CoverArt(stage, "backdrop_aliens", 0.43f); // the meadow, its lit platform along the stage's floor
             var title = Kit.Title(stage.transform, SquadTitle(State.Aliens.Squad.Count, slots), 38, Color.white, TextAnchor.UpperCenter, "SquadTitle");
             Ui.Stretch(title.rectTransform, 16, 16, 16, 0);
             KitFit.On(title, 20);

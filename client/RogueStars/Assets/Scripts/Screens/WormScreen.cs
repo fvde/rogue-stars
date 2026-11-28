@@ -239,6 +239,9 @@ namespace RogueStars.Client.Screens
             }
         }
 
+        /// <summary>The Mounts feature icon without an active mount (or without art for it): the Scout Saucer's art.</summary>
+        public const string MountIconId = "mount_scout_saucer";
+
         private sealed class Feature { public string Id, Label, Icon, FeatureId; public bool Unlocked, Badge; public Action Open; public Func<Sprite> Fallback; }
 
         private List<Feature> FeatureEntries() => new List<Feature>
@@ -248,7 +251,7 @@ namespace RogueStars.Client.Screens
             new Feature { Id = "runes", Label = "Runes", Icon = "icon_runes", FeatureId = Features.Runes, Unlocked = Session.IsUnlocked(Features.Runes),
                 Open = () => App.Router.Push(new PartsScreen { Tab = 1 }), Fallback = () => ArtCatalog.SkillIcon("gen_guard") },
             new Feature { Id = "mounts", Label = "Mounts", Icon = "icon_mounts", FeatureId = Features.Mounts, Unlocked = Session.IsUnlocked(Features.Mounts),
-                Open = () => App.Open("mounts"), Fallback = () => ArtCatalog.SliceMount(null) ?? RogueStars.Client.World.HudArt.Mount() },
+                Open = () => App.Open("mounts"), Fallback = () => ArtCatalog.SliceMount(State.Mounts?.Active ?? MountIconId) ?? ArtCatalog.SliceMount(MountIconId) ?? RogueStars.Client.World.HudArt.Mount() },
             new Feature { Id = "laboratory", Label = "Laboratory", Icon = "icon_laboratory", FeatureId = Features.Laboratory, Unlocked = Session.IsUnlocked(Features.Laboratory),
                 Open = () => App.Open("laboratory"), Fallback = () => RogueStars.Client.World.HudArt.Icon("book") },
         };

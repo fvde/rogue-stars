@@ -39,7 +39,12 @@ namespace RogueStars.Client.World
         {
             var art = ArtCatalog.Load(IconFolder + "/" + id);
             if (art != null) return art;
-            if (id == "metal") return Icon("core");
+            // approved currency art under its own id, else the drawn stand-in (metal: the Gear Core icon)
+            if (id == "metal") return Icon("gear_cores");
+            if (id == "gear_cores") return Icon("core");
+            if (id == "arena_medals" || id == "guild_marks") return Icon("medal");
+            if (id == "crate" || id == "schematic") return Icon("token");
+            if (id == "burrow_keys") return Icon("key");
             if (Cache.TryGetValue("icon:" + id, out var s) && s != null) return s;
             s = Draw(id);
             Cache["icon:" + id] = s;
@@ -63,10 +68,13 @@ namespace RogueStars.Client.World
             if (currency == Currencies.Data) return "data";
             if (currency == RogueStars.Rules.Systems.ProgressionCurrencies.PartAwakenCores) return "awaken_core";
             if (currency == Currencies.Metal) return "metal"; // own icon (Art/Summon/Icons/metal), else the Gear Core icon
-            if (currency == Currencies.GearCores) return "core";
+            if (currency == Currencies.GearCores) return "gear_cores";
             if (currency == Currencies.ArenaTickets || currency == Currencies.InvasionAttempts) return "arena_ticket";
-            if (currency == Currencies.ArenaMedals || currency == Currencies.GuildMarks) return "medal";
-            if (currency == Currencies.BurrowKeys) return "key";
+            if (currency == Currencies.ArenaMedals) return "arena_medals";
+            if (currency == Currencies.GuildMarks) return "guild_marks";
+            if (currency == Currencies.PartTokens) return "crate";
+            if (currency == Currencies.BlueprintTokens) return "schematic";
+            if (currency == Currencies.BurrowKeys) return "burrow_keys";
             if (currency.StartsWith("shards_")) return "shards";
             return "token";
         }

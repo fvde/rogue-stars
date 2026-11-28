@@ -234,7 +234,7 @@ namespace RogueStars.Client.Screens
                 {
                     AddEvents(right, shown, true); // invasions above "More"
                     if (Session.IsUnlocked(Features.Invasions) && (events.Count == 0 || events.Count > HubLayout.MaxLiveIcons))
-                        right.Add(new KitV2.RailEntry { Name = "Side:observatory", Label = "Events", Icon = KitArt.Get("icon_invasion") ?? HudArt.Icon("skull"), OnClick = () => App.Open("observatory") });
+                        right.Add(new KitV2.RailEntry { Name = "Side:observatory", Label = "Events", Icon = ArtCatalog.HubIcon("observatory") ?? KitArt.Get("icon_invasion") ?? HudArt.Icon("skull"), OnClick = () => App.Open("observatory") });
                 }
                 var r = Rail(e);
                 if (e.Id == "quests") r.Badge = QuestCount();
@@ -246,7 +246,7 @@ namespace RogueStars.Client.Screens
             {
                 AddEvents(right, shown, true);
                 if (Session.IsUnlocked(Features.Invasions) && (events.Count == 0 || events.Count > HubLayout.MaxLiveIcons))
-                    right.Add(new KitV2.RailEntry { Name = "Side:observatory", Label = "Events", Icon = KitArt.Get("icon_invasion") ?? HudArt.Icon("skull"), OnClick = () => App.Open("observatory") });
+                    right.Add(new KitV2.RailEntry { Name = "Side:observatory", Label = "Events", Icon = ArtCatalog.HubIcon("observatory") ?? KitArt.Get("icon_invasion") ?? HudArt.Icon("skull"), OnClick = () => App.Open("observatory") });
             }
             return (left, right);
         }
@@ -262,7 +262,7 @@ namespace RogueStars.Client.Screens
                 rail.Add(new KitV2.RailEntry
                 {
                     Name = "Live:" + ev.OccurrenceId, Label = invasion ? "Invasion" : Short(ev.Name), Badge = invasion ? "!" : null,
-                    Icon = invasion ? KitArt.Get("icon_invasion") ?? HudArt.Icon("skull") : KitArt.Get("icon_event") ?? ScreenArt.HubIcon("event"),
+                    Icon = invasion ? KitArt.Get("icon_invasion") ?? ArtCatalog.HubIcon("invasion") ?? HudArt.Icon("skull") : KitArt.Get("icon_event") ?? ScreenArt.HubIcon("event"),
                     Timer = () => Fmt.Duration(System.Math.Max(0, ev.EndMs - Now)), OnClick = () => App.Open("observatory"),
                 });
             }
@@ -437,7 +437,7 @@ namespace RogueStars.Client.Screens
             if (Session.IsUnlocked(Features.BiomassFarm))
                 list.Add(new KitV2.QuickEntry { Name = "Feature:patrol", Label = "Patrol", Icon = KitArt.Get("icon_patrol") ?? ScreenArt.HubIcon("patrol"), OnClick = () => App.Open("city") });
             if (Session.IsUnlocked(Features.DarkSide))
-                list.Add(new KitV2.QuickEntry { Name = "Feature:challenges", Label = "Dark Side", Icon = KitArt.Get("icon_dark_side") ?? HudArt.Icon("skull"), OnClick = () => App.Open("portals") });
+                list.Add(new KitV2.QuickEntry { Name = "Feature:challenges", Label = "Dark Side", Icon = KitArt.Get("icon_dark_side") ?? ArtCatalog.HubIcon("challenges") ?? HudArt.Icon("skull"), OnClick = () => App.Open("portals") });
             return list;
         }
 

@@ -326,8 +326,8 @@ namespace RogueStars.Client.UiKit
         public static Sprite RunCharacter(string id) => string.IsNullOrEmpty(id) ? null : Load(RunCharacters + "/" + id);
         public static Sprite RunProp(string id) => string.IsNullOrEmpty(id) ? null : Load(RunProps + "/" + id);
         /// <summary>
-        /// A run reward / option icon. Max HP has no icon of its own (owner, 2026-11-25): it shows the HUD heart
-        /// (<c>Art/Slice/Hud/heart</c>) unless a <c>max_hp</c> file is ever imported.
+        /// A run reward / option icon. Max HP shows its own icon (approved 2026-11-28), else the HUD heart
+        /// (<c>Art/Slice/Hud/heart</c>).
         /// </summary>
         public static Sprite RunIcon(string id) => string.IsNullOrEmpty(id) ? null
             : Load(RunIcons + "/" + id) ?? (id == MaxHpIcon ? SliceHud("heart") : null);

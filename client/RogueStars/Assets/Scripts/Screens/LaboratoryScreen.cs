@@ -387,8 +387,9 @@ namespace RogueStars.Client.Screens
             // the pan view: a fixed-height window, the tree scrolls both ways inside it
             var view = Part(body, "tree", K(layout.Width, layout.Height), b =>
             {
-                var v = Kit.Surface(b, Theme.Hex(0x2A2250), Theme.RadiusCard, Theme.Border, "backdrop_lab", "LabTree");
+                var v = Kit.Surface(b, Theme.Hex(0x2A2250), Theme.RadiusCard, Theme.Border, name: "LabTree");
                 Ui.Size(v, -1, ViewportHeight);
+                Kit.CoverArt(v, "backdrop_lab"); // the lab wall behind the scrolling tree
                 v.gameObject.AddComponent<RectMask2D>();
                 var c = Ui.Rect(v.transform, "TreeCanvas");
                 c.anchorMin = c.anchorMax = new Vector2(0, 1);

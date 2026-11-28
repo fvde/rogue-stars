@@ -194,6 +194,7 @@ namespace RogueStars.Client.Screens
             top.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
             var frame = Ui.RoundPanel(top, Theme.PanelAlt, 30, "Portrait");
             Ui.Size(frame, PortraitSize, PortraitSize, 0);
+            Kit.CoverArt(frame, "backdrop_worm", 0.36f); // the portrait stands in the stage's spotlight
             var img = Ui.Rect(frame.transform, "Art");
             Ui.Stretch(img, 8, 8, 8, 8);
             var pic = img.gameObject.AddComponent<Image>();

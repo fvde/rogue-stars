@@ -550,6 +550,27 @@ namespace RogueStars.Client.UiKit
             return img;
         }
 
+        /// <summary>
+        /// A full-frame picture (kit slot <paramref name="piece"/>, e.g. <c>backdrop_aliens</c>) covering <paramref name="frame"/>
+        /// without stretching: scaled to fill, cropped to the frame's own (rounded) shape. <paramref name="focusY"/> is the
+        /// picture's height fraction (from the bottom) kept in view where the frame is wider than the picture. Null without art.
+        /// </summary>
+        public static Image CoverArt(Image frame, string piece, float focusY = 0.5f)
+        {
+            var s = KitArt.Get(piece);
+            if (s == null || frame == null) return null;
+            if (frame.GetComponent<Mask>() == null) frame.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            var img = Ui.Panel(frame.transform, Color.white, "BackdropArt");
+            img.sprite = s; img.type = Image.Type.Simple; img.raycastTarget = false;
+            img.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            img.rectTransform.pivot = new Vector2(0.5f, focusY);
+            var fit = img.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fit.aspectRatio = s.rect.width / s.rect.height;
+            img.transform.SetAsFirstSibling();
+            return img;
+        }
+
         /// <summary>A straight connector between two points of <paramref name="area"/> (anchored bottom-left); skill-tree and progress-track lines.</summary>
         public static Image Line(RectTransform area, Vector2 a, Vector2 b, float thickness, Color color, string name = "Line")
         {
