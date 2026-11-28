@@ -16,7 +16,7 @@ Style for every piece: bold cartoon game UI, thick dark navy outline (#1d1b33), 
 | 6 | `level_hex` | hexagon level badge (season, run level) | 110x110 | gold/orange hexagon, empty centre |
 | 7 | ~~`side_rail`~~ | translucent rails left/right on home | — | dropped (owner): drawn from `nav_tile`, 9-slice 56 px, at 75% opacity |
 | 8 | `timer_chip` | "7h 14m" under rail icons | 140x40, 9-slice 20 | small dark pill |
-| 9 | `badge_red` | red notification dot ("!" or number) | 48x48 | red circle with white ring + navy outline |
+| 9 | `badge_red` | red notification dot ("!" or number) | 48x48 | one red disc with a hugging navy outline (no ring, no gap: the old ring read as a black circle) |
 | 10 | `quick_band` | band behind the 4 home shortcuts | 900x170, 9-slice 40 | translucent dark |
 | 11 | `start_button` (+ `_pressed`) | the big START | 540x210, 9-slice 60 | glossy yellow, darker bottom lip; pressed state 6 px lower |
 | 12 | `edge_tab_left` / `edge_tab_right` | Guild / Modes buttons attached to the screen edge | 190x170 | dark navy, flat edge on the screen side |
@@ -24,7 +24,7 @@ Style for every piece: bold cartoon game UI, thick dark navy outline (#1d1b33), 
 | 14 | `nav_tile_active` | active bottom nav button (raised, label space) | 190x230 | purple, taller, room for the label at the bottom |
 | 15 | `parchment_bg` | stage behind the worm on the worm screen | 512x512 tileable | cream with a faint diamond pattern |
 | 16 | `power_plate` | power value under the worm | 460x90, 9-slice 40 + `power_icon` 90x90 | yellow plate + round purple badge on the left |
-| 17 | `stat_bar` | HP / ATK / DEF bars | 340x70, 9-slice 34 | dark navy pill, icon overlaps the left end |
+| 17 | `stat_bar` | HP / ATK / DEF bars | 340x70, 9-slice 34 | dark navy pill, the icon sits inside its left end (the bar icon slot) |
 | 18 | `feature_band` | beige band under the stats (Talents, Runes, …) | 1000x140, 9-slice 40 | warm beige, rounded |
 | 19 | `tab_active` / `tab_inactive` | Parts / Levels / Stats tabs | 340x110, 9-slice 30 (top corners only) | orange active, purple inactive |
 | 20 | `grid_panel` + `grid_header` | dark brown inventory area + its header strip | 1080x900 / 1080x130, 9-slice 30 | warm dark brown, header darker |
@@ -67,7 +67,7 @@ Style for every piece: bold cartoon game UI, thick dark navy outline (#1d1b33), 
 ## E. Not in the kit but blocking the look
 
 - Part art: every part in the redesign needs its own item sprite (the parts screen uses stand-ins today). This is the largest visual gap; plan it with the parts redesign.
-- Fonts: keep "Lilita One"-style outlined display text for numbers and titles (code, not sprites).
+- Fonts: Paytone One (display: titles, buttons, numbers) and Fredoka Regular (body), one thin navy outline, no drop shadow (code, not sprites; see "Text" below).
 
 ## Code-drawn on purpose (no sprite needed)
 
@@ -101,3 +101,43 @@ Old kit (docs/design/ui-kit.md) slots drawn with the v2 sprite where it is the s
 (`Kit.StatPills`). The v2 sprites are coloured, so these draw untinted.
 
 Batch 2 (2026-11-28): `round_button`. `nav_tile` became a 9-slice piece (border 56) so the home side rails draw it stretched at 75% opacity.
+
+Batch 3 (2026-11-28, owner UI feedback): `feature_band` (1000x140, 9-slice 40; the worm screen's feature band) and `hud_pill`
+(200x70, 9-slice 34; every battle HUD pill, `KitV2.HudPill`) imported. `badge_red` re-imported as one red disc with a hugging navy
+outline (the old art had a separate navy ring with a gap: the "black circle"). The normalised bar icon set (below) replaces the
+`ui-kit-icons` picks of `icon_diamond` / `icon_ore`; the old `icon_stamina` (a teal ring) is no longer imported.
+
+### Bar icons (normalised set)
+
+`tools/art/bar_icons.py` normalises every icon that sits in a bar or pill: one 128 px transparent canvas, glow dropped, the same
+visual size, centred by visual mass. Picks `"bar-icons/<id>": "N_s9100.png"` (source `~/AI/assets/bar-icons/<id>/`), imported
+whole: **never trimmed** (trimming throws the centring away; `KitImportRules.BarIcons`, `KitArt.BarIcons`). Ids: `icon_hp`,
+`icon_exp`, `icon_run_coin`, `icon_diamond`, `icon_ore`, `icon_gear_cores`, `icon_arena_medals`, `icon_guild_marks`,
+`icon_schematics`, `icon_crates`, `icon_star_sigils`, `icon_awaken_cores`, `icon_fuel`; `icon_stamina` joins when the blue
+lightning bolt is approved. `KitV2.CurrencyIconIds` maps every currency to its kit icon id (`KitV2.CurrencyIcon` is the one lookup).
+
+Stamina is a blue lightning bolt (owner). Until the approved bolt is imported as `icon_stamina` (`KitArt.StaminaIcon`, the single
+switch), `KitV2.StaminaIcon()` draws the code bolt (`ScreenArt.Icon("stamina")`); every stamina icon (top bar, START cost, portal
+header, explainers) goes through it.
+
+## Layout rules (code, `Ui/Kit/KitV2Rules.cs`; locked by `KitLayoutRulesTests`)
+
+- **Icon over label** (`KitV2.IconLabel`): the label box takes the bottom of the cell (lines × `LabelLine` (1.18) × the font
+  size, so the box holds the glyphs and their outline), the icon is the square above it, `IconLabelGap` (6 px) higher, shrunk if
+  needed — never moved over the label. Used by the bottom nav (active tile), the home side rails, the quick band, the edge tabs,
+  the worm feature band and the run's skills book.
+- **Bar icon slot** (`KitV2.BarIcon`): every bar or pill with an icon (HP, EXP / level, ATK, DEF, run coins, currency pills, worm
+  stat bars, the run HUD) puts it in one slot: a square of 68 % of the bar's height, centred on the bar's left end cap (h/2, h/2),
+  a child of the bar. Normalised bar icons fill the slot with their canvas; any other sprite is cut to its opaque pixels at load
+  (`KitArt.Opaque`, GPU read-back, cached) and drawn at 84 % of the slot (the normalised icons' extent). The value text starts at
+  `KitV2.BarTextLeft(h)`, right after the slot; fills start there too.
+- **Red badge** (`KitV2.Badge`): 48 px, inside the owner's top-right corner (inset 4), so it never covers a neighbour; a word
+  ("NEW") becomes a pill no wider than its owner. `Kit.NotifyDot` and `SummonKit.Badge` follow the same corner rule.
+
+## Text
+
+One switch point: `Ui.DisplayFontResource` (Paytone One, SIL OFL, `Resources/Fonts/PaytoneOne-OFL.txt`) for titles, buttons and
+numbers, `Ui.BodyFontResource` (Fredoka Regular, SIL OFL) for descriptions; each with its cmap ranges for the system-font
+fallback (★ ✓ →). One treatment: `Ui.Outlined` = exactly one thin navy `Outline` (5 % of the font size, 1.5 to 4 px), no drop
+shadow (owner: Fredoka Bold plus a double outline and a drop read as a heavy shadow, e.g. on START). `KitV2.Text`, `Kit.Title`,
+`Kit.Legible`, `SliceKit.Chunky` and `SummonKit.Chunky` all use it.

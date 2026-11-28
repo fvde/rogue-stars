@@ -97,10 +97,12 @@ namespace RogueStars.Client.Tests
                     host.sizeDelta = new Vector2(width, width * 2340f / 1080f);
                     var hud = SliceHud.Build(host, width, () => { }, null, true);
                     var pill = (RectTransform)hud.Root.Find("RunLevel");
-                    var heart = (RectTransform)hud.Root.Find("HeartIcon");
+                    var bar = (RectTransform)hud.Root.Find("HpBar");
                     float pillRight = pill.anchoredPosition.x + pill.sizeDelta.x / 2;
-                    float heartLeft = heart.anchoredPosition.x - heart.sizeDelta.x / 2;
-                    Assert.That(heartLeft, Is.GreaterThan(pillRight), width + " px: the heart starts right of the level pill");
+                    float barLeft = bar.anchoredPosition.x - bar.sizeDelta.x / 2;
+                    Assert.That(barLeft, Is.GreaterThan(pillRight), width + " px: the HP bar starts right of the level pill");
+                    var heart = (RectTransform)bar.Find("HeartIcon");
+                    Assert.That(heart, Is.Not.Null, "the heart sits inside the HP bar (its left end cap), never over the level pill");
                     var lv = hud.Level;
                     Assert.That(lv.horizontalOverflow, Is.EqualTo(HorizontalWrapMode.Wrap), "the level text stays inside its pill");
                     Assert.That(lv.resizeTextForBestFit, Is.True);

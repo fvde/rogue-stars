@@ -308,7 +308,7 @@ namespace RogueStars.Client.Screens
         private void Rail(List<KitV2.RailEntry> entries, string name, float x, float top, float bottom)
         {
             if (entries.Count == 0) return;
-            var rail = KitV2.SideRail(_design, name, x, top, entries, (t, f) => Live(t, f), x > 540);
+            var rail = KitV2.SideRail(_design, name, x, top, entries, (t, f) => Live(t, f));
             float h = KitV2.RailHeight(entries);
             float k = Mathf.Min(1, (bottom - top) / Mathf.Max(1, h));
             if (k < 1)

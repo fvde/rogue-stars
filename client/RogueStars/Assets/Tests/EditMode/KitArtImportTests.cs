@@ -30,10 +30,29 @@ namespace RogueStars.Client.Tests
             {
                 var item = plan.Find(i => i.Dest == "Art/Ui/Kit/" + id + ".png");
                 Assert.That(item, Is.Not.Null, id);
-                Assert.That(item.Trim, Is.EqualTo(KitImportRules.IsIcon(id)), id + ": pieces stay full-frame (borders), icons are trimmed");
+                Assert.That(item.Trim, Is.EqualTo(KitImportRules.IsTrimmed(id)), id + ": pieces and the normalised bar icons stay full-frame, reused game icons are trimmed");
             }
             Assert.That(plan.Any(i => i.Dest == "Art/Ui/Kit/copy_diamond.png"), Is.False, "tiles show the copies as xN");
-            Assert.That(KitImportRules.All.Count(), Is.EqualTo(42 + 4)); // + round_button (2026-11-28)
+            // 44 pieces (+ feature_band, hud_pill), the cog, 13 normalised bar icons (2026-11-28; icon_stamina waits for the blue bolt)
+            Assert.That(KitImportRules.All.Count(), Is.EqualTo(44 + 1 + 13));
+            Assert.That(plan.Any(i => i.Dest == "Art/Ui/Kit/" + KitArt.StaminaIcon + ".png"), Is.False, "the old stamina ring is not imported; the code bolt stands in");
+        }
+
+        [Test]
+        public void BarIcons_ImportWhole_OnTheirSharedCanvas()
+        {
+            var plan = ArtImportRules.PlanSlice("/assets", ArtImportRules.ReadPicks(File.ReadAllText(PicksPath)));
+            foreach (var id in KitImportRules.BarIcons)
+            {
+                var item = plan.Find(i => i.Dest == "Art/Ui/Kit/" + id + ".png");
+                Assert.That(item, Is.Not.Null, id);
+                Assert.That(item.Trim, Is.False, id + ": never trimmed (the centring by visual mass is in the canvas)");
+                Assert.That(item.Source, Does.EndWith("bar-icons/" + id + "/N_s9100.png"), id);
+                var s = KitArt.Get(id);
+                Assert.That(s, Is.Not.Null, id);
+                Assert.That(s.rect.width, Is.EqualTo(128).And.EqualTo(s.rect.height), id + ": the shared 128 px canvas");
+                Assert.That(KitArt.IsBarIcon(s), Is.True, id + " is in the client's normalised set");
+            }
         }
 
         [Test]
@@ -80,7 +99,7 @@ namespace RogueStars.Client.Tests
             Assert.That(KitV2.PipGemId(PartTileView.GemColor(2)), Is.EqualTo("pip_gem_purple"));
             Assert.That(KitV2.PipGemId(PartTileView.GemColor(3)), Is.EqualTo("pip_gem_gold"));
             Assert.That(KitV2.PipGemId(Color.green), Is.Null, "other colours stay code-drawn and tinted");
-            Assert.That(KitV2.CurrencyIcon(Currencies.Stamina), Is.SameAs(KitArt.Get("icon_stamina")));
+            Assert.That(KitV2.CurrencyIcon(Currencies.Stamina), Is.SameAs(KitV2.StaminaIcon()).And.Not.Null);
             Assert.That(KitV2.CurrencyIcon(Currencies.Diamonds), Is.SameAs(KitArt.Get("icon_diamond")));
             Assert.That(KitV2.CurrencyIcon(Currencies.Ore), Is.SameAs(KitArt.Get("icon_ore")));
 

@@ -38,38 +38,39 @@ namespace RogueStars.Client.Screens
 
             // the run level: EXP icon over the navy pill, a thin XP line along its foot
             var lvl = KitV2.HudPill(root, 21, Row1, 160, RowH, "RunLevel").rectTransform;
-            var xpTrack = KitV2.Place(lvl, "XpTrack", 66, RowH - 17, 80, 7);
+            float tx = KitV2.BarTextLeft(RowH); // every pill: the icon in its left end cap (KitV2.BarIcon), the value after it
+            var xpTrack = KitV2.Place(lvl, "XpTrack", tx, RowH - 17, 160 - tx - 14, 7);
             var xi = xpTrack.gameObject.AddComponent<Image>(); xi.raycastTarget = false; UiShapes.Round(xi, 3.5f); xi.color = KitV2.BarFill;
             var xp = KitV2.Place(xpTrack, "XpFill", 0, 0, 80, 7).gameObject.AddComponent<Image>();
             xp.raycastTarget = false; xp.sprite = UiShapes.Fill; xp.type = Image.Type.Filled; xp.fillMethod = Image.FillMethod.Horizontal;
             xp.color = Theme.Hex(0x6ED2F6);
             h.XpFill = xp;
-            h.Level = KitV2.Text(lvl, "Lv. 1", 62, 14, 92, 46, 37.3f, Color.white, TextAnchor.MiddleCenter, "LvNumber");
+            h.Level = KitV2.Text(lvl, "Lv. 1", tx, 12, 160 - tx - 10, 46, 37.3f, Color.white, TextAnchor.MiddleCenter, "LvNumber");
             KitFit.On(h.Level, 20);
-            KitV2.Icon(root, HudArt.Icon("exp"), 16, Row1 + 7, 64, 65, "ExpIcon");
+            KitV2.BarIcon(lvl, KitArt.Get("icon_exp") ?? HudArt.Icon("exp"), "ExpIcon", RowH);
             KitV2.Tap(lvl, onHudTap);
 
-            // the HP bar: navy frame, red fill, the heart over its left end, "hp / max"
+            // the HP bar: navy frame, the heart in its left end cap, the red fill after it, "hp / max"
             var hp = KitV2.Place(root, "HpBar", 194, Row1, 436, RowH);
             var hpFill = KitV2.Bar(hp, "hp_red", KitV2.HpRed, 34.7f, 0, 0, 24);
             var track = (RectTransform)hpFill.parent;
-            track.offsetMin = new Vector2(54, 16); track.offsetMax = new Vector2(-13, -16);
+            track.offsetMin = new Vector2(tx, 16); track.offsetMax = new Vector2(-13, -16);
             hpFill.name = "HpFill";
             h.HpFill = hpFill.GetComponent<Image>();
-            h.HpText = KitV2.Text(hp, "", 54, 18, 369, 44, 34.7f, Color.white, TextAnchor.MiddleCenter, "HpText");
+            h.HpText = KitV2.Text(hp, "", tx, 18, 436 - tx - 13, 44, 34.7f, Color.white, TextAnchor.MiddleCenter, "HpText");
             KitFit.On(h.HpText, 20);
-            KitV2.Icon(root, KitArt.Get("icon_hp") ?? HudArt.Icon("heart"), 178, Row1 - 6, 80, 72, "HeartIcon");
+            KitV2.BarIcon(hp, KitArt.Get("icon_hp") ?? HudArt.Icon("heart"), "HeartIcon", RowH);
             KitV2.Tap(hp, onHudTap);
 
             // ATK / DEF pills
             var atk = KitV2.HudPill(root, 643, Row1, 165, RowH, "AtkPill").rectTransform;
-            h.Atk = KitV2.Text(atk, "", 60, 18, 98, 44, 34.7f, Color.white, TextAnchor.MiddleCenter, "AtkChip");
+            h.Atk = KitV2.Text(atk, "", tx, 18, 165 - tx - 12, 44, 34.7f, Color.white, TextAnchor.MiddleCenter, "AtkChip");
             KitFit.On(h.Atk, 18);
-            KitV2.Icon(root, KitArt.Get("icon_atk") ?? HudArt.Icon("sword"), 638, Row1 - 3, 64, 64, "SwordIcon");
+            KitV2.BarIcon(atk, KitArt.Get("icon_atk") ?? HudArt.Icon("sword"), "SwordIcon", RowH);
             var def = KitV2.HudPill(root, 822, Row1, 143, RowH, "DefPill").rectTransform;
-            h.Def = KitV2.Text(def, "", 58, 18, 78, 44, 34.7f, Color.white, TextAnchor.MiddleCenter, "DefChip");
+            h.Def = KitV2.Text(def, "", tx, 18, 143 - tx - 12, 44, 34.7f, Color.white, TextAnchor.MiddleCenter, "DefChip");
             KitFit.On(h.Def, 18);
-            KitV2.Icon(root, KitArt.Get("icon_def") ?? HudArt.Icon("shield"), 817, Row1 - 3, 59, 64, "ShieldIcon");
+            KitV2.BarIcon(def, KitArt.Get("icon_def") ?? HudArt.Icon("shield"), "ShieldIcon", RowH);
 
             h.SettingsButton = (RectTransform)KitV2.SettingsButton(root, 979, Row1, 80, HudArt.Icon("cog"), onSettings).transform;
 
@@ -78,9 +79,9 @@ namespace RogueStars.Client.Screens
             {
                 var chip = KitV2.HudPill(root, 21, Row2, 176, RowH, "CoinsChip", 0.8f).rectTransform;
                 h.CoinsChip = chip;
-                h.Coins = KitV2.Text(chip, "0", 72, 12, 96, 56, 42.7f, Color.white, TextAnchor.MiddleCenter, "Coins");
+                h.Coins = KitV2.Text(chip, "0", tx, 12, 176 - tx - 12, 56, 42.7f, Color.white, TextAnchor.MiddleCenter, "Coins");
                 KitFit.On(h.Coins, 20);
-                KitV2.Icon(root, KitArt.Get("icon_run_coin") ?? HudArt.Icon("coin"), 11, Row2 - 5, 80, 80, "CoinIcon");
+                KitV2.BarIcon(chip, KitArt.Get("icon_run_coin") ?? HudArt.Icon("coin"), "CoinIcon", RowH);
             }
             h.Round = KitV2.Text(root, BattlePlaybackScreen.RoundLabel(1), 230, Row2 + 11, 620, 59, 50.7f, Color.white, TextAnchor.MiddleCenter, "Round");
             var skip = KitV2.HudPill(root, 925, Row2, 134, RowH, "SkipButton", 0.8f).rectTransform;
@@ -117,10 +118,17 @@ namespace RogueStars.Client.Screens
             XpText = hasLevel ? "XP " + st.Xp + " / " + st.XpNeed : "";
         }
 
+        private System.Collections.Generic.Dictionary<string, GameObject> _parts;
+
         private void ShowPart(string name, bool on)
         {
-            var t = Root != null ? Root.Find(name) : null;
-            if (t != null && t.gameObject.activeSelf != on) t.gameObject.SetActive(on);
+            if (Root == null) return;
+            if (_parts == null)
+            {
+                _parts = new System.Collections.Generic.Dictionary<string, GameObject>();
+                foreach (var t in Root.GetComponentsInChildren<Transform>(true)) if (!_parts.ContainsKey(t.name)) _parts[t.name] = t.gameObject;
+            }
+            if (_parts.TryGetValue(name, out var go) && go != null && go.activeSelf != on) go.SetActive(on);
         }
     }
 }

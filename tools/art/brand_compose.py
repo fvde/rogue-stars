@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""App icon and loading screen with the REAL worm (owner request 2026-11-28 via gameplay): only the backgrounds are generated
+(packages brand-icon-bg, brand-loading); the existing hero_worm sprite is placed on top, so the worm is exactly the game's worm.
+
+Runs in the ComfyUI venv:
+    brand_compose.py icon <icon_bg.png> <out_dir>      -> app_icon_full.png (1024), app_icon_fg.png (432, worm in the central
+                                                          66% safe zone, transparent), app_icon_bg.png (432, the background)
+    brand_compose.py loading <loading_bg.png> <out.png> -> 1080x2400: backdrop scaled to cover, worm in front of the portal in the
+                                                          middle band, lower third left alone (progress bar and tips go there)
+"""
+import os, sys
+import numpy as np
+from PIL import Image
+
+WORM = os.path.expanduser("~/Projects/rogue-stars/client/RogueStars/Assets/Art/Resources/Art/Hero/hero_worm.png")
+
+
+def worm(height):
+    w = Image.open(WORM).convert("RGBA")
+    a = np.asarray(w)[..., 3]; ys, xs = np.nonzero(a > 8)
+    w = w.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+    s = height / w.height
+    return w.resize((max(1, round(w.width * s)), height), Image.LANCZOS)
+
+
+def cover(img, W, H):
+    s = max(W / img.width, H / img.height)
+    img = img.resize((round(img.width * s), round(img.height * s)), Image.LANCZOS)
+    x, y = (img.width - W) // 2, (img.height - H) // 2
+    return img.crop((x, y, x + W, y + H))
+
+
+def icon(bg_path, out_dir):
+    os.makedirs(out_dir, exist_ok=True)
+    bg = cover(Image.open(bg_path).convert("RGBA"), 1024, 1024)
+    full = bg.copy(); wm = worm(700)                         # worm ~68% of the icon height, centred a touch low
+    full.alpha_composite(wm, ((1024 - wm.width) // 2, (1024 - wm.height) // 2 + 30))
+    full.convert("RGB").save(os.path.join(out_dir, "app_icon_full.png"))
+    fg = Image.new("RGBA", (432, 432), (0, 0, 0, 0)); safe = 432 * 0.66
+    ref = worm(1000); diag = (ref.width ** 2 + ref.height ** 2) ** 0.5
+    wf = worm(int(1000 * safe / diag))                        # whole bounding box inside the 66% safe CIRCLE (launcher masks)
+    fg.alpha_composite(wf, ((432 - wf.width) // 2, (432 - wf.height) // 2))
+    fg.save(os.path.join(out_dir, "app_icon_fg.png"))
+    cover(Image.open(bg_path).convert("RGBA"), 432, 432).convert("RGB").save(os.path.join(out_dir, "app_icon_bg.png"))
+    print("icon ->", out_dir)
+
+
+def loading(bg_path, out):
+    bg = cover(Image.open(bg_path).convert("RGBA"), 1080, 2400)
+    wm = worm(560)                                            # worm stands in the middle band, feet above the lower third
+    bg.alpha_composite(wm, ((1080 - wm.width) // 2, 1560 - wm.height))
+    bg.convert("RGB").save(out); print("loading ->", out)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 4 or sys.argv[1] not in ("icon", "loading"):
+        sys.exit(__doc__)
+    (icon if sys.argv[1] == "icon" else loading)(sys.argv[2], sys.argv[3])

@@ -1,0 +1,17 @@
+{
+  "_about": "App icon background (square). The real hero_worm sprite goes on top (brand_compose.py) for the 1024 full icon; the adaptive icon uses it as the background layer.",
+  "variants_from": "~/Projects/rogue-stars/tools/art/prompts/direction-icon-n.json",
+  "width": 1024,
+  "height": 1024,
+  "name": "pkg-brand-icon-bg",
+  "seeds": [
+    9431,
+    9432
+  ],
+  "suffix": ", app icon background, full frame edge to edge, simple bold cartoon shapes, centred composition",
+  "negative": "text, letters, characters, creatures, worm, person, UI, frame, border, photo, white background, busy details",
+  "subjects": {
+    "icon_bg_portal": "a rich deep purple space background with one big glowing teal portal ring in the centre and a few small gold stars",
+    "icon_bg_star": "a deep navy space background with a big soft golden star-burst glow in the centre and a few small stars"
+  }
+}

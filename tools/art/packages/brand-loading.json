@@ -1,0 +1,18 @@
+{
+  "_about": "Loading illustration 1080x2400 (generated portrait, upscaled). The real hero_worm sprite is placed in front of the portal afterwards (tools/art/brand_compose.py). Key subject in the middle 1080x1600; lower third quiet for the bar and tips; upper third open for the logo. Calmer and less saturated than the home backdrops (owner: 'too intense').",
+  "variants_from": "~/Projects/rogue-stars/tools/art/prompts/direction-icon-n.json",
+  "width": 704,
+  "height": 1536,
+  "name": "pkg-brand-loading",
+  "seeds": [
+    9421,
+    9422
+  ],
+  "suffix": ", mobile game loading screen background, full frame edge to edge, soft and calm, gentle low saturation colours, cartoon illustration with bold clean shapes",
+  "negative": "text, letters, characters, creatures, worm, person, UI, buttons, frame, busy details, photo, white background, neon, high contrast, oversaturated",
+  "subjects": {
+    "loading_portal_calm": "a calm deep blue-violet cosmic sky with a softly glowing round teal portal floating in the middle of the frame, a few faint stars, the lower third fades into a smooth dark empty area, the top third is open empty sky",
+    "loading_portal_dusk": "a quiet purple-and-rose cosmic dusk with a softly glowing round violet portal in the middle of the frame and two small floating rocks beside it, faint stars, the lower third is a smooth dark empty area, the top third is open sky",
+    "loading_portal_planet": "a calm navy cosmic sky with a softly glowing round teal portal hovering just above the gentle curve of a small dark planet horizon in the middle of the frame, faint stars, the lower third is the smooth dark planet surface, the top third is open sky"
+  }
+}

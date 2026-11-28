@@ -59,9 +59,7 @@ namespace RogueStars.Client.Screens
         public static Text Chunky(Transform parent, string text, int size, Color color, TextAnchor align, string name = "Label")
         {
             var t = Ui.Display(parent, text, size, color, align, name);
-            var o = t.gameObject.AddComponent<Outline>();
-            o.effectColor = new Color(0.08f, 0.04f, 0.12f, 0.9f);
-            o.effectDistance = new Vector2(2, -2);
+            Ui.Outlined(t);
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             return t;
         }
@@ -164,17 +162,11 @@ namespace RogueStars.Client.Screens
             return root;
         }
 
-        /// <summary>A red count badge in the top-right corner of <paramref name="target"/> (nothing for 0).</summary>
-        public static void Badge(Transform target, int count, float size = 48)
+        /// <summary>A red count badge inside the top-right corner of <paramref name="target"/> (the kit badge, <see cref="KitV2.Badge"/>; nothing for 0).</summary>
+        public static void Badge(Transform target, int count, float size = KitV2.BadgeSize)
         {
             if (count <= 0) return;
-            var b = Ui.Panel(target, BadgeRed, "Badge");
-            b.sprite = UiShapes.Circle;
-            b.raycastTarget = false;
-            Place(b, new Vector2(1, 1), new Vector2(6, 6), new Vector2(size, size));
-            UiShapes.Outline(b.rectTransform, Color.white, size / 2, 3);
-            var t = Ui.Display(b.transform, count > 99 ? "99" : count.ToString(), Mathf.RoundToInt(size * 0.62f), Color.white, TextAnchor.MiddleCenter, "Count");
-            Ui.Stretch(t.rectTransform);
+            KitV2.Badge((RectTransform)target, count > 99 ? "99" : count.ToString(), "Badge", size);
         }
 
         /// <summary>Side-column icon button: art, label under it, count badge.</summary>

@@ -1,0 +1,17 @@
+{
+  "_about": "Text-free title emblem: code sets 'ROGUE STARS' in Paytone One on or under it.",
+  "variants_from": "~/Projects/rogue-stars/tools/art/prompts/direction-icon-n.json",
+  "width": 1024,
+  "height": 768,
+  "name": "pkg-brand-emblem",
+  "seeds": [
+    9411,
+    9412
+  ],
+  "suffix": ", mobile game title emblem, one single solid emblem, centered, isolated on a plain pure white background, bold cartoon style, thick dark navy outline",
+  "negative": "text, letters, words, numbers, watermark, blurry, photo, background scenery, characters, worm, creature, shadow, pedestal",
+  "subjects": {
+    "emblem_portal_ribbon": "a glowing purple portal ring with a wide curved blank gold ribbon banner across its lower half, a few gold stars around the ring",
+    "emblem_star_badge": "a big rounded gold five-pointed star badge with a small swirling purple portal at its centre and a blank navy ribbon banner across the bottom"
+  }
+}

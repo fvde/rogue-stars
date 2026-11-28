@@ -168,7 +168,7 @@ namespace RogueStars.Client.Screens
                     c.rectTransform.anchorMin = c.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
                     c.rectTransform.sizeDelta = new Vector2(300, 90);
                     c.rectTransform.anchoredPosition = new Vector2(0, 190);
-                    c.gameObject.AddComponent<Outline>().effectColor = HubKit.OrangeInk;
+                    Ui.Outlined(c, HubKit.OrangeInk);
                     anim.Counter = c;
                     break;
                 }

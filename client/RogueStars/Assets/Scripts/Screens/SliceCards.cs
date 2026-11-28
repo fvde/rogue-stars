@@ -232,7 +232,7 @@ namespace RogueStars.Client.Screens
             tag.rectTransform.anchoredPosition = new Vector2(14 * s, 4 * s);
             UiShapes.Outline(tag.rectTransform, IsoArt.Ink, 12 * s, 3);
             var tt = Ui.Display(tag.transform, spec.Tier, (int)(32 * s * k), Color.white, TextAnchor.MiddleCenter, "Tier");
-            var tto = tt.gameObject.AddComponent<Outline>(); tto.effectColor = new Color(0, 0, 0, 0.55f); tto.effectDistance = new Vector2(2 * s, -2 * s);
+            Ui.Outlined(tt);
             tt.raycastTarget = false;
             Ui.Stretch(tt.rectTransform);
             if (onInfo != null)
@@ -250,7 +250,7 @@ namespace RogueStars.Client.Screens
                 qrt.GetComponent<Image>().color = new Color(0, 0, 0, 0);
                 UiShapes.Outline(qrt, IsoArt.Ink, 32 * s, 4);
                 var qt = SliceKit.Chunky(qrt, "?", (int)(44 * s), new Color32(0x3A, 0x34, 0x50, 255), TextAnchor.MiddleCenter, "Q");
-                foreach (var o in qt.GetComponents<Shadow>()) UnityEngine.Object.DestroyImmediate(o);
+                Ui.Plain(qt);
                 Ui.Stretch(qt.rectTransform);
             }
             return brt;

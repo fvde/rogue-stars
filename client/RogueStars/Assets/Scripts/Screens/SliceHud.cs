@@ -20,7 +20,7 @@ namespace RogueStars.Client.Screens
         public static readonly Color PillDark = new Color32(0x24, 0x1E, 0x34, 235);
         public static readonly Color PillEdge = new Color32(0x0E, 0x0A, 0x14, 255);
 
-        /// <summary>White chunky display text with a thick dark stroke and a drop (numbers, titles).</summary>
+        /// <summary>White display text with the one thin dark outline (<see cref="Ui.Outlined"/>: numbers, titles).</summary>
         public static Text Chunky(Transform parent, string text, int size, Color? color = null, TextAnchor align = TextAnchor.MiddleCenter, string name = "Label")
         {
             var t = Ui.Display(parent, text != null ? text.Replace("→", "»") : text, size, color ?? Color.white, align, name);
@@ -29,14 +29,7 @@ namespace RogueStars.Client.Screens
             t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
-            float d = Mathf.Max(2, size * 0.075f);
-            var o1 = t.gameObject.AddComponent<Outline>();
-            o1.effectColor = Ink; o1.effectDistance = new Vector2(d, -d);
-            var o2 = t.gameObject.AddComponent<Outline>();
-            o2.effectColor = Ink; o2.effectDistance = new Vector2(d * 0.7f, d * 0.7f);
-            var sh = t.gameObject.AddComponent<Shadow>();
-            sh.effectColor = new Color(Ink.r, Ink.g, Ink.b, 0.9f); sh.effectDistance = new Vector2(0, -d * 1.6f);
-            return t;
+            return Ui.Outlined(t, Ink);
         }
 
         /// <summary>Places a rect by its centre and size in reference pixels (from the top or the bottom edge of the parent).</summary>
@@ -140,7 +133,10 @@ namespace RogueStars.Client.Screens
 
         /// <summary>Builds the top HUD over <paramref name="parent"/> (a full-screen rect of width <paramref name="width"/>).</summary>
         /// <summary>Reference px (1080 wide): the level pill's centre / width and the HP heart's centre / size (they must not overlap).</summary>
-        public const float LevelPillX = 128, LevelPillW = 144, HeartX = 254, HeartSize = 76;
+        public const float LevelPillX = 110, LevelPillW = 180;
+
+        /// <summary>Height of every HUD pill (reference px): one height, so every bar icon (<see cref="KitV2.BarIcon"/>) has one size.</summary>
+        public const float PillH = 64;
 
         public static SliceHud Build(RectTransform parent, float width, Action onCog, Action onLevel, bool coins)
         {
@@ -152,9 +148,12 @@ namespace RogueStars.Client.Screens
 
             // level: EXP hexagon over a dark pill with the XP fill (playtest 0.1.325: the pill ends clear of the HP heart, the
             // level text shrinks to fit it instead of spilling under the heart)
-            var lvl = SliceKit.Pill(root, s, LevelPillX, 208, LevelPillW, 64, SliceKit.PillDark, "RunLevel");
+            // every pill: its icon in the left end cap (KitV2.BarIcon, 68 % of the pill's height), fill and value after it
+            float cap = KitV2.BarTextLeft(PillH) * s, rim = Mathf.Max(4, 6 * s);
+            var lvl = SliceKit.Pill(root, s, LevelPillX, 208, LevelPillW, PillH, SliceKit.PillDark, "RunLevel");
             var xpTrack = Ui.Rect(lvl.transform.Find("Face"), "XpTrack");
             Ui.Stretch(xpTrack);
+            xpTrack.offsetMin = new Vector2(cap - rim - 4 * s, 0);
             var xp = Ui.RoundPanel(xpTrack, new Color32(0x6E, 0xD2, 0xF6, 255), 22 * s, "XpFill");
             xp.raycastTarget = false;
             xp.type = Image.Type.Filled;
@@ -163,42 +162,40 @@ namespace RogueStars.Client.Screens
             Ui.Stretch(xp.rectTransform);
             h.XpFill = xp;
             var lvText = SliceKit.Chunky(lvl.transform, "Lv. 1", (int)(42 * s), Color.white, TextAnchor.MiddleCenter, "LvNumber");
-            Ui.Stretch(lvText.rectTransform, 40 * s, 0, 8 * s, 2);
+            Ui.Stretch(lvText.rectTransform, cap, 0, 8 * s, 2);
             lvText.horizontalOverflow = HorizontalWrapMode.Wrap;
             lvText.resizeTextForBestFit = true; lvText.resizeTextMaxSize = lvText.fontSize; lvText.resizeTextMinSize = Mathf.Max(10, (int)(26 * s));
             h.Level = lvText;
             var lvBtn = lvl.gameObject.AddComponent<Button>();
             lvBtn.targetGraphic = lvl;
             if (onLevel != null) lvBtn.onClick.AddListener(() => onLevel());
-            var expIcon = SliceKit.Icon(root, "exp", s, 56, 206, 74, false, "ExpIcon");
-            var expCap = SliceKit.Chunky(expIcon.transform, "EXP", (int)(22 * s), Color.white, TextAnchor.MiddleCenter, "ExpCaption");
-            Ui.Stretch(expCap.rectTransform);
+            KitV2.BarIcon(lvl.rectTransform, KitArt.Get("icon_exp") ?? HudArt.Icon("exp"), "ExpIcon", PillH * s);
 
             // HP pill: red fill with the heart
-            var hp = SliceKit.Pill(root, s, 420, 208, 340, 64, new Color32(0x4A, 0x16, 0x22, 255), "HpBar");
+            var hp = SliceKit.Pill(root, s, 402, 208, 376, PillH, new Color32(0x4A, 0x16, 0x22, 255), "HpBar");
             var hpFill = Ui.RoundPanel(hp.transform.Find("Face"), new Color32(0xEE, 0x3E, 0x4E, 255), 22 * s, "HpFill");
             hpFill.raycastTarget = false;
             hpFill.type = Image.Type.Filled;
             hpFill.fillMethod = Image.FillMethod.Horizontal;
-            Ui.Stretch(hpFill.rectTransform);
+            Ui.Stretch(hpFill.rectTransform, cap - rim - 4 * s, 0, 0, 0);
             h.HpFill = hpFill;
             var shine = Ui.RoundPanel(hpFill.transform, new Color(1, 1, 1, 0.22f), 10 * s, "Shine");
             shine.raycastTarget = false;
             shine.rectTransform.anchorMin = new Vector2(0, 0.55f); shine.rectTransform.anchorMax = new Vector2(1, 0.9f);
             shine.rectTransform.offsetMin = new Vector2(14 * s, 0); shine.rectTransform.offsetMax = new Vector2(-14 * s, 0);
             h.HpText = SliceKit.Chunky(hp.transform, "", (int)(44 * s), Color.white, TextAnchor.MiddleCenter, "HpText");
-            Ui.Stretch(h.HpText.rectTransform, 40 * s, 0, 6, 2);
-            SliceKit.Icon(root, "heart", s, HeartX, 204, HeartSize, false, "HeartIcon");
+            Ui.Stretch(h.HpText.rectTransform, cap, 0, 6, 2);
+            KitV2.BarIcon(hp.rectTransform, KitArt.Get("icon_hp") ?? HudArt.Icon("heart"), "HeartIcon", PillH * s);
 
             // ATK / DEF pills
-            h.AtkPill = SliceKit.Pill(root, s, 712, 208, 152, 60, SliceKit.PillDark, "AtkPill").rectTransform;
+            h.AtkPill = SliceKit.Pill(root, s, 697, 208, 186, PillH, SliceKit.PillDark, "AtkPill").rectTransform;
             h.Atk = SliceKit.Chunky(h.AtkPill, "", (int)(40 * s), Color.white, TextAnchor.MiddleCenter, "AtkChip");
-            Ui.Stretch(h.Atk.rectTransform, 24 * s, 0, 4, 2);
-            SliceKit.Icon(root, "sword", s, 624, 204, 72, false, "SwordIcon");
-            h.DefPill = SliceKit.Pill(root, s, 902, 208, 144, 60, SliceKit.PillDark, "DefPill").rectTransform;
+            Ui.Stretch(h.Atk.rectTransform, cap, 0, 10 * s, 2);
+            KitV2.BarIcon(h.AtkPill, KitArt.Get("icon_atk") ?? HudArt.Icon("sword"), "SwordIcon", PillH * s);
+            h.DefPill = SliceKit.Pill(root, s, 889, 208, 170, PillH, SliceKit.PillDark, "DefPill").rectTransform;
             h.Def = SliceKit.Chunky(h.DefPill, "", (int)(40 * s), Color.white, TextAnchor.MiddleCenter, "DefChip");
-            Ui.Stretch(h.Def.rectTransform, 24 * s, 0, 4, 2);
-            SliceKit.Icon(root, "shield", s, 826, 204, 64, false, "ShieldIcon");
+            Ui.Stretch(h.Def.rectTransform, cap, 0, 10 * s, 2);
+            KitV2.BarIcon(h.DefPill, KitArt.Get("icon_def") ?? HudArt.Icon("shield"), "ShieldIcon", PillH * s);
 
             // cog (pause)
             var cog = Ui.Button(root, "", onCog, new Color(0, 0, 0, 0), 70 * s, 70 * s, true, 20);
@@ -225,12 +222,12 @@ namespace RogueStars.Client.Screens
 
             if (coins)
             {
-                var chip = SliceKit.Pill(root, s, 156, 296, 180, 66, SliceKit.PillDark, "CoinsChip");
+                var chip = SliceKit.Pill(root, s, LevelPillX, 296, LevelPillW, PillH, SliceKit.PillDark, "CoinsChip");
                 h.CoinsChip = chip.rectTransform;
                 // #2: the count at the size of the other pills' numbers (HP 44, ATK / DEF 40)
                 h.Coins = SliceKit.Chunky(chip.transform, "-", (int)(42 * s), Color.white, TextAnchor.MiddleCenter, "Coins");
-                Ui.Stretch(h.Coins.rectTransform, 50 * s, 0, 4, 2);
-                SliceKit.Icon(root, "coin", s, 62, 296, 70, false, "CoinIcon");
+                Ui.Stretch(h.Coins.rectTransform, cap, 0, 10 * s, 2);
+                KitV2.BarIcon(chip.rectTransform, KitArt.Get("icon_run_coin") ?? HudArt.Icon("coin"), "CoinIcon", PillH * s);
             }
             return h;
         }
@@ -263,9 +260,16 @@ namespace RogueStars.Client.Screens
 
         private void ShowPart(string name, bool on)
         {
-            var t = Root != null ? Root.Find(name) : null;
-            if (t != null && t.gameObject.activeSelf != on) t.gameObject.SetActive(on);
+            if (Root == null) return;
+            if (_parts == null)
+            {
+                _parts = new Dictionary<string, GameObject>();
+                foreach (var t in Root.GetComponentsInChildren<Transform>(true)) if (!_parts.ContainsKey(t.name)) _parts[t.name] = t.gameObject;
+            }
+            if (_parts.TryGetValue(name, out var go) && go != null && go.activeSelf != on) go.SetActive(on);
         }
+
+        private Dictionary<string, GameObject> _parts;
 
         // ---- the boss rail ----------------------------------------------------------------------------------------------
 

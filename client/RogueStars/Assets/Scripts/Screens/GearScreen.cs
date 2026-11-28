@@ -101,8 +101,8 @@ namespace RogueStars.Client.Screens
                 KitV2.SmallButton(d, "button_small_blue", 27, 29, 213, 85, KitV2.Blue, GearGuide.SortLabel(_sort), () => SetSort(GearGuide.NextSort(_sort)), "SortToggle");
                 var t = KitV2.Text(d, title + " · " + list.Count, 250, 43, 600, 59, 53.3f, Color.white, TextAnchor.MiddleCenter, "InventoryTitle");
                 KitFit.On(t, 28);
-                KitV2.SmallButton(d, "button_small_yellow", 874, 29, 179, 85, KitV2.Yellow, "Feed", OpenFeed, "FeedSpares");
-                if (feedable > 0) KitV2.BadgeRed(d, 1009, 7, feedable > 99 ? "99+" : feedable.ToString(), 64, "FeedBadge");
+                var feed = KitV2.SmallButton(d, "button_small_yellow", 874, 29, 179, 85, KitV2.Yellow, "Feed", OpenFeed, "FeedSpares");
+                if (feedable > 0) KitV2.Badge((RectTransform)feed.transform, feedable > 99 ? "99+" : feedable.ToString(), "FeedBadge");
             });
 
             ShownParts.Clear();

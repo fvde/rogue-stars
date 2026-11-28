@@ -202,23 +202,13 @@ namespace RogueStars.Client.UiKit
             return img;
         }
 
-        /// <summary>White display text with the board's navy outline, placed at board coordinates.</summary>
+        /// <summary>White display text with the one thin navy outline (<see cref="Ui.Outlined"/>, no drop shadow), placed at board coordinates.</summary>
         public static Text Text(Transform parent, string text, float x, float y, float w, float h, float size, Color? color = null,
             TextAnchor align = TextAnchor.MiddleCenter, string name = "Text", bool outline = true)
         {
             var t = Kit.Title(parent, text, Mathf.RoundToInt(size), color ?? Color.white, align, name);
             At(t.rectTransform, x, y, w, h);
-            foreach (var o in t.GetComponents<Outline>())
-            {
-                if (!outline) { UnityEngine.Object.DestroyImmediate(o); continue; }
-                o.effectColor = Ink;
-            }
-            if (outline)
-            {
-                var sh = t.gameObject.AddComponent<Shadow>();
-                sh.effectColor = new Color(Ink.r, Ink.g, Ink.b, 0.85f);
-                sh.effectDistance = new Vector2(0, -Mathf.Max(2, size * 0.12f));
-            }
+            if (outline) Ui.Outlined(t, Ink); else Ui.Plain(t);
             return t;
         }
 
@@ -250,26 +240,6 @@ namespace RogueStars.Client.UiKit
         }
 
         // ---- composite pieces ------------------------------------------------------------------------------------
-
-        /// <summary>The red notification badge ("!" or a count) with a white and a navy ring, centred on (cx, cy).</summary>
-        public static RectTransform BadgeRed(Transform parent, float x, float y, string text = "!", float size = 64, string name = "Alert")
-        {
-            var holder = Place(parent, name, x, y, size, size);
-            var s = KitArt.Get("badge_red");
-            var img = holder.gameObject.AddComponent<Image>();
-            img.raycastTarget = false;
-            if (s != null) { img.sprite = s; img.preserveAspect = true; }
-            else
-            {
-                img.sprite = UiShapes.Circle; img.color = Ink;
-                var white = Ui.Rect(holder, "White"); Ui.Stretch(white, 4, 4, 4, 4);
-                var wi = white.gameObject.AddComponent<Image>(); wi.sprite = UiShapes.Circle; wi.color = Color.white; wi.raycastTarget = false;
-                var red = Ui.Rect(holder, "Red"); Ui.Stretch(red, 9.3f, 9.3f, 9.3f, 9.3f);
-                var ri = red.gameObject.AddComponent<Image>(); ri.sprite = UiShapes.Circle; ri.color = BadgeRedFill; ri.raycastTarget = false;
-            }
-            Text(holder, text, 4, 4, size - 8, size - 8, text.Length > 1 ? size * 0.4f : size * 0.46f, Color.white, TextAnchor.MiddleCenter, "Text", false).fontStyle = FontStyle.Bold;
-            return holder;
-        }
 
         /// <summary>The navy pip strip under a tile: 5 sockets = gems (filled), empty sockets (open) and locks (not yet).</summary>
         public static RectTransform PipStrip(Transform parent, float x, float y, IList<Color?> gems, int open, int total = 5, string name = "Pips")
@@ -318,23 +288,35 @@ namespace RogueStars.Client.UiKit
             return best;
         }
 
+        /// <summary>Kit icon id of each currency with one (tools/art/bar_icons.json; the normalised set is <see cref="KitArt.BarIcons"/>).</summary>
+        public static readonly Dictionary<string, string> CurrencyIconIds = new Dictionary<string, string>
+        {
+            { Currencies.Stamina, KitArt.StaminaIcon }, { Currencies.Diamonds, "icon_diamond" }, { Currencies.Ore, "icon_ore" },
+            { Currencies.Biomass, "icon_biomass" }, { Currencies.Metal, "icon_metal" }, { Currencies.GearCores, "icon_gear_cores" },
+            { Currencies.Grain, "icon_grain" }, { Currencies.HeroXp, "icon_hero_xp" }, { Currencies.Data, "icon_data" },
+            { Currencies.ArenaMedals, "icon_arena_medals" }, { Currencies.GuildMarks, "icon_guild_marks" }, { Currencies.AlienTokens, "icon_signals" },
+            { Currencies.BlueprintTokens, "icon_schematics" }, { Currencies.PartTokens, "icon_crates" }, { Currencies.HeroTickets, "icon_crests" },
+            { Currencies.MountTickets, "icon_saddles" }, { Currencies.HeroSigils, "icon_star_sigils" }, { Currencies.MountBolts, "icon_hangar_bolts" },
+            { RogueStars.Rules.Systems.ProgressionCurrencies.PartAwakenCores, "icon_awaken_cores" }, { Currencies.Fuel, "icon_fuel" },
+        };
+
         /// <summary>
-        /// The icon of a currency in kit chrome: the kit's <c>icon_&lt;id&gt;</c> when present (stamina, diamond, ore, biomass,
-        /// metal), else the game's currency icon.
+        /// The icon of a currency in kit chrome (the one lookup: top bar pills, START cost, explainers): its kit icon
+        /// (<see cref="CurrencyIconIds"/>) when imported, stamina the blue bolt (<see cref="StaminaIcon"/>), else the game's icon.
         /// </summary>
         public static Sprite CurrencyIcon(string c)
         {
-            string kit = c == Currencies.Diamonds ? "icon_diamond" : c == Currencies.Ore ? "icon_ore" : c == Currencies.Stamina ? "icon_stamina"
-                : c == Currencies.Biomass ? "icon_biomass" : c == Currencies.Metal ? "icon_metal" : null;
-            return (kit != null ? KitArt.Get(kit) : null) ?? RogueStars.Client.World.SummonArt.CurrencyIcon(c);
+            if (c == Currencies.Stamina) return StaminaIcon();
+            return (c != null && CurrencyIconIds.TryGetValue(c, out var kit) ? KitArt.Get(kit) : null) ?? RogueStars.Client.World.SummonArt.CurrencyIcon(c);
         }
 
         /// <summary>The navy pill of a currency in the top bar: icon, amount, the green "+" (tap = <paramref name="onPlus"/>).</summary>
         public static RectTransform CurrencyPill(Transform parent, float x, float y, float w, Sprite icon, string amount, Action onPlus, string name)
         {
             var pill = Box(parent, "currency_pill", x, y, w, 69, Ink, 34.7f, 0, null, null, name).rectTransform;
-            Icon(pill, icon, 4, 4, 60, 60);
-            var t = Text(pill, amount, 66, 14, w - 66 - 62, 40, 34.7f, Color.white, TextAnchor.MiddleCenter, "Amount");
+            BarIcon(pill, icon, "Icon", 69);
+            float tx = BarTextLeft(69);
+            var t = Text(pill, amount, tx, 14, w - tx - 64, 40, 34.7f, Color.white, TextAnchor.MiddleCenter, "Amount");
             KitFit.On(t, 20);
             if (KitArt.Get("plus_button") != null)
             {
@@ -479,7 +461,9 @@ namespace RogueStars.Client.UiKit
         {
             var img = Box(parent, "speed_button", x, y, 207, 112, Navy, 26.7f, 6.7f, Ink, null, name);
             if (KitArt.Get("speed_button") == null) Icon(img.rectTransform, glyph, 37, 35, 59, 43, "SpeedGlyph");
-            var t = Text(img.rectTransform, label, 104, 22, 92, 68, 53.3f, Color.white, TextAnchor.MiddleCenter, "SpeedText");
+            // the kit art bakes the "»" at 60-135 of 207: the speed sits clear of it (the code glyph ends at 96)
+            bool art = KitArt.Get("speed_button") != null;
+            var t = Text(img.rectTransform, label, art ? 136 : 104, 22, art ? 62 : 92, 68, art ? 46 : 53.3f, Color.white, TextAnchor.MiddleCenter, "SpeedText");
             KitFit.On(t, 28);
             return Tap(img.rectTransform, onClick);
         }

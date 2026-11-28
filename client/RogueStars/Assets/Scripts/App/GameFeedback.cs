@@ -305,8 +305,6 @@ namespace RogueStars.Client.App
             LastFloat = text;
             var t = Screens.SliceKit.Chunky(_layer, text, 64, color, TextAnchor.MiddleCenter, "FloatNumber");
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var o = t.gameObject.AddComponent<Outline>();
-            o.effectColor = new Color(0, 0, 0, 0.8f); o.effectDistance = new Vector2(3, -3);
             var rt = t.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = new Vector2(400, 90);

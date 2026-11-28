@@ -9,7 +9,7 @@ namespace RogueStars.Client.UiKit
 
     /// <summary>
     /// The game's look in one place: a warm dark palette (approved wireframes), rounded panels, chunky orange primary
-    /// buttons with a darker bottom lip, a rounded display font (Fredoka) for titles and numbers, sizes and spacing.
+    /// buttons with a darker bottom lip, the display font (Ui.DisplayFont, Paytone One) for titles and numbers, sizes and spacing.
     /// </summary>
     public static class Theme
     {

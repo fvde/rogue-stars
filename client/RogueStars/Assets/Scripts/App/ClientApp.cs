@@ -366,14 +366,10 @@ namespace RogueStars.Client.App
                 var cb = chip.gameObject.AddComponent<Button>(); // tap: what it is for and where to spend it
                 cb.targetGraphic = chip;
                 cb.onClick.AddListener(() => ShowCurrency(id));
-                var icon = Ui.Panel(chip.transform, Color.white, "Icon");
-                icon.sprite = World.SummonArt.CurrencyIcon(id); icon.preserveAspect = true; icon.raycastTarget = false;
-                var irt = icon.rectTransform;
-                irt.anchorMin = irt.anchorMax = irt.pivot = new Vector2(0, 0.5f);
-                irt.sizeDelta = new Vector2(44, 44); irt.anchoredPosition = new Vector2(2, 0);
+                KitV2.BarIcon(chip.rectTransform, KitV2.CurrencyIcon(id), "Icon", 56); // the one bar icon slot
                 var t = Screens.SliceKit.Chunky(chip.transform, "", 28, Color.white, TextAnchor.MiddleCenter, "Chip:" + id);
                 t.resizeTextForBestFit = true; t.resizeTextMinSize = 16; t.resizeTextMaxSize = t.fontSize;
-                Ui.Stretch(t.rectTransform, 46, 0, 6, 0);
+                Ui.Stretch(t.rectTransform, KitV2.BarTextLeft(56), 0, 6, 0);
                 _live.Add(new KeyValuePair<Text, Func<string>>(t, () => ChipText(id)));
                 if (s.Content.Regen(id) != null)
                 {
@@ -457,12 +453,7 @@ namespace RogueStars.Client.App
         }
 
         /// <summary>A currency's icon in the kit bar: the kit's icon_&lt;id&gt; when present, else the game's currency icon.</summary>
-        public static Sprite KitCurrencyIcon(string c)
-        {
-            string kit = c == Currencies.Diamonds ? "icon_diamond" : c == Currencies.Ore ? "icon_ore" : c == Currencies.Stamina ? "icon_stamina"
-                : c == Currencies.Biomass ? "icon_biomass" : c == Currencies.Metal ? "icon_metal" : null;
-            return (kit != null ? KitArt.Get(kit) : null) ?? World.SummonArt.CurrencyIcon(c);
-        }
+        public static Sprite KitCurrencyIcon(string c) => KitV2.CurrencyIcon(c);
 
         /// <summary>The chip of a currency in the bar (fly-to target, G1), null when it is not shown on this screen.</summary>
         public RectTransform ChipOf(string currency)

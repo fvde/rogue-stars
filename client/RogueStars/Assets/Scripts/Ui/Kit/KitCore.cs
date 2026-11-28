@@ -26,7 +26,98 @@ namespace RogueStars.Client.UiKit
             return s;
         }
 
-        public static void ClearCache() => Cache.Clear();
+        public static void ClearCache() { Cache.Clear(); OpaqueCache.Clear(); }
+
+        /// <summary>
+        /// The kit id of the stamina icon: the one switch for the approved blue lightning bolt (until it is imported, nothing
+        /// loads and <see cref="KitV2.StaminaIcon"/> draws the code bolt).
+        /// </summary>
+        public const string StaminaIcon = "icon_stamina";
+
+        /// <summary>
+        /// The normalised bar icons (tools/art/bar_icons.py, picks "bar-icons/…"): one 128 px canvas each, centred by visual mass
+        /// at the same visual size, drawn whole in the bar slot and never trimmed. Mirrors the importer's KitImportRules.BarIcons
+        /// (plus the stamina bolt once approved).
+        /// </summary>
+        public static readonly HashSet<string> BarIcons = new HashSet<string>
+        {
+            "icon_hp", "icon_exp", "icon_run_coin", "icon_diamond", "icon_ore", "icon_gear_cores", "icon_arena_medals", "icon_guild_marks",
+            "icon_schematics", "icon_crates", "icon_star_sigils", "icon_awaken_cores", "icon_fuel", StaminaIcon,
+        };
+
+        /// <summary>True for a sprite of the normalised bar icon set (the kit sprite loaded by its id).</summary>
+        public static bool IsBarIcon(Sprite s) => s != null && BarIcons.Contains(s.name) && Get(s.name) == s;
+
+        private static readonly Dictionary<Sprite, Sprite> OpaqueCache = new Dictionary<Sprite, Sprite>();
+
+        /// <summary>
+        /// <paramref name="s"/> cut to its opaque pixels (alpha at least 50 %), so an icon with uneven transparent padding sizes
+        /// and centres like the others in a bar slot. Reads the texture back through the GPU (the art is not CPU-readable);
+        /// without a graphics device, or when nothing is opaque, the sprite as it is. Cached per sprite.
+        /// </summary>
+        public static Sprite Opaque(Sprite s)
+        {
+            if (s == null) return null;
+            if (OpaqueCache.TryGetValue(s, out var hit) && hit != null) return hit;
+            var cut = s;
+            try
+            {
+                var r = OpaqueRect(s);
+                var tr = s.textureRect;
+                if (r.width >= 2 && r.height >= 2 && (r.width < tr.width - 1 || r.height < tr.height - 1))
+                {
+                    cut = Sprite.Create(s.texture, new Rect(tr.x + r.x, tr.y + r.y, r.width, r.height), new Vector2(0.5f, 0.5f), s.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+                    cut.name = s.name + "_opaque";
+                }
+            }
+            catch (System.Exception) { cut = s; }
+            OpaqueCache[s] = cut;
+            return cut;
+        }
+
+        /// <summary>The opaque bounds of <paramref name="s"/> in its texture rect's pixels (empty when unknown).</summary>
+        public static Rect OpaqueRect(Sprite s)
+        {
+            var tex = s.texture;
+            var tr = s.textureRect;
+            int w = Mathf.RoundToInt(tr.width), h = Mathf.RoundToInt(tr.height);
+            if (tex == null || w < 2 || h < 2) return Rect.zero;
+            Color32[] px;
+            if (tex.isReadable && tex is Texture2D t2) px = Array32(t2.GetPixels(Mathf.RoundToInt(tr.x), Mathf.RoundToInt(tr.y), w, h));
+            else
+            {
+                if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return Rect.zero;
+                var rt = RenderTexture.GetTemporary(tex.width, tex.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+                var prev = RenderTexture.active;
+                Graphics.Blit(tex, rt);
+                RenderTexture.active = rt;
+                var read = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                read.ReadPixels(new Rect(tr.x, tr.y, w, h), 0, 0);
+                read.Apply(false);
+                RenderTexture.active = prev;
+                RenderTexture.ReleaseTemporary(rt);
+                px = read.GetPixels32();
+                Object.DestroyImmediate(read);
+            }
+            int x0 = w, y0 = h, x1 = -1, y1 = -1;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    if (px[y * w + x].a >= 128)
+                    {
+                        if (x < x0) x0 = x;
+                        if (x > x1) x1 = x;
+                        if (y < y0) y0 = y;
+                        if (y > y1) y1 = y;
+                    }
+            return x1 < 0 ? Rect.zero : new Rect(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+        }
+
+        private static Color32[] Array32(Color[] c)
+        {
+            var o = new Color32[c.Length];
+            for (int i = 0; i < c.Length; i++) o[i] = c[i];
+            return o;
+        }
 
         /// <summary>
         /// Skin <paramref name="img"/> with the kit sprite <paramref name="piece"/> when it exists (true), else make it the
