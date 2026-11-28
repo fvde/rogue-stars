@@ -80,6 +80,42 @@ namespace RogueStars.Client.Tests
             Assert.That(_f.App.CoachLayer.childCount, Is.EqualTo(0));
         }
 
+        /// <summary>
+        /// Owner playtest 2026-11-28: every mark explains its thing once — the roll only before the first roll, the pick only
+        /// on the first level-up draft; the account's lifetime counters remember it (a retried tutorial shows neither again).
+        /// </summary>
+        [Test]
+        public void EachMark_ShowsOnce_RollAndPickNeverRepeat()
+        {
+            var run = StartTutorial();
+            var screen = Open();
+            Assert.That(screen.CoachMark, Is.EqualTo(CoachMarks.Roll));
+            Assert.That(_f.Service.ExecuteNow(new RunRoll()).Ok, Is.True);
+            run = S.Run.Active;
+            if (run.Phase == RunPhase.AwaitRoll)
+            {
+                screen.Rebuild();
+                screen.Frame(0.1f);
+                screen.UpdateCoach();
+                Assert.That(screen.CoachMark, Is.Null, "the second roll has no pointer");
+            }
+            Assert.That(CoachMarks.For(S, C, false, false), Is.Null.Or.Not.EqualTo(CoachMarks.Roll));
+
+            // the first draft points at a card; once a skill is picked, the next draft has no pointer
+            run.Phase = RunPhase.Draft; run.MythicDraft = false;
+            run.DraftOffer.Clear(); run.DraftOffer.AddRange(new[] { "crit_keen", "gen_power", "gen_guard" });
+            Assert.That(CoachMarks.For(S, C, true, false), Is.EqualTo(CoachMarks.Pick));
+            Assert.That(_f.Service.ExecuteNow(new RunDraftPick { SkillId = "crit_keen" }).Ok, Is.True);
+            run = S.Run.Active;
+            run.Phase = RunPhase.Draft; run.MythicDraft = false;
+            run.DraftOffer.Clear(); run.DraftOffer.AddRange(new[] { "gen_power", "gen_guard", "crit_keen" });
+            Assert.That(CoachMarks.For(S, C, true, false), Is.Null, "the second draft has no pointer");
+
+            // a retried tutorial: still none
+            run.Phase = RunPhase.AwaitRoll;
+            Assert.That(CoachMarks.For(S, C, false, false), Is.Null);
+        }
+
         [Test]
         public void SkipTips_TurnsTheMarksOff_ForThisRun()
         {

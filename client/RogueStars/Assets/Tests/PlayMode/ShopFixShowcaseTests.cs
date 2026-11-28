@@ -68,7 +68,7 @@ namespace RogueStars.Client.PlayTests
                 if (i < 40) tile.Next.Add(i + 1);
                 run.Tiles.Add(tile);
             }
-            run.BoardEnd = 40; run.BossGateTile = -1; run.Position = 0; run.Trail.Clear(); run.Trail.Add(0);
+            run.BoardEnd = 40; run.BossTile = -1; run.Position = 0; run.Trail.Clear(); run.Trail.Add(0);
             run.Coins = 600;
             _app.Router.Push(new RunScreen());
             var screen = (RunScreen)_app.Router.Current;

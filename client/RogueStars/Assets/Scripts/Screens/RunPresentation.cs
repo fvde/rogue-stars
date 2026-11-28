@@ -36,11 +36,13 @@ namespace RogueStars.Client.Screens
         public bool Passed;
     }
 
-    /// <summary>The boss clock bar: fill (awakening 0..1), "Roll n/N" and the miniboss markers.</summary>
+    /// <summary>The boss clock bar: fill (awakening 0..1), "Roll n/N", how far the approaching boss is and the miniboss markers.</summary>
     public sealed class BossClockInfo
     {
         public float Fill;
         public string RollText;
+        /// <summary>"Boss in 23" (steps to the boss's tile, RunSystem.StepsToBoss), "Boss here!" on the worm's tile; null without one.</summary>
+        public string ApproachText;
         public readonly List<BossClockMarker> Markers = new List<BossClockMarker>();
     }
 
@@ -101,7 +103,7 @@ namespace RogueStars.Client.Screens
         /// </summary>
         public static BossClockInfo BossClock(ContentDb c, ActiveRun run)
         {
-            var info = new BossClockInfo { Fill = (float)Math.Max(0, Math.Min(1, run.Awakening / 100.0)), RollText = RunScreen.RollText(c, run) };
+            var info = new BossClockInfo { Fill = (float)Math.Max(0, Math.Min(1, run.Awakening / 100.0)), RollText = RunScreen.RollText(c, run), ApproachText = ApproachText(run) };
             if (run.Mode == RunMode.Burrow) return info; // floors have no minibosses
             var level = c.RunLevel(run.LevelId);
             bool lairs = level != null && level.FixedTiles.Exists(ft => ft.TileId == "miniboss");
@@ -109,6 +111,13 @@ namespace RogueStars.Client.Screens
             for (int i = 0; i < n; i++)
                 info.Markers.Add(new BossClockMarker { At = (i + 1f) / (n + 1f), Passed = run.MinibossesDefeated > i });
             return info;
+        }
+
+        /// <summary>The boss approaching on the board: "Boss in 23" (steps), "Boss here!", null without a boss on the board (pure).</summary>
+        public static string ApproachText(ActiveRun run)
+        {
+            int steps = RunSystem.StepsToBoss(run);
+            return steps < 0 ? null : steps == 0 ? "Boss here!" : "Boss in " + steps;
         }
 
         // ---- skill tray ---------------------------------------------------------------------------
@@ -166,6 +175,12 @@ namespace RogueStars.Client.Screens
             var list = new List<LandingPopup>();
             var def = tile != null && c.BoardTiles.TryGetValue(tile.TileId ?? "", out var d) ? d : null;
             var cat = def?.Category ?? TileCategory.Empty;
+            // the worm reached the boss: its tile's own content does not count, the boss fight is next
+            if (run != null && tile != null && tile.Id == run.BossTile && run.Phase == RunPhase.Encounter && run.EncounterKind == "boss")
+            {
+                list.Add(new LandingPopup("BOSS!", Theme.Bad, PopupKind.Boss));
+                return list;
+            }
             if (battle || cat == TileCategory.Enemy || cat == TileCategory.Elite || cat == TileCategory.Miniboss)
                 list.Add(new LandingPopup(cat == TileCategory.Elite ? "ELITE FIGHT!" : cat == TileCategory.Miniboss ? "MINIBOSS!" : "FIGHT!", Theme.Bad, PopupKind.Fight));
             // a resolved tile: the rules' tile outcome of this landing (ActiveRun.TileOutcomes)

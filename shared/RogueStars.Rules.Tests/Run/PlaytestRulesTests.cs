@@ -114,20 +114,18 @@ public class PlaytestRulesTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void BossArena_IsPlacedAheadOfTheWorm()
+    public void FullBoss_ComesOntoTheWormsTile()
     {
         var e = RunTestKit.Engine(RunTestKit.Strong());
-        var s = RunTestKit.StartRun(e, seed: 43); // a seed whose first roll lands on a plain tile
+        var s = RunTestKit.StartRun(e, seed: 43);
         var run = s.Run.Active!;
+        RunTestKit.LineBoard(run, Enumerable.Repeat("empty", 20).ToArray()); // the first roll lands on a plain tile
         run.MinibossesSpawned = e.Content.RunTuning.MinibossAtMeter.Count;
         run.Awakening = 99.9;
         Assert.True(RunTestKit.Exec(e, ref s, new RunRoll()).Ok);
         run = s.Run.Active!;
         Assert.Equal(RunPhase.Encounter, run.Phase);
-        var here = run.Tiles[run.Position];
-        var arena = run.Tiles[run.BossGateTile];
-        double d = Math.Sqrt(Math.Pow(arena.PosX - here.PosX, 2) + Math.Pow(arena.PosY - here.PosY, 2));
-        Assert.InRange(d, 1, 1.6);
+        Assert.Equal(run.Position, run.BossTile); // no extra arena tile: the boss stands on the worm's tile
     }
 
     // ---- 2. every tile shows what it did ---------------------------------------------------------------------------

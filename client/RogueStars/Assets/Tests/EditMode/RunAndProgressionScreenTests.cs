@@ -103,7 +103,7 @@ namespace RogueStars.Client.Tests
                 if (i + 1 < all.Count) t.Next.Add(i + 1);
                 run.Tiles.Add(t);
             }
-            run.BossGateTile = -1;
+            run.BossTile = -1;
             run.BoardEnd = all.Count - 1;
             run.Position = 0;
             run.Trail.Clear();
@@ -239,7 +239,7 @@ namespace RogueStars.Client.Tests
                 {
                     // an encounter is answered on the ROLL button (FIGHT! / ENTER ARENA), not in a modal
                     var label = FindNamedButton(enc.Root, "RollButton").GetComponentInChildren<Text>().text;
-                    Assert.That(label, Does.Contain("Fight").Or.Contain("Enter Arena"));
+                    Assert.That(label, Does.Contain("Fight"));
                 }
                 else if (active.Phase != RunPhase.AwaitRoll && _f.App.Router.Current is RunScreen)
                     Assert.That(_f.App.ModalLayer.childCount, Is.GreaterThan(0), "decision modal for " + active.Phase);
@@ -267,35 +267,6 @@ namespace RogueStars.Client.Tests
                         Assert.That(seen.ContainsKey(c), Is.False, level.Id + " tiles " + t.Id + " and " + (seen.ContainsKey(c) ? seen[c] : -1) + " overlap");
                         seen[c] = t.Id;
                     }
-                }
-            }
-        }
-
-        [Test]
-        public void BossArena_TakesAFreeCellNextToTheWorm()
-        {
-            var content = _f.Service.Content;
-            foreach (var level in content.RunLevels.Values)
-            {
-                if (content.Portal(level.PortalId)?.Kind != PortalKind.Main) continue;
-                for (int seed = 1; seed <= 5; seed++)
-                {
-                    var board = RunBoard.Generate(content, level, Rng.FromSeed(seed * 977 + level.Index));
-                    int at = board.MainPath[Mathf.Min(board.MainPath.Count - 2, 8 + seed * 3)];
-                    var here = board.Tiles[at];
-                    var arena = RunBoard.Add(board.Tiles, "boss_gate", here.X + 1, -1);
-                    RunBoard.PlaceAhead(here, arena, board.Tiles); // as RunSystem opens it
-                    var drawn = new List<RunTile>();
-                    foreach (var id in board.MainPath) { drawn.Add(board.Tiles[id]); if (id == at) break; }
-                    var run = new ActiveRun { Tiles = board.Tiles, BossGateTile = arena.Id, Position = at };
-                    foreach (var t in drawn) run.Trail.Add(t.Id);
-                    var visible = board.Tiles.FindAll(t => WorldBoard.InWindow(run, t, WorldBoard.Depth(here)));
-                    Assert.That(visible, Does.Contain(arena));
-                    var ca = WorldBoard.CellOf(arena);
-                    var ch = WorldBoard.CellOf(here);
-                    Assert.That(Mathf.Abs(ca.x - ch.x) + Mathf.Abs(ca.y - ch.y), Is.EqualTo(1), level.Id + ": the arena is next to the worm");
-                    foreach (var t in visible)
-                        if (t.Id != arena.Id) Assert.That(WorldBoard.CellOf(t), Is.Not.EqualTo(ca), level.Id + " seed " + seed + ": arena on top of tile " + t.Id);
                 }
             }
         }

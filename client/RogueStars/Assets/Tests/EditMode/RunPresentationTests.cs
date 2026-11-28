@@ -55,7 +55,7 @@ namespace RogueStars.Client.Tests
                 if (i + 1 < all.Count) t.Next.Add(i + 1);
                 run.Tiles.Add(t);
             }
-            run.BoardEnd = all.Count - 1; run.BossGateTile = -1; run.Position = 0; run.Trail.Clear(); run.Trail.Add(0);
+            run.BoardEnd = all.Count - 1; run.BossTile = -1; run.Position = 0; run.Trail.Clear(); run.Trail.Add(0);
             return run;
         }
 

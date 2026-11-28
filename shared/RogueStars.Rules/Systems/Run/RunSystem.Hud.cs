@@ -76,6 +76,24 @@ namespace RogueStars.Rules.Systems
             return min == long.MaxValue ? 0 : min;
         }
 
+        /// <summary>
+        /// Steps from the worm to the boss's tile along the way ahead (HUD "Boss in 23"): 0 when the boss is on the worm's tile,
+        /// −1 without a boss on the board (pure).
+        /// </summary>
+        public static int StepsToBoss(ActiveRun run)
+        {
+            if (run == null || run.BossFought || run.BossTile < 0 || run.BossTile >= run.Tiles.Count) return -1;
+            int cur = run.Position;
+            for (int steps = 0; steps <= run.Tiles.Count; steps++)
+            {
+                if (cur == run.BossTile) return steps;
+                var t = run.Tiles[cur];
+                if (t.Next.Count == 0) return -1;
+                cur = t.Next[0];
+            }
+            return -1;
+        }
+
         /// <summary>Level of a run skill (0 not owned, 1 owned, 2+ leveled): pass it to SkillText.Effects(content, def, level) for its numbers.</summary>
         public static int SkillLevel(ActiveRun run, string skillId) => run == null ? 0 : RunDraft.Level(run, skillId);
     }

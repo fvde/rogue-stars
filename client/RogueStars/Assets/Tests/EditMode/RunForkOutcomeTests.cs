@@ -52,7 +52,7 @@ namespace RogueStars.Client.Tests
             void Link(int a, int b) => run.Tiles[a].Next.Add(b);
             Link(0, 1); Link(1, 2); Link(2, 3); Link(2, 7); Link(3, 4); Link(4, 5); Link(5, 6); Link(6, 9); Link(7, 8); Link(8, 9); Link(9, 10);
             run.Tiles[7].X = 3; run.Tiles[8].X = 4;
-            run.BossGateTile = -1; // the path ends at 10 (drawn as an arena tile; the arena itself is not open)
+            run.BossTile = -1; // the path ends at 10 (drawn as an arena tile; the arena itself is not open)
             run.BoardEnd = 10;
             run.Trail.Clear(); run.Trail.AddRange(new[] { 0, 1, 2 });
             run.Position = 2;
@@ -132,7 +132,7 @@ namespace RogueStars.Client.Tests
             for (int i = 0; i < 20; i++) tiles.Add("empty");
             run.Tiles.Clear();
             for (int i = 0; i <= tiles.Count; i++) { var t = new RunTile { Id = i, TileId = i == 0 ? "start" : "empty", X = i }; if (i < tiles.Count) t.Next.Add(i + 1); run.Tiles.Add(t); }
-            run.BossGateTile = -1;
+            run.BossTile = -1;
             run.Phase = RunPhase.Event; run.EventId = eventId; run.EventTile = 1;
             _f.App.Router.Push(new RunScreen());
             return (RunScreen)_f.App.Router.Current;
