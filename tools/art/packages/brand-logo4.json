@@ -1,0 +1,16 @@
+{
+  "_about": "Owner 2026-11-28 (thread on logo_peek_side cosmic s9402): 'generate this one but with the aesthetic of s9401' = the cosmic s9402 layout (two lines on a gentle upward arc, a gold star at each end) in the bubble s9401 look (big chunky rounded bubble letters, warm gold-to-orange fill, thick dark navy outline, small purple star). The real worm is then placed on the side (brand_compose.py logo ... side).",
+  "variants_from": "~/Projects/rogue-stars/tools/art/prompts/direction-icon-n.json",
+  "name": "pkg-brand-logo4",
+  "width": 1024,
+  "height": 512,
+  "seeds": [
+    9501,
+    9502
+  ],
+  "suffix": ", mobile game title logo, centered, isolated on a plain pure white background, bold cartoon style",
+  "negative": "background scenery, watermark, blurry, photo, extra words, misspelled letters, small text, subtitle, characters, worm, frame, border, shadow",
+  "subjects": {
+    "logo_bubble_arc": "the two words \"ROGUE STARS\" on two lines along a gentle upward arc, in big chunky rounded bubble letters with a warm gold-to-orange fill and a thick dark navy outline, a small gold star at each end of the word STARS and one small purple star above the word ROGUE"
+  }
+}
