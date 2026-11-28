@@ -43,7 +43,7 @@ namespace RogueStars.Client.Screens
         /// <summary>Map geometry: vertical distance between two portals and the portal sizes (next is bigger, locked smaller).</summary>
         public const float NodeStep = 236, NodeSize = 176, NextSize = 220, LockedSize = 156;
         /// <summary>Bottom level card rows.</summary>
-        public const float CardTitleH = 60, GoalH = 46, StartH = 124, BiomeChipsH = 46;
+        public const float CardTitleH = 60, GoalH = 46, StartH = 124, BiomeChipsH = 46, SideChipH = 40;
 
         /// <summary>Visual state of a level node on the map.</summary>
         public enum MapNode { Locked, Open, Next, Cleared }
@@ -578,19 +578,24 @@ namespace RogueStars.Client.Screens
                 }
                 string biomeName = burrow ? lv.Name : dark ? "Dark Side" : lv.Name;
                 SideText(biomeName, 30, locked ? Theme.TextFaint : Theme.Cream, "BiomeName", 38);
-                // biome identity on the portal: NEW BIOME on its first visit, the ×2 resource and the weather (main levels), as
-                // coloured lines beside the window (chips would crowd the map)
+                // a row of biome chips under the side's lines (BiomeView.Row), aligned towards the portal like the text
+                void SideChips(IEnumerable<BiomeChipSpec> specs, string name)
+                {
+                    var r = BiomeView.Row(side, specs, SideChipH, align, locked, name);
+                    r.GetComponent<LayoutElement>().ignoreLayout = true;
+                    r.anchorMin = new Vector2(0, 1); r.anchorMax = new Vector2(1, 1); r.pivot = new Vector2(0.5f, 1);
+                    r.sizeDelta = new Vector2(0, SideChipH); r.anchoredPosition = new Vector2(0, -y - 2);
+                    y += SideChipH + 8;
+                }
+                // biome identity on the portal: NEW BIOME on its first visit, then the chips "2× [Ore]" and "+25% [Heat] Dmg"
+                // "−50% [Chill] Dmg" (main levels; dimmed while locked)
                 if (!burrow && !dark && _mode == RunMode.Normal && !string.IsNullOrEmpty(lv.Biome))
                 {
                     if (lv.BiomeDebut) SideText("NEW BIOME", 24, locked ? Theme.TextFaint : BiomeView.NewColor, "NewBiome", 30);
-                    var reward = BiomeView.RewardText(content, lv);
-                    if (reward != null) SideText(reward, 22, locked ? Theme.TextFaint : BiomeView.RewardColor, "BiomeReward", 28);
+                    var reward = BiomeView.Reward(content, lv);
+                    if (reward != null) SideChips(new[] { reward }, "BiomeReward");
                     var w = content.Weather(lv);
-                    if (w != null)
-                    {
-                        var wt = SideText(locked ? BiomeView.BoostText(w) + " · " + BiomeView.WeakText(w) : BiomeView.WeatherRich(w), 22, locked ? Theme.TextFaint : Color.white, "Weather", 28);
-                        wt.supportRichText = true;
-                    }
+                    if (w != null) SideChips(new[] { BiomeView.Boost(w), BiomeView.Weak(w) }, "Weather");
                 }
                 if (n.State == MapNode.Next)
                 {
@@ -660,7 +665,7 @@ namespace RogueStars.Client.Screens
             var threat = Ui.Label(head, "Threat " + level.Threat + (mode == RunMode.Overcharged && portal != null ? " + " + portal.OverchargedThreatBonus : ""), Theme.FontSmall, Theme.TextDim, TextAnchor.MiddleRight);
             Ui.Size(threat, 220, -1, 0);
             // biome identity: [NEW BIOME] [×2 Ore] [Heat +25%] [Chill −50%] (an empty row keeps the card's height elsewhere)
-            var chips = mode == RunMode.Normal || mode == RunMode.Overcharged ? BiomeView.ChipRow(Footer, Content, level, 24, BiomeChipsH) : null;
+            var chips = mode == RunMode.Normal || mode == RunMode.Overcharged ? BiomeView.ChipRow(Footer, Content, level, BiomeChipsH) : null;
             if (chips == null) Ui.Size(Ui.Rect(Footer, "BiomeChips"), -1, BiomeChipsH);
 
             var goals = Ui.Column(Footer, 4, 0, null, "Goals");
@@ -727,10 +732,7 @@ namespace RogueStars.Client.Screens
                 if (!string.IsNullOrEmpty(level.Biome))
                 {
                     KeyValue(b, "Biome", level.Name + (level.BiomeDebut ? " (new)" : ""));
-                    var reward = BiomeView.RewardText(Content, level);
-                    if (reward != null) KeyValue(b, "Biome reward", reward);
-                    var w = Content.Weather(level);
-                    if (w != null) KeyValue(b, "Weather", BiomeView.BoostText(w) + ", " + BiomeView.WeakText(w));
+                    BiomeView.ChipRow(b, Content, level, BiomeChipsH, false); // 2× [Ore]  +25% [Heat] Dmg  −50% [Chill] Dmg
                 }
                 KeyValue(b, "Boss", boss?.Name ?? "—", Theme.ValenceColor(Valence.Boss));
                 KeyValue(b, "Dice", DiceText(level));

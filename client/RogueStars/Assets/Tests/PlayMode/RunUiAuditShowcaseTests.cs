@@ -494,9 +494,15 @@ namespace RogueStars.Client.PlayTests
         private static bool OpenDraft(ContentDb c, ActiveRun run, bool mythic)
         {
             var offer = new List<string>();
-            foreach (var s in c.Skills.Values.OrderBy(x => x.Id, StringComparer.Ordinal))
+            // one skill of the level's boosted and one of its weakened synergy first (their cards show the weather badges)
+            var w = BiomeView.RunWeather(c, run);
+            var touched = new List<SkillFamily>();
+            if (w != null) { touched.Add(w.Boost); touched.Add(w.Weak); }
+            bool Touched(SkillDef x) => x.Family != SkillFamily.None && touched.Contains(x.Family);
+            foreach (var s in c.Skills.Values.OrderBy(x => Touched(x) ? 0 : 1).ThenBy(x => x.Id, StringComparer.Ordinal))
             {
                 if (offer.Count >= 3) break;
+                if (Touched(s) && offer.Exists(o => c.Skill(o).Family == s.Family)) continue;
                 if (s.Source != SkillSource.Run || !s.Draftable || s.Signature || s.RequiresFamilyCount > 0 || s.Requires.Count > 0 || run.Skills.Contains(s.Id)) continue;
                 var tier = RunTuning.RunTier(s.Rarity);
                 if (mythic ? tier != Rarity.Mythic : tier == Rarity.Mythic) continue;
