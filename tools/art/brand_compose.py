@@ -70,7 +70,35 @@ def loading(bg_path, out):
     bg.convert("RGB").save(out); print("loading ->", out)
 
 
+def logo_peek(logo_path, out, mode="top"):
+    """Owner 2026-11-28: the worm as part of the logo. The real worm sprite sits BEHIND the wordmark so only part of it
+    shows: mode 'top' = head and antennae peeking over the top line near its right end; 'side' = the worm leaning out
+    from behind the right edge. The result is trimmed and scaled to the logo spec (long side 900, transparent)."""
+    lg = Image.open(logo_path).convert("RGBA"); a = np.asarray(lg)[..., 3]; ys, xs = np.nonzero(a > 8)
+    lg = lg.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)); W, H = lg.size
+    pad = int(H * 0.9); can = Image.new("RGBA", (W + pad * 2, H + pad * 2), (0, 0, 0, 0))
+    if mode == "top":
+        hd = head(int(W * 0.30))                              # head + antennae, ~30 % of the logo width
+        cx = int(W * 0.70)                                    # the face column, over the right part of the top line
+        col = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1][:, max(cx - 30, 0):cx + 30] > 128
+        letters_top = int(np.argmax(col.any(1)))              # where the lettering actually starts under the face
+        x = pad + cx - int(0.31 * hd.width); y = pad + letters_top - int(hd.height * 0.80)
+        can.alpha_composite(hd, (x, y))                       # eyes and cheeks clear the letters, the rest hides behind
+    else:
+        from PIL import ImageOps
+        wm = ImageOps.mirror(worm(int(H * 1.05)))             # mirrored: the face sits on the outside, looking out
+        x = pad + W - int(wm.width * 0.45); y = pad + H - wm.height
+        can.alpha_composite(wm, (x, y))                       # body behind the right end, face and antennae outside it
+    can.alpha_composite(lg, (pad, pad))
+    a = np.asarray(can)[..., 3]; ys, xs = np.nonzero(a > 8)
+    can = can.crop((max(xs.min() - 4, 0), max(ys.min() - 4, 0), xs.max() + 5, ys.max() + 5))
+    s = 900 / max(can.size)
+    can.resize((round(can.width * s), round(can.height * s)), Image.LANCZOS).save(out); print("logo ->", out)
+
+
 if __name__ == "__main__":
+    if len(sys.argv) == 5 and sys.argv[1] == "logo":
+        logo_peek(sys.argv[2], sys.argv[3], sys.argv[4]); sys.exit()
     args = [x for x in sys.argv[1:] if x != "--closeup"]
     if len(args) != 3 or args[0] not in ("icon", "loading"):
         sys.exit(__doc__)

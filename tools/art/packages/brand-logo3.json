@@ -1,0 +1,17 @@
+{
+  "_about": "Owner 2026-11-28 (logo thread): 'these logos are getting pretty cool, try variations where the worm is part of the logo, looking out from behind it, or forming a letter'. Peek versions are composites of the real worm (brand_compose.py logo). This package: the worm FORMING letters, which needs generation; concept check = one seed each.",
+  "variants_from": "~/Projects/rogue-stars/tools/art/prompts/direction-icon-n.json",
+  "name": "pkg-brand-logo3",
+  "width": 1024,
+  "height": 512,
+  "seeds": [
+    9471
+  ],
+  "suffix": ", mobile game title logo, centered, isolated on a plain pure white background, bold cartoon style",
+  "negative": "background scenery, watermark, blurry, photo, extra words, misspelled letters, small text, subtitle, frame, border, shadow, arms, legs",
+  "subjects": {
+    "logo_worm_o": "the two words \"ROGUE STARS\" in big chunky rounded bubble letters with a warm gold-to-orange fill and a thick dark navy outline, the letter O in ROGUE is a cute pink cartoon worm with two thin black antennae ending in round pink balls, big black oval eyes, rosy cheeks and a small smile, thick dark navy outline curled into a ring",
+    "logo_worm_s": "the two words \"ROGUE STARS\" in big chunky rounded bubble letters with a warm gold-to-orange fill and a thick dark navy outline, the first letter S in STARS is a cute pink cartoon worm with two thin black antennae ending in round pink balls, big black oval eyes, rosy cheeks and a small smile, thick dark navy outline bent into an S shape",
+    "logo_worm_wrap": "the two words \"ROGUE STARS\" in big chunky rounded bubble letters with a warm gold-to-orange fill and a thick dark navy outline, a cute pink cartoon worm with two thin black antennae ending in round pink balls, big black oval eyes, rosy cheeks and a small smile, thick dark navy outline wraps its long body around the letters, its head resting on top of the word ROGUE"
+  }
+}
