@@ -485,6 +485,10 @@
       "creature",
       "Mounts"
     ],
+    "hero-skin-accessories": [
+      "icon",
+      "Hero skin accessories"
+    ],
     "ui-kit-v2-icons": [
       "icon",
       "UI kit v2"

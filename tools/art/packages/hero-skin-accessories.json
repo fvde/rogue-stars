@@ -1,0 +1,18 @@
+{
+  "_about": "Owner 2026-11-28: the hero skins are a start; add identity pieces generated as SEPARATE assets and placed on the base-worm skin (not regenerated into the image). Each piece is a lone object, cut out, then placed by tools/art/hero_skin_dress.py (front layers over the worm, back layers under it). Pieces stay separate files so the client can attach them to the worm rig.",
+  "variants_from": "~/Projects/rogue-stars/tools/art/prompts/direction-icon-n.json",
+  "suffix": ", single costume accessory, one single solid object, front view, centered, isolated on a plain pure white background",
+  "negative": "text, letters, numbers, frame, border, background scenery, watermark, blurry, photo, halo, sparkles, pedestal, base, stand, ground, shadow, face, eyes, character, person, worm, mannequin, head, body, arms, hands, multiple objects",
+  "width": 512,
+  "height": 512,
+  "name": "pkg-hero-skin-accessories",
+  "seeds": [8301, 8302],
+  "subjects": {
+    "acc_chef_hat": "a tall puffy chef's toque hat in cream with soft light grey folds, thick black outline, flat cel shading, bold cartoon style",
+    "acc_chef_neckerchief": "a small red chef's neckerchief tied in a knot at the front, thick black outline, flat cel shading, bold cartoon style",
+    "acc_knight_cape": "a flowing royal blue knight's cape hanging straight down with a gold star clasp at the top, back view, thick black outline, flat cel shading, bold cartoon style",
+    "acc_knight_pauldron": "one round silver knight shoulder armor plate with a small gold star emblem, thick black outline, flat cel shading, bold cartoon style",
+    "acc_pirate_tricorn": "a dark purple pirate tricorn hat with gold trim and a small skull emblem on the front, thick black outline, flat cel shading, bold cartoon style",
+    "acc_pirate_eyepatch": "a single black pirate eye patch, a rounded black oval with a thin black strap, thick outline, flat cel shading, bold cartoon style"
+  }
+}
