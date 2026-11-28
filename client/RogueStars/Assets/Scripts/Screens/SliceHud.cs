@@ -283,8 +283,9 @@ namespace RogueStars.Client.Screens
             var root = Ui.Rect(parent, "BossClock");
             Ui.Stretch(root);
             float top = 800, bottom = 1240, x = 74;
-            var track = SliceKit.Pill(root, s, x, (top + bottom) / 2, 56, bottom - top + 40, new Color32(0x14, 0x12, 0x22, 245), "ClockTrack");
-            var face = (RectTransform)track.transform.Find("Face");
+            // a standard vertical bar (owner: not warped at the ends): uniform round caps (radius = half the width), a navy
+            // edge and a dark face, like the kit's other bars turned upright
+            var face = VerticalBar(root, s, x, (top + bottom) / 2, 56, bottom - top + 40, new Color32(0x14, 0x12, 0x22, 245), "ClockTrack");
             if (info.Fill > 0.001f)
             {
                 // the fill: a gradient from calm blue at the bottom to the awakening's colour at its top
@@ -332,6 +333,22 @@ namespace RogueStars.Client.Screens
             boss.raycastTarget = false;
             SliceKit.Place(boss.rectTransform, s, x, top - 36, 10, 10);
             return root;
+        }
+
+        /// <summary>
+        /// An upright bar at (x, y) board coords: its caps are half circles of the bar's width (a horizontal pill's radius would
+        /// warp a tall bar's ends). Returns the face (the fill goes inside it).
+        /// </summary>
+        public static RectTransform VerticalBar(RectTransform parent, float s, float x, float y, float w, float h, Color fill, string name)
+        {
+            var edge = Ui.RoundPanel(parent, SliceKit.PillEdge, w * s / 2, name);
+            edge.raycastTarget = false;
+            SliceKit.Place(edge.rectTransform, s, x, y, w, h);
+            float t = Mathf.Max(4, 6 * s);
+            var face = Ui.RoundPanel(edge.transform, fill, w * s / 2 - t, "Face");
+            face.raycastTarget = false;
+            Ui.Stretch(face.rectTransform, t, t, t, t);
+            return face.rectTransform;
         }
 
         /// <summary>"Roll 12/30" → "12/30" (the rail shows only the numbers).</summary>
