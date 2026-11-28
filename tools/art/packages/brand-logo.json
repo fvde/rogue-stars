@@ -1,0 +1,17 @@
+{
+  "_about": "Owner 2026-11-28 (via gameplay): game logo 'Rogue Stars' for the loading screen and title, ~900x400 transparent. Lettered wordmarks (Flux can letter); the text-free emblem is in brand-emblem.",
+  "variants_from": "~/Projects/rogue-stars/tools/art/prompts/direction-icon-n.json",
+  "width": 1024,
+  "height": 512,
+  "name": "pkg-brand-logo",
+  "seeds": [
+    9401,
+    9402
+  ],
+  "suffix": ", mobile game title logo, centered, isolated on a plain pure white background, bold cartoon style, thick dark navy outline",
+  "negative": "background scenery, watermark, blurry, photo, extra words, misspelled letters, small text, subtitle, characters, worm, creature, frame, border, shadow",
+  "subjects": {
+    "logo_wordmark_bubble": "the two words \"ROGUE STARS\" in big chunky rounded bubble letters, warm gold-to-orange fill, thick dark navy outline, one small purple star dot above the words",
+    "logo_wordmark_cosmic": "the two words \"ROGUE STARS\" in heavy bold cartoon letters on a gentle upward arc, white-to-lavender fill, thick dark navy outline, a small gold star at each end"
+  }
+}
