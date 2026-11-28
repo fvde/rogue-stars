@@ -604,7 +604,7 @@ def check_size(img, cat):
     long = max(bb[2] - bb[0], bb[3] - bb[1])
     if spec.get("canvas") and img.size != (spec["canvas"], spec["canvas"]):
         return f"canvas {img.size} != {spec['canvas']}"
-    if abs(long - spec["long_side"]) > 3:
+    if spec.get("long_side") and abs(long - spec["long_side"]) > 3:   # long_side null: position fixed, size free
         return f"long side {long} != {spec['long_side']}"
     if bb[0] < 1 or bb[1] < 1 or bb[2] > img.width - 1 or bb[3] > img.height - 1:
         return "object touches the canvas edge"

@@ -96,6 +96,15 @@
         "white"
       ],
       "note": "game logo / title emblem, transparent; lettering allowed"
+    },
+    "hero-skin-dressed": {
+      "canvas": 512,
+      "long_side": null,
+      "align": "bottom",
+      "audit_skip": [
+        "white"
+      ],
+      "note": "base-worm skins with identity pieces placed on top (tools/art/hero_skin_dress.py): the worm keeps its exact position, hats and capes may reach past the base worm, so only the canvas is fixed"
     }
   },
   "packages": {
@@ -634,6 +643,10 @@
     "brand-icon-bg": [
       "fullframe",
       "Loading and brand"
+    ],
+    "hero-skins-dressed": [
+      "hero-skin-dressed",
+      "Hero skins"
     ]
   }
 }
