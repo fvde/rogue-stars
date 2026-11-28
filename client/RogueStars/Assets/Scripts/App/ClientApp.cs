@@ -325,7 +325,7 @@ namespace RogueStars.Client.App
             var avatar = Ui.RoundPanel(gold.transform, new Color32(0x3C, 0x5C, 0x9C, 255), 14, "Avatar");
             Ui.Stretch(avatar.rectTransform, 8, 8, 8, 8);
             var face = Ui.Panel(avatar.transform, Color.white, "Portrait");
-            face.sprite = ArtCatalog.WormIcon(); face.preserveAspect = true; face.raycastTarget = false;
+            face.sprite = ProfileSprite(_app.Session.State); face.preserveAspect = true; face.raycastTarget = false;
             face.enabled = face.sprite != null;
             Ui.Stretch(face.rectTransform, 4, 4, 4, 0);
             // the level badge: the star badge art (Art/Hub/Icons/profile_level), else a green pill
@@ -410,6 +410,9 @@ namespace RogueStars.Client.App
         /// right-aligned (icon, number, green "+": stamina refills, the others explain the currency) with the stamina regen
         /// timer under its pill. Same names as the app bar (ProfileChip, Cell / ChipBg / Chip / Timer:&lt;id&gt;).
         /// </summary>
+        /// <summary>The profile picture: a small version of the worm as the worm screen shows it (its equipped hero skin), else the worm icon.</summary>
+        public static Sprite ProfileSprite(GameState state) => WormScreen.HeaderSprite(state) ?? ArtCatalog.WormIcon();
+
         private void BuildKit(RectTransform host)
         {
             Ui.Clear(host);
@@ -419,7 +422,7 @@ namespace RogueStars.Client.App
             KitV2.TopBand(host);
             var profile = KitV2.Place(host, "ProfileChip", 21, 53, 362, 155);
             KitV2.Tap(profile, ShowProfile);
-            var frame = KitV2.AvatarFrame(profile, 0, 0, ArtCatalog.WormIcon(), out var face);
+            var frame = KitV2.AvatarFrame(profile, 0, 0, ProfileSprite(s.State), out var face); // the worm as configured on the worm screen (owner)
             face.enabled = face.sprite != null;
             var star = ArtCatalog.HubIcon("profile_level");
             var lvBg = star != null ? KitV2.Icon(frame, star, 103, 103, 64, 64, "LevelBadge")
