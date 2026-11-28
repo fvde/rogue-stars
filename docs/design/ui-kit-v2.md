@@ -62,7 +62,7 @@ Style for every piece: bold cartoon game UI, thick dark navy outline (#1d1b33), 
 - Home rails and shortcuts: quests, hero/summon event, mail, invasion, starter pack, pass (exists), growth fund, event (exists), portal map, chapter rewards (exists), patrol (exists), dark side, guild, modes.
 - Worm screen features: talents, runes, mounts, laboratory.
 - Currencies (64x64): stamina, diamond, ore, biomass, run coin (exists), Signals / Schematics / Crates (in progress).
-- Stats (64x64): HP (exists), ATK (sword), DEF (shield), power (crossed sword badge).
+- Stats (64x64): HP (exists), ATK (sword), DEF (shield), power (a flame on the purple badge; not the attack sword).
 
 ## E. Not in the kit but blocking the look
 
@@ -139,17 +139,32 @@ header, explainers, `SummonArt.CurrencyIcon`); the code bolt (`ScreenArt.Icon("s
 
 ## Layout rules (code, `Ui/Kit/KitV2Rules.cs`; locked by `KitLayoutRulesTests`)
 
-- **Icon over label** (`KitV2.IconLabel`): the label box takes the bottom of the cell (lines × `LabelLine` (1.18) × the font
-  size, so the box holds the glyphs and their outline), the icon is the square above it, `IconLabelGap` (6 px) higher, shrunk if
-  needed — never moved over the label. Used by the bottom nav (active tile), the home side rails, the quick band, the edge tabs,
-  the worm feature band and the run's skills book.
+- **Icon over label** (`KitV2.IconLabel`; owner 2026-11-28: "move text closer to icon, equal distance to the padding on all
+  sides"): icon, `IconLabelGap` (6 px), label box (lines × `LabelLine` (1.18) × the font size, so the box holds the glyphs and
+  their outline) form ONE group that is centred in its cell: the space above the icon equals the space under the label, and
+  icon and label are centred horizontally. The icon is cut to its opaque pixels (`KitArt.Opaque`, drawn 84 % of its slot like
+  every trimmed icon) and its box hugs the art, standing on the floor of its square slot, so the 6 px gap is the gap you
+  see and the labels of a row (quick band, worm feature band) line up whatever the icons' shapes. The slot shrinks to keep the minimum
+  padding, never moves over the label. Used by the bottom nav (active tile), the home side rails, the quick band, the edge
+  tabs and the worm feature band.
 - **Bar icon slot** (`KitV2.BarIcon`): every bar or pill with an icon (HP, EXP / level, ATK, DEF, run coins, currency pills, worm
   stat bars, the run HUD) puts it in one slot: a square of 68 % of the bar's height, centred on the bar's left end cap (h/2, h/2),
   a child of the bar. Normalised bar icons fill the slot with their canvas; any other sprite is cut to its opaque pixels at load
   (`KitArt.Opaque`, GPU read-back, cached) and drawn at 84 % of the slot (the normalised icons' extent). The value text starts at
   `KitV2.BarTextLeft(h)`, right after the slot; fills start there too.
-- **Red badge** (`KitV2.Badge`): 48 px, inside the owner's top-right corner (inset 4), so it never covers a neighbour; a word
-  ("NEW") becomes a pill no wider than its owner. `Kit.NotifyDot` and `SummonKit.Badge` follow the same corner rule.
+- **Red badge** (`KitV2.Badge`): THE one "something to do here" marker (owner 2026-11-28): a red disc with a white "!", 48 px,
+  inside the owner's top-right corner (inset 4), so it never covers a neighbour. No words ("NEW", "▲ UP") and no counts: nav
+  tabs, rails, worm tabs, part tiles (level-up and climb), Feed, shop / summon / city buttons all show the same "!".
+  `Kit.NotifyDot` and `SummonKit.Badge` are this badge. A number that is information, not a to-do (the run's skills book: the
+  build size), uses the neutral purple `KitV2.CountChip` in the same corner.
+- **Locked entries** (`KitV2.LockedIcon`): menus keep every slot (owner 2026-11-28: "always the same, with future elements
+  locked"). The bottom nav always has Shop, Worm, Planet, City, Arena and the home quick band always Portal Map, Chapter,
+  Patrol, Dark Side; a not yet unlocked one shows its icon dimmed with the game's lock on it, and a tap shows "X unlocks at
+  level N" (`HubLayout.LockedHint`). The side rails stay dynamic (timed offers and live events come and go).
+- **Top bar profile**: avatar, name, and the worm's power with the power icon (`KitV2.PowerIcon`: `power_icon`, else the
+  purple badge with the code-drawn flame; never the attack sword). No connection status (Settings shows the mode). The name /
+  power column ends 16 px left of the first currency pill at every width; a long name shrinks, then ends in "…"
+  (`KitFit.Ellipsis`).
 
 ## Text
 

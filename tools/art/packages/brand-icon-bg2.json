@@ -1,0 +1,23 @@
+{
+  "_about": "App icon redo: comic space style, a simple glowing backdrop; brand_compose places a close-up of the real worm's head and antennae on it (bigger, more character at small size).",
+  "name": "pkg-brand-icon-bg2",
+  "width": 1024,
+  "height": 1024,
+  "seeds": [
+    9451,
+    9452
+  ],
+  "variants": [
+    {
+      "key": "Z",
+      "model": "flux",
+      "style": "comic style hand drawn outer space background, bold ink outlines, flat bright colors with simple cel shading, chunky friendly shapes"
+    }
+  ],
+  "negative": "text, letters, user interface, characters, worm, creature, watermark, blurry, photo, realistic",
+  "subjects": {
+    "icon_bg_swirl": "a big swirling purple and teal portal filling the whole frame, glowing softly in the centre",
+    "icon_bg_sunburst": "bold golden-orange sunburst rays on a deep purple space background, a few small stars"
+  },
+  "fullframe": true
+}

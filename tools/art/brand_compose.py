@@ -34,11 +34,25 @@ def cover(img, W, H, inset=0.02):
     return img.crop((x, y, x + W, y + H))
 
 
-def icon(bg_path, out_dir):
+def head(width):
+    """Close-up: the worm's head and antennae (top 68% of the sprite), scaled to the given width; the body runs off the
+    bottom edge of the icon."""
+    w = worm(1000); w = w.crop((0, 0, w.width, int(w.height * 0.68)))
+    s = width / w.width
+    return w.resize((width, round(w.height * s)), Image.LANCZOS)
+
+
+def icon(bg_path, out_dir, closeup=False):
     os.makedirs(out_dir, exist_ok=True)
     bg = cover(Image.open(bg_path).convert("RGBA"), 1024, 1024)
-    full = bg.copy(); wm = worm(700)                         # worm ~68% of the icon height, centred a touch low
-    full.alpha_composite(wm, ((1024 - wm.width) // 2, (1024 - wm.height) // 2 + 30))
+    full = bg.copy()
+    if closeup:                                               # head fills the icon, cut edge sits on the bottom edge
+        hd = head(760)
+        face_x = 0.31 * hd.width                              # the face sits left of the sprite's centre (eyes ~x 190 of 512)
+        full.alpha_composite(hd, (round(512 - face_x), 1024 - hd.height))
+    else:
+        wm = worm(700)                                        # worm ~68% of the icon height, centred a touch low
+        full.alpha_composite(wm, ((1024 - wm.width) // 2, (1024 - wm.height) // 2 + 30))
     full.convert("RGB").save(os.path.join(out_dir, "app_icon_full.png"))
     fg = Image.new("RGBA", (432, 432), (0, 0, 0, 0)); safe = 432 * 0.66
     ref = worm(1000); diag = (ref.width ** 2 + ref.height ** 2) ** 0.5
@@ -57,6 +71,10 @@ def loading(bg_path, out):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4 or sys.argv[1] not in ("icon", "loading"):
+    args = [x for x in sys.argv[1:] if x != "--closeup"]
+    if len(args) != 3 or args[0] not in ("icon", "loading"):
         sys.exit(__doc__)
-    (icon if sys.argv[1] == "icon" else loading)(sys.argv[2], sys.argv[3])
+    if args[0] == "icon":
+        icon(args[1], args[2], closeup="--closeup" in sys.argv)
+    else:
+        loading(args[1], args[2])

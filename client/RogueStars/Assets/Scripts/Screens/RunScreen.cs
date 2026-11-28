@@ -1244,7 +1244,8 @@ namespace RogueStars.Client.Screens
             float labelH = KitV2.LabelHeight(46);
             var bl = SliceKit.Chunky(root, "Skills", (int)(46 * s), Color.white, TextAnchor.MiddleCenter, "SkillsLabel");
             SliceKit.Place(bl.rectTransform, s, 980, 2240 + 70 + KitV2.IconLabelGap + labelH / 2, 200, labelH, true);
-            var badge = KitV2.Badge((RectTransform)book.transform, _skillCount.ToString(), "SkillBadge", 46 * s);
+            // the build size is information, not "something to do": a neutral count chip (the red "!" is the one to-do marker)
+            var badge = KitV2.CountChip((RectTransform)book.transform, _skillCount.ToString(), "SkillBadge", 46 * s);
             var count = badge.Find("Text").GetComponent<Text>();
             count.name = "SkillCount";
             if (_hud != null) _hud.Skills = count;

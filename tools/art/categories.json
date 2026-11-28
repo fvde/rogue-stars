@@ -655,6 +655,22 @@
     "signal-redo3": [
       "icon",
       "Summon & menu icons"
+    ],
+    "brand-loading2": [
+      "fullframe",
+      "Loading and brand"
+    ],
+    "brand-icon-bg2": [
+      "fullframe",
+      "Loading and brand"
+    ],
+    "brand-logo2": [
+      "logo",
+      "Loading and brand"
+    ],
+    "kit-icons-redo": [
+      "icon",
+      "UI kit v2"
     ]
   }
 }

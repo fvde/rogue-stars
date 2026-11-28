@@ -1,0 +1,24 @@
+{
+  "_about": "Owner review 2026-11-28: all first loading screens rejected (no comment). Redo in the approved home-backdrop style (hub-scene2 'Z': comic hand-drawn space, ink outlines) instead of the flat icon style, softer colours. The real worm is placed on top afterwards (brand_compose.py).",
+  "name": "pkg-brand-loading2",
+  "width": 704,
+  "height": 1536,
+  "seeds": [
+    9441,
+    9442
+  ],
+  "variants": [
+    {
+      "key": "Z",
+      "model": "flux",
+      "style": "comic style hand drawn outer space background, bold ink outlines, flat bright colors with simple cel shading, chunky friendly shapes, soft muted colours, vertical mobile game background"
+    }
+  ],
+  "negative": "text, letters, user interface, characters, worm, creature, watermark, blurry, photo, realistic",
+  "subjects": {
+    "loading_portal_swirl": "a big swirling teal and violet portal glowing softly in the middle of the frame, soft pink nebula wisps around it, scattered small stars, the lower third is calm dark empty space",
+    "loading_portal_rocks": "a round glowing purple portal in the middle of the frame framed by a few floating space rocks, a soft blue nebula, scattered small stars, the lower third is calm dark empty space",
+    "loading_portal_rings": "a glowing teal portal in the middle of the frame with two soft rings of light around it, a big pale ringed planet in the upper corner, scattered small stars, the lower third is calm dark empty space"
+  },
+  "fullframe": true
+}

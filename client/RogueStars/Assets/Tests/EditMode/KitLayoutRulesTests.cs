@@ -12,9 +12,11 @@ using UnityEngine.UI;
 namespace RogueStars.Client.Tests
 {
     /// <summary>
-    /// The kit's layout rules (owner UI feedback, 2026-11-28; docs/design/ui-kit-v2.md "Layout rules"): an icon box and its label
-    /// box never overlap (a fixed gap), every bar icon sits in the one slot (68 % of the bar's height, centred on the left end
-    /// cap), red badges stay inside their owner, text has one thin outline and no drop shadow, the display font is Paytone One.
+    /// The kit's layout rules (owner UI feedback, 2026-11-28; docs/design/ui-kit-v2.md "Layout rules"): an icon and its label are
+    /// one group (a small fixed gap, never overlapping) centred in its cell with equal padding above and below, every bar icon
+    /// sits in the one slot (68 % of the bar's height, centred on the left end cap), the one red "!" badge stays inside its
+    /// owner, the nav always holds all five tabs (locked ones locked), the top bar's name / power never runs under the currency
+    /// pills, text has one thin outline and no drop shadow, the display font is Paytone One.
     /// </summary>
     public sealed class KitLayoutRulesTests
     {
@@ -46,7 +48,11 @@ namespace RogueStars.Client.Tests
         private static bool Inside(Rect inner, Rect outer, float eps = 0.01f) =>
             inner.xMin >= outer.xMin - eps && inner.xMax <= outer.xMax + eps && inner.yMin >= outer.yMin - eps && inner.yMax <= outer.yMax + eps;
 
-        /// <summary>Every "Icon" with a sibling "Label" under <paramref name="root"/>: the boxes never overlap, the label is under the icon with the kit gap.</summary>
+        /// <summary>
+        /// Every "Icon" with a sibling "Label" under <paramref name="root"/>: the boxes never overlap, the label is under the icon
+        /// with the kit gap, and the group is centred in its cell (the parent; a rail entry with a timer chip excepted): the space
+        /// above the icon equals the space under the label, the label is centred horizontally.
+        /// </summary>
         private static int AssertIconsClearLabels(Transform root, string what)
         {
             int n = 0;
@@ -57,6 +63,14 @@ namespace RogueStars.Client.Tests
                 var ir = World(icon); var lr = World(label);
                 Assert.That(ir.Overlaps(lr), Is.False, what + " " + icon.parent.name + ": icon " + ir + " overlaps label " + lr);
                 Assert.That(ir.yMin - lr.yMax, Is.EqualTo(KitV2.IconLabelGap).Within(0.01f), what + " " + icon.parent.name + ": the label sits the kit gap under the icon");
+                Assert.That(KitV2.IconLabelGap, Is.InRange(6f, 8f), "a small gap (6 to 8 px at 1080)");
+                if (icon.parent.Find("Timer") == null)
+                {
+                    var cell = World((RectTransform)icon.parent);
+                    float top = cell.yMax - ir.yMax, bottom = lr.yMin - cell.yMin;
+                    Assert.That(top, Is.EqualTo(bottom).Within(0.05f), what + " " + icon.parent.name + ": padding above the icon " + top + " = under the label " + bottom);
+                    Assert.That(lr.center.x, Is.EqualTo(cell.center.x).Within(0.05f), what + " " + icon.parent.name + ": the label is centred (left = right)");
+                }
                 var t = label.GetComponent<Text>();
                 Assert.That(t.fontSize * KitV2.LabelLine, Is.LessThanOrEqualTo(lr.height / Mathf.Max(1, t.text.Split('\n').Length) + 1), what + ": the label box holds its glyphs");
                 n++;
@@ -64,10 +78,13 @@ namespace RogueStars.Client.Tests
             return n;
         }
 
+        /// <summary>A square, fully opaque icon (its opaque cut is itself, so its box is the whole slot).</summary>
+        private static Sprite Square() => Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f));
+
         [Test]
         public void IconOverLabel_TheBoxesNeverOverlap_InEveryKitBuilder()
         {
-            var s = HudArt.Icon("skull");
+            var s = Square();
             var design = KitV2.Place(Host, "Design", 0, 0, 1080, 2400);
             KitV2.QuickBand(design, 1600, new List<KitV2.QuickEntry>
             {
@@ -77,23 +94,46 @@ namespace RogueStars.Client.Tests
             KitV2.SideRail(design, "Rail", 20, 400, new List<KitV2.RailEntry>
             {
                 new KitV2.RailEntry { Name = "Offer", Label = "Offer", Icon = s, Timer = () => "16h 00m" },
-                new KitV2.RailEntry { Name = "Rain", Label = "Diamond Rain", Icon = s, Timer = () => "2d", Badge = "13" },
-                new KitV2.RailEntry { Name = "Fund", Label = "Growth Fund", Icon = s, Badge = "!" },
+                new KitV2.RailEntry { Name = "Rain", Label = "Diamond Rain", Icon = s, Timer = () => "2d", Badge = true },
+                new KitV2.RailEntry { Name = "Fund", Label = "Growth Fund", Icon = s, Badge = true },
+                new KitV2.RailEntry { Name = "Mail", Label = "Mail", Icon = s },
             }, null);
             KitV2.EdgeTab(design, true, 1900, s, "Guild", "Guild", null);
             KitV2.EdgeTab(design, false, 1900, s, "Modes", "Modes", null);
-            KitV2.Nav(Host, new List<KitTab> { new KitTab { Id = "shop", Icon = s, Label = "Shop" }, new KitTab { Id = "home", Icon = s, Label = "Planet", Active = true, Badge = "NEW" } }, out _);
+            KitV2.Nav(Host, new List<KitTab> { new KitTab { Id = "shop", Icon = s, Label = "Shop" }, new KitTab { Id = "home", Icon = s, Label = "Planet", Active = true, Badge = true } }, out _);
             int n = AssertIconsClearLabels(Host, "home");
-            Assert.That(n, Is.EqualTo(4 + 3 + 2 + 1), "quick band, rail, edge tabs, the active nav tab");
+            Assert.That(n, Is.EqualTo(4 + 4 + 2 + 1), "quick band, rail, edge tabs, the active nav tab");
         }
 
         [Test]
-        public void IconLabel_ShrinksTheIcon_NotTheGap()
+        public void IconLabel_ShrinksTheIcon_NotTheGap_TheGroupCentredWithEqualPadding()
         {
-            var (icon, label) = KitV2.IconLabel(Host, HudArt.Icon("skull"), "Laboratory", 0, 0, 220, 144, 200, 32, 20, 8, 4);
+            var cell = KitV2.Place(Host, "Cell", 0, 0, 220, 144);
+            var (icon, label) = KitV2.IconLabel(cell, Square(), "Laboratory", 0, 0, 220, 144, 200, 32, 20, 8);
             Assert.That(icon.rectTransform.sizeDelta.x, Is.LessThan(200), "the icon gives way");
-            Assert.That(World(icon.rectTransform).yMin - World(label.rectTransform).yMax, Is.EqualTo(KitV2.IconLabelGap).Within(0.01f));
-            Assert.That(World(label.rectTransform).yMin, Is.EqualTo(World(Host).yMax - 144 + 4).Within(0.01f), "the label ends its inset above the cell's bottom");
+            var ir = World(icon.rectTransform); var lr = World(label.rectTransform); var cr = World(cell);
+            Assert.That(ir.yMin - lr.yMax, Is.EqualTo(KitV2.IconLabelGap).Within(0.01f));
+            Assert.That(cr.yMax - ir.yMax, Is.EqualTo(lr.yMin - cr.yMin).Within(0.01f), "top padding = bottom padding");
+            Assert.That(cr.yMax - ir.yMax, Is.GreaterThanOrEqualTo(8 - 0.01f), "at least the minimum padding");
+            Assert.That(ir.center.x, Is.EqualTo(cr.center.x).Within(0.01f), "the icon is centred (left = right)");
+            Assert.That(lr.center.x, Is.EqualTo(cr.center.x).Within(0.01f));
+
+            // a roomy cell: the icon keeps its maximum and the group sits in the middle (no label pinned to the bottom)
+            var big = KitV2.Place(Host, "Big", 0, 200, 238, 171);
+            var (i2, l2) = KitV2.IconLabel(big, Square(), "Chapter", 4, 0, 230, 171, 100, 31, 20, 10);
+            var br = World(big); var i2r = World(i2.rectTransform); var l2r = World(l2.rectTransform);
+            Assert.That(br.yMax - i2r.yMax, Is.EqualTo(l2r.yMin - br.yMin).Within(0.01f));
+            Assert.That(l2r.yMin - br.yMin, Is.GreaterThan(10), "not pinned to the bottom");
+
+            // a row: a wide and a tall icon put their labels on the same line, the wide one stands on the slot's floor
+            var wide = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 2), new Vector2(0.5f, 0.5f));
+            var a = KitV2.Place(Host, "A", 0, 400, 238, 171);
+            var b = KitV2.Place(Host, "B", 238, 400, 238, 171);
+            var (wi, wl) = KitV2.IconLabel(a, wide, "Portal Map", 4, 0, 230, 171, 100, 31, 20, 10);
+            var (ti, tl) = KitV2.IconLabel(b, Square(), "Patrol", 4, 0, 230, 171, 100, 31, 20, 10);
+            Assert.That(World(wl.rectTransform).yMax, Is.EqualTo(World(tl.rectTransform).yMax).Within(0.01f), "the labels line up");
+            Assert.That(World(wi.rectTransform).yMin - World(wl.rectTransform).yMax, Is.EqualTo(KitV2.IconLabelGap).Within(0.01f), "the wide icon sits the gap above its label");
+            Assert.That(World(wi.rectTransform).height, Is.LessThan(World(ti.rectTransform).height), "its box hugs the art");
         }
 
         private static void AssertInSlot(Image icon, RectTransform bar, float h, string what)
@@ -150,12 +190,11 @@ namespace RogueStars.Client.Tests
         public void Badges_StayInsideTheirOwner()
         {
             foreach (var size in new[] { new Vector2(60, 60), new Vector2(176, 176), new Vector2(213, 85) })
-                foreach (var text in new[] { "!", "8", "13", "NEW", "99+" })
                 {
                     var owner = KitV2.Place(Host, "Owner", 100, 100, size.x, size.y);
-                    var b = KitV2.Badge(owner, text);
-                    Assert.That(Inside(World(b), World(owner)), Is.True, text + " in " + size + ": " + World(b) + " outside " + World(owner));
-                    Assert.That(b.sizeDelta.y, Is.EqualTo(KitV2.BadgeSize));
+                    var b = KitV2.Badge(owner);
+                    Assert.That(Inside(World(b), World(owner)), Is.True, "in " + size + ": " + World(b) + " outside " + World(owner));
+                    Assert.That(b.sizeDelta, Is.EqualTo(new Vector2(KitV2.BadgeSize, KitV2.BadgeSize)));
                     Object.DestroyImmediate(owner.gameObject);
                 }
             // the builders: nav tiles and rail entries, every badge inside its tile / the rail
@@ -163,14 +202,14 @@ namespace RogueStars.Client.Tests
             var design = KitV2.Place(Host, "Design", 0, 0, 1080, 2400);
             var rail = KitV2.SideRail(design, "Rail", 879, 400, new List<KitV2.RailEntry>
             {
-                new KitV2.RailEntry { Name = "Quests", Label = "Quests", Icon = s, Badge = "8" },
-                new KitV2.RailEntry { Name = "Mail", Label = "Mail", Icon = s, Badge = "1" },
-                new KitV2.RailEntry { Name = "Invasion", Label = "Invasion", Icon = s, Badge = "!", Timer = () => "2h" },
+                new KitV2.RailEntry { Name = "Quests", Label = "Quests", Icon = s, Badge = true },
+                new KitV2.RailEntry { Name = "Mail", Label = "Mail", Icon = s, Badge = true },
+                new KitV2.RailEntry { Name = "Invasion", Label = "Invasion", Icon = s, Badge = true, Timer = () => "2h" },
             }, null);
             KitV2.Nav(Host, new List<KitTab>
             {
-                new KitTab { Id = "shop", Icon = s, Label = "Shop", Badge = "1" }, new KitTab { Id = "worm", Icon = s, Label = "Worm", Badge = "NEW", Active = true },
-                new KitTab { Id = "home", Icon = s, Label = "Planet" }, new KitTab { Id = "city", Icon = s, Label = "City", Badge = "NEW" },
+                new KitTab { Id = "shop", Icon = s, Label = "Shop", Badge = true }, new KitTab { Id = "worm", Icon = s, Label = "Worm", Badge = true, Active = true },
+                new KitTab { Id = "home", Icon = s, Label = "Planet" }, new KitTab { Id = "city", Icon = s, Label = "City", Badge = true },
             }, out _);
             var badges = Host.GetComponentsInChildren<RectTransform>(true).Where(t => t.name == "Badge").ToList();
             Assert.That(badges.Count, Is.EqualTo(3 + 3));
@@ -186,7 +225,7 @@ namespace RogueStars.Client.Tests
         public void Badges_NeverCoverTheOwnersCaption()
         {
             var feed = (RectTransform)KitV2.SmallButton(Host, "button_small_yellow", 874, 29, 179, 85, KitV2.Yellow, "Feed", null, "Feed").transform;
-            var b = KitV2.Badge(feed, "24");
+            var b = KitV2.Badge(feed);
             Assert.That(World((RectTransform)feed.Find("Label")).xMax, Is.LessThanOrEqualTo(World(b).xMin + 0.01f), "the board caption ends left of the badge");
             var button = Ui.Button(Host, "Passes", null, Theme.Accent, 200, 80);
             ((RectTransform)button.transform).sizeDelta = new Vector2(200, 80); // as its layout sizes it
@@ -194,6 +233,88 @@ namespace RogueStars.Client.Tests
             var caption = button.GetComponentsInChildren<Text>(true).First(t => !t.transform.IsChildOf(dot));
             Assert.That(caption.rectTransform.offsetMax.x, Is.LessThanOrEqualTo(-(dot.sizeDelta.x + KitV2.BadgeInset)), "the button caption ends left of the dot");
             Assert.That(Inside(World(dot), World((RectTransform)button.transform)), Is.True, "the dot stays inside the button");
+        }
+
+        [Test]
+        public void OneMarker_EveryBadgeIsTheRedExclamation()
+        {
+            var s = HudArt.Icon("skull");
+            var design = KitV2.Place(Host, "Design", 0, 0, 1080, 2400);
+            KitV2.SideRail(design, "Rail", 879, 400, new List<KitV2.RailEntry>
+            {
+                new KitV2.RailEntry { Name = "Quests", Label = "Quests", Icon = s, Badge = true },
+                new KitV2.RailEntry { Name = "Mail", Label = "Mail", Icon = s, Badge = true },
+            }, null);
+            KitV2.Nav(Host, new List<KitTab>
+            {
+                new KitTab { Id = "shop", Icon = s, Label = "Shop", Badge = true }, new KitTab { Id = "worm", Icon = s, Label = "Worm", Badge = true },
+                new KitTab { Id = "planet", Icon = s, Label = "Planet", Active = true },
+            }, out _);
+            var owner = KitV2.Place(Host, "Owner", 0, 0, 200, 200);
+            Kit.NotifyDot(owner);
+            var summon = KitV2.Place(Host, "Summon", 300, 0, 200, 200);
+            SummonKit.Badge(summon, 13);
+            var badges = Host.GetComponentsInChildren<RectTransform>(true).Where(t => t.name == "Badge" || t.name == "NotifyDot").ToList();
+            Assert.That(badges.Count, Is.EqualTo(2 + 2 + 1 + 1));
+            var art = KitArt.Get("badge_red");
+            foreach (var b in badges)
+            {
+                Assert.That(b.Find("Text").GetComponent<Text>().text, Is.EqualTo("!"), b.parent.name + ": the red \"!\", never a word or a count");
+                Assert.That(b.sizeDelta, Is.EqualTo(new Vector2(KitV2.BadgeSize, KitV2.BadgeSize)), b.parent.name + ": one size");
+                if (art != null) Assert.That(b.GetComponent<Image>().sprite, Is.SameAs(art), b.parent.name + ": badge_red");
+            }
+        }
+
+        [Test]
+        public void Nav_AlwaysFiveTabs_LockedOnesDimmedWithTheLock()
+        {
+            var s = HudArt.Icon("skull");
+            KitV2.Nav(Host, new List<KitTab>
+            {
+                new KitTab { Id = "shop", Icon = s, Label = "Shop" }, new KitTab { Id = "worm", Icon = s, Label = "Worm", Badge = true },
+                new KitTab { Id = "planet", Icon = s, Label = "Planet", Active = true }, new KitTab { Id = "city", Icon = s, Label = "City", Locked = true, Badge = true },
+                new KitTab { Id = "arena", Icon = s, Label = "Arena", Locked = true },
+            }, out _);
+            var tiles = Host.GetComponentsInChildren<RectTransform>(true).Where(t => t.name.StartsWith("Tab:")).ToList();
+            Assert.That(tiles.Select(t => t.name), Is.EqualTo(new[] { "Tab:shop", "Tab:worm", "Tab:planet", "Tab:city", "Tab:arena" }));
+            for (int i = 1; i < tiles.Count; i++)
+                Assert.That(World(tiles[i]).center.x - World(tiles[i - 1]).center.x, Is.EqualTo(KitV2.NavPitch).Within(0.01f), "the board's fixed slots");
+            foreach (var id in new[] { "Tab:city", "Tab:arena" })
+            {
+                var t = tiles.First(x => x.name == id);
+                Assert.That(t.Find("Lock"), Is.Not.Null, id + ": the lock");
+                Assert.That(t.Find("Icon").GetComponent<Image>().color, Is.EqualTo(KitV2.LockedTint), id + ": dimmed");
+                Assert.That(t.Find("Badge"), Is.Null, id + ": a locked tab has nothing to do");
+                Assert.That(Inside(World((RectTransform)t.Find("Lock")), World((RectTransform)t.Find("Icon"))), Is.True, id + ": the lock sits on the icon");
+            }
+            Assert.That(tiles.First(x => x.name == "Tab:worm").Find("Lock"), Is.Null);
+            Assert.That(tiles.First(x => x.name == "Tab:worm").Find("Badge"), Is.Not.Null);
+        }
+
+        [Test]
+        public void TopBar_NameAndPower_NeverRunUnderThePills_LongNamesEndInAnEllipsis()
+        {
+            using (var f = new AppFixture())
+            {
+                f.Service.State.DisplayName = "Wigglesworth the Magnificent of the Toxic Swamp";
+                f.Service.DevGrant(new[] { RogueStars.Rules.Core.Reward.Cur(Currencies.Ore, 500) }); // a third pill
+                f.App.Router.Reset(new HubScreen());
+                f.App.Bar.Rebuild();
+                var all = f.Canvas.GetComponentsInChildren<RectTransform>(true);
+                var name = all.First(t => t.name == "Name").GetComponent<Text>();
+                var power = all.First(t => t.name == "Power" && t.parent.name == "ProfileChip");
+                var pills = all.Where(t => t.name.StartsWith("ChipBg:")).ToList();
+                Assert.That(pills.Count, Is.GreaterThanOrEqualTo(2));
+                float firstPill = pills.Min(p => World(p).xMin);
+                foreach (var rt in new[] { name.rectTransform, power, all.First(t => t.name == "PowerIcon") })
+                    Assert.That(World(rt).xMax, Is.LessThanOrEqualTo(firstPill + 0.01f), rt.name + " ends left of the first pill");
+                Assert.That(name.text, Does.EndWith("…"), "the long name is cut");
+                Assert.That(name.text.Length, Is.LessThan(f.Service.State.DisplayName.Length));
+                Assert.That(power.GetComponent<Text>().text, Does.Not.Contain("·").And.Not.Contain("ONLINE").And.Not.Contain("OFFLINE"), "the worm's power only");
+                var icon = all.First(t => t.name == "PowerIcon");
+                Assert.That(icon.GetComponentsInChildren<Image>(true).Any(i => i.sprite == HudArt.Icon("sword")), Is.False, "the power icon, never the attack sword");
+                Assert.That(icon.GetComponentsInChildren<Image>(true).Any(i => i.sprite == KitV2.PowerGlyph()) || KitArt.Get("power_icon") != null, Is.True);
+            }
         }
 
         [Test]

@@ -220,13 +220,19 @@ namespace RogueStars.Client.UiKit
 
     /// <summary>
     /// Keeps a one-line label on one line: shrinks the font (down to <see cref="MinSize"/>) until the text fits its rect's
-    /// width. Fixes labels that wrapped mid-word in narrow chips and tabs ("Diamond/s").
+    /// width. Fixes labels that wrapped mid-word in narrow chips and tabs ("Diamond/s"). With <see cref="Ellipsis"/> a text
+    /// still too wide at the minimum size is cut and ends in "…" (long player names).
     /// </summary>
     public sealed class KitFit : UIBehaviour
     {
         public Text Text;
         public int MaxSize = 32, MinSize = 14;
+        /// <summary>Cut a text that does not fit at <see cref="MinSize"/> and end it in "…".</summary>
+        public bool Ellipsis { get => _ellipsis; set { _ellipsis = value; Apply(); } }
+        private bool _ellipsis;
         private int _lastKey = -1;
+        /// <summary>The full text (before the cut) and what was shown for it.</summary>
+        private string _full, _shown;
 
         protected override void OnRectTransformDimensionsChange() => Apply();
         protected override void OnEnable() => Apply();
@@ -236,20 +242,34 @@ namespace RogueStars.Client.UiKit
             if (Text == null) return;
             float w = ((RectTransform)Text.transform).rect.width;
             if (w <= 1) return;
-            int key = Mathf.RoundToInt(w) * 1009 + (Text.text ?? "").GetHashCode();
+            if (_shown == null || Text.text != _shown) _full = Text.text; // set from outside: the new full text
+            string full = _full ?? "";
+            int key = Mathf.RoundToInt(w) * 1009 + full.GetHashCode() + (_ellipsis ? 7 : 0);
             if (key == _lastKey) return;
             _lastKey = key;
             Text.horizontalOverflow = HorizontalWrapMode.Overflow;
             var gen = Text.cachedTextGeneratorForLayout;
-            for (int size = MaxSize; size >= MinSize; size--)
+            float Width(string t, int size)
             {
                 var settings = Text.GetGenerationSettings(Vector2.zero);
                 settings.fontSize = size;
                 settings.resizeTextForBestFit = false;
                 settings.horizontalOverflow = HorizontalWrapMode.Overflow;
-                float pw = gen.GetPreferredWidth(Text.text, settings) / Text.pixelsPerUnit;
-                if (pw <= w || size == MinSize) { Text.fontSize = size; return; }
+                return gen.GetPreferredWidth(t, settings) / Text.pixelsPerUnit;
             }
+            for (int size = MaxSize; size >= MinSize; size--)
+            {
+                if (Width(full, size) <= w || size == MinSize) { Text.fontSize = size; break; }
+            }
+            string shown = full;
+            if (_ellipsis && full.Length > 1 && Width(full, Text.fontSize) > w)
+            {
+                int n = full.Length - 1;
+                while (n > 1 && Width(full.Substring(0, n).TrimEnd() + "…", Text.fontSize) > w) n--;
+                shown = full.Substring(0, n).TrimEnd() + "…";
+            }
+            _shown = shown;
+            if (Text.text != shown) Text.text = shown;
         }
 
         /// <summary>Attach to <paramref name="text"/> (its current size is the maximum).</summary>

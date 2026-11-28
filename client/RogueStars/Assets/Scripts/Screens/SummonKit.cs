@@ -162,11 +162,11 @@ namespace RogueStars.Client.Screens
             return root;
         }
 
-        /// <summary>A red count badge inside the top-right corner of <paramref name="target"/> (the kit badge, <see cref="KitV2.Badge"/>; nothing for 0).</summary>
+        /// <summary>The red "!" marker inside the top-right corner of <paramref name="target"/> while there is something to claim (<see cref="KitV2.Badge"/>; nothing for 0).</summary>
         public static void Badge(Transform target, int count, float size = KitV2.BadgeSize)
         {
             if (count <= 0) return;
-            KitV2.Badge((RectTransform)target, count > 99 ? "99" : count.ToString(), "Badge", size);
+            KitV2.Badge((RectTransform)target, "Badge", size);
         }
 
         /// <summary>Side-column icon button: art, label under it, count badge.</summary>

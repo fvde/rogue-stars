@@ -340,13 +340,13 @@ namespace RogueStars.Client.App
             var name = Screens.SliceKit.Chunky(profile.transform, who, 38, Color.white, TextAnchor.UpperLeft, "Name");
             Ui.Stretch(name.rectTransform, 150, 14, 6, 70);
             name.horizontalOverflow = HorizontalWrapMode.Wrap;
-            string online = s.IsOnline ? "  ·  " + s.Service.ModeName.ToUpperInvariant() : "";
-            var power = Screens.SliceKit.Chunky(profile.transform, s.State != null && s.Engine != null ? Fmt.Num(Power()) + online : "", 34, new Color32(0xFF, 0xD0, 0x48, 255), TextAnchor.LowerLeft, "Power");
+            // the worm's power only (owner: no attack icon, no connection status; the mode is in Settings)
+            var power = Screens.SliceKit.Chunky(profile.transform, s.State != null && s.Engine != null ? Fmt.Num(Power()) : "", 34, new Color32(0xFF, 0xD0, 0x48, 255), TextAnchor.LowerLeft, "Power");
             Ui.Stretch(power.rectTransform, 196, 70, 6, 16);
-            var sword = Ui.Panel(profile.transform, Color.white, "PowerIcon");
-            sword.sprite = World.HudArt.Icon("sword"); sword.preserveAspect = true; sword.raycastTarget = false;
-            sword.rectTransform.anchorMin = sword.rectTransform.anchorMax = new Vector2(0, 0);
-            sword.rectTransform.sizeDelta = new Vector2(40, 40); sword.rectTransform.anchoredPosition = new Vector2(170, 38);
+            var powerIcon = Ui.Panel(profile.transform, Color.white, "PowerIcon");
+            powerIcon.sprite = KitV2.PowerGlyph(); powerIcon.preserveAspect = true; powerIcon.raycastTarget = false;
+            powerIcon.rectTransform.anchorMin = powerIcon.rectTransform.anchorMax = new Vector2(0, 0);
+            powerIcon.rectTransform.sizeDelta = new Vector2(40, 40); powerIcon.rectTransform.anchoredPosition = new Vector2(170, 38);
             _builtFor = ScreenKey();
             if (s.State == null) return;
             // G2: up to four currency chips relevant to the screen (icon + number), zero balances hidden, then the wallet.
@@ -397,6 +397,12 @@ namespace RogueStars.Client.App
         /// <summary>Currency pills in the kit top bar at most (board "New · home": stamina, Diamonds, Ore).</summary>
         public const int MaxKitChips = 3;
 
+        /// <summary>Kit top bar (board px): the profile's x, the name / power column's x inside it, the room kept before the first pill.</summary>
+        public const float KitProfileX = 21, KitNameX = 176, KitNameGap = 16;
+
+        /// <summary>Width of a currency pill in the kit top bar (a regenerating one is wider: its timer sits under it).</summary>
+        public static float KitPillWidth(RogueStars.Rules.Content.ContentDb c, string currency) => c.Regen(currency) != null ? 235 : 210;
+
         /// <summary>
         /// The board's navy top bar (UI kit v2, "New · home") in a hosting screen's design rect (1080 × 237 board px): the
         /// avatar in its gold frame with the level star (the profile), the name, the power, and up to three currency pills
@@ -419,23 +425,26 @@ namespace RogueStars.Client.App
                 : KitV2.Box(frame, "level_badge", 107, 115, 56, 40, KitV2.Green.top, 16, 4, KitV2.Ink, KitV2.Green.bottom, "LevelBadge");
             KitV2.Text(lvBg.rectTransform, s.State != null ? s.State.Worm.Level.ToString() : "", 0, 0, lvBg.rectTransform.sizeDelta.x, lvBg.rectTransform.sizeDelta.y,
                 28, Color.white, TextAnchor.MiddleCenter, "WormLevel");
+            var ids = s.State != null ? ChipsFor(s.State, s.Content, _builtFor) : new List<string>();
+            if (ids.Count > MaxKitChips) ids.RemoveRange(MaxKitChips, ids.Count - MaxKitChips);
+            // the pills: right-aligned (ending at 1059, 16 apart), built left to right in display order
+            float x = 1059 + 16;
+            foreach (var cid in ids) x -= KitPillWidth(s.Content, cid) + 16;
+            // the name and the worm's power (owner, 2026-11-28: power only, no attack icon, no connection status — the mode is
+            // in Settings) end KitNameGap left of the first pill at any width: the name shrinks, then ends in "…"
+            float textW = Mathf.Max(60, x - KitNameGap - KitProfileX - KitNameX);
+            profile.sizeDelta = new Vector2(KitNameX + textW, profile.sizeDelta.y); // the profile's tap area ends there too
             string who = s.State != null ? (s.State.DisplayName ?? s.State.PlayerId) : "…";
-            var name = KitV2.Text(profile, who, 176, 40, 186, 51, 42.7f, Color.white, TextAnchor.MiddleLeft, "Name");
-            KitFit.On(name, 24);
-            KitV2.Icon(profile, KitArt.Get("icon_power") ?? World.HudArt.Icon("sword"), 176, 96, 48, 48, "PowerIcon");
-            string online = s.IsOnline ? " · " + s.Service.ModeName.ToUpperInvariant() : "";
-            var power = KitV2.Text(profile, s.State != null && s.Engine != null ? Fmt.Num(Power()) + online : "", 233, 91, 150, 59, 53.3f, Color.white, TextAnchor.MiddleLeft, "Power");
+            var name = KitV2.Text(profile, who, KitNameX, 40, textW, 51, 42.7f, Color.white, TextAnchor.MiddleLeft, "Name");
+            KitFit.On(name, 28).Ellipsis = true;
+            KitV2.PowerIcon(profile, KitNameX, 96, 52, "PowerIcon");
+            var power = KitV2.Text(profile, s.State != null && s.Engine != null ? Fmt.Num(Power()) : "", KitNameX + 60, 91, textW - 60, 59, 53.3f, Color.white, TextAnchor.MiddleLeft, "Power");
             KitFit.On(power, 26);
             if (s.State == null) return;
-            var ids = ChipsFor(s.State, s.Content, _builtFor);
-            if (ids.Count > MaxKitChips) ids.RemoveRange(MaxKitChips, ids.Count - MaxKitChips);
-            // right-aligned (ending at 1059, 16 apart), built left to right in display order
-            float x = 1059 + 16;
-            foreach (var cid in ids) x -= (s.Content.Regen(cid) != null ? 235 : 210) + 16;
             foreach (var cid in ids)
             {
                 string id = cid;
-                float w = s.Content.Regen(id) != null ? 235 : 210;
+                float w = KitPillWidth(s.Content, id);
                 var cell = KitV2.Place(host, "Cell:" + id, x, 123, w, 69 + 34);
                 Action plus = id == Currencies.Stamina ? (Action)(() => StaminaModal.Show(_app.Router.Current, _app)) : () => ShowCurrency(id);
                 var pill = KitV2.CurrencyPill(cell, 0, 0, w, KitCurrencyIcon(id), ChipText(id), plus, "ChipBg:" + id);
