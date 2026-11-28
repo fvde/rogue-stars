@@ -68,6 +68,12 @@ namespace RogueStars.Client.PlayTests
             {
                 Size(size);
                 yield return PortalsShot("mid55_" + W + "x" + H, C.MainLevelId(55));
+                // the level details modal (its biome chips)
+                var lv = C.MainLevel(55);
+                ((PortalsScreen)_app.Router.Current).LevelModal(C.Portal(lv.PortalId), lv, RunMode.Normal);
+                yield return Wait(0.5f);
+                yield return Shot("mid55_modal_" + W + "x" + H);
+                Ui.Clear(_app.ModalLayer);
             }
         }
 
