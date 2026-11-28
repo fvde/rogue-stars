@@ -522,55 +522,22 @@ namespace RogueStars.Client.UiKit
             return bar;
         }
 
-        /// <summary>Segmented tabs on a dark pill; the selected tab is the accent colour.</summary>
-        public static UiTabBar TabBar(Transform parent, IList<string> labels, int selected, Action<int> onSelect, float height = 84)
-        {
-            var row = Row(parent, height, 6, Theme.PanelAlt, 8);
-            var bar = new UiTabBar();
-            for (int i = 0; i < labels.Count; i++)
-            {
-                int index = i;
-                var b = Button(row, labels[i], () => { bar.Select(index); onSelect?.Invoke(index); }, Theme.PanelAlt, -1, height - 8, true, Theme.FontSmall);
-                bar.Buttons.Add(b);
-                var cap = b.GetComponentInChildren<Text>();
-                if (cap != null) KitFit.On(cap, 16); // one line, never "Diamond/s"
-            }
-            bar.Select(selected);
-            return bar;
-        }
+        /// <summary>
+        /// Segmented tabs: the kit v2 tabs (<see cref="KitV2.Tabs"/>: orange <c>tab_active</c>, purple <c>tab_inactive</c>), buttons
+        /// named "Button:" + label as before.
+        /// </summary>
+        public static UiTabBar TabBar(Transform parent, IList<string> labels, int selected, Action<int> onSelect, float height = 84) =>
+            KitV2.Tabs(parent, labels, selected, onSelect, null, height, "Button:", "Row");
 
         /// <summary>Width of a <see cref="Modal"/>'s body (940 box − 2 × 36 padding).</summary>
         public const float ModalInnerWidth = 868;
 
-        /// <summary>Modal dialog over <paramref name="layer"/>; any button closes it unless KeepOpen.</summary>
-        public static UiModal Modal(Transform layer, string title, Action<RectTransform> buildBody, params ModalButton[] buttons)
-        {
-            var dim = Panel(layer, Theme.Dim, "Modal:" + title);
-            Stretch(dim.rectTransform);
-            var modal = new UiModal(dim.gameObject);
-            var box = Card(dim.transform, Theme.Panel, Theme.Border, 48, 36, 18, 4, "Box");
-            box.anchorMin = box.anchorMax = new Vector2(0.5f, 0.5f);
-            box.pivot = new Vector2(0.5f, 0.5f);
-            box.sizeDelta = new Vector2(940, 0);
-            box.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            Display(box, title, Theme.FontTitle, Theme.Cream, TextAnchor.MiddleCenter, "Title");
-            var body = Column(box, 14, 0, null, "Body");
-            buildBody?.Invoke(body);
-            modal.Body = body;
-            if (buttons == null || buttons.Length == 0) buttons = new[] { new ModalButton("Close", null) };
-            var row = Row(box, Theme.ButtonHeight, 14);
-            foreach (var mb in buttons)
-            {
-                var b = mb;
-                Button(row, b.Label, () =>
-                {
-                    if (!b.KeepOpen) modal.Close();
-                    b.Action?.Invoke();
-                }, b.Color ?? Theme.Button);
-            }
-            UiTween.PopIn(box);
-            return modal;
-        }
+        /// <summary>
+        /// Modal dialog over <paramref name="layer"/>; any button closes it unless KeepOpen. The kit v2 dialog
+        /// (<see cref="KitV2.Dialog"/>: <c>grid_panel</c> box, <c>grid_header</c> title band, yellow / blue kit buttons).
+        /// </summary>
+        public static UiModal Modal(Transform layer, string title, Action<RectTransform> buildBody, params ModalButton[] buttons) =>
+            KitV2.Dialog(layer, title, buildBody, buttons);
 
         /// <summary>
         /// Modal with a fully custom box (event, draft, shop): <paramref name="build"/> fills the rounded box. Nothing is
@@ -614,6 +581,13 @@ namespace RogueStars.Client.UiKit
         public static void Clear(Transform t)
         {
             for (int i = t.childCount - 1; i >= 0; i--) DestroyGo(t.GetChild(i).gameObject);
+        }
+
+        /// <summary>Remove a component (edit mode included: tests).</summary>
+        public static void DestroyComponent(Component c)
+        {
+            if (c == null) return;
+            if (Application.isPlaying) Object.Destroy(c); else Object.DestroyImmediate(c);
         }
 
         /// <summary>Destroy that also works in edit mode (tests).</summary>
@@ -672,11 +646,17 @@ namespace RogueStars.Client.UiKit
         public readonly List<Button> Buttons = new List<Button>();
         public int Selected { get; private set; }
         public Color Active = Theme.Accent, Inactive = Theme.PanelAlt;
+        /// <summary>Draws a tab selected / idle (the kit v2 tabs swap their art); null = recolour the old buttons.</summary>
+        public Action<Button, bool> Look;
         public void Select(int index)
         {
             Selected = index;
             for (int i = 0; i < Buttons.Count; i++)
-                if (Buttons[i] != null) Ui.SetButtonColor(Buttons[i], i == index ? Active : Inactive);
+            {
+                if (Buttons[i] == null) continue;
+                if (Look != null) Look(Buttons[i], i == index);
+                else Ui.SetButtonColor(Buttons[i], i == index ? Active : Inactive);
+            }
         }
     }
 }

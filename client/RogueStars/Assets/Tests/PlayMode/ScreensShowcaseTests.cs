@@ -151,7 +151,7 @@ namespace RogueStars.Client.PlayTests
             {
                 run.ShopsVisited = 1;
                 typeof(RunSystem).GetMethod("FillShop", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
-                    .Invoke(null, new object[] { c, run });
+                    .Invoke(null, new object[] { c, run, false });
                 if (!run.Shop.Exists(o => o.ListPrice > 0))
                 {
                     var o = run.Shop.Find(x => x.Kind == ShopOfferKind.Skill);

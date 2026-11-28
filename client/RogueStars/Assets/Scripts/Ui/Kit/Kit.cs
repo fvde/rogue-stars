@@ -110,11 +110,20 @@ namespace RogueStars.Client.UiKit
         /// <summary>Makes a text read on any background: the one thin dark outline (<see cref="Ui.Outlined"/>, HUD labels over art).</summary>
         public static Text Legible(Text text) => text == null || text.GetComponent<Outline>() != null ? text : Ui.Outlined(text);
 
-        /// <summary>A card: padded column on the tone's surface (panel, raised panel, inset well).</summary>
+        /// <summary>
+        /// A card: padded column on the tone's surface. Card and Raised are the kit v2 content panel (<c>grid_panel</c>,
+        /// <see cref="KitV2.PanelSkin"/>: no gradient, shadow or drawn rim); Well stays the old inset well.
+        /// </summary>
         public static RectTransform Card(Transform parent, KitTone tone = KitTone.Card, int padding = 24, float spacing = 10, string name = "Card")
         {
             var rt = Ui.Card(parent, ToneColor(tone), tone == KitTone.Raised ? Theme.Border : (Color?)null, Theme.RadiusCard, padding, spacing, 4, name);
-            if (tone != KitTone.Card) KitArt.Skin(rt.GetComponent<Image>(), tone == KitTone.Raised ? "panel_raised" : "panel_well", Theme.RadiusCard);
+            var img = rt.GetComponent<Image>();
+            if (tone == KitTone.Well) { KitArt.Skin(img, "panel_well", Theme.RadiusCard); return rt; }
+            foreach (var g in img.GetComponents<KitGradient>()) Ui.DestroyComponent(g);
+            foreach (var sh in img.GetComponents<Shadow>()) Ui.DestroyComponent(sh);
+            var border = rt.Find("Border");
+            if (border != null) Ui.DestroyGo(border.gameObject);
+            KitV2.PanelSkin(img);
             return rt;
         }
 
@@ -170,10 +179,19 @@ namespace RogueStars.Client.UiKit
 
         // ---- buttons --------------------------------------------------------------------------------------------
 
-        /// <summary>A kit button in one of the skin colours (chunky face, lip, pressed/disabled look from <see cref="UiButtonLook"/>).</summary>
+        /// <summary>
+        /// A kit button in one of the skin colours. Primary, Gold and Positive are the kit v2 yellow primary, Secondary, Accent
+        /// and Premium the blue secondary (<see cref="KitV2.Button"/>); Danger keeps the old code-drawn red face until the kit
+        /// has a neutral face to tint.
+        /// </summary>
         public static Button Button(Transform parent, string text, Action onClick, KitButtonColor color = KitButtonColor.Primary, float width = -1,
             float height = Theme.ButtonHeight, bool interactable = true, int fontSize = Theme.FontNormal)
         {
+            if (color != KitButtonColor.Danger)
+            {
+                var style = color == KitButtonColor.Primary || color == KitButtonColor.Gold || color == KitButtonColor.Positive ? KitButtonStyle.Primary : KitButtonStyle.Secondary;
+                return KitV2.Button(parent, text, onClick, style, width, height, interactable, Mathf.Max(fontSize, 34));
+            }
             var b = Ui.Button(parent, text, onClick, ButtonColor(color), width, height, interactable, fontSize);
             var skin = KitArt.Get("button_" + color.ToString().ToLowerInvariant());
             if (skin != null)
@@ -184,47 +202,17 @@ namespace RogueStars.Client.UiKit
             return b;
         }
 
-        /// <summary>The screen header's back button (an arrow plate; <c>icon_back</c> replaces the glyph).</summary>
-        public static Button BackButton(Transform parent, string label, Action onBack)
-        {
-            var b = Button(parent, label, onBack, KitButtonColor.Secondary, 104, 104, true, Theme.FontTitle);
-            b.name = "BackButton";
-            var icon = KitArt.Get("icon_back");
-            if (icon != null)
-            {
-                var txt = b.GetComponentInChildren<Text>();
-                if (txt != null) txt.text = "";
-                var img = Ui.Panel(b.transform, Color.white, "Icon");
-                img.sprite = icon; img.preserveAspect = true; img.raycastTarget = false;
-                Ui.Stretch(img.rectTransform, 22, 22, 22, 22);
-            }
-            return b;
-        }
+        /// <summary>The screen header's back button: the kit v2 round back button (<see cref="KitV2.BackButton"/>, "BackButton").</summary>
+        public static Button BackButton(Transform parent, string label, Action onBack) => KitV2.BackButton(parent, onBack);
 
         // ---- navigation -----------------------------------------------------------------------------------------
 
         /// <summary>
-        /// Chip tabs (sub-tabs, filters, shop sections): flexible width, the active chip gold, labels that never wrap
-        /// (<see cref="KitFit"/>), an optional "!" dot per chip. Buttons are named <c>Tab:&lt;label&gt;</c>.
+        /// Chip tabs (sub-tabs, filters, shop sections): the kit v2 tabs (<see cref="KitV2.Tabs"/>), labels that never wrap, the
+        /// red "!" per tab. Buttons are named <c>Tab:&lt;label&gt;</c>.
         /// </summary>
-        public static UiTabBar TabChips(Transform parent, IList<string> labels, int selected, Action<int> onSelect, float height = 84, IList<bool> dots = null)
-        {
-            var bar = Ui.TabBar(parent, labels, selected, onSelect, height);
-            bar.Active = Theme.Gold; bar.Inactive = Theme.Button;
-            bar.Select(selected);
-            var row = bar.Buttons.Count > 0 ? bar.Buttons[0].transform.parent : null;
-            if (row != null)
-            {
-                var img = row.GetComponent<Image>();
-                if (img != null) img.color = new Color(0, 0, 0, 0.25f);
-            }
-            for (int i = 0; i < bar.Buttons.Count; i++)
-            {
-                bar.Buttons[i].name = "Tab:" + labels[i];
-                if (dots != null && i < dots.Count && dots[i]) NotifyDot(bar.Buttons[i].transform);
-            }
-            return bar;
-        }
+        public static UiTabBar TabChips(Transform parent, IList<string> labels, int selected, Action<int> onSelect, float height = 84, IList<bool> dots = null) =>
+            KitV2.Tabs(parent, labels, selected, onSelect, dots, height, "Tab:", "Row", "NotifyDot");
 
         /// <summary>
         /// The main tab bar along the bottom of a screen: equal tabs on a dark plum bar, the active one raised, taller and
@@ -284,37 +272,12 @@ namespace RogueStars.Client.UiKit
         // ---- headers --------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// Ribbon section header: a coloured plaque with swallow-tail ends and chunky text (<c>ribbon</c> sprite slot).
-        /// Named "Ribbon:" + text.
+        /// Section header: the kit v2 section header (<see cref="KitV2.SectionHeader"/>, the <c>grid_header</c> strip with the
+        /// outlined title). Named "Ribbon:" + text (the title is "Text"); <paramref name="color"/> and <paramref name="height"/>
+        /// are the old ribbon's and no longer change the look.
         /// </summary>
-        public static RectTransform Ribbon(Transform parent, string text, Color? color = null, float height = 88)
-        {
-            var c = color ?? new Color32(0x8A, 0x5A, 0x3C, 255);
-            var root = Ui.Rect(parent, "Ribbon:" + text);
-            Ui.Size(root, -1, height, 1);
-            var le = root.GetComponent<LayoutElement>();
-            float tail = height * 0.62f;
-            for (int side = 0; side < 2; side++)
-            {
-                var tl = Ui.Panel(root, Theme.Shade(c, 0.62f), side == 0 ? "TailL" : "TailR");
-                Decorate(tl, 14, "ribbon_tail", false);
-                var rt = tl.rectTransform;
-                rt.anchorMin = rt.anchorMax = new Vector2(side, 0.5f);
-                rt.pivot = new Vector2(side, 0.5f);
-                rt.sizeDelta = new Vector2(tail + 30, height * 0.72f);
-                rt.anchoredPosition = new Vector2(0, -height * 0.1f);
-                tl.raycastTarget = false;
-            }
-            var plaque = Ui.Panel(root, c, "Plaque");
-            Decorate(plaque, 18, "ribbon", true, 1.22f, 0.82f);
-            Ui.Stretch(plaque.rectTransform, tail, 0, tail, height * 0.12f);
-            plaque.raycastTarget = false;
-            UiShapes.Outline(plaque.rectTransform, Theme.Shade(c, 0.5f), 18, 4);
-            var t = Title(plaque.transform, text, Mathf.RoundToInt(height * 0.46f), new Color32(0xFF, 0xF1, 0xDD, 255), TextAnchor.MiddleCenter, "Text");
-            Ui.Stretch(t.rectTransform, 10, 0, 10, 4);
-            KitFit.On(t, 20);
-            return root;
-        }
+        public static RectTransform Ribbon(Transform parent, string text, Color? color = null, float height = 88) =>
+            KitV2.SectionHeader(parent, text, null, "Ribbon:" + text);
 
         // ---- chips and badges -----------------------------------------------------------------------------------
 
@@ -350,23 +313,9 @@ namespace RogueStars.Client.UiKit
             return rt;
         }
 
-        /// <summary>Level badge: a small dark pill with chunky text ("Lv 12", "3/10").</summary>
-        public static RectTransform LevelBadge(Transform parent, string text, Color? color = null, float height = 38, string name = "LevelBadge")
-        {
-            var rt = Ui.Rect(parent, name);
-            var img = rt.gameObject.AddComponent<Image>();
-            img.color = new Color(0.07f, 0.05f, 0.1f, 0.82f);
-            Decorate(img, height / 2, "badge_level", false, 1.1f, 0.9f);
-            img.raycastTarget = false;
-            var h = rt.gameObject.AddComponent<HorizontalLayoutGroup>();
-            h.padding = new RectOffset(Mathf.RoundToInt(height * 0.35f), Mathf.RoundToInt(height * 0.35f), 0, 0);
-            h.childAlignment = TextAnchor.MiddleCenter; h.childControlWidth = true; h.childControlHeight = true;
-            h.childForceExpandWidth = false; h.childForceExpandHeight = false;
-            var t = Title(rt, text, Mathf.RoundToInt(height * 0.58f), color ?? Color.white, TextAnchor.MiddleCenter, "Text");
-            Ui.Size(t, -1, height, 0, 0);
-            Ui.Size(rt, -1, height, 0, 0);
-            return rt;
-        }
+        /// <summary>Level badge ("Lv 12", "3/10"): the kit v2 status chip (<see cref="KitV2.StatusChip"/>, navy <c>timer_chip</c>).</summary>
+        public static RectTransform LevelBadge(Transform parent, string text, Color? color = null, float height = 38, string name = "LevelBadge") =>
+            KitV2.StatusChip(parent, text, color, Mathf.Max(height, 40), name);
 
         /// <summary>The red "!" marker inside the top-right corner of <paramref name="host"/> (<see cref="KitV2.Badge"/>: the one marker); never takes layout or raycasts.</summary>
         public static RectTransform NotifyDot(Transform host, float size = KitV2.BadgeSize, string name = "NotifyDot") =>
@@ -396,8 +345,12 @@ namespace RogueStars.Client.UiKit
 
         // ---- progress -------------------------------------------------------------------------------------------
 
-        /// <summary>Progress pill: dark track, gradient fill, chunky label centred on it (<c>pill_track</c>/<c>pill_fill</c> slots).</summary>
-        public static UiBar ProgressPill(Transform parent, float value, Color fill, string label = null, float height = 36) => Ui.Bar(parent, value, fill, label, height);
+        /// <summary>
+        /// Progress pill: the kit v2 progress bar (<see cref="KitV2.ProgressBar"/>: navy <c>hp_frame</c>, the fill nearest to
+        /// <paramref name="fill"/> of gold <c>hp_rage_yellow</c>, red <c>hp_red</c> and blue <c>hp_shield_blue</c>), the label on it.
+        /// </summary>
+        public static UiBar ProgressPill(Transform parent, float value, Color fill, string label = null, float height = 36) =>
+            KitV2.ProgressBar(parent, value, label, KitV2.FillIdOf(fill), Mathf.Max(height, 40));
 
         /// <summary>
         /// A row of stat pills (icon disc + value): the stat bar under the worm and the aliens' bonus row. Entries are
@@ -470,37 +423,11 @@ namespace RogueStars.Client.UiKit
         }
 
         /// <summary>
-        /// Reward slot: a square tile with an icon, an amount badge and a state (open, ready = gold glow rim, claimed = dim
-        /// with a green check, locked = grey). Named <paramref name="name"/>.
+        /// Reward slot: the kit v2 reward slot (<see cref="KitV2.RewardSlot"/>): the rarity tile nearest to <paramref name="rim"/>
+        /// (Common without one), icon, amount and state (open, ready, claimed, locked). Named <paramref name="name"/>.
         /// </summary>
-        public static RectTransform RewardSlot(Transform parent, Sprite icon, string amount, float size, string state = "open", Color? rim = null, string name = "RewardSlot")
-        {
-            var root = Ui.Rect(parent, name);
-            Ui.Size(root, size, size, 0, 0);
-            bool ready = state == "ready", claimed = state == "claimed", locked = state == "locked";
-            var bg = Ui.Panel(root, locked ? Theme.Locked : Theme.Tint(rim ?? Theme.Gold, 0.18f), "Slot");
-            Decorate(bg, size * 0.2f, "slot_reward");
-            Ui.Stretch(bg.rectTransform);
-            UiShapes.Outline(root, ready ? Theme.Gold : rim ?? Theme.Border, size * 0.2f, ready ? 6 : 4);
-            if (icon != null)
-            {
-                var img = Ui.Panel(root, claimed || locked ? new Color(1, 1, 1, 0.45f) : Color.white, "Icon");
-                img.sprite = icon; img.preserveAspect = true; img.raycastTarget = false;
-                Ui.Stretch(img.rectTransform, size * 0.14f, size * 0.1f, size * 0.14f, size * 0.26f);
-            }
-            if (!string.IsNullOrEmpty(amount))
-            {
-                var a = Title(root, amount, Mathf.RoundToInt(size * 0.2f), Color.white, TextAnchor.LowerCenter, "Amount");
-                Ui.Stretch(a.rectTransform, 2, 0, 2, 4);
-                KitFit.On(a, 12);
-            }
-            if (claimed)
-            {
-                var c = Title(root, "✓", Mathf.RoundToInt(size * 0.5f), Theme.Good, TextAnchor.MiddleCenter, "Check");
-                Ui.Stretch(c.rectTransform);
-            }
-            return root;
-        }
+        public static RectTransform RewardSlot(Transform parent, Sprite icon, string amount, float size, string state = "open", Color? rim = null, string name = "RewardSlot") =>
+            KitV2.RewardSlot(parent, icon, amount, size, KitV2.RarityOfColor(rim), state, name);
 
         /// <summary>A stretched backdrop behind a screen or a stage (<paramref name="piece"/> slot, else a vertical gradient).</summary>
         public static Image Backdrop(Transform parent, string piece, Color top, Color bottom, string name = "Backdrop")

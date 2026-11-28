@@ -247,7 +247,7 @@ namespace RogueStars.Client.App
         {
             string key = StructureKey();
             var target = Host ?? _root;
-            if (key == _builtKey && target.childCount > 0) { Tick(); return; }
+            if (key == _builtKey && target.childCount > 0 && Host == _builtHost) { Tick(); return; }
             Build();
             _builtKey = key;
         }
@@ -298,6 +298,7 @@ namespace RogueStars.Client.App
             _live.Clear();
             _builtHost = null;
             var host = Host;
+            if (host != null && _app.Router?.Current != null && _app.Router.Current.KitHeader) { BuildKitPills(host); return; }
             if (host != null) { BuildKit(host); return; }
             var bar = Ui.Stretch(Ui.Row(_root, -1, 12, BarBg, 0, "Bar"));
             var bl = bar.GetComponent<HorizontalLayoutGroup>();
@@ -458,6 +459,39 @@ namespace RogueStars.Client.App
                 }
                 x += w + 16;
             }
+            Tick();
+        }
+
+        /// <summary>
+        /// The currency pills of a kit v2 secondary screen (<see cref="UiScreen.KitHeader"/>): up to three, right-aligned in the
+        /// screen bar's pills row (<see cref="KitV2.ScreenBarPills"/>), the same names, taps, live numbers and regen timers as the
+        /// home's bar; no profile (the screen's back button and title take the bar's first row).
+        /// </summary>
+        private void BuildKitPills(RectTransform host)
+        {
+            Ui.Clear(host);
+            Ui.Rect(host, "Anchor"); // the row is never empty (Tick rebuilds an empty host)
+            _builtHost = host;
+            _builtFor = ScreenKey();
+            var s = _app.Session;
+            if (s.State == null) return;
+            var ids = ChipsFor(s.State, s.Content, _builtFor);
+            if (ids.Count > MaxKitChips) ids.RemoveRange(MaxKitChips, ids.Count - MaxKitChips);
+            var pills = new List<KitV2.PillSpec>();
+            foreach (var cid in ids)
+            {
+                string id = cid;
+                pills.Add(new KitV2.PillSpec
+                {
+                    Id = id, Icon = KitCurrencyIcon(id), Amount = ChipText(id), Timer = s.Content.Regen(id) != null,
+                    OnPlus = id == Currencies.Stamina ? (Action)(() => StaminaModal.Show(_app.Router.Current, _app)) : () => ShowCurrency(id),
+                });
+            }
+            KitV2.ScreenBarPills(host, pills, (t, key) =>
+            {
+                if (key.StartsWith("timer:")) { string id = key.Substring(6); _live.Add(new KeyValuePair<Text, Func<string>>(t, () => RegenTimer(id))); }
+                else { string id = key; _live.Add(new KeyValuePair<Text, Func<string>>(t, () => ChipText(id))); }
+            });
             Tick();
         }
 

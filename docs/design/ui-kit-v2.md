@@ -173,3 +173,9 @@ numbers, `Ui.BodyFontResource` (Fredoka Regular, SIL OFL) for descriptions; each
 fallback (★ ✓ →). One treatment: `Ui.Outlined` = exactly one thin navy `Outline` (5 % of the font size, 1.5 to 4 px), no drop
 shadow (owner: Fredoka Bold plus a double outline and a drop read as a heavy shadow, e.g. on START). `KitV2.Text`, `Kit.Title`,
 `Kit.Legible`, `SliceKit.Chunky` and `SummonKit.Chunky` all use it.
+
+## Migration
+
+The shared scaffold for secondary screens, dialogs and overlays (screen top bar, round buttons, section header, panel, list row,
+card, tabs, progress bar, buttons and pair, dialog, toast, tooltip, reward slot, status chip) and the phase 2 batch plan:
+[ui-kit-v2-migration.md](ui-kit-v2-migration.md).
