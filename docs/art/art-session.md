@@ -63,6 +63,9 @@ QC judgement (what the automation cannot see): does it match the prompt; no text
 - Prompts are literal: no invented details; negatives for past mistakes.
 - Stopped subjects: miniboss markers (use the elite art), planet eye candy (ships done, meteors stopped), planet buildings (planet stays at the 4 stages), sidekicks (duplicate of aliens — removed). There is no "champion" tier: the 9 former champions are elites now (package enemies-elites2, elite_* subjects, code ids mb_*).
 - Hero skins are painted ONLY onto the current base worm (`client/RogueStars/Assets/Art/Resources/Art/Hero/hero_worm.png`) with its silhouette and position locked, so all worm animations keep working. Text-to-image hero skins were all rejected (2026-11-28); hero-skins is out of the queue.
+- Hero identity pieces (hats, capes, armour, eye pieces) are generated as separate assets and placed with `tools/art/hero_skin_dress.py`, never painted into the skin by the model (2026-11-28).
+- Small-size rule for every icon (2026-11-28): icons show at 48-90 px, so few big shapes, the thick navy outline, at most 1-2 large highlight shapes, and no sparkle dots, specks, glints or hairline detail. It lives in the shared style line (`prompts/direction-icon-n.json`), phrased positively only (Flux draws named nouns, E3). The review page shows every icon candidate at 48 and 64 px next to full size; judge it at those sizes.
+- Any change to existing approved art (despeckle, cleanup, recolour) is shown to the owner as a BEFORE / AFTER pair at full size and at 64 px, and nothing is overwritten or imported before their OK.
 - Enemy tiers are exactly three: **enemies, elites (also called minibosses) and bosses**. No champions or any other tier; never generate art for one.
 - Never open browser windows. Never launch the Unity editor GUI; Unity only with `-batchmode` (one instance machine-wide).
 - No releases from this session. Don't touch game code except art files the import step needs.

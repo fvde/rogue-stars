@@ -99,6 +99,20 @@ def thumb(path, size=None):
     return f"data:image/{mime};base64," + base64.b64encode(buf.getvalue()).decode()
 
 
+def small_sizes(path, sizes=(48, 64)):
+    """Owner 2026-11-28: icons are judged at the size players see. Square icon canvases (512) get a strip with the icon
+    averaged down to 48 and 64 px (like the client's mip maps), on the game's navy, shown 1:1 in CSS pixels."""
+    im = Image.open(path)
+    if im.size != (512, 512):
+        return ""
+    im = im.convert("RGBA"); out = []
+    for s in sizes:
+        bg = Image.new("RGBA", (s, s), (40, 37, 72, 255)); bg.alpha_composite(im.resize((s, s), Image.LANCZOS))
+        buf = io.BytesIO(); bg.convert("RGB").save(buf, "PNG")
+        out.append(f'<img class="px" width="{s}" height="{s}" src="data:image/png;base64,{base64.b64encode(buf.getvalue()).decode()}" alt="{s} px">')
+    return '<div class="sm">' + "".join(out) + f'<span>{" / ".join(str(s) for s in sizes)} px</span></div>'
+
+
 def label(path):
     parts = path.split(os.sep)
     name = os.path.splitext(parts[-1])[0]
@@ -354,7 +368,8 @@ def main():
             sec.append(f'<h3 class="{cls}">{kind} <small>{len(items)}</small></h3><div class="grid">')
             for f in items:
                 tag = round_tag(reg, f)
-                sec.append(f'<figure class="{cls}" id="{fig_id("img", f)}"><img src="{thumb(f)}" alt="{html.escape(label(f))}">'
+                sm = small_sizes(f) if cls == "new" else ""
+                sec.append(f'<figure class="{cls}" id="{fig_id("img", f)}"><img src="{thumb(f)}" alt="{html.escape(label(f))}">{sm}'
                            f'<figcaption><b class="rt">{tag}</b> {html.escape(label(f))}</figcaption></figure>')
             sec.append("</div>")
         for kind, items in (("Animated, approved", anim_ok), ("Animated, new — pick", anim_new)):
@@ -390,6 +405,8 @@ table.q{{border-collapse:collapse;width:100%;font-size:13px}} table.q th,table.q
 ol.pipe{{margin:6px 0 0;padding-left:22px;color:var(--fg)}} ol.pipe li{{margin:3px 0}} ol.pipe b{{color:var(--new)}}
 h3.bad{{color:#ff6e6e}} figure.fail{{border-color:#ff6e6e}} .grid2{{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}}
 figcaption{{font-size:12px;color:var(--mut);margin-top:4px;word-break:break-word}}
+.sm{{display:flex;align-items:flex-end;gap:6px;margin-top:6px;flex-wrap:wrap}} .sm span{{font-size:11px;color:var(--mut)}}
+figure img.px{{width:auto;aspect-ratio:auto;background:none;border-radius:4px;flex:none}}
 </style>
 <main><h1>Art review</h1>{pipeline_section()}{queue_table()}<p class="note">Green = approved; orange = new candidates. Every image carries its round (R1, R2, …; R0 = approved earlier). Comment on a single image to pick or reject it, or name a round ("R3: all rejected") to clear it.</p>
 {''.join(body)}{failures_section()}</main>"""

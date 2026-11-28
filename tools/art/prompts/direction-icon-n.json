@@ -3,7 +3,8 @@
     {
       "key": "N",
       "model": "flux",
-      "style": "2D cartoon mobile game item sprite, bold clean black outline, flat bright colors, cel shading, simple readable silhouette, slight three-quarter view"
+      "style": "2D cartoon mobile game item sprite, thick dark navy outline, a few big simple flat shapes, flat bright colors, cel shading with one or two large highlight shapes, clean smooth colour areas, simple readable silhouette that reads at 48 pixels, slight three-quarter view"
     }
-  ]
+  ],
+  "_about": "Icon style for every icon package. Small-size rule (owner 2026-11-28): icons show at 48-90 px, so few big shapes, thick navy outline, at most 1-2 large highlight shapes. Stated positively only: Flux draws every noun it reads (E3), so sparkles / specks / glints are never named here."
 }
