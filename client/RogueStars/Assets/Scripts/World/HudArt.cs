@@ -7,7 +7,7 @@ namespace RogueStars.Client.World
 {
     /// <summary>
     /// HUD icons of the vertical slice (ArtCatalog <c>Art/Slice/Hud/&lt;id&gt;</c> first, else drawn in code): heart, sword,
-    /// shield, coin, exp, cog, skull, dice, book, speed, reroll, pedestal, plus the big dice button face
+    /// power (a flame), shield, coin, exp, cog, skull, dice, book, speed, reroll, pedestal, plus the big dice button face
     /// (<see cref="DiceButton"/>).
     /// </summary>
     public static class HudArt
@@ -16,7 +16,7 @@ namespace RogueStars.Client.World
 
         public static void ClearCache() => Cache.Clear();
 
-        public static readonly string[] Ids = { "dice", "pedestal", "heart", "sword", "shield", "coin", "exp", "cog", "skull", "book", "speed", "reroll", "boss_rail_top" };
+        public static readonly string[] Ids = { "dice", "pedestal", "heart", "sword", "power", "shield", "coin", "exp", "cog", "skull", "book", "speed", "reroll", "boss_rail_top" };
 
         public static Sprite Icon(string id)
         {
@@ -60,6 +60,15 @@ namespace RogueStars.Client.World
                     p.Line(V(18, 50), V(50, 18), 16, Ink); p.Line(V(18, 50), V(50, 18), 9, new Color32(0xFF, 0xC4, 0x3C, 255));
                     p.Line(V(14, 14), V(34, 34), 16, Ink); p.Line(V(14, 14), V(34, 34), 9, new Color32(0x8A, 0x5A, 0xE0, 255));
                     p.Circle(12, 12, 9, Ink); p.Circle(12, 12, 5, new Color32(0xFF, 0xC4, 0x3C, 255));
+                    break;
+                }
+                case "power":
+                {
+                    // the worm's power (owner: not the attack sword): a gold-to-red flame with a bright core
+                    var outer = new[] { V(64, 124), V(78, 104), V(96, 86), V(106, 64), V(104, 42), V(94, 24), V(78, 13), V(64, 10), V(50, 13), V(34, 24), V(24, 42), V(22, 64), V(30, 84), V(44, 100), V(54, 108) };
+                    p.Shape(outer, VGrad(new Color32(0xFF, 0xC2, 0x3D, 255), new Color32(0xFF, 0x5A, 0x2A, 255), 10, 124), Ink, 7);
+                    p.Poly(new[] { V(66, 82), V(76, 66), V(82, 50), V(78, 34), V(66, 26), V(54, 30), V(46, 44), V(48, 60), V(56, 72) }, new Color32(0xFF, 0xEC, 0x8A, 255));
+                    p.Ellipse(44, 52, 6, 10, new Color(1, 1, 1, 0.6f));
                     break;
                 }
                 case "shield":

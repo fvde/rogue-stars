@@ -14,9 +14,13 @@ namespace RogueStars.Client.UiKit
     /// <summary>One entry of the <see cref="Kit.BottomTabBar"/>.</summary>
     public sealed class KitTab
     {
-        public string Id, Label, Badge;
+        public string Id, Label;
         public Sprite Icon;
+        /// <summary>Shows the red "!" marker (<see cref="KitV2.Badge"/>).</summary>
+        public bool Badge;
         public bool Active;
+        /// <summary>The tab's feature is not unlocked yet: dimmed icon with a lock (the tile keeps its place).</summary>
+        public bool Locked;
         public Action OnClick;
     }
 
@@ -269,7 +273,7 @@ namespace RogueStars.Client.UiKit
                 var l = Title(rt, t.Label, t.Active ? 32 : 26, t.Active ? Color.white : new Color32(0xD8, 0xD2, 0xF0, 255), TextAnchor.LowerCenter, "Label");
                 Ui.Stretch(l.rectTransform, 0, 0, 0, 8);
                 KitFit.On(l, 18);
-                if (!string.IsNullOrEmpty(t.Badge)) NotifyDot(rt, t.Badge);
+                if (t.Badge) NotifyDot(rt);
             }
             return bar;
         }
@@ -364,29 +368,9 @@ namespace RogueStars.Client.UiKit
             return rt;
         }
 
-        /// <summary>Red notification dot with a white "!" (or a count) inside the top-right corner of <paramref name="host"/>; never takes layout or raycasts.</summary>
-        public static RectTransform NotifyDot(Transform host, string text = "!", float size = 40, string name = "NotifyDot")
-        {
-            var d = Ui.Dot(host, DotRed, size, name);
-            d.raycastTarget = false;
-            // kit v2's badge_red is the same red dot, fully coloured with its white ring and navy outline baked in
-            var v2 = KitArt.Get("badge_red");
-            var s = v2 ?? KitArt.Get("badge_dot");
-            if (s != null) d.sprite = s;
-            if (v2 != null) { d.color = Color.white; d.preserveAspect = true; }
-            var le = d.GetComponent<LayoutElement>();
-            if (le == null) le = d.gameObject.AddComponent<LayoutElement>();
-            le.ignoreLayout = true;
-            var rt = d.rectTransform;
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1, 1);
-            rt.sizeDelta = new Vector2(size, size);
-            // inside the host's corner (owner: badges never spill into the neighbours), no extra ring (badge_red has its outline)
-            rt.anchoredPosition = new Vector2(-KitV2.BadgeInset, -KitV2.BadgeInset);
-            var t = Title(rt, text, Mathf.RoundToInt(size * 0.62f), Color.white, TextAnchor.MiddleCenter, "Text");
-            Ui.Stretch(t.rectTransform);
-            if (host is RectTransform hrt) KitV2.ReserveCorner(hrt, rt);
-            return rt;
-        }
+        /// <summary>The red "!" marker inside the top-right corner of <paramref name="host"/> (<see cref="KitV2.Badge"/>: the one marker); never takes layout or raycasts.</summary>
+        public static RectTransform NotifyDot(Transform host, float size = KitV2.BadgeSize, string name = "NotifyDot") =>
+            KitV2.Badge((RectTransform)host, name, size);
 
         /// <summary>A round coloured badge in the top-right corner of a card (level-up arrow, check), outside its layout.</summary>
         public static RectTransform CornerBadge(Transform card, string text, Color color, string name, float size = 52)

@@ -8,9 +8,9 @@ namespace RogueStars.Client.UiKit
     /// The layout rules every kit piece shares (owner, 2026-11-28: "labels spill over icons", "bar icons aren't centred",
     /// "badges spill into the neighbours"), each a single builder so no screen nudges per element:
     /// <list type="bullet">
-    /// <item><see cref="IconLabel"/>: an icon box over a label box, never overlapping, <see cref="IconLabelGap"/> apart.</item>
+    /// <item><see cref="IconLabel"/>: an icon over its label as one group, <see cref="IconLabelGap"/> apart, centred in its cell (equal padding on every side).</item>
     /// <item><see cref="BarIcon"/>: the one icon slot of every bar / pill (68 % of its height, centred on the left end cap).</item>
-    /// <item><see cref="Badge"/>: the red notification badge, <see cref="BadgeSize"/>, inside its owner's top-right corner.</item>
+    /// <item><see cref="Badge"/>: THE "something to do here" marker, a red "!", <see cref="BadgeSize"/>, inside its owner's top-right corner.</item>
     /// </list>
     /// docs/design/ui-kit-v2.md "Layout rules".
     /// </summary>
@@ -18,29 +18,39 @@ namespace RogueStars.Client.UiKit
     {
         // ---- icon over label ----------------------------------------------------------------------------------------
 
-        /// <summary>Fixed gap between an icon box and the label box under it (board px).</summary>
+        /// <summary>Fixed gap between an icon and the label under it (board px).</summary>
         public const float IconLabelGap = 6;
 
         /// <summary>Height of one label line per font px: the line box holds the glyphs and their outline.</summary>
         public const float LabelLine = 1.18f;
 
         /// <summary>
-        /// An icon over its label inside the cell (x, y, w, h) of <paramref name="parent"/> (board px): the label box takes the
-        /// bottom (<paramref name="lines"/> lines of <paramref name="fontSize"/>, <see cref="LabelLine"/> each, inset
-        /// <paramref name="bottom"/>), the icon the square above it — at most <paramref name="iconMax"/>, shrunk so its box ends
-        /// <see cref="IconLabelGap"/> above the label, centred horizontally (<paramref name="iconDx"/> shifts it). The boxes
-        /// never overlap; the label shrinks to its width (<see cref="KitFit"/>) when it is one line.
+        /// An icon over its label inside the cell (x, y, w, h) of <paramref name="parent"/> (board px), as ONE group (owner,
+        /// 2026-11-28: "move text closer to icon, ensure distance to padding is equal on all sides"): the icon, then
+        /// <see cref="IconLabelGap"/>, then the label box (<paramref name="lines"/> lines of <paramref name="fontSize"/>,
+        /// <see cref="LabelLine"/> each); the group is centred in the cell, so the space above the icon equals the space under the
+        /// label, and both are centred horizontally (<paramref name="iconDx"/> shifts the icon). The icon is cut to its opaque
+        /// pixels (<see cref="KitArt.Opaque"/>, drawn <see cref="BarIconFill"/> of its slot like every trimmed icon) and its box
+        /// hugs the art, standing on the slot's floor, so the gap is the gap you see and the labels of a row line up. The slot
+        /// is at most <paramref name="iconMax"/>, shrunk so the group keeps
+        /// <paramref name="pad"/> above and below; the boxes never overlap. A one-line label shrinks to its width (<see cref="KitFit"/>).
         /// </summary>
         public static (Image icon, Text label) IconLabel(Transform parent, Sprite icon, string label, float x, float y, float w, float h,
-            float iconMax, float fontSize, int minFont = 18, float top = 0, float bottom = 0, int lines = 1, float iconDx = 0,
+            float iconMax, float fontSize, int minFont = 18, float pad = 0, int lines = 1, float iconDx = 0,
             string iconName = "Icon", string labelName = "Label", Color? labelColor = null)
         {
-            float lh = Mathf.Ceil(fontSize * LabelLine) * lines;
-            float ly = y + h - bottom - lh;
-            float side = Mathf.Max(0, Mathf.Min(iconMax, ly - IconLabelGap - (y + top), w));
-            float iy = ly - IconLabelGap - side;
-            var img = Icon(parent, icon, x + (w - side) / 2 + iconDx, iy, side, side, iconName);
-            var t = Text(parent, label, x, ly, w, lh, fontSize, labelColor ?? Color.white, TextAnchor.MiddleCenter, labelName);
+            float lh = LabelHeight(fontSize, lines);
+            float slot = Mathf.Max(0, Mathf.Min(iconMax, h - 2 * pad - IconLabelGap - lh, w));
+            var art = KitArt.Opaque(icon);
+            bool trimmed = art != null && art != icon;
+            float side = trimmed ? slot * BarIconFill : slot;
+            float aspect = art != null && art.rect.height > 0 ? art.rect.width / art.rect.height : 1;
+            float iw = aspect >= 1 ? side : side * aspect, ih = aspect >= 1 ? side / aspect : side;
+            // the group is the full slot (side) over the label, so labels of a row line up whatever the icons' shapes; a wide
+            // icon sits on the slot's floor, right above the gap
+            float gy = y + (h - (side + IconLabelGap + lh)) / 2;
+            var img = Icon(parent, art, x + (w - iw) / 2 + iconDx, gy + side - ih, iw, ih, iconName);
+            var t = Text(parent, label, x, gy + side + IconLabelGap, w, lh, fontSize, labelColor ?? Color.white, TextAnchor.MiddleCenter, labelName);
             if (lines > 1) t.lineSpacing = 1f;
             else KitFit.On(t, minFont);
             return (img, t);
@@ -93,41 +103,56 @@ namespace RogueStars.Client.UiKit
         /// <summary>The red badge's size (board px, the doc's 48 × 48) and its inset from the owner's top-right corner.</summary>
         public const float BadgeSize = 48, BadgeInset = 4;
 
+        /// <summary>The one glyph of the red badge.</summary>
+        public const string BadgeGlyph = "!";
+
         /// <summary>
-        /// THE red notification badge ("!" or a count; a word as a pill) inside the top-right corner of
-        /// <paramref name="owner"/>: anchored to the corner, <see cref="BadgeInset"/> in, so it never covers a neighbour.
-        /// <c>badge_red</c> (one red disc with a hugging navy outline) or the code-drawn disc with a thin navy rim — nothing
-        /// else around it. Children: "Text" (the label).
+        /// THE "something to do here" marker (owner, 2026-11-28: one consistent red marker, never "NEW", "▲ UP" or a count): a
+        /// red disc with a white "!" inside the top-right corner of <paramref name="owner"/>, anchored to the corner,
+        /// <see cref="BadgeInset"/> in, so it never covers a neighbour. <c>badge_red</c> (one red disc with a hugging navy
+        /// outline) or the code-drawn disc with a thin navy rim — nothing else around it. Children: "Text" (the "!").
         /// </summary>
-        public static RectTransform Badge(RectTransform owner, string text = "!", string name = "Badge", float size = BadgeSize)
+        public static RectTransform Badge(RectTransform owner, string name = "Badge", float size = BadgeSize)
         {
-            text = string.IsNullOrEmpty(text) ? "!" : text;
-            bool pill = text.Length > 2;
-            float room = (owner.rect.width > 1 ? owner.rect.width : owner.sizeDelta.x) - 2 * BadgeInset;
-            float w = pill ? Mathf.Max(size, Mathf.Min(Mathf.Max(size * 2.2f, size * 0.42f * text.Length + size * 0.5f), room)) : size;
             var holder = Ui.Rect(owner, name);
             var le = holder.gameObject.AddComponent<LayoutElement>();
             le.ignoreLayout = true;
             holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(1, 1);
-            holder.sizeDelta = new Vector2(w, size);
+            holder.sizeDelta = new Vector2(size, size);
             holder.anchoredPosition = new Vector2(-BadgeInset, -BadgeInset);
             var img = holder.gameObject.AddComponent<Image>();
             img.raycastTarget = false;
-            var s = pill ? KitArt.Get("badge_red_pill") : KitArt.Get("badge_red");
-            if (s != null) { img.sprite = s; img.type = s.border.sqrMagnitude > 0 ? Image.Type.Sliced : Image.Type.Simple; img.preserveAspect = !pill; img.color = Color.white; }
+            var s = KitArt.Get("badge_red");
+            if (s != null) { img.sprite = s; img.type = Image.Type.Simple; img.preserveAspect = true; img.color = Color.white; }
             else
             {
                 img.color = Ink;
-                if (pill) UiShapes.Round(img, size / 2); else img.sprite = UiShapes.Circle;
+                img.sprite = UiShapes.Circle;
                 var red = Ui.Rect(holder, "Red");
                 float rim = Mathf.Max(2, size * 0.07f);
                 Ui.Stretch(red, rim, rim, rim, rim);
                 var ri = red.gameObject.AddComponent<Image>();
-                ri.raycastTarget = false; ri.color = BadgeRedFill;
-                if (pill) UiShapes.Round(ri, size / 2 - rim); else ri.sprite = UiShapes.Circle;
+                ri.raycastTarget = false; ri.color = BadgeRedFill; ri.sprite = UiShapes.Circle;
             }
-            var t = Text(holder, text, 0, 0, w, size, text == "!" ? size * 0.6f : size * 0.5f, Color.white, TextAnchor.MiddleCenter, "Text");
-            if (pill || text.Length > 1) KitFit.On(t, 12);
+            Text(holder, BadgeGlyph, 0, 0, size, size, size * 0.6f, Color.white, TextAnchor.MiddleCenter, "Text");
+            ReserveCorner(owner, holder);
+            return holder;
+        }
+
+        /// <summary>
+        /// A neutral count in the owner's top-right corner (same place and size as <see cref="Badge"/>), for a number that is
+        /// information rather than "something to do" (the run's skills book: how many skills the build holds): the purple slot
+        /// disc with a navy rim and the white number. Children: "Text".
+        /// </summary>
+        public static RectTransform CountChip(RectTransform owner, string text, string name = "Count", float size = BadgeSize)
+        {
+            var img = Circle(owner, "count_chip", 0, 0, size, SlotBadge, (Ink, Mathf.Max(2, size * 0.07f)));
+            var holder = img.rectTransform;
+            holder.name = name;
+            holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(1, 1);
+            holder.anchoredPosition = new Vector2(-BadgeInset, -BadgeInset);
+            var t = Text(holder, text, 0, 0, size, size, size * 0.5f, Color.white, TextAnchor.MiddleCenter, "Text");
+            KitFit.On(t, 12);
             ReserveCorner(owner, holder);
             return holder;
         }
@@ -167,6 +192,25 @@ namespace RogueStars.Client.UiKit
                 }
             }
         }
+
+        // ---- power ----------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// THE power icon (the worm's power: top bar, worm screen; owner 2026-11-28: power, not the attack sword): the kit's
+        /// <c>power_icon</c> once imported, else the round purple badge (navy rim) with the <c>icon_power</c> glyph, until that
+        /// lands the code-drawn flame (<c>HudArt.Icon("power")</c>). Placed at (x, y), <paramref name="size"/> square.
+        /// </summary>
+        public static Image PowerIcon(Transform parent, float x, float y, float size, string name = "PowerIcon")
+        {
+            var badge = Circle(parent, "power_icon", x, y, size, PowerBadge, (Ink, size * 0.066f));
+            badge.name = name;
+            if (KitArt.Get("power_icon") == null)
+                Icon(badge.rectTransform, PowerGlyph(), size * 0.18f, size * 0.16f, size * 0.64f, size * 0.64f, "PowerGlyph");
+            return badge;
+        }
+
+        /// <summary>The power glyph: <c>icon_power</c>, else the code-drawn flame.</summary>
+        public static Sprite PowerGlyph() => KitArt.Get("icon_power") ?? RogueStars.Client.World.HudArt.Icon("power");
 
         // ---- stamina ----------------------------------------------------------------------------------------------------
 

@@ -18,10 +18,10 @@ namespace RogueStars.Client.Screens
     /// translucent side rails (left: offer, pass, live events, Growth Fund; right: quests, summon event, mail, invasions,
     /// More) with badges and timer chips, the next level's title and "Longest survived: N rolls", the worm on the home planet
     /// (art by growth stage) with the crash site and the squad, the guide card, the quick band (Portal Map, Chapter rewards,
-    /// Patrol, Dark Side), the Guild edge tab, the big START (starts the next level directly, <see cref="StartNextLevel"/>)
+    /// Patrol, Dark Side; always all four, locked ones dimmed), the Guild edge tab, the big START (starts the next level directly, <see cref="StartNextLevel"/>)
     /// with its stamina cost, the Modes edge tab and the board nav. The sky by state gets the calm treatment
-    /// (<see cref="HubBackdrop"/>). Everything appears as features unlock (HubLayout, Features); locked features are never
-    /// shown. Pending unlock celebrations open the full-screen <see cref="UnlockScreen"/>. Updates in place.
+    /// (<see cref="HubBackdrop"/>). Rail entries and edge tabs appear as features unlock (HubLayout, Features); the
+    /// quick band and the nav keep every slot and show the locked ones locked. Pending unlock celebrations open the full-screen <see cref="UnlockScreen"/>. Updates in place.
     /// </summary>
     public sealed partial class HubScreen : UiScreen
     {
@@ -156,7 +156,7 @@ namespace RogueStars.Client.Screens
             Part(_design, "title", TitleKey(), f => BuildTitle());
             var quick = QuickEntries();
             var quickIds = new System.Text.StringBuilder();
-            foreach (var q in quick) quickIds.Append(q.Name).Append(',');
+            foreach (var q in quick) quickIds.Append(q.Name).Append(q.Locked).Append(',');
             Part(_design, "quick", K(quickIds.ToString(), _h), f => BuildQuick(quick));
             Part(_design, "guide", GuideKey(), f => BuildGuide());
             var run = State.Run.Active;
@@ -223,7 +223,7 @@ namespace RogueStars.Client.Screens
                 if (e.Id == "fund") AddEvents(left, shown, false); // live events sit above the Growth Fund
                 var r = Rail(e);
                 if (e.Id == "offer") { string t = OfferTimer(); if (t.Length > 0) r.Timer = OfferTimer; }
-                else if (e.Id == "pass") { int n = ShopSystem.PassClaimables(State, Content, Now).Count; r.Badge = n > 0 ? n.ToString() : null; }
+                else if (e.Id == "pass") r.Badge = ShopSystem.PassClaimables(State, Content, Now).Count > 0;
                 left.Add(r);
             }
             if (!HubLayout.LeftRail(State, Content, Now).Exists(x => x.Id == "fund")) AddEvents(left, shown, false);
@@ -237,9 +237,10 @@ namespace RogueStars.Client.Screens
                         right.Add(new KitV2.RailEntry { Name = "Side:observatory", Label = "Events", Icon = ArtCatalog.HubIcon("observatory") ?? KitArt.Get("icon_invasion") ?? HudArt.Icon("skull"), OnClick = () => App.Open("observatory") });
                 }
                 var r = Rail(e);
-                if (e.Id == "quests") r.Badge = QuestCount();
-                else if (e.Id == "summon") { int n = SummonView.HubBadge(State, Content, Now); r.Badge = n > 0 ? n.ToString() : null; r.Label = SummonLabel(); }
-                else if (e.Id == "mail") { int n = MailSystem.UnreadCount(State); r.Badge = n > 0 ? n.ToString() : null; }
+                // one marker for "something to do here": the red "!" (owner, 2026-11-28), never a count
+                if (e.Id == "quests") r.Badge = QuestCount() > 0;
+                else if (e.Id == "summon") { r.Badge = SummonView.HubBadge(State, Content, Now) > 0; r.Label = SummonLabel(); }
+                else if (e.Id == "mail") r.Badge = MailSystem.UnreadCount(State) > 0;
                 right.Add(r);
             }
             if (!HubLayout.RightRail(State, Content, Now).Exists(x => x.Id == "more"))
@@ -261,7 +262,7 @@ namespace RogueStars.Client.Screens
                 if (invasion != invasions) continue;
                 rail.Add(new KitV2.RailEntry
                 {
-                    Name = "Live:" + ev.OccurrenceId, Label = invasion ? "Invasion" : Short(ev.Name), Badge = invasion ? "!" : null,
+                    Name = "Live:" + ev.OccurrenceId, Label = invasion ? "Invasion" : Short(ev.Name), Badge = invasion,
                     Icon = invasion ? KitArt.Get("icon_invasion") ?? ArtCatalog.HubIcon("invasion") ?? HudArt.Icon("skull") : KitArt.Get("icon_event") ?? ScreenArt.HubIcon("event"),
                     Timer = () => Fmt.Duration(System.Math.Max(0, ev.EndMs - Now)), OnClick = () => App.Open("observatory"),
                 });
@@ -318,12 +319,12 @@ namespace RogueStars.Client.Screens
             }
         }
 
-        /// <summary>Claimable daily/weekly quests as a badge count ("2"), empty when none.</summary>
-        private string QuestCount()
+        /// <summary>Claimable daily/weekly quests (the Quests icon's "!" while any).</summary>
+        private int QuestCount()
         {
             int n = 0;
             foreach (var q in Content.Quests.Values) if (QuestSystem.CanClaim(State, Content, q, Now)) n++;
-            return n > 0 ? n.ToString() : "";
+            return n;
         }
 
         private static string Short(string name) => string.IsNullOrEmpty(name) ? "Event" : name.Length <= 14 ? name : name.Substring(0, 13) + "…";
@@ -426,19 +427,27 @@ namespace RogueStars.Client.Screens
         /// <summary>
         /// The quick band (board: Portal Map, Chapter rewards, Patrol, Dark Side) as ours exist: the Portal Map opens the
         /// level / portal selection, chapter rewards the map's milestone chests, patrol the City's production, Dark Side the
-        /// portals' other modes.
+        /// portals' other modes. Always all four in the same places (owner, 2026-11-28: menus stay the same, future entries
+        /// locked): a slot whose feature is not unlocked yet is dimmed with the lock and tells when it unlocks.
         /// </summary>
         private List<KitV2.QuickEntry> QuickEntries()
         {
             var list = new List<KitV2.QuickEntry>();
-            if (!Session.IsUnlocked(Features.Parts)) return list;
-            list.Add(new KitV2.QuickEntry { Name = "Feature:map", Label = "Portal Map", Icon = KitArt.Get("icon_portal_map") ?? ScreenArt.HubIcon("map"), OnClick = () => App.Open("portals") });
-            list.Add(new KitV2.QuickEntry { Name = "Feature:chapter_rewards", Label = "Chapter", Icon = KitArt.Get("icon_chapter_rewards") ?? ScreenArt.HubIcon("chapter_rewards"), OnClick = () => App.Open("portals") });
-            if (Session.IsUnlocked(Features.BiomassFarm))
-                list.Add(new KitV2.QuickEntry { Name = "Feature:patrol", Label = "Patrol", Icon = KitArt.Get("icon_patrol") ?? ScreenArt.HubIcon("patrol"), OnClick = () => App.Open("city") });
-            if (Session.IsUnlocked(Features.DarkSide))
-                list.Add(new KitV2.QuickEntry { Name = "Feature:challenges", Label = "Dark Side", Icon = KitArt.Get("icon_dark_side") ?? ArtCatalog.HubIcon("challenges") ?? HudArt.Icon("skull"), OnClick = () => App.Open("portals") });
+            Quick(list, "map", "Portal Map", KitArt.Get("icon_portal_map") ?? ScreenArt.HubIcon("map"), Features.Parts, "portals");
+            Quick(list, "chapter_rewards", "Chapter", KitArt.Get("icon_chapter_rewards") ?? ScreenArt.HubIcon("chapter_rewards"), Features.Parts, "portals");
+            Quick(list, "patrol", "Patrol", KitArt.Get("icon_patrol") ?? ScreenArt.HubIcon("patrol"), Features.BiomassFarm, "city");
+            Quick(list, "challenges", "Dark Side", KitArt.Get("icon_dark_side") ?? ArtCatalog.HubIcon("challenges") ?? HudArt.Icon("skull"), Features.DarkSide, "portals");
             return list;
+        }
+
+        private void Quick(List<KitV2.QuickEntry> list, string id, string label, Sprite icon, string feature, string screen)
+        {
+            bool locked = !Session.IsUnlocked(feature);
+            list.Add(new KitV2.QuickEntry
+            {
+                Name = "Feature:" + id, Label = label, Icon = icon, Locked = locked,
+                OnClick = locked ? (System.Action)(() => App.Feedback.Tip(HubLayout.LockedHint(Content, label, feature))) : () => App.Open(screen),
+            });
         }
 
         private void BuildQuick(List<KitV2.QuickEntry> entries)
@@ -506,6 +515,8 @@ namespace RogueStars.Client.Screens
             {
                 var teaser = HubKit.Teaser(col, null, TeaserText(next), null, new Color(0.11f, 0.1f, 0.2f, 0.88f), "Teaser"); // no names or art: what unlocks next is a surprise
                 Ui.Size(teaser, -1, 120, 1);
+                // one line that fits the card (owner: the wrapped second line was cut off)
+                foreach (var t in teaser.GetComponentsInChildren<Text>(true)) if (t.name == "TeaserText") KitFit.On(t, 20);
                 cards.Add(teaser.gameObject);
             }
             // one card at a time (highest priority first); the rest behind a "+N" chip that expands the stack (H3)
@@ -585,10 +596,8 @@ namespace RogueStars.Client.Screens
 
         // ---- nav badges ----------------------------------------------------------------------------------------------------
 
-        /// <summary>Badge of a bottom tab (<see cref="HubLayout.TabBadge"/>: "▲ UP", a claim count, "NEW"; null = none).</summary>
-        public string TabBadge(string tabId) => HubLayout.TabBadge(State, Content, Now, tabId);
-
-        public const string UpgradeBadge = HubLayout.UpgradeBadge;
+        /// <summary>Whether a bottom tab shows the red "!" (<see cref="HubLayout.TabBadge"/>).</summary>
+        public bool TabBadge(string tabId) => HubLayout.TabBadge(State, Content, Now, tabId);
 
         // ---- unlock moment ----------------------------------------------------------------------------
 

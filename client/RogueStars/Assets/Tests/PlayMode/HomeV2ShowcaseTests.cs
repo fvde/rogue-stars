@@ -18,7 +18,7 @@ using UnityEngine.UI;
 namespace RogueStars.Client.PlayTests
 {
     /// <summary>
-    /// Renders the home on the board "New · home" at 1080×2400 and 720×1600: a new player and a mid-game player (season pass,
+    /// Renders the home on the board "New · home" at 1080×2400 and 720×1600: a new player, an early player (level 2 next, the owner's playtest shot) and a mid-game player (season pass,
     /// a live event and an invasion with timers, every rail entry), and each sky (day, night, event, invasion) with the calm
     /// backdrop treatment off ("before") and on ("after"). Explicit (<c>-testFilter HomeV2ShowcaseTests</c>); writes to
     /// $ROGUESTARS_SHOTS_DIR or client/RogueStars/Screenshots/homev2. Needs a graphics device: batchmode WITHOUT -nographics.
@@ -65,6 +65,37 @@ namespace RogueStars.Client.PlayTests
                 yield return Wait(0.4f);
                 yield return Shot("h01_home_new_player");
             }
+
+            // ---- an early player (owner playtest shot): level 1 cleared for real, level 2 next, only Parts unlocked ----
+            var level1 = _svc.Content.MainLevel(1);
+            for (int attempt = 0; attempt < 3 && S.Counter(Requirements.MainLevelCounter) < 1; attempt++)
+            {
+                _svc.ExecuteNow(new RunStart { PortalId = level1.PortalId, LevelId = level1.Id, Mode = RunMode.Normal });
+                for (int i = 0; i < 500 && S.Run.Active != null; i++) _svc.ExecuteNow(new RunAutoStep { Farming = true, FarmShops = true });
+            }
+            foreach (var id in OnboardingSystem.PendingCelebrations(S, _svc.Content).ToArray()) _svc.ExecuteNow(new FeatureCelebrate { FeatureId = id });
+            _svc.DevGrant(new[] { Reward.Cur(Currencies.Ore, 600) }); // an affordable part upgrade (the Worm tab's marker)
+            _svc.Refresh(_ => { });
+            foreach (var size in Sizes)
+            {
+                SetupCapture(size.w, size.h);
+                OpenHub();
+                yield return Wait(0.4f);
+                yield return Shot("h015_home_early_player");
+            }
+            // the same with every guide card (the next-feature teaser) and a long name (the top bar cuts it with "…")
+            string realName = S.DisplayName;
+            S.DisplayName = "Wigglesworth the Magnificent";
+            foreach (var size in Sizes)
+            {
+                SetupCapture(size.w, size.h);
+                var hub = OpenHub();
+                hub.GuideExpanded = true;
+                hub.Rebuild();
+                yield return Wait(0.4f);
+                yield return Shot("h016_home_early_player_guide");
+            }
+            S.DisplayName = realName;
 
             // ---- mid-game: level 55 next, every feature, season pass, a live event and an invasion ----
             S.Counters[Requirements.MainLevelCounter] = 54;

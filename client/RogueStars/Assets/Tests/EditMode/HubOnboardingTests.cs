@@ -46,6 +46,16 @@ namespace RogueStars.Client.Tests
 
         private List<string> Tabs() => ButtonNames(Hub.Root).Where(n => n.StartsWith("Tab:")).ToList();
 
+        /// <summary>The nav tabs shown locked (dimmed icon with the lock).</summary>
+        private List<string> LockedTabs() =>
+            Hub.MainNav.GetComponentsInChildren<Button>(true).Where(b => b.name.StartsWith("Tab:") && b.transform.Find("Lock") != null).Select(b => b.name).ToList();
+
+        private static readonly string[] AllTabs = { "Tab:shop", "Tab:worm", "Tab:planet", "Tab:city", "Tab:arena" };
+
+        /// <summary>The quick band's slots shown locked.</summary>
+        private List<string> LockedQuick() =>
+            Hub.Root.GetComponentsInChildren<Button>(true).Where(b => b.name.StartsWith("Feature:") && b.transform.Find("Lock") != null).Select(b => b.name).ToList();
+
         /// <summary>A screen's own section tabs ("Tab:Offers" ...), without the board nav's main tabs at the bottom.</summary>
         private static List<string> SectionTabs(UiScreen screen) =>
             screen.Root.GetComponentsInChildren<Button>(true).Where(b => b.name.StartsWith("Tab:") && (screen.MainNav == null || !b.transform.IsChildOf(screen.MainNav)))
@@ -84,9 +94,22 @@ namespace RogueStars.Client.Tests
             Assert.That(S.Mail.Inbox, Is.Not.Empty, "the welcome mail waits until after the first run");
             // besides: the timed Offer icon while a timed offer is on sale (it opens the Shop's Offers)
             // the kit top bar (profile, currency pills) lives in the hub's own header now
-            var others = buttons.Where(n => n != "PlayButton" && n != "Tab:planet" && n != "Tab:shop" && n != "Side:offer" && n != "TapTarget"
+            // the nav and the quick band keep every slot: the rest is there, locked (owner, 2026-11-28)
+            Assert.That(Tabs(), Is.EqualTo(AllTabs), "all five tabs from day 1");
+            Assert.That(LockedTabs(), Is.EqualTo(new[] { "Tab:worm", "Tab:city", "Tab:arena" }));
+            Assert.That(LockedQuick(), Is.EqualTo(new[] { "Feature:map", "Feature:chapter_rewards", "Feature:patrol", "Feature:challenges" }));
+            var others = buttons.Where(n => n != "PlayButton" && !n.StartsWith("Tab:") && !n.StartsWith("Feature:") && n != "Side:offer" && n != "TapTarget"
                 && n != "ProfileChip" && !n.StartsWith("ChipBg:")).ToList();
-            Assert.That(others, Is.Empty, "nothing else on the day-1 hub, not even greyed out: " + string.Join(", ", others));
+            Assert.That(others, Is.Empty, "nothing else on the day-1 hub: " + string.Join(", ", others));
+            // a locked tab tells when it unlocks and opens nothing
+            var before = _f.App.Router.Current;
+            hub.MainNav.GetComponentsInChildren<Button>(true).First(b => b.name == "Tab:worm").onClick.Invoke();
+            Assert.That(_f.App.Router.Current, Is.SameAs(before));
+            Assert.That(_f.App.Feedback.LastTip, Is.EqualTo(HubLayout.LockedHint(C, "Worm", Features.Parts)));
+            Assert.That(_f.App.Feedback.LastTip, Does.Match(@"^Worm unlocks at level \d+$"));
+            hub.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Feature:patrol").onClick.Invoke();
+            Assert.That(_f.App.Router.Current, Is.SameAs(before));
+            Assert.That(_f.App.Feedback.LastTip, Does.StartWith("Patrol unlocks"));
             Assert.That(Named(hub.Root, "TeaserText").text, Is.EqualTo("1 more level to the next feature"));
             Assert.That(Named(hub.Root, "Figure"), Is.Null);
 
@@ -140,8 +163,10 @@ namespace RogueStars.Client.Tests
             Assert.That(_f.App.Router.Pop(), Is.True);
             Assert.That(_f.App.Router.Current, Is.InstanceOf<HubScreen>(), "back returns to the hub, not to the moment");
 
-            Assert.That(Tabs(), Is.EqualTo(new[] { "Tab:shop", "Tab:worm", "Tab:planet" }), "the board nav's order");
-            Assert.That(Named(Hub.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Tab:worm"), "BadgeText").text, Is.EqualTo("NEW"));
+            Assert.That(Tabs(), Is.EqualTo(AllTabs), "the board nav's order");
+            Assert.That(LockedTabs(), Is.EqualTo(new[] { "Tab:city", "Tab:arena" }));
+            var wormTab = Hub.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Tab:worm");
+            Assert.That(wormTab.transform.Find("Badge/Text").GetComponent<Text>().text, Is.EqualTo(KitV2.BadgeGlyph), "unlocked today: the red \"!\" (no \"NEW\")");
             Assert.That(Named(Hub.Root, "GoalText").text, Does.Contain("Equip your starter parts"));
             Assert.That(Hub.ShowPendingUnlock(), Is.False, "nothing pending any more");
         }
@@ -167,20 +192,26 @@ namespace RogueStars.Client.Tests
         [Test]
         public void TabsAndSideIcons_AppearAsFeaturesUnlock()
         {
-            Assert.That(Tabs(), Is.EqualTo(new[] { "Tab:shop", "Tab:planet" }), "the Shop from the start: its offers need no unlock");
+            // the nav always holds the five tabs in the same places; they unlock in place
+            Assert.That(Tabs(), Is.EqualTo(AllTabs));
+            Assert.That(LockedTabs(), Is.EqualTo(new[] { "Tab:worm", "Tab:city", "Tab:arena" }), "the Shop from the start: its offers need no unlock");
             Unlock(Features.Parts);
-            Assert.That(Tabs(), Is.EqualTo(new[] { "Tab:shop", "Tab:worm", "Tab:planet" }));
+            Assert.That(Tabs(), Is.EqualTo(AllTabs));
+            Assert.That(LockedTabs(), Is.EqualTo(new[] { "Tab:city", "Tab:arena" }));
+            Assert.That(LockedQuick(), Is.EqualTo(new[] { "Feature:patrol", "Feature:challenges" }));
             Assert.That(ButtonNames(Hub.Root), Does.Contain("Side:quests"));
             Unlock(Features.BiomassFarm);
-            Assert.That(Tabs(), Is.EqualTo(new[] { "Tab:shop", "Tab:worm", "Tab:planet", "Tab:city" }));
+            Assert.That(LockedTabs(), Is.EqualTo(new[] { "Tab:arena" }));
+            Assert.That(LockedQuick(), Is.EqualTo(new[] { "Feature:challenges" }));
             Unlock(Features.WormLevel, Features.PartPulls);
-            Assert.That(Tabs(), Is.EqualTo(new[] { "Tab:shop", "Tab:worm", "Tab:planet", "Tab:city" }));
+            Assert.That(Tabs(), Is.EqualTo(AllTabs));
             Assert.That(ButtonNames(Hub.Root), Does.Not.Contain("Side:shop"), "one Shop: the bottom tab, no second entry in the right column");
             Assert.That(ButtonNames(Hub.Root), Does.Not.Contain("Side:more"), "nothing else unlocked yet");
             Unlock(Features.Laboratory);
             Assert.That(ButtonNames(Hub.Root), Does.Contain("Side:more"));
             Unlock(Features.Arena, Features.SeasonPass);
-            Assert.That(Tabs(), Is.EqualTo(new[] { "Tab:shop", "Tab:worm", "Tab:planet", "Tab:city", "Tab:arena" }));
+            Assert.That(Tabs(), Is.EqualTo(AllTabs));
+            Assert.That(LockedTabs(), Is.Empty);
             Assert.That(ButtonNames(Hub.Root), Does.Contain("Side:pass"));
             Assert.That(ButtonNames(Hub.Root).Any(n => n.StartsWith("Side:observatory") || n.StartsWith("Live:")), Is.False, "live events wait for Invasions");
             Unlock(Features.Invasions);

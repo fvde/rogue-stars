@@ -8,8 +8,9 @@ namespace RogueStars.Client.App
     /// <summary>
     /// What the planet hub shows for a state (onboarding v2, GDD §16): bottom tabs, the right-hand column (offer, pass,
     /// mail, more), the left-hand live-event column, visible currency chips and the guided action of each unlock.
-    /// Pure queries so tests can check the day-1 hub and reachability without building UI. Locked features never appear
-    /// (no greyed-out entries); only <see cref="Features.Next"/> is teased.
+    /// Pure queries so tests can check the day-1 hub and reachability without building UI. The bottom nav always holds all
+    /// five tabs (locked ones dimmed with a lock, owner 2026-11-28); elsewhere locked features don't appear and only
+    /// <see cref="Features.Next"/> is teased.
     /// </summary>
     public static class HubLayout
     {
@@ -22,6 +23,10 @@ namespace RogueStars.Client.App
             public string ScreenId;
             /// <summary>Hub icon id (<c>tab_&lt;id&gt;</c> by default; the camp tab shows the crashed saucer, "camp").</summary>
             public string Icon;
+            /// <summary>A nav tab whose feature is not unlocked yet (shown locked in its place).</summary>
+            public bool Locked;
+            /// <summary>The feature that unlocks a locked tab (its "unlocks at level N" hint).</summary>
+            public string Feature;
             public Entry(string id, string label, string glyph, string screenId) { Id = id; Label = label; Glyph = glyph; ScreenId = screenId; Icon = "tab_" + id; }
         }
 
@@ -32,21 +37,38 @@ namespace RogueStars.Client.App
         public const string ShopTab = "shop";
 
         /// <summary>
-        /// Bottom tabs (daily features) in the board nav's order (Shop, Worm, Planet, City, Arena; "New · home"); the Planet and
-        /// the Shop are always there (the Shop's offers need no unlock, owner 2026-11-27; its pull sections come with their own
-        /// features), the rest as they unlock.
+        /// Bottom tabs (daily features) in the board nav's order (Shop, Worm, Planet, City, Arena; "New · home"), always all five
+        /// in the same places (owner, 2026-11-28: "always the same, with future elements locked"): the Planet and the Shop are
+        /// always open (the Shop's offers need no unlock, owner 2026-11-27; its pull sections come with their own features),
+        /// the others are <see cref="Entry.Locked"/> until their <see cref="Entry.Feature"/> unlocks.
         /// </summary>
         public static List<Entry> Tabs(GameState s, ContentDb c)
         {
             var list = new List<Entry>();
             list.Add(new Entry(ShopTab, "Shop", "$", "shop") { Icon = "shop" });
-            if (Features.IsUnlocked(s, c, Features.Parts)) list.Add(new Entry("worm", "Worm", "~", "worm"));
+            list.Add(Gate(s, c, new Entry("worm", "Worm", "~", "worm"), Features.Parts));
             list.Add(new Entry(PlanetTab, "Planet", "O", null));
             // one entry for the camp (level 6-14: crash site + Launch Pod) and the City (from 15): same screen, other icon
             if (Features.IsUnlocked(s, c, Features.BiomassFarm)) list.Add(new Entry("city", "City", "#", "city"));
             else if (Features.IsUnlocked(s, c, Features.AlienSquad)) list.Add(new Entry("city", "Camp", "#", "city") { Icon = CampIcon });
-            if (Features.IsUnlocked(s, c, Features.Arena)) list.Add(new Entry("arena", "Arena", "X", "arena"));
+            else list.Add(Gate(s, c, new Entry("city", "City", "#", "city"), Features.AlienSquad));
+            list.Add(Gate(s, c, new Entry("arena", "Arena", "X", "arena"), Features.Arena));
             return list;
+        }
+
+        private static Entry Gate(GameState s, ContentDb c, Entry e, string feature)
+        {
+            e.Feature = feature;
+            e.Locked = !Features.IsUnlocked(s, c, feature);
+            return e;
+        }
+
+        /// <summary>"Arena unlocks at level 30": the hint of a locked entry (the feature's main-level gate from content).</summary>
+        public static string LockedHint(ContentDb c, string label, string featureId)
+        {
+            var f = featureId != null ? c.Feature(featureId) : null;
+            long level = f != null ? Features.UnlockLevel(f) : 0;
+            return level > 0 ? label + " unlocks at level " + level : label + " unlocks later";
         }
 
         /// <summary>The nav icon of a tab: the kit's <c>icon_&lt;id&gt;</c> when present, else the hub icon (the camp: the crashed saucer).</summary>
@@ -57,26 +79,20 @@ namespace RogueStars.Client.App
             return (kit != null ? UiKit.KitArt.Get(kit) : null) ?? World.ScreenArt.HubIcon(e.Icon);
         }
 
-        /// <summary>Badge text of the Worm tab while an equipped part can be levelled with the Ore at hand.</summary>
-        public const string UpgradeBadge = "\u25B2 UP";
-
         /// <summary>
-        /// Badge of a bottom tab (every screen's nav): "▲ UP" on the Worm when an equipped part can be levelled with the Ore the
-        /// player has (<see cref="GearGuide.HasAffordableUpgrade"/>), the Passes page's claims on the Shop while there is no Pass
-        /// icon, else "NEW" on the day its feature unlocked; null = none.
+        /// Whether a bottom tab (every screen's nav) shows the red "!" (the one marker, owner 2026-11-28: no "NEW" / "▲ UP" /
+        /// counts): the Worm while an equipped part can be levelled with the Ore the player has
+        /// (<see cref="GearGuide.HasAffordableUpgrade"/>), the Shop while the Passes page has claims and there is no Pass icon,
+        /// and a tab on the day its feature unlocked.
         /// </summary>
-        public static string TabBadge(GameState s, ContentDb c, long now, string tabId)
+        public static bool TabBadge(GameState s, ContentDb c, long now, string tabId)
         {
-            if (tabId == "worm" && GearGuide.HasAffordableUpgrade(s, c)) return UpgradeBadge;
-            if (tabId == ShopTab && !LeftRail(s, c, now).Exists(x => x.Id == "pass"))
-            {
-                int claimable = ShopSystem.PassClaimables(s, c, now).Count; // the Passes page's claims, while there is no Pass icon
-                if (claimable > 0) return claimable.ToString();
-            }
-            return IsNewToday(s, c, now, tabId) ? "NEW" : null;
+            if (tabId == "worm" && GearGuide.HasAffordableUpgrade(s, c)) return true;
+            if (tabId == ShopTab && !LeftRail(s, c, now).Exists(x => x.Id == "pass") && ShopSystem.PassClaimables(s, c, now).Count > 0) return true;
+            return IsNewToday(s, c, now, tabId);
         }
 
-        /// <summary>A tab's feature was unlocked today (NEW badge).</summary>
+        /// <summary>A tab's feature was unlocked today (it gets the "!").</summary>
         private static bool IsNewToday(GameState s, ContentDb c, long now, string tabId)
         {
             // the Shop tab itself is always there (its offers need no unlock): NEW on the day a pull section opens
@@ -166,7 +182,7 @@ namespace RogueStars.Client.App
         {
             var set = new HashSet<string> { "portals", "settings" };
             if (Features.IsUnlocked(s, c, Features.Parts)) { set.Add("worm"); set.Add("parts"); } // parts: the Worm tab holds the same inventory
-            foreach (var t in Tabs(s, c)) if (t.ScreenId != null) set.Add(t.ScreenId);
+            foreach (var t in Tabs(s, c)) if (t.ScreenId != null && !t.Locked) set.Add(t.ScreenId);
             if (set.Contains("shop")) set.Add("signals"); // the former pull screen's id: an alias of the Shop
             foreach (var r in RightRail(s, c, now)) if (r.ScreenId != null) set.Add(r.ScreenId);
             foreach (var l in LeftRail(s, c, now)) if (l.ScreenId != null) set.Add(l.ScreenId);

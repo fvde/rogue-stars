@@ -102,7 +102,7 @@ namespace RogueStars.Client.Screens
                 var t = KitV2.Text(d, title + " · " + list.Count, 250, 43, 600, 59, 53.3f, Color.white, TextAnchor.MiddleCenter, "InventoryTitle");
                 KitFit.On(t, 28);
                 var feed = KitV2.SmallButton(d, "button_small_yellow", 874, 29, 179, 85, KitV2.Yellow, "Feed", OpenFeed, "FeedSpares");
-                if (feedable > 0) KitV2.Badge((RectTransform)feed.transform, feedable > 99 ? "99+" : feedable.ToString(), "FeedBadge");
+                if (feedable > 0) KitV2.Badge((RectTransform)feed.transform, "FeedBadge");
             });
 
             ShownParts.Clear();

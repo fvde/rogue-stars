@@ -373,7 +373,7 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void Tiles_Corners_SlotTopLeft_AlertTopRight_LevelBottomRight_RankBottomLeft_LevelUpLeftEdge()
+        public void Tiles_Corners_SlotTopLeft_OneRedMarkerTopRight_LevelBottomRight_RankBottomLeft()
         {
             var myth = Grant(Blaster, PartRarity.Mythic, 1)[0];
             Grant(Blaster, PartRarity.Mythic, 1);
@@ -383,18 +383,18 @@ namespace RogueStars.Client.Tests
             var worm = OpenWorm();
             var tile = Named(worm.Root, "Slot:LeftArm").transform;
             float size = PartTileView.SlotTile, h = size / 2;
+            // climb ready and the wallet pays a level: ONE red "!" (owner: one marker, no green ▲)
             Assert.That(Child(tile, "Alert"), Is.Not.Null, "climb ready");
-            Assert.That(Child(tile, "LevelUpBadge"), Is.Not.Null, "equipped and the wallet pays a level");
+            Assert.That(Child(tile, "LevelUpBadge"), Is.Null, "one marker, not two (the wallet pays a level too)");
+            Assert.That(Child(Child(tile, "Alert").transform, "Text").GetComponent<Text>().text, Is.EqualTo(KitV2.BadgeGlyph));
             var badge = CentreIn(tile, "SlotBadge");
             var alert = CentreIn(tile, "Alert");
             var level = CentreIn(tile, "Level");
             var rank = CentreIn(tile, "Rank");
-            var up = CentreIn(tile, "LevelUpBadge");
             Assert.That(badge.x < h && badge.y < h, Is.True, "slot badge top-left " + badge);
             Assert.That(alert.x > size - 40 && alert.y < 40, Is.True, "! top-right " + alert);
             Assert.That(level.x > h && level.y > size - 40, Is.True, "level bottom-right " + level);
             Assert.That(rank.x < h && rank.y > h, Is.True, "rank bottom-left " + rank);
-            Assert.That(up.x < 40 && up.y > 60 && up.y < size - 70, Is.True, "level-up mark on the left edge between the slot badge and the rank " + up);
             Assert.That(Child(tile, "Level").GetComponent<Text>().text, Is.EqualTo("Lv.1"));
         }
 

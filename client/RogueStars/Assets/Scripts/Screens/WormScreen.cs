@@ -214,9 +214,7 @@ namespace RogueStars.Client.Screens
         private void PowerPlate(RectTransform stage, CombatLoadout loadout)
         {
             KitV2.Box(stage, "power_plate", 395, 694, 373, 80, KitV2.Yellow.top, 34.7f, 6.7f, KitV2.Ink, KitV2.Yellow.bottom, "PowerPlate");
-            var icon = KitV2.Circle(stage, "power_icon", 315, 683, 101, KitV2.PowerBadge, (KitV2.Ink, 6.7f));
-            if (KitArt.Get("power_icon") == null)
-                KitV2.Icon(icon.rectTransform, KitArt.Get("icon_power") ?? RogueStars.Client.World.HudArt.Icon("sword"), 18, 18, 65, 65, "PowerGlyph");
+            KitV2.PowerIcon(stage, 315, 683, 101, "power_icon"); // the one power icon (also in the top bar)
             KitV2.Text(stage, Fmt.Num(loadout.Power), 420, 694, 340, 80, 48, Color.white, TextAnchor.MiddleCenter, "Power");
             var list = KitV2.Box(stage, "list_button", 800, 699, 80, 69, KitV2.ListButton, 21.3f, 5.3f, KitV2.ListRim, null, "StatSheetButton").rectTransform;
             // the kit's list_button is the plain beige plate (no glyph baked): the three list lines stay code-drawn
@@ -265,7 +263,7 @@ namespace RogueStars.Client.Screens
             {
                 var f = feats[i];
                 var hit = KitV2.Place(stage, "Feature:" + f.Id, cx[i] - 110, 907, 220, 144);
-                var (icon, _) = KitV2.IconLabel(hit, KitArt.Get(f.Icon) ?? f.Fallback(), f.Label, 6, 0, 208, 144, 107, 28, 18, 12, 14,
+                var (icon, _) = KitV2.IconLabel(hit, KitArt.Get(f.Icon) ?? f.Fallback(), f.Label, 6, 0, 208, 144, 107, 28, 18, 12,
                     labelColor: f.Unlocked ? Color.white : Theme.Hex(0xC8BCA0));
                 var irt = icon.rectTransform;
                 if (!f.Unlocked)
@@ -274,7 +272,7 @@ namespace RogueStars.Client.Screens
                     float ls = irt.sizeDelta.x * 0.44f;
                     KitV2.Icon(hit, RogueStars.Client.World.SummonArt.Icon("lock"), irt.anchoredPosition.x + (irt.sizeDelta.x - ls) / 2, -irt.anchoredPosition.y + (irt.sizeDelta.y - ls) / 2, ls, ls, "Lock");
                 }
-                if (f.Badge) KitV2.Badge(irt, "!", "Badge");
+                if (f.Badge) KitV2.Badge(irt, "Badge");
                 var ff = f;
                 KitV2.Tap(hit, () => { if (ff.Unlocked) ff.Open(); else LockedFeature(ff.Label, ff.FeatureId); });
             }
@@ -303,7 +301,7 @@ namespace RogueStars.Client.Screens
                 KitV2.Text(tab, label, 0, active ? 26 : 22, 357, active ? 59 : 53, active ? 50.7f : 45.3f, locked ? Theme.Hex(0xB0A8D0) : Color.white, TextAnchor.MiddleCenter, "Label");
                 if (locked) KitV2.Icon(tab, RogueStars.Client.World.SummonArt.Icon("lock"), 286, 30, 44, 44, "Lock");
                 bool dot = t == WormTab.Parts ? partsDot : t == WormTab.Levels && levelsDot;
-                if (dot) KitV2.Badge(tab, "!", "Badge");
+                if (dot) KitV2.Badge(tab, "Badge");
                 var tt = t;
                 KitV2.Tap(tab, () =>
                 {

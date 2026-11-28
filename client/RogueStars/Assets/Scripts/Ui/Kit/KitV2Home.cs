@@ -29,8 +29,10 @@ namespace RogueStars.Client.UiKit
 
         /// <summary>
         /// The board's bottom nav: a navy band, the inactive tabs as dark icon tiles, the active one raised in purple with its
-        /// label, red badges ("!", a count, or a wider "NEW" / "▲ UP" pill). A bar along the bottom of <paramref name="root"/>
-        /// whose design (1080 × <see cref="NavDesign"/>) <paramref name="fit"/> scales to the width.
+        /// label, the red "!" marker (<see cref="Badge"/>). Every tab keeps its place (owner, 2026-11-28: "always the same, with
+        /// future elements locked"): a locked tab is the dark tile with its icon dimmed and the lock on it (<see cref="LockedIcon"/>).
+        /// A bar along the bottom of <paramref name="root"/> whose design (1080 × <see cref="NavDesign"/>) <paramref name="fit"/>
+        /// scales to the width.
         /// </summary>
         public static RectTransform Nav(RectTransform root, IList<KitTab> tabs, out KitDesignFit fit)
         {
@@ -51,14 +53,15 @@ namespace RogueStars.Client.UiKit
                 if (t.Active)
                 {
                     tile = Box(design, "nav_tile_active", cx - 93.5f, -16, 187, 224, Purple.top, 26.7f, 6.7f, Ink, Purple.bottom, "Tab:" + t.Id).rectTransform;
-                    IconLabel(tile, t.Icon, t.Label, 8, 0, 171, 224, 149, 36, 22, 12, 22);
+                    IconLabel(tile, t.Icon, t.Label, 8, 0, 171, 224, 149, 36, 22, 12);
                 }
                 else
                 {
                     tile = Box(design, "nav_tile", cx - 88, 34, 176, 176, NavTile, 26.7f, 6.7f, Ink, null, "Tab:" + t.Id).rectTransform;
-                    Icon(tile, t.Icon, 21, 18, 134, 134, "Icon");
+                    var icon = Icon(tile, t.Icon, 21, 21, 134, 134, "Icon");
+                    if (t.Locked) LockedIcon(tile, icon);
                 }
-                if (!string.IsNullOrEmpty(t.Badge)) NavBadge(tile, t.Badge);
+                if (t.Badge && !t.Locked) Badge(tile, "Badge");
                 var click = t.OnClick;
                 Tap(tile, () => click?.Invoke());
             }
@@ -68,8 +71,27 @@ namespace RogueStars.Client.UiKit
             return bar;
         }
 
-        /// <summary>A tile's badge inside its top-right corner: the round red badge for "!" and short counts, a red pill for words.</summary>
-        private static void NavBadge(RectTransform tile, string badge) => Badge(tile, badge, "Badge").Find("Text").name = "BadgeText";
+        /// <summary>A locked entry's label colour.</summary>
+        public static readonly Color LockedLabel = new Color(1, 1, 1, 0.55f);
+
+        /// <summary>How dark a locked entry's icon is drawn (multiplied onto the art).</summary>
+        public static readonly Color LockedTint = new Color(0.36f, 0.34f, 0.48f, 0.85f);
+
+        /// <summary>
+        /// A not yet unlocked entry (nav tab, quick band slot): its icon dimmed (<see cref="LockedTint"/>) and the lock
+        /// (<see cref="LockSprite"/>) centred on it, 50 % of the icon's shorter side. Returns the lock ("Lock").
+        /// </summary>
+        public static Image LockedIcon(RectTransform owner, Image icon)
+        {
+            icon.color = icon.sprite != null ? LockedTint : Color.clear;
+            var r = icon.rectTransform;
+            float x = r.anchoredPosition.x, y = -r.anchoredPosition.y, w = r.sizeDelta.x, h = r.sizeDelta.y;
+            float side = Mathf.Min(w, h) * 0.5f;
+            return Icon(owner, LockSprite(), x + (w - side) / 2, y + (h - side) / 2, side, side, "Lock");
+        }
+
+        /// <summary>The lock drawn on locked entries: the game's lock (<c>SummonArt.Icon("lock")</c>) until the kit's <c>pip_lock</c> art is wired here.</summary>
+        public static Sprite LockSprite() => RogueStars.Client.World.SummonArt.Icon("lock");
 
         // ---- top bar ------------------------------------------------------------------------------------------------
 
@@ -157,7 +179,9 @@ namespace RogueStars.Client.UiKit
         /// <summary>One entry of a side rail.</summary>
         public sealed class RailEntry
         {
-            public string Name, Label, Badge;
+            public string Name, Label;
+            /// <summary>Shows the red "!" marker.</summary>
+            public bool Badge;
             public Sprite Icon;
             public Func<string> Timer;
             public Action OnClick;
@@ -217,7 +241,7 @@ namespace RogueStars.Client.UiKit
                     live?.Invoke(tt, e.Timer);
                     tt.text = e.Timer();
                 }
-                if (!string.IsNullOrEmpty(e.Badge)) Badge(hit, e.Badge, "Badge").Find("Text").name = "CountText";
+                if (e.Badge) Badge(hit, "Badge");
                 var click = e.OnClick;
                 Tap(hit, () => click?.Invoke());
                 cy += eh + RailGap;
@@ -232,6 +256,8 @@ namespace RogueStars.Client.UiKit
         {
             public string Name, Label;
             public Sprite Icon;
+            /// <summary>Not unlocked yet: the slot keeps its place, dimmed with the lock (<see cref="LockedIcon"/>).</summary>
+            public bool Locked;
             public Action OnClick;
         }
 
@@ -249,7 +275,8 @@ namespace RogueStars.Client.UiKit
             {
                 var e = entries[i];
                 var hit = Place(band, e.Name, i * QuickPitch, 0, QuickPitch, QuickBandHeight);
-                IconLabel(hit, e.Icon, e.Label, 4, 0, QuickPitch - 8, QuickBandHeight, 133, 31, 20, 10, 8);
+                var (icon, label) = IconLabel(hit, e.Icon, e.Label, 4, 0, QuickPitch - 8, QuickBandHeight, 133, 31, 20, 10);
+                if (e.Locked) { LockedIcon(hit, icon); label.color = LockedLabel; }
                 var click = e.OnClick;
                 Tap(hit, () => click?.Invoke());
             }
@@ -297,7 +324,7 @@ namespace RogueStars.Client.UiKit
             bg.raycastTarget = false;
             if (s != null) Skin(bg, left ? "edge_tab_left" : "edge_tab_right");
             else Fallback(bg, NavTile, 32, 6.7f, Ink);
-            IconLabel(holder, icon, label, 6, 0, w - 12, h, 90, 34, 22, 24, 28, iconDx: left ? -3 : 3);
+            IconLabel(holder, icon, label, 6, 0, w - 12, h, 90, 34, 22, 24, iconDx: left ? -3 : 3);
             Tap(holder, onClick);
             return holder;
         }
