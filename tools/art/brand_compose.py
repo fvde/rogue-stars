@@ -90,10 +90,12 @@ def logo_peek(logo_path, out, mode="top"):
         x = pad + W - int(wm.width * 0.45); y = pad + H - wm.height
         can.alpha_composite(wm, (x, y))                       # body behind the right end, face and antennae outside it
     can.alpha_composite(lg, (pad, pad))
-    a = np.asarray(can)[..., 3]; ys, xs = np.nonzero(a > 8)
-    can = can.crop((max(xs.min() - 4, 0), max(ys.min() - 4, 0), xs.max() + 5, ys.max() + 5))
-    s = 900 / max(can.size)
-    can.resize((round(can.width * s), round(can.height * s)), Image.LANCZOS).save(out); print("logo ->", out)
+    a = np.asarray(can)[..., 3]; ys, xs = np.nonzero(a > 0)
+    can = can.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+    s = 900 / max(can.size)                                   # logo spec: the art's long side is 900, then a 4 px margin
+    can = can.resize((round(can.width * s), round(can.height * s)), Image.LANCZOS)
+    o = Image.new("RGBA", (can.width + 8, can.height + 8), (0, 0, 0, 0)); o.alpha_composite(can, (4, 4))
+    o.save(out); print("logo ->", out)
 
 
 if __name__ == "__main__":

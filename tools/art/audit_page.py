@@ -41,8 +41,16 @@ def is_glob(p):
 
 
 def category_for(path, title, items_by_proc):
+    """Pipeline item first, then the package folder the file sits in (processed/<package>/...), and only then the
+    collection title: a collection fed by several packages (e.g. Loading and brand: full frames and logos) has no single
+    category, and the last package mapped to the title would otherwise decide for all of them."""
     it = items_by_proc.get(path)
-    return it["category"] if it else COLL_CAT.get(title)
+    if it:
+        return it["category"]
+    pkg = os.path.basename(os.path.dirname(path)).removeprefix("pkg-")
+    if pkg in P.CFG["packages"]:
+        return P.CFG["packages"][pkg][0]
+    return COLL_CAT.get(title)
 
 
 def audit(state, secs, sheet=True):
