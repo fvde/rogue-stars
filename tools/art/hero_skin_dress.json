@@ -4,14 +4,14 @@
     "antennae_over": true,
     "layers": [
       {"piece": "acc_chef_hat", "z": "front", "box": [138, 18, 302, 168], "anchor": "bottom"},
-      {"piece": "acc_chef_neckerchief", "z": "front", "box": [176, 326, 274, 382], "anchor": "top"}
+      {"piece": "acc_chef_neckerchief", "z": "front", "box": [158, 312, 292, 402], "anchor": "top"}
     ]
   },
   "hero_star_knight": {
     "antennae_over": false,
     "layers": [
-      {"piece": "acc_knight_cape", "z": "back", "box": [252, 168, 392, 440], "anchor": "top"},
-      {"piece": "acc_knight_pauldron", "z": "front", "box": [272, 304, 340, 364], "anchor": "center"}
+      {"piece": "acc_knight_cape", "z": "back", "box": [222, 150, 446, 482], "anchor": "top"},
+      {"piece": "acc_knight_pauldron", "z": "front", "box": [258, 288, 352, 376], "anchor": "center"}
     ]
   },
   "hero_void_pirate": {
