@@ -188,7 +188,7 @@ namespace RogueStars.Client.UiKit
             var t = Ui.Display(rt, text, size, color, TextAnchor.MiddleCenter, "Text");
             t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            t.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.7f);
+            Ui.Outlined(t);
             var group = rt.gameObject.AddComponent<CanvasGroup>();
             group.blocksRaycasts = false;
             if (Skip) { rt.anchoredPosition = pos + new Vector2(0, 70); return rt; }
@@ -237,7 +237,7 @@ namespace RogueStars.Client.UiKit
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             var le = t.gameObject.AddComponent<LayoutElement>();
             le.preferredWidth = Mathf.Min(maxWidth - 80, Mathf.Max(200, t.preferredWidth));
-            t.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.6f);
+            Ui.Outlined(t);
             var group = rt.gameObject.AddComponent<CanvasGroup>();
             group.blocksRaycasts = false;
             if (Skip) return rt;

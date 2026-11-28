@@ -251,7 +251,8 @@ namespace RogueStars.Client.Screens
             var cont = KitV2.SmallButton(_endPanel, "button_small_yellow", 0, 0, 340, 112, KitV2.Yellow, "Continue", Close, "ContinueButton");
             cont.GetComponentInChildren<Text>().fontSize = 48;
             _endPanel.gameObject.SetActive(false);
-            var logImg = KitV2.Box(d, "speed_button", 893, rowY, 160, 112, KitV2.Navy, 26.7f, 6.7f, KitV2.Ink, null, "Button:Battle log");
+            // not speed_button: its art has the "»" glyph baked in (it showed through the label)
+            var logImg = KitV2.Box(d, "log_button", 893, rowY, 160, 112, KitV2.Navy, 26.7f, 6.7f, KitV2.Ink, null, "Button:Battle log");
             KitV2.Text(logImg.rectTransform, "Log", 0, 22, 160, 68, 44, Theme.Hex(0xD8D4EE), TextAnchor.MiddleCenter, "Label");
             KitV2.Tap(logImg.rectTransform, ToggleLog);
 
@@ -1481,7 +1482,7 @@ namespace RogueStars.Client.Screens
             var g = KitV2.Icon(chip, icon, 0, 0, StatusChipSize, StatusChipSize, "Glyph");
             g.raycastTarget = false;
             var n = KitV2.Text(chip, count, StatusChipSize - 4, StatusChipSize - 30, tw, 30, 26.7f, countColor, TextAnchor.MiddleLeft, "Stacks");
-            foreach (var sh in n.GetComponents<Shadow>()) if (!(sh is Outline)) UnityEngine.Object.DestroyImmediate(sh);
+
             return chip;
         }
 

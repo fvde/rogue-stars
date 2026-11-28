@@ -159,7 +159,7 @@ namespace RogueStars.Client.Minigames
             _big = Ui.Display(_overlay, "", 180, Theme.Gold, TextAnchor.MiddleCenter, "Big");
             Ui.Stretch(_big.rectTransform);
             _big.raycastTarget = false;
-            _big.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.7f);
+            Ui.Outlined(_big);
             _play = Ui.Button(_overlay, "PLAY", StartCountdown, Theme.Accent, 420, 140, true, 64);
             var prt = (RectTransform)_play.transform;
             prt.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;

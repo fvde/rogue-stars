@@ -358,8 +358,11 @@ namespace RogueStars.Client.World
                 case "curse": Burst(p, c, c, (Color)new Color32(0xA8, 0x34, 0x5A, 255), false); break;
                 case "stamina":
                 {
-                    var blue = (Color)new Color32(0x5C, 0xC8, 0xF0, 255);
-                    p.Shape(new[] { V(150, 240), V(60, 120), V(120, 120), V(90, 16), V(200, 150), V(138, 150), V(190, 240) }, VGrad(Shade(blue, -0.2f), Shade(blue, 0.35f), 16, 240), Ink, 9);
+                    // owner: stamina is a blue lightning bolt (the stand-in until the approved kit icon_stamina lands)
+                    // one chunky zigzag (reads at 40 px in a bar slot), bright blue with a pale top, thick navy outline
+                    p.Shape(new[] { V(104, 246), V(204, 246), V(152, 158), V(212, 158), V(80, 8), V(116, 106), V(50, 106) },
+                        VGrad(new Color32(0x2F, 0x80, 0xF0, 255), new Color32(0x9A, 0xE0, 0xFF, 255), 8, 246), Ink, 12);
+                    p.Shape(new[] { V(116, 232), V(150, 232), V(112, 160), V(96, 160) }, new Color(1, 1, 1, 0.45f), new Color(0, 0, 0, 0), 0);
                     break;
                 }
                 case "sale_tag":

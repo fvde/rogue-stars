@@ -103,18 +103,8 @@ namespace RogueStars.Client.UiKit
             return img;
         }
 
-        /// <summary>Makes a text read on any background: a dark outline and a drop shadow (HUD labels over art).</summary>
-        public static Text Legible(Text text)
-        {
-            if (text == null) return null;
-            if (text.GetComponent<Outline>() == null)
-            {
-                var o = text.gameObject.AddComponent<Outline>();
-                o.effectColor = new Color(0.06f, 0.04f, 0.1f, 0.95f);
-                o.effectDistance = new Vector2(2, -2);
-            }
-            return text;
-        }
+        /// <summary>Makes a text read on any background: the one thin dark outline (<see cref="Ui.Outlined"/>, HUD labels over art).</summary>
+        public static Text Legible(Text text) => text == null || text.GetComponent<Outline>() != null ? text : Ui.Outlined(text);
 
         /// <summary>A card: padded column on the tone's surface (panel, raised panel, inset well).</summary>
         public static RectTransform Card(Transform parent, KitTone tone = KitTone.Card, int padding = 24, float spacing = 10, string name = "Card")
@@ -163,7 +153,7 @@ namespace RogueStars.Client.UiKit
 
         // ---- text -----------------------------------------------------------------------------------------------
 
-        /// <summary>Chunky display text with a dark outline (titles, numbers on art); size is exact (no theme scaling).</summary>
+        /// <summary>Display text with the one thin dark outline (<see cref="Ui.Outlined"/>: titles, numbers on art); size is exact (no theme scaling).</summary>
         public static Text Title(Transform parent, string text, int size, Color? color = null, TextAnchor align = TextAnchor.MiddleCenter, string name = "Label")
         {
             var t = Ui.Display(parent, text, size, color ?? Color.white, align, name);
@@ -171,12 +161,7 @@ namespace RogueStars.Client.UiKit
             t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
-            float d = Mathf.Max(2, size * 0.07f);
-            var o = t.gameObject.AddComponent<Outline>();
-            o.effectColor = Ink; o.effectDistance = new Vector2(d, -d);
-            var o2 = t.gameObject.AddComponent<Outline>();
-            o2.effectColor = Ink; o2.effectDistance = new Vector2(d * 0.7f, d * 0.7f);
-            return t;
+            return Ui.Outlined(t, Ink);
         }
 
         // ---- buttons --------------------------------------------------------------------------------------------
@@ -342,12 +327,11 @@ namespace RogueStars.Client.UiKit
                 UiShapes.Outline(rt, Theme.Shade(NavActive, 0.5f), height / 2, 3);
             }
             var h = rt.gameObject.AddComponent<HorizontalLayoutGroup>();
-            h.padding = new RectOffset(10, Mathf.RoundToInt(height * 0.4f), 4, 4);
+            // the icon in the one bar slot (KitV2.BarIcon, outside the layout), the amount after it
+            h.padding = new RectOffset(Mathf.RoundToInt(KitV2.BarTextLeft(height)), Mathf.RoundToInt(height * 0.4f), 4, 4);
             h.spacing = 8; h.childAlignment = TextAnchor.MiddleLeft;
             h.childControlWidth = true; h.childControlHeight = true; h.childForceExpandWidth = false; h.childForceExpandHeight = false;
-            var icon = Ui.Panel(rt, Color.white, "Icon");
-            icon.sprite = KitV2.CurrencyIcon(currencyId); icon.preserveAspect = true; icon.raycastTarget = false;
-            Ui.Size(icon, height - 12, height - 12, 0, 0);
+            KitV2.BarIcon(rt, KitV2.CurrencyIcon(currencyId), "Icon", height);
             var t = Title(rt, text, Mathf.RoundToInt(height * 0.48f), Color.white, TextAnchor.MiddleLeft, "Amount");
             Ui.Size(t, -1, height - 8, 0, 0);
             if (onTap != null)
@@ -380,7 +364,7 @@ namespace RogueStars.Client.UiKit
             return rt;
         }
 
-        /// <summary>Red notification dot with a white "!" (or a count) in the top-right corner of <paramref name="host"/>; never takes layout or raycasts.</summary>
+        /// <summary>Red notification dot with a white "!" (or a count) inside the top-right corner of <paramref name="host"/>; never takes layout or raycasts.</summary>
         public static RectTransform NotifyDot(Transform host, string text = "!", float size = 40, string name = "NotifyDot")
         {
             var d = Ui.Dot(host, DotRed, size, name);
@@ -396,10 +380,11 @@ namespace RogueStars.Client.UiKit
             var rt = d.rectTransform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1, 1);
             rt.sizeDelta = new Vector2(size, size);
-            rt.anchoredPosition = new Vector2(6, 6);
-            if (v2 == null) UiShapes.Outline(rt, Color.white, size / 2, 3);
+            // inside the host's corner (owner: badges never spill into the neighbours), no extra ring (badge_red has its outline)
+            rt.anchoredPosition = new Vector2(-KitV2.BadgeInset, -KitV2.BadgeInset);
             var t = Title(rt, text, Mathf.RoundToInt(size * 0.62f), Color.white, TextAnchor.MiddleCenter, "Text");
             Ui.Stretch(t.rectTransform);
+            if (host is RectTransform hrt) KitV2.ReserveCorner(hrt, rt);
             return rt;
         }
 

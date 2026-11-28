@@ -1173,24 +1173,19 @@ namespace RogueStars.Client.Screens
             // the skills book (count badge) bottom-right
             var book = Ui.Button(root, "", () => SkillsModal(run), new Color(0, 0, 0, 0), 150 * s, 160 * s, true, 20);
             book.name = "SkillsButton";
-            SliceKit.Place((RectTransform)book.transform, s, 980, 2262, 140, 150, true);
+            // icon over label (the kit rule: the boxes never overlap, KitV2.IconLabelGap apart), the count badge inside the book's corner
+            SliceKit.Place((RectTransform)book.transform, s, 980, 2240, 140, 140, true);
             var bimg = Ui.Panel(book.transform, Color.white, "BookIcon");
             bimg.sprite = HudArt.Icon("book");
             bimg.preserveAspect = true;
             bimg.raycastTarget = false;
-            bimg.rectTransform.anchorMin = bimg.rectTransform.anchorMax = new Vector2(0.5f, 0.55f);
-            bimg.rectTransform.sizeDelta = new Vector2(124 * s, 124 * s);
-            bimg.rectTransform.anchoredPosition = Vector2.zero;
+            Ui.Stretch(bimg.rectTransform, 8 * s, 8 * s, 8 * s, 8 * s);
+            float labelH = KitV2.LabelHeight(46);
             var bl = SliceKit.Chunky(root, "Skills", (int)(46 * s), Color.white, TextAnchor.MiddleCenter, "SkillsLabel");
-            SliceKit.Place(bl.rectTransform, s, 982, 2352, 200, 60, true);
-            var badge = Ui.Dot(book.transform, new Color32(0xEE, 0x3E, 0x4E, 255), 46 * s, "SkillBadge");
-            var le = badge.GetComponent<LayoutElement>(); if (le != null) le.ignoreLayout = true;
-            badge.rectTransform.anchorMin = badge.rectTransform.anchorMax = new Vector2(0.88f, 0.9f);
-            badge.rectTransform.sizeDelta = new Vector2(46 * s, 46 * s);
-            badge.rectTransform.anchoredPosition = Vector2.zero;
-            UiShapes.Outline(badge.rectTransform, SliceKit.Ink, 23 * s, 3);
-            var count = SliceKit.Chunky(badge.transform, _skillCount.ToString(), (int)(28 * s), Color.white, TextAnchor.MiddleCenter, "SkillCount");
-            Ui.Stretch(count.rectTransform);
+            SliceKit.Place(bl.rectTransform, s, 980, 2240 + 70 + KitV2.IconLabelGap + labelH / 2, 200, labelH, true);
+            var badge = KitV2.Badge((RectTransform)book.transform, _skillCount.ToString(), "SkillBadge", 46 * s);
+            var count = badge.Find("Text").GetComponent<Text>();
+            count.name = "SkillCount";
             if (_hud != null) _hud.Skills = count;
             _boardBook = new[] { book.gameObject, bl.gameObject };
         }

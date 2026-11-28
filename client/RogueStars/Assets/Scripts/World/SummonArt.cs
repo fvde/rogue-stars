@@ -73,7 +73,7 @@ namespace RogueStars.Client.World
 
         /// <summary>The icon sprite of a currency everywhere in the UI (resource bar, explainers): stamina = the bolt.</summary>
         public static Sprite CurrencyIcon(string currency) =>
-            currency == Currencies.Stamina ? ScreenArt.Icon("stamina") : Icon(IconOfCurrency(currency));
+            currency == Currencies.Stamina ? KitV2.StaminaIcon() : Icon(IconOfCurrency(currency));
 
         /// <summary>Icon of a reward (copies show the featured art, see <see cref="Featured"/>).</summary>
         public static Sprite RewardIcon(Reward r)

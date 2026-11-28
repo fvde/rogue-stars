@@ -436,10 +436,11 @@ namespace RogueStars.Client.Screens
             var le = book.GetComponent<LayoutElement>(); if (le != null) le.ignoreLayout = true;
             var img = Ui.Panel(book.transform, Color.white, "BookIcon");
             img.sprite = ScreenArt.Icon("skill_book"); img.preserveAspect = true; img.raycastTarget = false;
-            Ui.Stretch(img.rectTransform, 6 * s, 0, 6 * s, 40 * s);
+            float lh = KitV2.LabelHeight(48); // icon over label: the boxes never overlap (KitV2.IconLabelGap)
+            Ui.Stretch(img.rectTransform, 6 * s, 0, 6 * s, (lh + KitV2.IconLabelGap) * s);
             var l = SliceKit.Chunky(book.transform, "Skills", (int)(48 * s), Color.white, TextAnchor.MiddleCenter, "SkillsLabel");
             l.rectTransform.anchorMin = new Vector2(0, 0); l.rectTransform.anchorMax = new Vector2(1, 0);
-            l.rectTransform.pivot = new Vector2(0.5f, 0); l.rectTransform.sizeDelta = new Vector2(40 * s, 60 * s); l.rectTransform.anchoredPosition = Vector2.zero;
+            l.rectTransform.pivot = new Vector2(0.5f, 0); l.rectTransform.sizeDelta = new Vector2(40 * s, lh * s); l.rectTransform.anchoredPosition = Vector2.zero;
             return book;
         }
 

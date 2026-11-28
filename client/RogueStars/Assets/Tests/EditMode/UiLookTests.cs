@@ -40,7 +40,7 @@ namespace RogueStars.Client.Tests
         [Test]
         public void Kit_RoundedButtonsWithLip_AndTheDisplayFont()
         {
-            Assert.That(Ui.DisplayFont, Is.Not.SameAs(Ui.Font), "Fredoka is imported from Resources/Fonts");
+            Assert.That(Ui.DisplayFont, Is.Not.SameAs(Ui.Font), "the display font (Paytone One) is imported from Resources/Fonts");
             Assert.That(Ui.FontFor("START RUN"), Is.SameAs(Ui.DisplayFont));
             Assert.That(Ui.FontFor("★★☆"), Is.SameAs(Ui.Font), "glyphs missing in the display font fall back to the body font");
             var b = Ui.Button(_f.Canvas, "START RUN", null, Theme.Accent);

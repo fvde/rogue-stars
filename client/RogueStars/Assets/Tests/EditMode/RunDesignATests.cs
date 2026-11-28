@@ -116,8 +116,9 @@ namespace RogueStars.Client.Tests
             Assert.That(hp.fillAmount, Is.EqualTo((float)(w.Hp / w.MaxHp)).Within(1e-3f));
             screen.Tick();
             Assert.That(Texts(FindNamed(strip, "CoinsChip")), Does.Contain(Fmt.Num(418)));
-            // chunky display text: white with a dark stroke
-            Assert.That(FindNamed(strip, "AtkChip").GetComponents<Outline>().Length, Is.GreaterThanOrEqualTo(2));
+            // display text: white with the one thin dark outline, no drop shadow (owner, 2026-11-28)
+            Assert.That(FindNamed(strip, "AtkChip").GetComponents<Shadow>().Length, Is.EqualTo(1));
+            Assert.That(FindNamed(strip, "AtkChip").GetComponent<Shadow>(), Is.InstanceOf<Outline>());
 
             // the cog opens the pause modal naming the level and the pending loot
             FindNamed(strip, "PauseButton").GetComponent<Button>().onClick.Invoke();

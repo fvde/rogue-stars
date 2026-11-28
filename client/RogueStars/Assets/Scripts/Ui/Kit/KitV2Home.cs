@@ -51,9 +51,7 @@ namespace RogueStars.Client.UiKit
                 if (t.Active)
                 {
                     tile = Box(design, "nav_tile_active", cx - 93.5f, -16, 187, 224, Purple.top, 26.7f, 6.7f, Ink, Purple.bottom, "Tab:" + t.Id).rectTransform;
-                    Icon(tile, t.Icon, 19, 13, 149, 149, "Icon");
-                    var l = Text(tile, t.Label, 6, 160, 175, 48, 40, Color.white, TextAnchor.MiddleCenter, "Label");
-                    KitFit.On(l, 22);
+                    IconLabel(tile, t.Icon, t.Label, 8, 0, 171, 224, 149, 36, 22, 12, 22);
                 }
                 else
                 {
@@ -70,21 +68,8 @@ namespace RogueStars.Client.UiKit
             return bar;
         }
 
-        /// <summary>A tile's badge at its top-right corner: the round red badge for "!" and short counts, a red pill for words.</summary>
-        private static void NavBadge(RectTransform tile, string badge)
-        {
-            float w = tile.sizeDelta.x;
-            if (badge.Length <= 2)
-            {
-                var b = BadgeRed(tile, w - 46, -10, badge, 64, "Badge");
-                b.Find("Text").name = "BadgeText";
-                return;
-            }
-            var pill = Box(tile, "badge_red_pill", w - 112, -14, 124, 56, BadgeRedFill, 28, 4.5f, Color.white, null, "Badge");
-            UiShapes.Outline(pill.rectTransform, Ink, 28, 2.5f, "Rim");
-            var t = Text(pill.rectTransform, badge, 6, 0, 112, 56, 30, Color.white, TextAnchor.MiddleCenter, "BadgeText");
-            KitFit.On(t, 18);
-        }
+        /// <summary>A tile's badge inside its top-right corner: the round red badge for "!" and short counts, a red pill for words.</summary>
+        private static void NavBadge(RectTransform tile, string badge) => Badge(tile, badge, "Badge").Find("Text").name = "BadgeText";
 
         // ---- top bar ------------------------------------------------------------------------------------------------
 
@@ -178,8 +163,14 @@ namespace RogueStars.Client.UiKit
             public Action OnClick;
         }
 
-        /// <summary>Board metrics of a rail entry: icon 123, label line 31 overlapping the icon by 12, timer chip 32 + 2, gap 16.</summary>
-        public const float RailWidth = 181, RailIcon = 123, RailLine = 31, RailPad = 21, RailGap = 16;
+        /// <summary>
+        /// Board metrics of a rail entry: icon 110, <see cref="IconLabelGap"/>, label lines of <see cref="RailFont"/> (never over
+        /// the icon), timer chip 32 + 2, gap 16.
+        /// </summary>
+        public const float RailWidth = 181, RailIcon = 110, RailFont = 28, RailPad = 21, RailGap = 16;
+
+        /// <summary>Height of one rail label line (<see cref="LabelHeight"/> of <see cref="RailFont"/>).</summary>
+        public static float RailLine => LabelHeight(RailFont);
 
         /// <summary>Lines of a rail label ("Starter Pack" → 2: the board breaks two-word labels).</summary>
         public static string RailLabel(string label) =>
@@ -187,7 +178,7 @@ namespace RogueStars.Client.UiKit
 
         /// <summary>Height of a rail entry in board px.</summary>
         public static float RailEntryHeight(RailEntry e) =>
-            RailIcon - 12 + RailLine * RailLabel(e.Label).Split('\n').Length + (e.Timer != null ? 2 + 32 : 0);
+            RailIcon + IconLabelGap + RailLine * RailLabel(e.Label).Split('\n').Length + (e.Timer != null ? 2 + 32 : 0);
 
         /// <summary>Height of a whole rail (pads and gaps included).</summary>
         public static float RailHeight(IList<RailEntry> entries)
@@ -203,7 +194,7 @@ namespace RogueStars.Client.UiKit
         /// chip. Returns the rail; every entry is a button named <see cref="RailEntry.Name"/>; <paramref name="live"/> registers
         /// the timer texts (recomputed every tick).
         /// </summary>
-        public static RectTransform SideRail(Transform parent, string name, float x, float y, IList<RailEntry> entries, Action<Text, Func<string>> live, bool badgeOutside)
+        public static RectTransform SideRail(Transform parent, string name, float x, float y, IList<RailEntry> entries, Action<Text, Func<string>> live)
         {
             float h = RailHeight(entries);
             var rail = Place(parent, name, x, y, RailWidth, h);
@@ -214,19 +205,19 @@ namespace RogueStars.Client.UiKit
             {
                 float eh = RailEntryHeight(e);
                 var hit = Place(rail, e.Name, 0, cy - 8, RailWidth, eh + 16);
-                Icon(hit, e.Icon, 29, 8, RailIcon, RailIcon, "Icon");
                 string label = RailLabel(e.Label);
                 int lines = label.Split('\n').Length;
-                var l = Text(hit, label, -6, 8 + RailIcon - 12, RailWidth + 12, RailLine * lines, 29.3f, Color.white, TextAnchor.MiddleCenter, "Label");
-                l.lineSpacing = 0.82f;
+                // icon over label (the one rule: boxes never overlap), the timer chip under the label
+                float block = RailIcon + IconLabelGap + RailLine * lines;
+                IconLabel(hit, e.Icon, label, 2, 8, RailWidth - 4, block, RailIcon, RailFont, 18, lines: lines);
                 if (e.Timer != null)
                 {
-                    var chip = Box(hit, "timer_chip", 34, 8 + RailIcon - 12 + RailLine * lines + 2, 112, 32, Ink, 18.7f, 0, null, null, "Timer").rectTransform;
+                    var chip = Box(hit, "timer_chip", 34, 8 + block + 2, 112, 32, Ink, 18.7f, 0, null, null, "Timer").rectTransform;
                     var tt = Text(chip, "", 0, 0, 112, 32, 26.7f, Color.white, TextAnchor.MiddleCenter, "TimerText", false);
                     live?.Invoke(tt, e.Timer);
                     tt.text = e.Timer();
                 }
-                if (!string.IsNullOrEmpty(e.Badge)) BadgeRed(hit, badgeOutside ? 126 : 112, -12, e.Badge, 64, "Badge").Find("Text").name = "CountText";
+                if (!string.IsNullOrEmpty(e.Badge)) Badge(hit, e.Badge, "Badge").Find("Text").name = "CountText";
                 var click = e.OnClick;
                 Tap(hit, () => click?.Invoke());
                 cy += eh + RailGap;
@@ -258,9 +249,7 @@ namespace RogueStars.Client.UiKit
             {
                 var e = entries[i];
                 var hit = Place(band, e.Name, i * QuickPitch, 0, QuickPitch, QuickBandHeight);
-                Icon(hit, e.Icon, (QuickPitch - 133) / 2, 26, 133, 133, "Icon");
-                var l = Text(hit, e.Label, 4, 133, QuickPitch - 8, 37, 32, Color.white, TextAnchor.MiddleCenter, "Label");
-                KitFit.On(l, 20);
+                IconLabel(hit, e.Icon, e.Label, 4, 0, QuickPitch - 8, QuickBandHeight, 133, 31, 20, 10, 8);
                 var click = e.OnClick;
                 Tap(hit, () => click?.Invoke());
             }
@@ -308,9 +297,7 @@ namespace RogueStars.Client.UiKit
             bg.raycastTarget = false;
             if (s != null) Skin(bg, left ? "edge_tab_left" : "edge_tab_right");
             else Fallback(bg, NavTile, 32, 6.7f, Ink);
-            Icon(holder, icon, (w - 90) / 2 + (left ? -3 : 3), 28, 90, 82, "Icon");
-            var l = Text(holder, label, 6, 112, w - 12, 44, 34.7f, Color.white, TextAnchor.MiddleCenter, "Label");
-            KitFit.On(l, 22);
+            IconLabel(holder, icon, label, 6, 0, w - 12, h, 90, 34, 22, 24, 28, iconDx: left ? -3 : 3);
             Tap(holder, onClick);
             return holder;
         }

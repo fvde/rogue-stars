@@ -667,7 +667,7 @@ namespace RogueStars.Client.Screens
             UiShapes.Outline(sign.rectTransform, SliceKit.Ink, 24 * s, 7);
             var signText = Ui.Display(sign.transform, "SHOP", 150, new Color32(0xE6, 0xC4, 0xA8, 255), TextAnchor.MiddleCenter, "Title");
             signText.fontSize = (int)(150 * s);
-            var so = signText.gameObject.AddComponent<Shadow>(); so.effectColor = new Color(0, 0, 0, 0.45f); so.effectDistance = new Vector2(0, -6 * s);
+            Ui.Outlined(signText);
             Ui.Stretch(signText.rectTransform);
             _shopCoins = SliceKit.Chunky(frame, ShopBoughtLine(run), (int)(30 * s), new Color32(0xFF, 0xE0, 0x9A, 255), TextAnchor.MiddleCenter, "ShopCoins");
             RunScenes.At(_shopCoins.rectTransform, s, 540, 1036, 600, 40);
