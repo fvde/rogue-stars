@@ -47,7 +47,7 @@ namespace RogueStars.Client.Screens
             var lockRt = Ui.Rect(card, "Lock");
             Ui.Size(lockRt, 96, 96, 0);
             var li = lockRt.gameObject.AddComponent<UnityEngine.UI.Image>();
-            li.sprite = RogueStars.Client.World.SummonArt.Icon("lock"); li.preserveAspect = true; li.raycastTarget = false;
+            li.sprite = KitV2.LockIcon(); li.preserveAspect = true; li.raycastTarget = false;
             Ui.Display(card, NoPenText, Theme.FontLarge, Theme.Text, TextAnchor.MiddleCenter, "NoPenText");
             Ui.Button(card, "Go to City", () => App.Open("city"), Theme.Accent, -1, Theme.ButtonHeight).name = "GoToCity";
         }

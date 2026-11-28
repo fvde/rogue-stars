@@ -262,7 +262,8 @@ namespace RogueStars.Client.UiKit
                 else if (i < open) Diamond(strip, "pip_socket", px + 5, (h - gem) / 2 + 6, gem - 10, KitArt.Get("pip_strip") != null ? Theme.Hex(0x48426A) : Theme.Hex(0x22203A), 2.2f).name = "Socket";
                 else
                 {
-                    var l = Box(strip, "pip_lock", px + 7, 7, 16, 19, PipLock, 5.3f);
+                    // the kit padlock (22 × 22 spec, fitted into the socket), else the code-drawn grey lock block
+                    var l = KitArt.Get(LockId) != null ? Icon(strip, LockIcon(), px + 4, (h - 24) / 2, 22, 24, "Lock") : Box(strip, LockId, px + 7, 7, 16, 19, PipLock, 5.3f);
                     l.name = "Lock";
                 }
             }

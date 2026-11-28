@@ -248,7 +248,7 @@ namespace RogueStars.Client.Tests
             Assert.That(plan.Select(i => i.Dest), Is.Unique);
             string Src(string dest) => plan.Find(i => i.Dest == dest)?.Source.Replace('\\', '/');
             var skills = plan.Where(i => i.Source.Replace('\\', '/').Contains("/skills-v3")).ToList();
-            Assert.That(skills.Count, Is.EqualTo(63), "skills-v3 54 + redo 1 + redo2 8");
+            Assert.That(skills.Count, Is.EqualTo(64), "skills-v3 54 + redo 1 + redo2 8 + redo5 1 (combo_opening)");
             Assert.That(skills.All(i => i.Dest.StartsWith(ArtCatalog.SkillFolder + "/") && i.Trim), Is.True);
             Assert.That(Src("Art/Skills/ice_cold_snap.png"), Does.EndWith("skills-v3-redo/ice_cold_snap/N_s6922.png"));
             Assert.That(Src("Art/Skills/poison_critical.png"), Does.EndWith("skills-v3-redo2/poison_critical/N_s15932.png"));
@@ -285,7 +285,7 @@ namespace RogueStars.Client.Tests
             Assert.That(ArtCatalog.RunIcon("curse"), Is.Not.Null);
             foreach (var (cur, id) in new[] { (Currencies.GearCores, "gear_cores"), (Currencies.ArenaMedals, "arena_medals"), (Currencies.GuildMarks, "guild_marks"),
                          (Currencies.PartTokens, "crate"), (Currencies.BlueprintTokens, "schematic"), (Currencies.Fuel, "fuel"), ("shards_x", "shards"),
-                         (Currencies.HeroXp, "hero_xp"), (Currencies.BurrowKeys, "burrow_keys") })
+                         (Currencies.HeroXp, "hero_xp"), (Currencies.BurrowKeys, "burrow_keys"), (Currencies.Ore, "ore") })
             {
                 Assert.That(SummonArt.IconOfCurrency(cur), Is.EqualTo(id), cur);
                 Assert.That(SummonArt.CurrencyIcon(cur), Is.SameAs(ArtCatalog.Load(SummonArt.IconFolder + "/" + id)).And.Not.Null, cur);

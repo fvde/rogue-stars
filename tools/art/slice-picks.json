@@ -333,5 +333,15 @@
   "bar-icons/icon_crates": "N_s9100.png",
   "bar-icons/icon_star_sigils": "N_s9100.png",
   "bar-icons/icon_awaken_cores": "N_s9100.png",
-  "bar-icons/icon_fuel": "N_s9100.png"
+  "bar-icons/icon_fuel": "N_s9100.png",
+  "bar-icons/icon_stamina": "N_s9100.png",
+  "currency-stamina-bolt/stamina_bolt_core": "N_s7482.png",
+  "currency-ore-redo/ore_lump": "N_s7501.png",
+  "ui-kit-v2-bits/slot_glyph_head": "N_s7521.png",
+  "ui-kit-v2-bits/slot_glyph_body": "N_s7521.png",
+  "ui-kit-v2-bits/slot_glyph_legs": "N_s7521.png",
+  "ui-kit-v2-bits/slot_glyph_tail": "N_s7522.png",
+  "ui-kit-v2-bits/pip_lock": "N_s16521.png",
+  "mounts-redo/mount_rift_racer": "S_s10612.png",
+  "skills-v3-redo5/combo_opening_ribbon": "N_s6971.png"
 }

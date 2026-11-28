@@ -616,6 +616,14 @@ namespace RogueStars.Client.Screens
             var c = Corner(node, "LockIcon", 48);
             var bg = Ui.Dot(c, Theme.Background, 48, "LockBack");
             bg.rectTransform.anchoredPosition = Vector2.zero; bg.rectTransform.sizeDelta = new Vector2(48, 48);
+            if (KitArt.Get(KitV2.LockId) != null)
+            {
+                // the kit padlock (KitV2.LockIcon), else the drawn one below
+                var lk = Ui.Panel(c, Color.white, "LockGlyph");
+                lk.sprite = KitV2.LockIcon(); lk.preserveAspect = true; lk.raycastTarget = false;
+                lk.rectTransform.sizeDelta = new Vector2(34, 34); lk.rectTransform.anchoredPosition = Vector2.zero;
+                return;
+            }
             var shackle = Ui.Panel(c, Theme.TextDim, "Shackle");
             shackle.sprite = UiShapes.CircleRing; shackle.raycastTarget = false;
             shackle.rectTransform.sizeDelta = new Vector2(22, 24); shackle.rectTransform.anchoredPosition = new Vector2(0, 7);

@@ -26,18 +26,18 @@ namespace RogueStars.Client.UiKit
             return s;
         }
 
-        public static void ClearCache() { Cache.Clear(); OpaqueCache.Clear(); }
+        public static void ClearCache() { Cache.Clear(); OpaqueCache.Clear(); WhiteCache.Clear(); }
 
         /// <summary>
-        /// The kit id of the stamina icon: the one switch for the approved blue lightning bolt (until it is imported, nothing
-        /// loads and <see cref="KitV2.StaminaIcon"/> draws the code bolt).
+        /// The kit id of the stamina icon: the approved blue lightning bolt (bar icon, picks "bar-icons/icon_stamina"), the one
+        /// id of every stamina icon in kit chrome (<see cref="KitV2.StaminaIcon"/>; the code bolt only when the file is missing).
         /// </summary>
         public const string StaminaIcon = "icon_stamina";
 
         /// <summary>
         /// The normalised bar icons (tools/art/bar_icons.py, picks "bar-icons/…"): one 128 px canvas each, centred by visual mass
         /// at the same visual size, drawn whole in the bar slot and never trimmed. Mirrors the importer's KitImportRules.BarIcons
-        /// (plus the stamina bolt once approved).
+        /// (the stamina bolt included).
         /// </summary>
         public static readonly HashSet<string> BarIcons = new HashSet<string>
         {
@@ -82,23 +82,8 @@ namespace RogueStars.Client.UiKit
             var tr = s.textureRect;
             int w = Mathf.RoundToInt(tr.width), h = Mathf.RoundToInt(tr.height);
             if (tex == null || w < 2 || h < 2) return Rect.zero;
-            Color32[] px;
-            if (tex.isReadable && tex is Texture2D t2) px = Array32(t2.GetPixels(Mathf.RoundToInt(tr.x), Mathf.RoundToInt(tr.y), w, h));
-            else
-            {
-                if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return Rect.zero;
-                var rt = RenderTexture.GetTemporary(tex.width, tex.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
-                var prev = RenderTexture.active;
-                Graphics.Blit(tex, rt);
-                RenderTexture.active = rt;
-                var read = new Texture2D(w, h, TextureFormat.RGBA32, false);
-                read.ReadPixels(new Rect(tr.x, tr.y, w, h), 0, 0);
-                read.Apply(false);
-                RenderTexture.active = prev;
-                RenderTexture.ReleaseTemporary(rt);
-                px = read.GetPixels32();
-                Object.DestroyImmediate(read);
-            }
+            var px = ReadPixels(s, RenderTextureReadWrite.Linear);
+            if (px == null) return Rect.zero;
             int x0 = w, y0 = h, x1 = -1, y1 = -1;
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
@@ -110,6 +95,75 @@ namespace RogueStars.Client.UiKit
                         if (y > y1) y1 = y;
                     }
             return x1 < 0 ? Rect.zero : new Rect(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+        }
+
+        /// <summary>
+        /// The pixels of <paramref name="s"/>'s texture rect (row by row, y up): read directly when the texture is CPU-readable, else
+        /// back through the GPU; null without a graphics device.
+        /// </summary>
+        private static Color32[] ReadPixels(Sprite s, RenderTextureReadWrite space)
+        {
+            var tex = s.texture;
+            var tr = s.textureRect;
+            int w = Mathf.RoundToInt(tr.width), h = Mathf.RoundToInt(tr.height);
+            if (tex == null || w < 1 || h < 1) return null;
+            if (tex.isReadable && tex is Texture2D t2) return Array32(t2.GetPixels(Mathf.RoundToInt(tr.x), Mathf.RoundToInt(tr.y), w, h));
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return null;
+            var rt = RenderTexture.GetTemporary(tex.width, tex.height, 0, RenderTextureFormat.ARGB32, space);
+            var prev = RenderTexture.active;
+            Graphics.Blit(tex, rt);
+            RenderTexture.active = rt;
+            var read = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            read.ReadPixels(new Rect(tr.x, tr.y, w, h), 0, 0);
+            read.Apply(false);
+            RenderTexture.active = prev;
+            RenderTexture.ReleaseTemporary(rt);
+            var px = read.GetPixels32();
+            Object.DestroyImmediate(read);
+            return px;
+        }
+
+        private static readonly Dictionary<Sprite, Sprite> WhiteCache = new Dictionary<Sprite, Sprite>();
+
+        /// <summary>
+        /// A navy glyph (the kit's <c>slot_glyph_*</c> art) as a white glyph the caller can tint: the dark body turns white and
+        /// its light detail lines turn navy (<see cref="WhitePixel"/>), alpha kept. Null when the pixels cannot be read (no
+        /// graphics device): callers fall back to their code-drawn white glyph. Cached per sprite.
+        /// </summary>
+        public static Sprite White(Sprite s)
+        {
+            if (s == null) return null;
+            if (WhiteCache.TryGetValue(s, out var hit) && hit != null) return hit;
+            Sprite white = null;
+            try
+            {
+                var px = ReadPixels(s, RenderTextureReadWrite.Default);
+                if (px != null)
+                {
+                    int w = Mathf.RoundToInt(s.textureRect.width), h = Mathf.RoundToInt(s.textureRect.height);
+                    for (int i = 0; i < px.Length; i++) px[i] = WhitePixel(px[i]);
+                    var tex = new Texture2D(w, h, TextureFormat.RGBA32, true) { name = s.name + "_white", filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp };
+                    tex.SetPixels32(px);
+                    tex.Apply(true, true);
+                    white = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), s.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+                    white.name = s.name + "_white";
+                }
+            }
+            catch (System.Exception) { white = null; }
+            if (white != null) WhiteCache[s] = white;
+            return white;
+        }
+
+        /// <summary>
+        /// One pixel of <see cref="White"/>: dark (navy body, luminance up to 0.35) → white, light (the white detail lines, from
+        /// 0.75) → the kit navy, a blend between; alpha unchanged.
+        /// </summary>
+        public static Color32 WhitePixel(Color32 c)
+        {
+            float l = (0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b) / 255f;
+            float t = Mathf.Clamp01((l - 0.35f) / 0.4f);
+            var o = Color.Lerp(Color.white, new Color32(0x1D, 0x1B, 0x33, 255), t);
+            return new Color32((byte)Mathf.RoundToInt(o.r * 255), (byte)Mathf.RoundToInt(o.g * 255), (byte)Mathf.RoundToInt(o.b * 255), c.a);
         }
 
         private static Color32[] Array32(Color[] c)

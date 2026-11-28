@@ -105,7 +105,8 @@ Batch 2 (2026-11-28): `round_button`. `nav_tile` became a 9-slice piece (border 
 Batch 3 (2026-11-28, owner UI feedback): `feature_band` (1000x140, 9-slice 40; the worm screen's feature band) and `hud_pill`
 (200x70, 9-slice 34; every battle HUD pill, `KitV2.HudPill`) imported. `badge_red` re-imported as one red disc with a hugging navy
 outline (the old art had a separate navy ring with a gap: the "black circle"). The normalised bar icon set (below) replaces the
-`ui-kit-icons` picks of `icon_diamond` / `icon_ore`; the old `icon_stamina` (a teal ring) is no longer imported.
+`ui-kit-icons` picks of `icon_diamond` / `icon_ore`; the old `icon_stamina` (a teal ring) is no longer imported (the blue bolt
+replaced it, below).
 
 ### Bar icons (normalised set)
 
@@ -113,12 +114,28 @@ outline (the old art had a separate navy ring with a gap: the "black circle"). T
 visual size, centred by visual mass. Picks `"bar-icons/<id>": "N_s9100.png"` (source `~/AI/assets/bar-icons/<id>/`), imported
 whole: **never trimmed** (trimming throws the centring away; `KitImportRules.BarIcons`, `KitArt.BarIcons`). Ids: `icon_hp`,
 `icon_exp`, `icon_run_coin`, `icon_diamond`, `icon_ore`, `icon_gear_cores`, `icon_arena_medals`, `icon_guild_marks`,
-`icon_schematics`, `icon_crates`, `icon_star_sigils`, `icon_awaken_cores`, `icon_fuel`; `icon_stamina` joins when the blue
-lightning bolt is approved. `KitV2.CurrencyIconIds` maps every currency to its kit icon id (`KitV2.CurrencyIcon` is the one lookup).
+`icon_schematics`, `icon_crates`, `icon_star_sigils`, `icon_awaken_cores`, `icon_fuel`, `icon_stamina`. `KitV2.CurrencyIconIds`
+maps every currency to its kit icon id (`KitV2.CurrencyIcon` is the one lookup).
 
-Stamina is a blue lightning bolt (owner). Until the approved bolt is imported as `icon_stamina` (`KitArt.StaminaIcon`, the single
-switch), `KitV2.StaminaIcon()` draws the code bolt (`ScreenArt.Icon("stamina")`); every stamina icon (top bar, START cost, portal
-header, explainers) goes through it.
+Stamina is a blue lightning bolt (owner). The approved bolt is `icon_stamina` (`KitArt.StaminaIcon`, rebuilt bar icon
+`bar-icons/icon_stamina`): `KitV2.StaminaIcon()` returns it for every stamina icon in kit chrome (top bar, START cost, portal
+header, explainers, `SummonArt.CurrencyIcon`); the code bolt (`ScreenArt.Icon("stamina")`) only draws when the file is missing.
+
+### Bolt / ore / bits batch (2026-11-28)
+
+- Currency art (trimmed, `Art/Summon/Icons`, renamed to the game ids by `ArtImportRules.SliceRename`):
+  `currency-stamina-bolt/stamina_bolt_core` → `stamina` (lists, rewards, shop: `SummonArt.IconOfCurrency(Stamina)` = "stamina",
+  no longer the generic token) and `currency-ore-redo/ore_lump` → `ore` (replaces the drawn ore; also the intro's ore icon). The
+  bar icons `icon_stamina` / `icon_ore` were rebuilt from the same art.
+- Kit bits (picks `ui-kit-v2-bits/…`, `KitImportRules.Bits`, trimmed, downscaled to 256 and mip-mapped like kit icons):
+  `slot_glyph_head`, `_body`, `_legs`, `_tail` (navy art; `PartArt.SlotGlyph` whitens it in code, `KitArt.White`: navy body →
+  white, white detail lines → navy, so callers tint it like before; without a graphics device, and for the arm whose glyph is
+  still in review, the code-drawn glyph) and `pip_lock` (spec 22x22). `KitV2.LockIcon()` (`KitV2.LockId`) is THE lock glyph:
+  locked rune pips (`KitV2.PipStrip`), locked part tiles, worm tabs / slots, hero / mount cards, breeding, summon reward slots,
+  the lab's locked nodes; fallback the drawn lock (`SummonArt.Icon("lock")`).
+- `mounts-redo/mount_rift_racer` → `Art/Slice/Mounts/mount_rift_racer` (the purple hover bike; same mount id).
+- `skills-v3-redo5/combo_opening_ribbon` → `Art/Skills/combo_opening` (Opening Flurry; `BaseCategory` maps the redo5 suffix to
+  `skills-v3-redo`).
 
 ## Layout rules (code, `Ui/Kit/KitV2Rules.cs`; locked by `KitLayoutRulesTests`)
 
