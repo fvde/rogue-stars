@@ -513,10 +513,8 @@ namespace RogueStars.Client.Screens
             var next = Features.Next(State, Content, Now);
             if (next != null)
             {
-                var teaser = HubKit.Teaser(col, null, TeaserText(next), null, new Color(0.11f, 0.1f, 0.2f, 0.88f), "Teaser"); // no names or art: what unlocks next is a surprise
-                Ui.Size(teaser, -1, 120, 1);
-                // one line that fits the card (owner: the wrapped second line was cut off)
-                foreach (var t in teaser.GetComponentsInChildren<Text>(true)) if (t.name == "TeaserText") KitFit.On(t, 20);
+                // the kit banner of the picked option (TeaserStyle); A and B keep the surprise (no name), C names the feature
+                var teaser = KitV2.UnlockBannerView(col, TeaserStyleOverride ?? TeaserStyle, TeaserInfo(next), "Teaser");
                 cards.Add(teaser.gameObject);
             }
             // one card at a time (highest priority first); the rest behind a "+N" chip that expands the stack (H3)
@@ -531,6 +529,37 @@ namespace RogueStars.Client.Screens
                 crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(1, 1);
                 crt.sizeDelta = new Vector2(76, 52); crt.anchoredPosition = new Vector2(10, 22);
             }
+        }
+
+        /// <summary>
+        /// THE switch of the next-feature banner (owner, 2026-11-28: redesign it with the kit, three options to pick from):
+        /// <see cref="KitV2.UnlockBanner.Pill"/> (A), <see cref="KitV2.UnlockBanner.Band"/> (B, the default: a level hex counting
+        /// down and a mini progress bar, no name or art, so the surprise stays) or <see cref="KitV2.UnlockBanner.Tile"/> (C).
+        /// </summary>
+        public const KitV2.UnlockBanner TeaserStyle = KitV2.UnlockBanner.Band;
+
+        /// <summary>Forces a banner option (showcase screenshots); null = <see cref="TeaserStyle"/>.</summary>
+        public static KitV2.UnlockBanner? TeaserStyleOverride;
+
+        /// <summary>Forces the levels still to clear on the banner (showcase screenshots); null = the real count.</summary>
+        public static long? TeaserLevelsOverride;
+
+        /// <summary>
+        /// The banner's values of the next unlock: levels to go, its level, the levels cleared, the progress (cleared / level),
+        /// the feature's name and its unlock art (<see cref="IntroArt"/>).
+        /// </summary>
+        public KitV2.UnlockBannerInfo TeaserInfo(NextUnlock n)
+        {
+            long toGo = TeaserLevelsOverride ?? n.LevelsToGo;
+            long cleared = n.CurrentLevel, level = TeaserLevelsOverride.HasValue ? cleared + toGo : n.Level;
+            string id = n.Ids.Count > 0 ? n.Ids[0] : null;
+            var def = Content.Feature(id);
+            return new KitV2.UnlockBannerInfo
+            {
+                LevelsToGo = toGo, Level = level, Cleared = cleared, Name = n.Name,
+                Progress = level > 0 ? Mathf.Clamp01(cleared / (float)level) : 1,
+                Icon = IntroArt.Sprite(def?.Art ?? id),
+            };
         }
 
         /// <summary>"3 more levels to the next feature": the hub never names what unlocks next (a surprise).</summary>

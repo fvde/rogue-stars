@@ -161,6 +161,21 @@ header, explainers, `SummonArt.CurrencyIcon`); the code bolt (`ScreenArt.Icon("s
   locked"). The bottom nav always has Shop, Worm, Planet, City, Arena and the home quick band always Portal Map, Chapter,
   Patrol, Dark Side; a not yet unlocked one shows its icon dimmed with the game's lock on it, and a tap shows "X unlocks at
   level N" (`HubLayout.LockedHint`). The side rails stay dynamic (timed offers and live events come and go).
+- **Bottom nav** (`KitV2.Nav`; owner 2026-11-28: "try a version of the buttons where they fully touch"): one switch,
+  `KitV2.NavStyle`. `Touching` (default): the five tiles edge to edge over the full 1080 (adjacent tiles share their edge), the
+  active one `NavActiveWidth` (240) wide, raised 32 px, purple (`nav_tile_active`, given a 48 px 9-slice border in code,
+  `KitArt.Sliced`), its icon rising over its top and its label above the lip, no "!" on the tab you are on; the inactive ones
+  210 wide, icon only, the "!" in their corner. `Spaced`: the board's fixed slots (`NavPitch` 211.5) with gaps. In both, every
+  icon is centred on its tile by its solid art (`KitV2.NavIcon` / `IconLabel(centreSolid)`: `KitArt.SolidOffsetX`, the bbox of
+  pixels with alpha >= 200), so a faint ground shadow (the worm tab icon's) no longer pulls the art off-centre ("the worm is
+  not centered correctly").
+- **Next-feature banner** (`KitV2.UnlockBannerView`, `Ui/Kit/KitV2Teaser.cs`; owner 2026-11-28: redesign the "1 more level to
+  the next feature" card): one switch, `HubScreen.TeaserStyle` (`KitV2.UnlockBanner`), 660 x 120 in the home's guide column.
+  A `Pill`: a navy `hud_pill` with the feature's icon dimmed and locked in a `round_button`, "New feature in 2 levels".
+  B `Band` (default; no name, no art: the next feature stays a surprise): the cream `feature_band`, a `level_hex` counting the
+  levels down, "levels to a new feature" (navy on the cream) and a mini bar (`hud_pill` track, `season_bar_fill`) filled
+  to the unlock level with "cleared / level". C `Tile`: a locked `tile_common` preview (icon dimmed, lock), the
+  feature's name, "Unlocks at level N" and a `timer_chip` with the levels to go. No badge on any of them.
 - **Top bar profile**: avatar, name, and the worm's power with the power icon (`KitV2.PowerIcon`: `power_icon`, else the
   purple badge with the code-drawn flame; never the attack sword). No connection status (Settings shows the mode). The name /
   power column ends 16 px left of the first currency pill at every width; a long name shrinks, then ends in "…"

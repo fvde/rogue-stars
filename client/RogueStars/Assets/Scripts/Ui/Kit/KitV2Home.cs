@@ -27,14 +27,55 @@ namespace RogueStars.Client.UiKit
 
         // ---- nav ------------------------------------------------------------------------------------------------
 
+        /// <summary>The two looks of the bottom nav.</summary>
+        public enum NavLayout
+        {
+            /// <summary>The board's fixed slots (<see cref="NavPitch"/> apart) with gaps between the tiles.</summary>
+            Spaced,
+            /// <summary>The tiles edge to edge across the full width, no gaps; the active one wider and raised (owner, 2026-11-28).</summary>
+            Touching,
+        }
+
+        /// <summary>
+        /// THE switch of the nav's look (owner, 2026-11-28: "try a version of the buttons where they fully touch"):
+        /// <see cref="NavLayout.Touching"/>; <see cref="NavLayout.Spaced"/> is the board's original spaced layout.
+        /// </summary>
+        public const NavLayout NavStyle = NavLayout.Touching;
+
+        /// <summary>Forces the nav's look (showcase screenshots: before / after); null = <see cref="NavStyle"/>.</summary>
+        public static NavLayout? NavStyleOverride;
+
+        /// <summary>Centre the nav icons by their solid art (<see cref="KitArt.SolidOffsetX"/>); off only for the showcase's "before" shots.</summary>
+        public static bool NavCentreSolidArt = true;
+
+        /// <summary>Touching nav: width of the active tile; the others share the rest of the 1080 equally (5 tabs: 210 each).</summary>
+        public const float NavActiveWidth = 240;
+
+        /// <summary>Touching nav: top of the inactive tiles and of the raised active one (board px from the bar's top; both end at the bar's bottom).</summary>
+        public const float NavTileTop = 20, NavActiveTop = -12;
+
+        /// <summary>Touching nav: side of an inactive tile's icon, the label size of the active one, how far its icon may rise over the tile.</summary>
+        public const float NavIconSide = 150, NavActiveFont = 40, NavIconRise = 40;
+
+        /// <summary>The navy lip along the bottom of <c>nav_tile</c> / <c>nav_tile_active</c> (board px): icons centre on the face above it.</summary>
+        public const float NavTileLip = 36, NavActiveLip = 22;
+
+        /// <summary>The 9-slice border given to <c>nav_tile_active</c> in code (imported without one) so the wider active tile keeps its corners.</summary>
+        public static readonly Vector4 NavActiveBorder = new Vector4(48, 48, 48, 48);
+
+        /// <summary>Touching nav: width of each inactive tile for <paramref name="n"/> tabs.</summary>
+        public static float NavTileWidth(int n, bool anyActive) =>
+            n <= 0 ? 0 : anyActive && n > 1 ? (DesignWidth - NavActiveWidth) / (n - 1) : anyActive ? DesignWidth : DesignWidth / n;
+
         /// <summary>
         /// The board's bottom nav: a navy band, the inactive tabs as dark icon tiles, the active one raised in purple with its
         /// label, the red "!" marker (<see cref="Badge"/>). Every tab keeps its place (owner, 2026-11-28: "always the same, with
         /// future elements locked"): a locked tab is the dark tile with its icon dimmed and the lock on it (<see cref="LockedIcon"/>).
-        /// A bar along the bottom of <paramref name="root"/> whose design (1080 × <see cref="NavDesign"/>) <paramref name="fit"/>
-        /// scales to the width.
+        /// Every icon is centred on its tile by its solid art (<see cref="NavIcon"/>). <paramref name="layout"/> (default
+        /// <see cref="NavStyle"/>) picks the touching or the spaced look. A bar along the bottom of <paramref name="root"/> whose
+        /// design (1080 x <see cref="NavDesign"/>) <paramref name="fit"/> scales to the width.
         /// </summary>
-        public static RectTransform Nav(RectTransform root, IList<KitTab> tabs, out KitDesignFit fit)
+        public static RectTransform Nav(RectTransform root, IList<KitTab> tabs, out KitDesignFit fit, NavLayout? layout = null)
         {
             var bar = Ui.Rect(root, "MainTabs");
             bar.anchorMin = Vector2.zero; bar.anchorMax = new Vector2(1, 0); bar.pivot = new Vector2(0.5f, 0);
@@ -44,6 +85,17 @@ namespace RogueStars.Client.UiKit
             var band = Box(design, "nav_bar", 0, 0, 1080, NavDesign + 40, Navy, 1, 0, null, null, "Bar");
             band.raycastTarget = true; // taps on the band never reach the body under it
             Box(design, "nav_edge", 0, 0, 1080, 8, Ink, 1, 0, null, null, "Edge");
+            if ((layout ?? NavStyleOverride ?? NavStyle) == NavLayout.Touching) NavTouching(design, tabs);
+            else NavSpaced(design, tabs);
+            fit = bar.gameObject.AddComponent<KitDesignFit>();
+            fit.Target = design; fit.DesignHeight = NavDesign;
+            fit.Apply();
+            return bar;
+        }
+
+        /// <summary>The board's spaced nav: fixed slots <see cref="NavPitch"/> apart, centred on 540.</summary>
+        private static void NavSpaced(RectTransform design, IList<KitTab> tabs)
+        {
             int n = tabs.Count;
             for (int i = 0; i < n; i++)
             {
@@ -53,22 +105,61 @@ namespace RogueStars.Client.UiKit
                 if (t.Active)
                 {
                     tile = Box(design, "nav_tile_active", cx - 93.5f, -16, 187, 224, Purple.top, 26.7f, 6.7f, Ink, Purple.bottom, "Tab:" + t.Id).rectTransform;
-                    IconLabel(tile, t.Icon, t.Label, 8, 0, 171, 224, 149, 36, 22, 12);
+                    IconLabel(tile, t.Icon, t.Label, 8, 0, 171, 224, 149, 36, 22, 12, centreSolid: NavCentreSolidArt);
                 }
                 else
                 {
                     tile = Box(design, "nav_tile", cx - 88, 34, 176, 176, NavTile, 26.7f, 6.7f, Ink, null, "Tab:" + t.Id).rectTransform;
-                    var icon = Icon(tile, t.Icon, 21, 21, 134, 134, "Icon");
+                    var icon = NavCentreSolidArt ? NavIcon(tile, t.Icon, 88, 88, 134) : Icon(tile, t.Icon, 21, 21, 134, 134, "Icon"); // off: the old placement (before shots)
                     if (t.Locked) LockedIcon(tile, icon);
                 }
                 if (t.Badge && !t.Locked) Badge(tile, "Badge");
                 var click = t.OnClick;
                 Tap(tile, () => click?.Invoke());
             }
-            fit = bar.gameObject.AddComponent<KitDesignFit>();
-            fit.Target = design; fit.DesignHeight = NavDesign;
-            fit.Apply();
-            return bar;
+        }
+
+        /// <summary>
+        /// The touching nav (the owner's reference): the tiles edge to edge over the full 1080, sharing their borders; the
+        /// active tile <see cref="NavActiveWidth"/> wide, raised, purple, its icon rising over its top and its label above the
+        /// lip, no marker (you are there); the inactive ones icon only, the red "!" in their top-right corner.
+        /// </summary>
+        private static void NavTouching(RectTransform design, IList<KitTab> tabs)
+        {
+            int n = tabs.Count;
+            bool anyActive = false;
+            foreach (var t in tabs) anyActive |= t.Active;
+            float w = NavTileWidth(n, anyActive), x = 0;
+            for (int i = 0; i < n; i++)
+            {
+                var t = tabs[i];
+                float tw = t.Active ? (n > 1 ? NavActiveWidth : DesignWidth) : w;
+                RectTransform tile;
+                if (t.Active)
+                {
+                    float th = NavDesign - NavActiveTop;
+                    tile = Place(design, "Tab:" + t.Id, x, NavActiveTop, tw, th);
+                    var img = tile.gameObject.AddComponent<Image>();
+                    img.raycastTarget = false;
+                    var sliced = KitArt.Sliced("nav_tile_active", NavActiveBorder);
+                    if (sliced != null) { img.sprite = sliced; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 1; img.color = Color.white; }
+                    else Fallback(img, Purple.top, 26.7f, 6.7f, Ink, Purple.bottom);
+                    // the icon-label group's cell: from above the tile (the icon rises over it) down to the lip
+                    var cell = Place(tile, "Face", 0, -NavIconRise, tw, th + NavIconRise - NavActiveLip);
+                    IconLabel(cell, t.Icon, t.Label, 16, 0, tw - 32, cell.sizeDelta.y, tw - 32, NavActiveFont, 24, centreSolid: NavCentreSolidArt);
+                }
+                else
+                {
+                    float th = NavDesign - NavTileTop;
+                    tile = Box(design, "nav_tile", x, NavTileTop, tw, th, NavTile, 26.7f, 6.7f, Ink, null, "Tab:" + t.Id).rectTransform;
+                    var icon = NavIcon(tile, t.Icon, tw / 2, (th - NavTileLip) / 2, NavIconSide);
+                    if (t.Locked) LockedIcon(tile, icon);
+                    if (t.Badge && !t.Locked) Badge(tile, "Badge");
+                }
+                var click = t.OnClick;
+                Tap(tile, () => click?.Invoke());
+                x += tw;
+            }
         }
 
         /// <summary>A locked entry's label colour.</summary>

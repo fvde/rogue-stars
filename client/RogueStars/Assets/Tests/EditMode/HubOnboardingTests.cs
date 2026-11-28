@@ -22,6 +22,10 @@ namespace RogueStars.Client.Tests
         private AppFixture _f;
         private GameState S => _f.Service.State;
         private ContentDb C => _f.Service.Content;
+
+        /// <summary>The next-feature banner's line (the picked option, HubScreen.TeaserStyle) with <paramref name="levelsToGo"/> left.</summary>
+        private string Banner(long levelsToGo) =>
+            KitV2.BannerLine(HubScreen.TeaserStyle, levelsToGo, Features.Next(S, C, _f.Clock.NowMs).Level);
         private const long Day = GameClock.Day;
 
         [SetUp] public void SetUp() => _f = new AppFixture();
@@ -110,7 +114,7 @@ namespace RogueStars.Client.Tests
             hub.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Feature:patrol").onClick.Invoke();
             Assert.That(_f.App.Router.Current, Is.SameAs(before));
             Assert.That(_f.App.Feedback.LastTip, Does.StartWith("Patrol unlocks"));
-            Assert.That(Named(hub.Root, "TeaserText").text, Is.EqualTo("1 more level to the next feature"));
+            Assert.That(Named(hub.Root, "TeaserText").text, Is.EqualTo(Banner(1)));
             Assert.That(Named(hub.Root, "Figure"), Is.Null);
 
             // Rewards follow use: a brand-new account holds stamina and Diamonds (stamina refills) only, and shows just those.
@@ -291,10 +295,10 @@ namespace RogueStars.Client.Tests
         {
             Unlock(Features.Parts, Features.RunSignatures, Features.WormLevel, Features.RunMiniboss, Features.RunTwoDice);
             S.Counters[Requirements.MainLevelCounter] = 4;
-            Assert.That(Named(Hub.Root, "TeaserText").text, Is.EqualTo("2 more levels to the next feature"));
+            Assert.That(Named(Hub.Root, "TeaserText").text, Is.EqualTo(Banner(2)));
             Assert.That(Named(Hub.Root, "Figure"), Is.Null);
             S.Counters[Requirements.MainLevelCounter] = 6; // met: the next command records it
-            Assert.That(Named(Hub.Root, "TeaserText").text, Is.EqualTo("A new feature is unlocking"));
+            Assert.That(Named(Hub.Root, "TeaserText").text, Is.EqualTo(Banner(0)));
             Assert.That(Named(Hub.Root, "Figure"), Is.Null);
         }
 

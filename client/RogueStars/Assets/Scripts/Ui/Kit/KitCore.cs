@@ -26,7 +26,7 @@ namespace RogueStars.Client.UiKit
             return s;
         }
 
-        public static void ClearCache() { Cache.Clear(); OpaqueCache.Clear(); WhiteCache.Clear(); }
+        public static void ClearCache() { Cache.Clear(); OpaqueCache.Clear(); WhiteCache.Clear(); SolidCache.Clear(); SlicedCache.Clear(); }
 
         /// <summary>
         /// The kit id of the stamina icon: the approved blue lightning bolt (bar icon, picks "bar-icons/icon_stamina"), the one
@@ -72,6 +72,66 @@ namespace RogueStars.Client.UiKit
             }
             catch (System.Exception) { cut = s; }
             OpaqueCache[s] = cut;
+            return cut;
+        }
+
+        private static readonly Dictionary<Sprite, float> SolidCache = new Dictionary<Sprite, float>();
+
+        /// <summary>Alpha from which a pixel counts as the solid art (<see cref="SolidOffsetX"/>): faint ground shadows and glows stay out.</summary>
+        public const byte SolidAlpha = 200;
+
+        /// <summary>
+        /// How far the solid art of <paramref name="s"/> (pixels of at least <see cref="SolidAlpha"/>) sits right of the sprite
+        /// rect's centre, as a fraction of the rect's width. The worm tab icon's faint ground shadow reaches further right
+        /// than the worm, so the worm sat left of its tile (owner, 2026-11-28: "the worm is not centered correctly");
+        /// <see cref="KitV2.NavIcon"/> shifts the icon back by this much. 0 when the pixels cannot be read (no graphics device).
+        /// Cached per sprite.
+        /// </summary>
+        public static float SolidOffsetX(Sprite s)
+        {
+            if (s == null) return 0;
+            if (SolidCache.TryGetValue(s, out var hit)) return hit;
+            float off = 0;
+            try
+            {
+                var px = ReadPixels(s, RenderTextureReadWrite.Linear);
+                var tr = s.textureRect;
+                int w = Mathf.RoundToInt(tr.width), h = Mathf.RoundToInt(tr.height);
+                if (px != null && w > 1 && h > 1)
+                {
+                    int x0 = w, x1 = -1;
+                    for (int y = 0; y < h; y++)
+                        for (int x = 0; x < w; x++)
+                            if (px[y * w + x].a >= SolidAlpha)
+                            {
+                                if (x < x0) x0 = x;
+                                if (x > x1) x1 = x;
+                            }
+                    if (x1 >= x0) off = (x0 + x1 + 1) / 2f / w - 0.5f;
+                }
+            }
+            catch (System.Exception) { off = 0; }
+            SolidCache[s] = off;
+            return off;
+        }
+
+        private static readonly Dictionary<string, Sprite> SlicedCache = new Dictionary<string, Sprite>();
+
+        /// <summary>
+        /// The kit sprite of <paramref name="piece"/> with a 9-slice <paramref name="border"/> (left, bottom, right, top px) set
+        /// in code, for art imported without one (<c>nav_tile_active</c>, drawn wider than its 190 px in the touching nav): the
+        /// rounded corners and the rim keep their size, the face stretches. Null while no art exists. Cached per piece.
+        /// </summary>
+        public static Sprite Sliced(string piece, Vector4 border)
+        {
+            var s = Get(piece);
+            if (s == null) return null;
+            if (s.border.sqrMagnitude > 0) return s;
+            string key = piece + border;
+            if (SlicedCache.TryGetValue(key, out var hit) && hit != null) return hit;
+            var cut = Sprite.Create(s.texture, s.textureRect, new Vector2(0.5f, 0.5f), s.pixelsPerUnit, 0, SpriteMeshType.FullRect, border);
+            cut.name = s.name + "_sliced";
+            SlicedCache[key] = cut;
             return cut;
         }
 

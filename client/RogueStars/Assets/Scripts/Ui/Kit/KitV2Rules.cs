@@ -37,7 +37,7 @@ namespace RogueStars.Client.UiKit
         /// </summary>
         public static (Image icon, Text label) IconLabel(Transform parent, Sprite icon, string label, float x, float y, float w, float h,
             float iconMax, float fontSize, int minFont = 18, float pad = 0, int lines = 1, float iconDx = 0,
-            string iconName = "Icon", string labelName = "Label", Color? labelColor = null)
+            string iconName = "Icon", string labelName = "Label", Color? labelColor = null, bool centreSolid = false)
         {
             float lh = LabelHeight(fontSize, lines);
             float slot = Mathf.Max(0, Mathf.Min(iconMax, h - 2 * pad - IconLabelGap - lh, w));
@@ -49,11 +49,30 @@ namespace RogueStars.Client.UiKit
             // the group is the full slot (side) over the label, so labels of a row line up whatever the icons' shapes; a wide
             // icon sits on the slot's floor, right above the gap
             float gy = y + (h - (side + IconLabelGap + lh)) / 2;
+            // centreSolid: the solid art (not a faint ground shadow) is what sits on the cell's centre (KitArt.SolidOffsetX)
+            if (centreSolid) iconDx -= KitArt.SolidOffsetX(art) * iw;
             var img = Icon(parent, art, x + (w - iw) / 2 + iconDx, gy + side - ih, iw, ih, iconName);
             var t = Text(parent, label, x, gy + side + IconLabelGap, w, lh, fontSize, labelColor ?? Color.white, TextAnchor.MiddleCenter, labelName);
             if (lines > 1) t.lineSpacing = 1f;
             else KitFit.On(t, minFont);
             return (img, t);
+        }
+
+        /// <summary>
+        /// An icon alone, centred on (<paramref name="cx"/>, <paramref name="cy"/>) of <paramref name="parent"/> (board px): cut to
+        /// its opaque pixels like <see cref="IconLabel"/> (then drawn <see cref="BarIconFill"/> of <paramref name="side"/>), fitted
+        /// to its aspect, and shifted so its solid art, not a faint ground shadow, is on the centre (<see cref="KitArt.SolidOffsetX"/>).
+        /// The nav tiles' icons.
+        /// </summary>
+        public static Image NavIcon(Transform parent, Sprite icon, float cx, float cy, float side, string name = "Icon")
+        {
+            var art = KitArt.Opaque(icon);
+            bool trimmed = art != null && art != icon;
+            float s = trimmed ? side * BarIconFill : side;
+            float aspect = art != null && art.rect.height > 0 ? art.rect.width / art.rect.height : 1;
+            float iw = aspect >= 1 ? s : s * aspect, ih = aspect >= 1 ? s / aspect : s;
+            float dx = NavCentreSolidArt ? -KitArt.SolidOffsetX(art) * iw : 0;
+            return Icon(parent, art, cx - iw / 2 + dx, cy - ih / 2, iw, ih, name);
         }
 
         /// <summary>Height a label of <paramref name="lines"/> lines of <paramref name="fontSize"/> takes (<see cref="IconLabel"/>).</summary>
