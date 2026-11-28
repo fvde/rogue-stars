@@ -39,14 +39,24 @@ namespace RogueStars.Client.App
         public bool IsCreated => Root != null;
         public abstract string Title { get; }
         /// <summary>Height of the header (back + title); 0 = no header (the hub and full-screen moments draw their own).</summary>
-        public virtual float HeaderHeight => 128;
+        public virtual float HeaderHeight => KitHeader ? KitV2.ScreenBarDesign : 128;
+        /// <summary>
+        /// Opt-in to the kit v2 screen chrome (docs/design/ui-kit-v2-migration.md): the screen's own navy top bar
+        /// (<see cref="KitV2.ScreenBar"/>: round back button, title, round "?", subtitle) with the app's currency pills in its
+        /// second row, over the menu backdrop. It replaces the app bar and the old back / title header. Phase 2 turns it on
+        /// screen by screen.
+        /// </summary>
+        public virtual bool KitHeader => false;
         /// <summary>
         /// Full-screen game screens (the run board, the battle) cover the app's resource bar: the screen gets the whole safe
         /// area, its opaque background covers the bar (they show their own top strip).
         /// </summary>
-        public virtual bool CoversResourceBar => false;
+        public virtual bool CoversResourceBar => KitHeader;
         /// <summary>A kit v2 top bar the app's resource bar is built into while this screen is on top (the home); null = the app bar.</summary>
-        public virtual RectTransform ResourceBarHost => null;
+        public virtual RectTransform ResourceBarHost => KitHeader ? _kitPills : null;
+
+        /// <summary>The pills row of a <see cref="KitHeader"/> bar (the app's resource bar builds its currency pills there).</summary>
+        private RectTransform _kitPills;
         /// <summary>Show the back button (false for the root hub).</summary>
         public virtual bool ShowBack => true;
         /// <summary>Rebuild automatically on every state change (false for screens with text input).</summary>
@@ -98,7 +108,7 @@ namespace RogueStars.Client.App
             App = app;
             // a full-screen game screen reaches up over the resource bar and covers it with an opaque background
             Root = Ui.Stretch(Ui.Rect(parent, "Screen:" + GetType().Name), 0, CoversResourceBar ? -ClientApp.TopBarHeight : 0, 0, 0);
-            if (CoversResourceBar) Root.gameObject.AddComponent<Image>().color = Theme.Background; // nothing of the bar shows through
+            if (CoversResourceBar && !KitHeader) Root.gameObject.AddComponent<Image>().color = Theme.Background; // nothing of the bar shows through
             else if (HeaderHeight > 0) Kit.Backdrop(Root, "backdrop_menu", Theme.Hex(0x33202A), Theme.Hex(0x120A0D)); // kit backdrop slot, gradient until art exists
             float headerHeight = HeaderHeight;
             if (headerHeight > 0 && KitTopBar)
@@ -116,6 +126,14 @@ namespace RogueStars.Client.App
                 _headerFit = bar.gameObject.AddComponent<KitDesignFit>();
                 _headerFit.Target = KitTopDesign; _headerFit.DesignHeight = headerHeight;
                 _headerFit.Scaled = _ => SyncKitChrome();
+                if (KitHeader)
+                {
+                    // the kit v2 screen bar: back, title, "?" (shown once an intro feature is unlocked), subtitle, the pills row
+                    bool help = IntroFeatures != null && IntroFeatures.Length > 0;
+                    var parts = KitV2.ScreenBar(KitTopDesign, Title, ShowBack ? (Action)OnBack : null, help ? (Action)ShowIntro : null);
+                    _title = parts.Title; _subtitle = parts.Subtitle; _kitPills = parts.Pills;
+                    if (help) _help = parts.Help;
+                }
                 BuildHeaderExtras(bar);
             }
             else if (headerHeight > 0)
@@ -157,11 +175,10 @@ namespace RogueStars.Client.App
             _body = Ui.Scroll(BodyFrame, out _scroll);
             if (_headerFit != null) _headerFit.Apply();
             SyncKitChrome();
-            if (IntroFeatures != null && IntroFeatures.Length > 0)
+            if (IntroFeatures != null && IntroFeatures.Length > 0 && _help == null)
             {
                 // "?" top-right: replays the unlock intro of this screen's feature(s) (GDD §16)
-                _help = Ui.Button(Root, "?", ShowIntro, new Color(0.12f, 0.14f, 0.32f, 0.92f), 96, 96, true, 52);
-                _help.name = "HelpButton";
+                _help = KitV2.HelpButton(Root, ShowIntro, 96); // the round kit "?"
                 var rt = (RectTransform)_help.transform;
                 var le = _help.GetComponent<LayoutElement>(); if (le != null) le.ignoreLayout = true;
                 rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1, 1);
@@ -256,7 +273,7 @@ namespace RogueStars.Client.App
             if (_help != null)
             {
                 _help.gameObject.SetActive(UnlockedIntroFeatures().Count > 0);
-                _help.transform.SetAsLastSibling();
+                if (_help.transform.parent == Root) _help.transform.SetAsLastSibling();
             }
             // The body's content keeps its scroll offset across a rebuild (same RectTransform); only a scroll target needs
             // the new layout now (a forced canvas update costs ~10-20 ms on a big screen). Edit mode (tests) has no canvas
@@ -388,7 +405,7 @@ namespace RogueStars.Client.App
         /// The header is a plain strip of <see cref="HeaderHeight"/> that <see cref="BuildHeaderExtras"/> fills (kit v2 top bar
         /// with currencies) instead of the back button and title.
         /// </summary>
-        protected virtual bool KitTopBar => false;
+        protected virtual bool KitTopBar => KitHeader;
 
         /// <summary>Fill the scrolling body.</summary>
         protected abstract void Build(RectTransform body);

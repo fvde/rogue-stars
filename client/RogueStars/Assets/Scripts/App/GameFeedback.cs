@@ -327,15 +327,16 @@ namespace RogueStars.Client.App
         private void Bubble(string text, RectTransform anchor, Color accent, string name, bool below)
         {
             if (_bubble != null) Ui.DestroyGo(_bubble);
-            var bubble = Ui.RoundPanel(_layer, new Color(accent.r * 0.18f, accent.g * 0.18f, accent.b * 0.18f, 0.97f), 22, name);
+            // the kit v2 tip: the navy hud_pill (KitV2.PillSkin), the text tinted towards the accent (errors read red)
+            var bubble = Ui.Panel(_layer, Color.white, name);
             bubble.raycastTarget = false;
-            UiShapes.Outline(bubble.rectTransform, accent, 22, 3);
+            KitV2.PillSkin(bubble, 0.97f);
             var h = bubble.gameObject.AddComponent<HorizontalLayoutGroup>();
-            h.padding = new RectOffset(22, 22, 10, 10);
+            h.padding = new RectOffset(34, 34, 16, 16);
             h.childControlWidth = true; h.childControlHeight = true; h.childForceExpandWidth = false;
             var fit = bubble.gameObject.AddComponent<ContentSizeFitter>();
             fit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize; fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            var label = Ui.Label(bubble.transform, text, Theme.FontSmall, Color.Lerp(accent, Color.white, 0.65f), TextAnchor.MiddleCenter, "Text");
+            var label = Ui.Label(bubble.transform, text, Theme.FontSmall, Color.Lerp(accent, Color.white, 0.75f), TextAnchor.MiddleCenter, "Text");
             bool longText = text.Length > 48;
             label.horizontalOverflow = longText ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
             if (longText) { Ui.Size(label, 760, -1, 0); fit.horizontalFit = ContentSizeFitter.FitMode.Unconstrained; bubble.rectTransform.sizeDelta = new Vector2(804, 0); }

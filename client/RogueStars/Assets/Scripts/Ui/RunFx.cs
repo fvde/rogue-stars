@@ -216,30 +216,9 @@ namespace RogueStars.Client.UiKit
         /// </summary>
         public static RectTransform Toast(RectTransform parent, Vector2 pos, string text, float maxWidth = 900)
         {
-            var rt = Ui.Rect(parent, "Toast");
-            rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = pos;
-            var bg = UiShapes.Round(rt.gameObject.AddComponent<Image>(), 44);
-            bg.color = new Color(0.07f, 0.05f, 0.12f, 0.9f);
-            bg.raycastTarget = false;
-            UiShapes.Outline(rt, new Color(1, 1, 1, 0.55f), 44, 4);
-            var fit = rt.gameObject.AddComponent<HorizontalLayoutGroup>();
-            fit.padding = new RectOffset(40, 40, 18, 18);
-            fit.childAlignment = TextAnchor.MiddleCenter;
-            fit.childControlWidth = true; fit.childControlHeight = true;
-            fit.childForceExpandWidth = false;
-            var csf = rt.gameObject.AddComponent<ContentSizeFitter>();
-            csf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-            csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            var t = Ui.Display(rt, text, 40, Color.white, TextAnchor.MiddleCenter, "Text");
-            t.raycastTarget = false;
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            var le = t.gameObject.AddComponent<LayoutElement>();
-            le.preferredWidth = Mathf.Min(maxWidth - 80, Mathf.Max(200, t.preferredWidth));
-            Ui.Outlined(t);
-            var group = rt.gameObject.AddComponent<CanvasGroup>();
-            group.blocksRaycasts = false;
+            // the kit v2 toast (KitV2.Toast: the navy hud_pill round the outlined text), animated here
+            var rt = KitV2.Toast(parent, pos, text, null, maxWidth);
+            var group = rt.GetComponent<CanvasGroup>();
             if (Skip) return rt;
             float total = ToastSeconds + ToastFadeSeconds;
             UiTweens.Play(rt.gameObject, "toast", total, k =>
