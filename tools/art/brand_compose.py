@@ -98,7 +98,46 @@ def logo_peek(logo_path, out, mode="top"):
     o.save(out); print("logo ->", out)
 
 
+def sprite(path, height, flip=False):
+    from PIL import ImageOps
+    im = Image.open(os.path.expanduser(path)).convert("RGBA"); a = np.asarray(im)[..., 3]; ys, xs = np.nonzero(a > 8)
+    im = im.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)); s = height / im.height
+    im = im.resize((round(im.width * s), height), Image.LANCZOS)
+    return ImageOps.mirror(im) if flip else im
+
+
+def glow(size, color, alpha):
+    """Soft radial light, used behind the hero and to rim the boss into the scene."""
+    w, h = size; yy, xx = np.mgrid[0:h, 0:w]
+    d = np.sqrt(((xx - w / 2) / (w / 2)) ** 2 + ((yy - h / 2) / (h / 2)) ** 2)
+    a = np.clip(1 - d, 0, 1) ** 2 * alpha
+    out = np.zeros((h, w, 4), np.uint8); out[..., :3] = color; out[..., 3] = (a * 255).astype(np.uint8)
+    return Image.fromarray(out, "RGBA")
+
+
+def battle(bg_path, out, boss, allies):
+    """Owner 2026-11-28: loading screens = an epic space battle with the main characters. Generated battle backdrop,
+    then the REAL sprites: a boss looming behind (slightly darkened, rim-lit), the worm front and centre with a hero glow,
+    allies on both sides. 1080x2400; characters stay in the middle band (y 760-1620), the lower third stays clear."""
+    from PIL import ImageEnhance
+    W, H = 1080, 2400
+    can = cover(Image.open(bg_path).convert("RGBA"), W, H)
+    b = sprite(boss, 860)
+    b = ImageEnhance.Brightness(b).enhance(0.82)
+    can.alpha_composite(glow((b.width + 260, b.height + 260), (255, 120, 60), 0.35), ((W - b.width) // 2 - 130, 700 - 130))
+    can.alpha_composite(b, ((W - b.width) // 2, 700))
+    pos = [(250, 1560, 360, False), (840, 1560, 360, True), (860, 1080, 300, True)]   # (centre x, feet y, height, mirror)
+    for (cx, fy, h, fl), path in zip(pos, allies):
+        a = sprite(path, h, fl); can.alpha_composite(a, (cx - a.width // 2, fy - a.height))
+    wm = worm(560)
+    can.alpha_composite(glow((wm.width + 360, wm.height + 300), (255, 230, 160), 0.55), ((W - wm.width) // 2 - 180, 1620 - wm.height - 150))
+    can.alpha_composite(wm, ((W - wm.width) // 2, 1620 - wm.height))
+    can.convert("RGB").save(out); print("battle ->", out)
+
+
 if __name__ == "__main__":
+    if len(sys.argv) >= 5 and sys.argv[1] == "battle":
+        battle(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5:]); sys.exit()
     if len(sys.argv) == 5 and sys.argv[1] == "logo":
         logo_peek(sys.argv[2], sys.argv[3], sys.argv[4]); sys.exit()
     args = [x for x in sys.argv[1:] if x != "--closeup"]
