@@ -1,0 +1,18 @@
+{
+  "_about": "Owner 2026-11-28 (R49): power_icon 'redo with new, simpler ideas' (the crossed-swords badge was rejected). Power = the combat power number next to the name and on the worm's power plate. Avoids the lightning bolt (stamina) and the sword (icon_atk).",
+  "variants_from": "~/Projects/rogue-stars/tools/art/prompts/direction-icon-n.json",
+  "width": 512,
+  "height": 512,
+  "name": "pkg-power-icon-redo",
+  "seeds": [
+    7531,
+    7532
+  ],
+  "suffix": ", game UI icon, one single simple solid object, centered, isolated on a plain pure white background",
+  "negative": "text, letters, numbers, frame, border, background scenery, watermark, blurry, photo, halo, sparkles, pedestal, ground, shadow, face, multiple objects, badge, circle, sword, lightning",
+  "subjects": {
+    "power_fist": "power: one chunky raised golden fist, simple bold shape",
+    "power_flame": "power: one chunky bold orange-red flame with a bright yellow core, simple teardrop flame shape",
+    "power_chevron": "power: one chunky bright gold upward chevron arrow, thick and rounded, simple bold shape"
+  }
+}
