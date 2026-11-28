@@ -1,0 +1,24 @@
+{
+  "_about": "Placement of identity pieces on the base-worm hero skins (tools/art/hero_skin_dress.py). Coordinates are on the 512 px base worm (hero_worm.png): head top between the antenna roots ~ (190-280, 140), eyes (148,235) and (232,240), chin / neck ~ y 320, back on the right x 290-410. box = [x0, y0, x1, y1] the piece is fitted into (aspect kept), anchor = where it sits in the box (bottom / center / top). z: back = under the worm, front = over it. antennae_over: redraw the worm's antennae over front pieces so they poke through hats.",
+  "hero_chef": {
+    "antennae_over": true,
+    "layers": [
+      {"piece": "acc_chef_hat", "z": "front", "box": [138, 18, 302, 168], "anchor": "bottom"},
+      {"piece": "acc_chef_neckerchief", "z": "front", "box": [176, 326, 274, 382], "anchor": "top"}
+    ]
+  },
+  "hero_star_knight": {
+    "antennae_over": false,
+    "layers": [
+      {"piece": "acc_knight_cape", "z": "back", "box": [252, 168, 392, 440], "anchor": "top"},
+      {"piece": "acc_knight_pauldron", "z": "front", "box": [272, 304, 340, 364], "anchor": "center"}
+    ]
+  },
+  "hero_void_pirate": {
+    "antennae_over": true,
+    "layers": [
+      {"piece": "acc_pirate_tricorn", "z": "front", "box": [112, 58, 326, 182], "anchor": "bottom"},
+      {"piece": "acc_pirate_eyepatch", "z": "front", "box": [204, 206, 262, 276], "anchor": "center"}
+    ]
+  }
+}
