@@ -17,6 +17,7 @@ namespace RogueStars.Client.Editor
         {
             if (!assetPath.StartsWith(ArtRoot)) return;
             var ti = (TextureImporter)assetImporter;
+            if (AppIconImport.Handles(assetPath)) { AppIconImport.Configure(ti); return; } // launcher icons: plain textures
             ti.textureType = TextureImporterType.Sprite;
             ti.spriteImportMode = SpriteImportMode.Single;
             ti.mipmapEnabled = false;

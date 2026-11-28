@@ -16,9 +16,9 @@ PlayerSettings:
   productName: Rogue Stars
   defaultCursor: {fileID: 0}
   cursorHotspot: {x: 0, y: 0}
-  m_SplashScreenBackgroundColor: {r: 0.12156863, g: 0.12156863, b: 0.1254902, a: 1}
-  m_ShowUnitySplashScreen: 1
-  m_ShowUnitySplashLogo: 1
+  m_SplashScreenBackgroundColor: {r: 0.11372549, g: 0.105882354, b: 0.2, a: 1}
+  m_ShowUnitySplashScreen: 0
+  m_ShowUnitySplashLogo: 0
   m_SplashScreenOverlayOpacity: 1
   m_SplashScreenAnimation: 1
   m_SplashScreenLogoStyle: 1
@@ -298,36 +298,55 @@ PlayerSettings:
   AndroidAppBundleSizeToValidate: 200
   AndroidReportGooglePlayAppDependencies: 1
   androidSymbolsSizeThreshold: 800
-  m_BuildTargetIcons: []
+  m_BuildTargetIcons:
+  - m_BuildTarget: 
+    m_Icons:
+    - serializedVersion: 2
+      m_Icon: {fileID: 2800000, guid: d5b87e78c83db43faa29687654468ad9, type: 3}
+      m_Width: 128
+      m_Height: 128
+      m_Kind: 0
   m_BuildTargetPlatformIcons:
   - m_BuildTarget: Android
     m_Icons:
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 4ef0b794a9c424d3e8becc44e9a49219, type: 3}
+      - {fileID: 2800000, guid: d2c0f11bba9f24a878e550c6903e0c53, type: 3}
       m_Width: 432
       m_Height: 432
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 4ef0b794a9c424d3e8becc44e9a49219, type: 3}
+      - {fileID: 2800000, guid: d2c0f11bba9f24a878e550c6903e0c53, type: 3}
       m_Width: 324
       m_Height: 324
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 4ef0b794a9c424d3e8becc44e9a49219, type: 3}
+      - {fileID: 2800000, guid: d2c0f11bba9f24a878e550c6903e0c53, type: 3}
       m_Width: 216
       m_Height: 216
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 4ef0b794a9c424d3e8becc44e9a49219, type: 3}
+      - {fileID: 2800000, guid: d2c0f11bba9f24a878e550c6903e0c53, type: 3}
       m_Width: 162
       m_Height: 162
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 4ef0b794a9c424d3e8becc44e9a49219, type: 3}
+      - {fileID: 2800000, guid: d2c0f11bba9f24a878e550c6903e0c53, type: 3}
       m_Width: 108
       m_Height: 108
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 4ef0b794a9c424d3e8becc44e9a49219, type: 3}
+      - {fileID: 2800000, guid: d2c0f11bba9f24a878e550c6903e0c53, type: 3}
       m_Width: 81
       m_Height: 81
       m_Kind: 2
