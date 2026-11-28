@@ -23,7 +23,11 @@ def worm(height):
     return w.resize((max(1, round(w.width * s)), height), Image.LANCZOS)
 
 
-def cover(img, W, H):
+def cover(img, W, H, inset=0.02):
+    """Scale to cover W x H, centred. inset crops a thin margin first: the generator leaves a light frame line at the
+    edges of full-frame images."""
+    dx, dy = round(img.width * inset), round(img.height * inset)
+    img = img.crop((dx, dy, img.width - dx, img.height - dy))
     s = max(W / img.width, H / img.height)
     img = img.resize((round(img.width * s), round(img.height * s)), Image.LANCZOS)
     x, y = (img.width - W) // 2, (img.height - H) // 2
