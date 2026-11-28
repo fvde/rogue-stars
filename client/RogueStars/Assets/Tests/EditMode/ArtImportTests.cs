@@ -613,6 +613,7 @@ namespace RogueStars.Client.Tests
         private static readonly HashSet<string> DesignedWhite = new HashSet<string>
         {
             "dice", "sale_tag", "banner", "Status/delay", "Status/exposed", "Status/freeze", "Summon/Icons/pass",
+            "Summon/Icons/luck_gem", // the gem's white facet highlights (backlog import 2026-11-28)
         };
 
         private static bool[] Morph(bool[] src, int w, int h, int r, bool erode)
