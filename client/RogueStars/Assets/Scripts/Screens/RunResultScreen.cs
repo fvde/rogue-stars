@@ -191,12 +191,13 @@ namespace RogueStars.Client.Screens
             if (sum.Mode == RunMode.Burrow) chips.Add(new KeyValuePair<string, string>("Floors " + sum.Floors, "FloorsChip"));
             if (sum.Minibosses > 0) chips.Add(new KeyValuePair<string, string>("Minibosses " + sum.Minibosses, "MinibossChip"));
             if (sum.ShopBuys > 0) chips.Add(new KeyValuePair<string, string>("Shop buys " + sum.ShopBuys, "ShopChip"));
-            var biomeLine = BiomeView.ResultLine(Content, sum); // "Ore 100 (×2 biome)"
-            if (biomeLine != null) chips.Add(new KeyValuePair<string, string>(biomeLine, "BiomeRewardChip"));
+            bool biome = BiomeView.ResultReward(sum) != null; // [Ore icon] 340 with a "2×" tag (BiomeView.ResultPill)
+            if (biome) chips.Add(new KeyValuePair<string, string>(null, "BiomeRewardChip"));
             float cw = 1000f / chips.Count;
             for (int i = 0; i < chips.Count; i++)
             {
                 var pill = SliceKit.Pill(frame, s, 40 + cw * (i + 0.5f), 1712, cw - 16, 64, SliceKit.PillDark, chips[i].Value);
+                if (chips[i].Key == null) { BiomeView.ResultPill(pill.rectTransform, s, Content, sum); continue; }
                 var t = SliceKit.Chunky(pill.transform, chips[i].Key, (int)(30 * s), Color.white, TextAnchor.MiddleCenter, "Text");
                 Ui.Stretch(t.rectTransform, 8 * s, 0, 8 * s, 2 * s);
                 t.horizontalOverflow = HorizontalWrapMode.Wrap; t.resizeTextForBestFit = true; t.resizeTextMaxSize = t.fontSize; t.resizeTextMinSize = (int)(18 * s);

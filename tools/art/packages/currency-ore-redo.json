@@ -1,0 +1,15 @@
+{
+  "_about": "Owner 2026-11-28: ore (C_s5302, a cluster of chunks) needs a redo: a simpler, single ore piece. Three takes on one lump; the approved one replaces currencies/ore and the kit icon_ore.",
+  "variants_from": "~/Projects/rogue-stars/tools/art/prompts/direction-icon-n.json",
+  "suffix": ", game currency icon, one single simple solid object, centered, isolated on a plain pure white background",
+  "negative": "text, letters, numbers, frame, border, background scenery, watermark, blurry, photo, halo, sparkles, glow patch, pedestal, base, stand, ground, shadow, face, multiple objects, pile, cluster, several rocks, fragments, debris, pickaxe, cart, coin, badge",
+  "width": 512,
+  "height": 512,
+  "name": "pkg-currency-ore-redo",
+  "seeds": [7501, 7502],
+  "subjects": {
+    "ore_lump": "ore: one single chunky blue-grey ore rock with a few pale silver metal veins, simple rounded faceted shape, bold black outline, flat colors",
+    "ore_nugget": "ore: one single fat raw ore nugget, dark steel blue with two bright icy blue facets on top, simple shape, bold black outline, flat colors",
+    "ore_crystal_rock": "ore: one single grey rock with one bright cyan crystal facet showing on its face, simple chunky shape, bold black outline, flat colors"
+  }
+}
