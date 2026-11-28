@@ -92,3 +92,15 @@ Caveat: "owner_rejected" also counts candidates archived because another candida
   need their faces.
 - Expect: face fails among retries of face-failed items 0 (the retries queued this window still carry the old hint).
 - Result: (next check)
+- E7 result (2026-11-28 18:43, window 15:43-18:43): not measurable. No face-failed item reached its retry in the window
+  (the Signals and ore face fails were final or superseded by new concepts). Kept.
+
+### E8 (2026-11-28 18:45): no Kontext through ComfyUI while generation runs
+- Window 15:43-18:43: 50 generated, 26 reviewable (yield 0.52), 0 approved (owner has not reviewed the batch yet).
+  The biggest loss was not a prompt: one Kontext hero-skin test through ComfyUI (flux1-kontext Q4 GGUF) took 3105 s
+  for ONE image and blocked the shared queue for 52 min, about 30 Flux images lost. A second Kontext image was queued
+  and had to be interrupted. (The Kontext costume itself was strong: the owner gets a one-image direction test.)
+- Change: `edit.py` refuses to run while night.sh / gen.py are generating (KONTEXT_FORCE=1 overrides). Kontext edits
+  stay in the 23:00 window as the brief says.
+- Expect: no ComfyUI job over 10 min outside the 23:00 window; ~40 images per hour while the queue is full.
+- Result: (next check)

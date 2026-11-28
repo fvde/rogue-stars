@@ -35,7 +35,18 @@ def kontext_graph(image_name, instruction, seed, steps=20, guidance=2.5):
     }
 
 
+def generation_running():
+    """E8: one Kontext image through ComfyUI took 52 min (Q4 GGUF next to the Flux jobs) and blocked the whole queue.
+    Kontext edits run in the 23:00 window only, never while night.sh / gen.py are generating."""
+    import subprocess
+    r = subprocess.run(["pgrep", "-f", "tools/art/(night.sh|gen.py)"], capture_output=True, text=True)
+    return bool(r.stdout.strip())
+
+
 def main():
+    if generation_running() and not os.environ.get("KONTEXT_FORCE"):
+        sys.exit("edit.py: generation is running (night.sh / gen.py). Kontext blocks ComfyUI for ~50 min per image; "
+                 "run edits in the 23:00 window (art-day.sh), or set KONTEXT_FORCE=1 if the owner asked for it now.")
     ap = argparse.ArgumentParser()
     ap.add_argument("images", nargs="+")
     ap.add_argument("--instruction", required=True)
