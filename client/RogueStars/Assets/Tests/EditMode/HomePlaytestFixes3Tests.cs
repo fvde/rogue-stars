@@ -2,6 +2,7 @@ using System.Linq;
 using NUnit.Framework;
 using RogueStars.Client.App;
 using RogueStars.Client.Screens;
+using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
@@ -102,7 +103,7 @@ namespace RogueStars.Client.Tests
             var hub = Hub;
             var teaser = hub.Root.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "Teaser");
             Assert.That(teaser.GetComponentsInChildren<Image>(true).Any(i => i.name == "Icon" && i.sprite != null), Is.False, "no feature art: a surprise");
-            Assert.That(teaser.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("to the next feature") || t.text.Contains("is unlocking")), Is.True);
+            Assert.That(teaser.GetComponentsInChildren<Text>(true).Any(t => t.name == "TeaserText" && t.text == KitV2.BannerLine(HubScreen.TeaserStyle, Features.Next(S, C, _f.Clock.NowMs).LevelsToGo, Features.Next(S, C, _f.Clock.NowMs).Level)), Is.True);
         }
 
         [Test]

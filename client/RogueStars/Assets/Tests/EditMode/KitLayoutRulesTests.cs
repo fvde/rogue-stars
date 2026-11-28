@@ -212,7 +212,7 @@ namespace RogueStars.Client.Tests
                 new KitTab { Id = "home", Icon = s, Label = "Planet" }, new KitTab { Id = "city", Icon = s, Label = "City", Badge = true },
             }, out _);
             var badges = Host.GetComponentsInChildren<RectTransform>(true).Where(t => t.name == "Badge").ToList();
-            Assert.That(badges.Count, Is.EqualTo(3 + 3));
+            Assert.That(badges.Count, Is.EqualTo(3 + (KitV2.NavStyle == KitV2.NavLayout.Touching ? 2 : 3)), "the touching nav's active tab carries no marker (you are there)");
             foreach (var b in badges)
             {
                 Assert.That(Inside(World(b), World((RectTransform)b.parent)), Is.True, b.parent.name + "'s badge stays inside it");
@@ -274,7 +274,7 @@ namespace RogueStars.Client.Tests
                 new KitTab { Id = "shop", Icon = s, Label = "Shop" }, new KitTab { Id = "worm", Icon = s, Label = "Worm", Badge = true },
                 new KitTab { Id = "planet", Icon = s, Label = "Planet", Active = true }, new KitTab { Id = "city", Icon = s, Label = "City", Locked = true, Badge = true },
                 new KitTab { Id = "arena", Icon = s, Label = "Arena", Locked = true },
-            }, out _);
+            }, out _, KitV2.NavLayout.Spaced);
             var tiles = Host.GetComponentsInChildren<RectTransform>(true).Where(t => t.name.StartsWith("Tab:")).ToList();
             Assert.That(tiles.Select(t => t.name), Is.EqualTo(new[] { "Tab:shop", "Tab:worm", "Tab:planet", "Tab:city", "Tab:arena" }));
             for (int i = 1; i < tiles.Count; i++)
@@ -289,6 +289,112 @@ namespace RogueStars.Client.Tests
             }
             Assert.That(tiles.First(x => x.name == "Tab:worm").Find("Lock"), Is.Null);
             Assert.That(tiles.First(x => x.name == "Tab:worm").Find("Badge"), Is.Not.Null);
+        }
+
+        private static List<KitTab> FiveTabs(Sprite s, int active) => new List<KitTab>
+        {
+            new KitTab { Id = "shop", Icon = s, Label = "Shop", Badge = true, Active = active == 0 },
+            new KitTab { Id = "worm", Icon = s, Label = "Worm", Badge = true, Active = active == 1 },
+            new KitTab { Id = "planet", Icon = s, Label = "Planet", Active = active == 2 },
+            new KitTab { Id = "city", Icon = s, Label = "City", Badge = active != 3, Locked = active != 3, Active = active == 3 },
+            new KitTab { Id = "arena", Icon = s, Label = "Arena", Locked = active != 4, Active = active == 4 },
+        };
+
+        [Test]
+        public void Nav_Touching_TilesFillTheWidthEdgeToEdge_EveryActiveTabCentred()
+        {
+            Assert.That(KitV2.NavStyle, Is.EqualTo(KitV2.NavLayout.Touching), "the owner's touching nav is the default");
+            var s = HudArt.Icon("skull");
+            for (int active = -1; active < 5; active++)
+            {
+                var bar = KitV2.Nav(Host, FiveTabs(s, active), out _);
+                var nav = World((RectTransform)bar.Find("Nav"));
+                var tiles = bar.GetComponentsInChildren<RectTransform>(true).Where(t => t.name.StartsWith("Tab:")).ToList();
+                string what = "active " + active;
+                Assert.That(tiles.Count, Is.EqualTo(5), what);
+                Assert.That(World(tiles[0]).xMin, Is.EqualTo(nav.xMin).Within(0.01f), what + ": the first tile starts at the left edge");
+                Assert.That(World(tiles[4]).xMax, Is.EqualTo(nav.xMin + KitV2.DesignWidth).Within(0.01f), what + ": the last ends at the right edge");
+                for (int i = 1; i < tiles.Count; i++)
+                    Assert.That(World(tiles[i]).xMin, Is.EqualTo(World(tiles[i - 1]).xMax).Within(0.01f), what + ": " + tiles[i - 1].name + " and " + tiles[i].name + " share their edge");
+                for (int i = 0; i < tiles.Count; i++)
+                {
+                    var tile = tiles[i];
+                    var r = World(tile);
+                    bool isActive = i == active;
+                    Assert.That(r.width, Is.EqualTo(isActive ? KitV2.NavActiveWidth : KitV2.NavTileWidth(5, active >= 0)).Within(0.01f), what + " " + tile.name);
+                    var icon = tile.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "Icon");
+                    Assert.That(World(icon).center.x, Is.EqualTo(r.center.x).Within(0.05f), what + " " + tile.name + ": the icon is centred on its tile");
+                    if (isActive)
+                    {
+                        var label = tile.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "Label");
+                        Assert.That(World(label).center.x, Is.EqualTo(r.center.x).Within(0.05f), what + ": the label is centred on its tile");
+                        Assert.That(World(icon).yMax, Is.GreaterThan(r.yMax), what + ": the active icon rises over its tile");
+                        Assert.That(World(icon).yMin, Is.GreaterThanOrEqualTo(World(label).yMax), what + ": the icon stays above its label");
+                        Assert.That(r.yMax, Is.GreaterThan(World(tiles[active == 0 ? 1 : 0]).yMax), what + ": the active tile is raised");
+                        Assert.That(tile.Find("Badge"), Is.Null, what + ": no marker on the tab you are on");
+                    }
+                    else
+                    {
+                        Assert.That(Inside(World(icon), r), Is.True, what + " " + tile.name + ": the icon stays on its tile");
+                        var badge = tile.Find("Badge") as RectTransform;
+                        if (badge != null) Assert.That(Inside(World(badge), r), Is.True, what + " " + tile.name + ": the badge stays inside");
+                    }
+                }
+                Object.DestroyImmediate(bar.gameObject);
+            }
+        }
+
+        [Test]
+        public void Nav_EveryLayout_IconsCentredOnTheirTiles()
+        {
+            var s = HudArt.Icon("skull");
+            foreach (var layout in new[] { KitV2.NavLayout.Spaced, KitV2.NavLayout.Touching })
+                for (int active = 0; active < 5; active++)
+                {
+                    var bar = KitV2.Nav(Host, FiveTabs(s, active), out _, layout);
+                    foreach (var tile in bar.GetComponentsInChildren<RectTransform>(true).Where(t => t.name.StartsWith("Tab:")))
+                    {
+                        var icon = tile.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "Icon");
+                        Assert.That(World(icon).center.x, Is.EqualTo(World(tile).center.x).Within(0.05f), layout + " active " + active + " " + tile.name);
+                        var lockRt = tile.Find("Lock") as RectTransform;
+                        if (lockRt != null) Assert.That(World(lockRt).center.x, Is.EqualTo(World(tile).center.x).Within(0.05f), layout + " " + tile.name + ": the lock too");
+                    }
+                    Object.DestroyImmediate(bar.gameObject);
+                }
+        }
+
+        [Test]
+        public void UnlockBanner_EveryOption_FitsAndNothingOverlaps()
+        {
+            var s = HudArt.Icon("skull");
+            foreach (KitV2.UnlockBanner style in System.Enum.GetValues(typeof(KitV2.UnlockBanner)))
+                foreach (long toGo in new long[] { 0, 1, 5 })
+                {
+                    var info = new KitV2.UnlockBannerInfo { LevelsToGo = toGo, Level = 30, Cleared = 30 - toGo, Progress = 1 - toGo / 10f, Name = "Arena", Icon = s };
+                    var banner = KitV2.UnlockBannerView(Host, style, info);
+                    string what = style + " (" + toGo + " to go)";
+                    var b = World(banner);
+                    Assert.That(b.width, Is.EqualTo(KitV2.BannerWidth).Within(0.01f), what);
+                    Assert.That(b.height, Is.EqualTo(KitV2.BannerHeight).Within(0.01f), what);
+                    var pieces = banner.Cast<Transform>().Select(t => (RectTransform)t).Where(t => t.name != "Bg").ToList();
+                    Assert.That(pieces.Count, Is.GreaterThanOrEqualTo(2), what);
+                    foreach (var p in banner.GetComponentsInChildren<RectTransform>(true).Where(t => t != banner))
+                        Assert.That(Inside(World(p), b), Is.True, what + ": " + p.name + " stays inside the banner");
+                    for (int i = 0; i < pieces.Count; i++)
+                        for (int j = i + 1; j < pieces.Count; j++)
+                            Assert.That(World(pieces[i]).Overlaps(World(pieces[j])), Is.False, what + ": " + pieces[i].name + " overlaps " + pieces[j].name);
+                    var line = banner.GetComponentsInChildren<Text>(true).First(t => t.name == "TeaserText");
+                    Assert.That(line.text, Is.EqualTo(KitV2.BannerLine(style, toGo, 30)), what);
+                    Assert.That(line.font, Is.SameAs(Ui.DisplayFont), what + ": Paytone One");
+                    Assert.That(banner.GetComponentsInChildren<RectTransform>(true).Any(t => t.name == "Badge" || t.name == "NotifyDot"), Is.False, what + ": no marker (one-marker rule)");
+                    var texts = banner.GetComponentsInChildren<Text>(true).Select(t => t.text).ToList();
+                    Assert.That(texts.Any(t => t.Contains(".")), Is.False, what + ": round numbers");
+                    if (style == KitV2.UnlockBanner.Tile) Assert.That(texts, Does.Contain("Arena"), what + ": C names the feature");
+                    else Assert.That(texts.Any(t => t.Contains("Arena")), Is.False, what + ": A and B keep the surprise");
+                    if (style != KitV2.UnlockBanner.Band)
+                        Assert.That(banner.GetComponentsInChildren<RectTransform>(true).Any(t => t.name == "Lock"), Is.True, what + ": the locked feature's icon carries the lock");
+                    Object.DestroyImmediate(banner.gameObject);
+                }
         }
 
         [Test]
