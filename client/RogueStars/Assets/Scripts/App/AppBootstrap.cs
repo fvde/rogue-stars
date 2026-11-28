@@ -14,8 +14,13 @@ namespace RogueStars.Client.App
             // The game is played hands-off for long stretches (auto runs, battle playback): never let the screen dim or lock while it is open.
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             Screen.orientation = ScreenOrientation.Portrait;
+            // the loading screen first (its own canvas on top): the first frame Unity draws is ours, it fades into the home once
+            // the service is connected (or failed: its error modal is then up under it). Batchmode editor runs (tests,
+            // screenshot showcases) skip it so their shots show the app.
+            var loading = Application.isEditor && Application.isBatchMode ? null : LoadingScreen.ShowOverlay();
             var canvas = ClientApp.CreateCanvas();
             Current = ClientApp.Build(canvas, ClientSettings.Load());
+            loading?.Attach(Current);
             Current.Start();
         }
 

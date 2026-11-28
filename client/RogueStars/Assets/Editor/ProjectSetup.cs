@@ -34,6 +34,7 @@ namespace RogueStars.Client.Editor
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
             PlayerSettings.Android.forceInternetPermission = true;
 
+            BrandingSetup.Apply(); // no Unity splash, navy splash colour, launcher icons
             Bootstrap.EnsureServerConfig();
             Bootstrap.EnsurePlatformConfig();
             // AppLovin MAX: the SDK key is injected per build (BuildSecrets). Without a key the Quality Service Gradle
