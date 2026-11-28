@@ -318,6 +318,13 @@ namespace RogueStars.Client.Screens
                 pip.color = m.Passed ? Color.white : new Color(1, 1, 1, 0.5f);
             }
             SliceKit.Icon(root, "boss_rail_top", s, x, top - 36, 88, false, "BossSkull");
+            if (!string.IsNullOrEmpty(info.ApproachText))
+            {
+                // the boss approaches on the board: how many steps away it hovers (owner playtest 2026-11-28)
+                var near = SliceKit.Chunky(root, info.ApproachText, (int)(32 * s), new Color32(0xFF, 0xB4, 0xB0, 255), TextAnchor.MiddleLeft, "BossApproach");
+                near.horizontalOverflow = HorizontalWrapMode.Overflow;
+                SliceKit.Place(near.rectTransform, s, x + 150, top - 36, 200, 48);
+            }
             SliceKit.Icon(root, "dice", s, x + 4, bottom + 40, 104, false, "RailDice");
             var roll = SliceKit.Chunky(root, ShortRoll(info.RollText), (int)(40 * s), Color.white, TextAnchor.MiddleCenter, "RollCounter");
             SliceKit.Place(roll.rectTransform, s, x + 2, bottom + 112, 160, 50);

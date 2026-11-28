@@ -138,7 +138,7 @@ public class GridLayoutTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void ARealRun_GrowsItsBoard_OnTheGrid_AndTheArenaTakesAFreeCellNextToTheWorm()
+    public void ARealRun_GrowsItsBoard_OnTheGrid()
     {
         var e = RunTestKit.Engine(RunTestKit.Strong());
         var s = RunTestKit.StartRun(e);
@@ -152,17 +152,5 @@ public class GridLayoutTests(ITestOutputHelper output)
         var board = RunBoard.Wrap(run.Tiles, run.BoardEnd, run.BoardSegments, run.SetPieces);
         AssertGrid(board, e.Content.RunTuning.GridBand, "run");
         Assert.NotEmpty(run.SetPieces);
-
-        var e2 = RunTestKit.Engine(RunTestKit.Strong());
-        var s2 = RunTestKit.StartRun(e2, seed: 43); // a seed whose first roll lands on a plain tile
-        var run2 = s2.Run.Active!;
-        run2.MinibossesSpawned = e2.Content.RunTuning.MinibossAtMeter.Count;
-        run2.Awakening = 99.9;
-        Assert.True(RunTestKit.Exec(e2, ref s2, new RunRoll()).Ok);
-        run2 = s2.Run.Active!;
-        var here = run2.Tiles[run2.Position];
-        var arena = run2.Tiles[run2.BossGateTile];
-        Assert.Equal(1, Math.Abs(RunBoard.CellX(arena) - RunBoard.CellX(here)) + Math.Abs(RunBoard.CellY(arena) - RunBoard.CellY(here)));
-        Assert.DoesNotContain(run2.Trail, id => id != arena.Id && Cell(run2.Tiles[id]) == Cell(arena)); // never on the walked path
     }
 }

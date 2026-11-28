@@ -69,6 +69,8 @@ namespace RogueStars.Client.Screens
         private GameObject _coach;
         private string _coachMark;
         private bool _coachOff;
+        /// <summary>The tile the boss was last drawn over (−1 none): a new boss tile glides the boss there.</summary>
+        private int _bossSeen = -1;
         private readonly List<KeyValuePair<RectTransform, Vector2>> _pins = new List<KeyValuePair<RectTransform, Vector2>>();
         /// <summary>The board's art (ArtCatalog biome of the level).</summary>
         private BiomeArt _biome = ArtCatalog.Default;
@@ -174,7 +176,8 @@ namespace RogueStars.Client.Screens
             {
                 var run = State?.Run.Active;
                 if (run == null) return null;
-                return RollText(Content, run) + " · Boss " + Fmt.Whole(run.Awakening) + "% awake · Threat " + run.Threat
+                string near = RunPresentation.ApproachText(run);
+                return RollText(Content, run) + " · " + (near != null ? near + " · " : "") + "Boss " + Fmt.Whole(run.Awakening) + "% awake · Threat " + run.Threat
                        + (run.Mode != RunMode.Normal ? " · " + run.Mode : "") + (run.Mode == RunMode.Burrow ? " floor " + run.Floor : "");
             }
         }
@@ -333,7 +336,7 @@ namespace RogueStars.Client.Screens
             switch (run.Phase)
             {
                 case RunPhase.AwaitRoll: return autoUnlocked ? "Hold for Auto" : "Tap to roll"; // Auto Roll: a level unlock (GDD §16)
-                case RunPhase.Encounter: return run.EncounterKind == "boss" ? "Enter Arena" : "Fight!";
+                case RunPhase.Encounter: return run.EncounterKind == "boss" ? "Fight Boss!" : "Fight!";
                 case RunPhase.ChooseBranch: return "Pick a path";
                 case RunPhase.Completed: case RunPhase.Failed: return "";
                 default: return "Choose";
@@ -370,6 +373,7 @@ namespace RogueStars.Client.Screens
             if (newRun)
             {
                 _runId = run.RunId; _trailSeen = run.Trail.Count; _rollsSeen = run.Rolls; _battlesSeen = run.BattleCount; _outcomeSeen = run.OutcomeSeq;
+                _bossSeen = run.BossTile;
                 _cam = new Vector2(float.NaN, float.NaN); _camWidth = float.NaN; _camManual = false; _camReturn = -1; _hudShown = null;
             }
 
@@ -379,12 +383,15 @@ namespace RogueStars.Client.Screens
             bool rolled = run.Rolls > _rollsSeen;
             bool battle = run.BattleCount > _battlesSeen && run.LastBattle != null;
             var landTile = path.Count > 1 ? run.Tiles[path[path.Count - 1]] : null;
-            if (landTile != null && landTile.TimesResolved == 0 && landTile.Id != run.BossGateTile) landTile = null; // stopped at a fork
+            if (landTile != null && landTile.TimesResolved == 0 && landTile.Id != run.BossTile) landTile = null; // stopped at a fork
             var newOutcome = run.OutcomeSeq > _outcomeSeen ? run.LastOutcome : null;
             int tokenStart = path.Count > 1 ? path[0] : run.Position;
 
             var hudNow = RunPresentation.Hud(Content, run);
-            Board(body, run, landTile != null ? landTile.Id : -1, tokenStart);
+            // the boss is drawn where it was; an awakening change glides it to its new tile after the move
+            int bossFrom = _bossSeen >= 0 && _bossSeen < run.Tiles.Count && run.BossTile >= 0 ? _bossSeen : run.BossTile;
+            _bossSeen = run.BossTile;
+            Board(body, run, landTile != null ? landTile.Id : -1, tokenStart, bossFrom);
             Hud(run, _hudShown ?? hudNow);
             Controls(run);
             _trailSeen = run.Trail.Count; _rollsSeen = run.Rolls; _battlesSeen = run.BattleCount;
@@ -434,6 +441,7 @@ namespace RogueStars.Client.Screens
                 if (next && !RunFx.Skip) _anim.Wait(_auto ? 0.3f : PreDecisionSeconds);
             }
             else if (!battle) _anim.Call(() => AnimateHud(hudNow));
+            if (bossFrom >= 0 && run.BossTile >= 0 && bossFrom != run.BossTile) GlideBoss(run, bossFrom, run.BossTile);
             _anim.Mark(SkipMark); // a tap on the dice finishes everything before this at once
             if (battle)
             {
@@ -911,7 +919,60 @@ namespace RogueStars.Client.Screens
         /// <summary>The board's art (ArtCatalog biome of the level) as drawn now (tests).</summary>
         public BiomeArt Biome => _biome;
 
-        private void Board(RectTransform body, ActiveRun run, int landingId, int tokenTile)
+        /// <summary>Seconds per tile of the boss's glide to its new tile (at most <see cref="BossGlideMax"/> in all).</summary>
+        public const float BossGlidePerTile = 0.08f, BossGlideMax = 1.4f;
+
+        /// <summary>
+        /// The tiles the boss glides over from <paramref name="from"/> to <paramref name="to"/> (pure): forward along the path
+        /// when it moves away from the worm, backwards when it comes closer; the two tiles alone when no path joins them.
+        /// </summary>
+        public static List<int> BossPath(ActiveRun run, int from, int to)
+        {
+            List<int> Walk(int a, int b)
+            {
+                var list = new List<int> { a };
+                int cur = a;
+                for (int i = 0; i < 600 && cur != b; i++)
+                {
+                    var t = run.Tiles[cur];
+                    if (t.Next.Count == 0) return null;
+                    cur = t.Next[0];
+                    list.Add(cur);
+                }
+                return cur == b ? list : null;
+            }
+            var fwd = Walk(from, to);
+            if (fwd != null) return fwd;
+            var back = Walk(to, from);
+            if (back != null) { back.Reverse(); return back; }
+            return new List<int> { from, to };
+        }
+
+        /// <summary>The boss glides along the path to its new tile (an awakening effect moved it), then a toast says which way.</summary>
+        private void GlideBoss(ActiveRun run, int from, int to)
+        {
+            var path = BossPath(run, from, to);
+            var pts = new List<Vector2>();
+            var cells = new List<Vector2>();
+            foreach (var id in path) { pts.Add(WorldBoard.TopOf(run.Tiles[id])); cells.Add(WorldBoard.CellOf(run.Tiles[id])); }
+            bool closer = run.Tiles[to].X < run.Tiles[from].X;
+            float seconds = Mathf.Min(BossGlideMax, Mathf.Max(0.35f, BossGlidePerTile * (path.Count - 1)));
+            _anim.Then(seconds, t =>
+            {
+                if (_world == null || pts.Count == 0) return;
+                float f = RunFx.Ease(Mathf.Clamp01(t)) * (pts.Count - 1);
+                int i = Mathf.Min(pts.Count - 2, Mathf.FloorToInt(f));
+                if (i < 0) { _world.PlaceBoss(pts[0], cells[0]); return; }
+                float k = f - i;
+                _world.PlaceBoss(Vector2.Lerp(pts[i], pts[i + 1], k), k < 0.5f ? cells[i] : cells[i + 1]);
+            }, () =>
+            {
+                _world?.SetBossTile(to);
+                if (run.Phase != RunPhase.Encounter) Toast(closer ? "The boss draws closer!" : "The boss falls back!");
+            });
+        }
+
+        private void Board(RectTransform body, ActiveRun run, int landingId, int tokenTile, int bossTile)
         {
             float frameH = BodyFrame != null ? BodyFrame.rect.height : 1920;
             float frameW = BodyFrame != null ? BodyFrame.rect.width : 1080;
@@ -950,7 +1011,7 @@ namespace RogueStars.Client.Screens
             if (run.Phase == RunPhase.ChooseBranch)
                 for (int i = 0; i < run.BranchOptions.Count; i++)
                     foreach (var id in BranchPath(run, i, Content)) if (!onPath.ContainsKey(id)) onPath[id] = i;
-            _world.Build(run, Content, landingId, tokenTile, onPath, BoardSeed(run.RunId));
+            _world.Build(run, Content, landingId, tokenTile, onPath, BoardSeed(run.RunId), bossTile);
             _tokenPos = WorldBoard.TopOf(run.Tiles[Mathf.Clamp(tokenTile, 0, run.Tiles.Count - 1)]);
 
             _overlay = Ui.Rect(holder, "BoardOverlay");
@@ -1285,7 +1346,7 @@ namespace RogueStars.Client.Screens
             if (_autoTimer < 0.6f) return;
             _autoTimer = 0;
             // Auto starts the fights it meets too (owner: "actually start battle automatically"): a miniboss of the clock
-            // and the boss arena. Manual play keeps the Fight! / Enter Arena tap; every decision still waits for the player.
+            // and the boss. Manual play keeps the Fight! / Fight Boss! tap; every decision still waits for the player.
             if (run.Phase == RunPhase.Encounter) Run(new RunEncounter(), r => { if (!r.Ok) StopAuto(); });
             else Run(new RunRoll(), r => { if (!r.Ok) StopAuto(); });
         }

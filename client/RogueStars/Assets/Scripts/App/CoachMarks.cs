@@ -28,19 +28,27 @@ namespace RogueStars.Client.App
             return level != null && level.Number == 1 && level.PortalId != ContentDb.DarkSidePortalId;
         }
 
-        /// <summary>The mark for the run's state (null = none): roll while the first rolls wait, pick on a level-up draft, boss on the boss fight.</summary>
+        /// <summary>
+        /// The mark for the run's state (null = none). Each mark explains its thing once (owner playtest 2026-11-28): roll only
+        /// before the player's first roll ever, pick only on the first level-up draft ever (the account's lifetime counters
+        /// <see cref="RolledCounter"/> / <see cref="DraftedCounter"/> remember it, also across a retried tutorial), the boss on
+        /// its fight (once per run: a run has one boss fight).
+        /// </summary>
         public static string For(GameState s, ContentDb c, bool decisionOpen, bool busy)
         {
             if (!IsTutorialRun(s, c) || busy) return null;
             var run = s.Run.Active;
             switch (run.Phase)
             {
-                case RunPhase.Draft: return decisionOpen && !run.MythicDraft ? Pick : null;
+                case RunPhase.Draft: return decisionOpen && !run.MythicDraft && s.Counter(DraftedCounter) == 0 ? Pick : null;
                 case RunPhase.Encounter: return run.EncounterKind == "boss" ? Boss : null;
-                case RunPhase.AwaitRoll: return run.Rolls < 3 && !decisionOpen ? Roll : null;
+                case RunPhase.AwaitRoll: return s.Counter(RolledCounter) == 0 && !decisionOpen ? Roll : null;
                 default: return null;
             }
         }
+
+        /// <summary>The rules' lifetime counters that mark the roll / the pick as explained (shown once = done for good).</summary>
+        public const string RolledCounter = "run_rolls", DraftedCounter = "run_skills_drafted";
 
         public static string Text(string mark)
         {

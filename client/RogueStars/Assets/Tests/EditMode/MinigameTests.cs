@@ -118,7 +118,7 @@ namespace RogueStars.Client.Tests
                 t.Next.Add(i == 11 ? 1 : i + 1);
                 run.Tiles.Add(t);
             }
-            run.BossGateTile = 11;
+            run.BossTile = 11;
             run.Position = 0; run.Trail.Clear(); run.Trail.Add(0);
             Assert.That(_f.Service.ExecuteNow(new RunRoll()).Ok, Is.True);
             Assert.That(S.Run.Active.Phase, Is.EqualTo(RunPhase.Minigame));

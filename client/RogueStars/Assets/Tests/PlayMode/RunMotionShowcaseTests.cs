@@ -60,7 +60,7 @@ namespace RogueStars.Client.PlayTests
             for (int i = 0; i < 6; i++) ids.Add("loot");
             for (int i = 0; i < 8; i++) ids.Add(i % 2 == 0 ? "event" : "enemy_1");
             for (int i = 0; i < ids.Count; i++) { var t = new RunTile { Id = i, TileId = ids[i], X = i }; if (i + 1 < ids.Count) t.Next.Add(i + 1); run.Tiles.Add(t); }
-            run.BoardEnd = ids.Count - 1; run.BossGateTile = -1; run.Position = 0; run.Trail.Clear(); run.Trail.Add(0);
+            run.BoardEnd = ids.Count - 1; run.BossTile = -1; run.Position = 0; run.Trail.Clear(); run.Trail.Add(0);
             run.Skills.Add("fire_ember");
             _app.Router.Push(new RunScreen());
             var screen = (RunScreen)_app.Router.Current;

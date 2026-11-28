@@ -122,7 +122,7 @@ namespace RogueStars.Client.PlayTests
             run = _svc.State.Run.Active;
             run.Awakening = 99.9;
             BattlePlaybackScreen.Instant = true;
-            for (int i = 0; i < 40 && _svc.State.Run.Active != null && _svc.State.Run.Active.BossGateTile < 0; i++)
+            for (int i = 0; i < 40 && _svc.State.Run.Active != null && _svc.State.Run.Active.Phase != RunPhase.Encounter; i++)
             {
                 _svc.ExecuteNow(new RunAutoStep { Farming = true, FarmShops = false });
                 for (int f = 0; f < 400; f++)
@@ -134,7 +134,7 @@ namespace RogueStars.Client.PlayTests
                 Ui.Clear(_app.ModalLayer);
             }
             BattlePlaybackScreen.Instant = false;
-            if (_svc.State.Run.Active != null && _svc.State.Run.Active.BossGateTile >= 0 && _app.Router.Current is RunScreen rs)
+            if (_svc.State.Run.Active != null && _svc.State.Run.Active.Phase == RunPhase.Encounter && _app.Router.Current is RunScreen rs)
             {
                 rs.Rebuild();
                 yield return Wait(1.4f);

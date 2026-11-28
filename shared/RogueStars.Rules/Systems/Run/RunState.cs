@@ -173,6 +173,8 @@ namespace RogueStars.Rules.Systems
         public long StartedMs;
         /// <summary>Run RNG stream (forked from the player stream at start): a run is reproducible from it.</summary>
         public Rng Rng = new Rng();
+        /// <summary>The board's own stream (forked from Rng per level): segments are the same whenever they are appended (the boss grows the board up to its tile).</summary>
+        public Rng BoardRng = new Rng();
         /// <summary>Loadout snapshot taken at run start (worm, parts, hero, mount, aliens, lab pool).</summary>
         public CombatLoadout Loadout = new CombatLoadout();
         public int Threat;
@@ -181,8 +183,17 @@ namespace RogueStars.Rules.Systems
         public List<RunTile> Tiles = new List<RunTile>();
         public int Position;
         public List<int> Trail = new List<int>();
-        /// <summary>The boss arena tile once it opened ahead of the worm (the meter is full), else -1.</summary>
-        public int BossGateTile = -1;
+        /// <summary>
+        /// The tile the boss hovers over (GDD §3.3, owner playtest 2026-11-28): always ahead of the worm on a tile every path
+        /// passes; reaching it (a move ends on or passes it) starts the boss fight, and the tile's own content is ignored. Placed
+        /// from <see cref="BossColumn"/> (RunSystem.SyncBoss); −1 before the first placement / without a boss.
+        /// </summary>
+        public int BossTile = -1;
+        /// <summary>
+        /// The path column (RunTile.X) the boss was last placed at (RunSystem.BossColumnFor: the steps the worm is expected to
+        /// walk until the awakening meter is full); the boss tile moves only when that number changes (an awakening effect).
+        /// </summary>
+        public int BossColumn = -1;
         /// <summary>The open end of the path and the segments generated so far (RunBoard: the board grows ahead of the worm).</summary>
         public int BoardEnd;
         public int BoardSegments;
@@ -190,7 +201,7 @@ namespace RogueStars.Rules.Systems
         public List<RunSetPiece> SetPieces = new List<RunSetPiece>();
         /// <summary>Steps the next roll loses (Gravity Vortex).</summary>
         public int StepPenaltyNext;
-        /// <summary>Phase Encounter: "ambush" (a miniboss of the awakening clock) or "boss" (the arena opened ahead).</summary>
+        /// <summary>Phase Encounter: "ambush" (a miniboss of the awakening clock) or "boss" (the worm reached the boss's tile, or the boss came to the worm).</summary>
         public string EncounterKind;
         public RunPhase Phase = RunPhase.AwaitRoll;
         public int StepsLeft;

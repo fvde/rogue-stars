@@ -49,7 +49,7 @@ namespace RogueStars.Client.Tests
                 if (i < 30) t.Next.Add(i + 1);
                 run.Tiles.Add(t);
             }
-            run.BoardEnd = 30; run.BossGateTile = -1; run.Position = 0; run.Trail.Clear(); run.Trail.Add(0);
+            run.BoardEnd = 30; run.BossTile = -1; run.Position = 0; run.Trail.Clear(); run.Trail.Add(0);
             return run;
         }
 
@@ -225,7 +225,9 @@ namespace RogueStars.Client.Tests
             Assert.That(screen.World, Is.Not.Null);
             var tile = screen.World.Tiles[6].Go.transform;
             Assert.That(Find(tile, "Exclaim"), Is.Null, "no floating ! markers (owner, 2026-11-26)");
-            Assert.That(Find(tile, "Marker:miniboss"), Is.Not.Null);
+            // owner playtest 2026-11-28: the run's miniboss hovers over its lair in its own art (the skull marker only without art)
+            Assert.That(screen.World.MinibossesDrawn.ContainsKey(6) || Find(tile, "Marker:miniboss") != null, Is.True);
+            Assert.That(screen.World.Tiles[6].Marker, Is.Not.Null, "something stands on the lair");
         }
 
         [Test]

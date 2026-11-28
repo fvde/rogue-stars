@@ -37,8 +37,10 @@ Aliens, Laboratory → stronger runs, harder portals.
   end is closer than the largest roll + 16 steps, so the worm never runs out of board (36 rolls of two dice included).
   When every way of a fork ends the move on the same tile (the roll walks past the join of equally long arms and no forced
   stop lies on an arm; `RunSystem.SameLanding`) there is no choice: the worm takes the default arm (playtest 0.1.325).
-  Resolved tiles stay what they were and are drawn cleared. The boss does not wait at a gate: when its awakening meter
-  is full (§3.3) its **arena opens right ahead of the worm** (the path ends there) and the next step walks in and fights.
+  Resolved tiles stay what they were and are drawn cleared. **The boss hovers over a tile of the path ahead** (owner
+  playtest 2026-11-28; §3.3): reaching it — the move ends on or passes that tile — starts the boss fight at once, and the
+  tile's own content is replaced by the fight. The board grows up to the boss's tile from its own random stream
+  (`ActiveRun.BoardRng`), so the board is the same however early it grows.
 - **Path shapes:** every segment gets a 2D layout style (`RunTuning.BoardLayouts`): *Long Straight* (gentle drift, forks
   are side loops: one arm runs on, the other swings out and back), *Zig-Zag* (switchbacks every 4 tiles), *Wide Curve*
   (slow S-bends), *Hook* (leans out and curls hard before hooking back) and *Diamond Splits* (calm trunk, more forks, each
@@ -53,7 +55,7 @@ Aliens, Laboratory → stronger runs, harder portals.
 - Tile valence colours: positive, negative, enemy, elite, boss, special.
 - **Auto mode** (a level unlock, `auto_roll`, §16): holding Roll enables auto-roll; any tap interrupts. Auto only automates
   the **clear, choice-free** steps: rolling, moving, tiles without options (loot, stat buff/debuff, hazards, pickups, boss
-  tiles) and **starting the fights it meets** (the boss arena: no Enter Arena tap while auto is
+  tiles) and **starting the fights it meets** (the boss: no Fight Boss! tap while auto is
   on; manual play keeps the tap). The battle playback and every result sheet wait for the player's tap (playtest 0.1.200). At every **real decision** — shop (forced stop: the player can buy skills), skill draft, event,
   treasure (open or leave), campfire, branch, revive prompt, Burrow descend/cash-out, mini-game (§3.6) — auto **pauses**, shows the
   decision and hands control back; after the player decides it resumes by itself while auto is still on. The result screen of an event / chest / campfire / shop (§3.3) is shown for a moment and passed by
@@ -65,8 +67,8 @@ Aliens, Laboratory → stronger runs, harder portals.
   logic wants most, one purchase per step, never a reroll; leaves when nothing affordable is worth it). Rules:
   `RunSystem.Decision` / `RequiresPlayer`; `RunAutoStep` refuses a player decision unless `Farming` is set. Every event,
   chest and campfire is a player decision, even with a single option; a boon that keeps a negative event away and a
-  looted-out cache both show a result instead of being skipped silently. The boss arena opening is a clear step of its
-  own, so the boss fight gets its own playback (minibosses stand on the path, see §3.3).
+  looted-out cache both show a result instead of being skipped silently. Reaching the boss is a clear step of its
+  own (phase Encounter), so the boss fight gets its own playback (minibosses hover on the path too, see §3.3).
 
 ### 3.2 Tile types (prototype set)
 | Tile | Effect |
@@ -82,7 +84,7 @@ Aliens, Laboratory → stronger runs, harder portals.
 | Hazard | Costs HP or coins, or shortens the next roll (Gravity Vortex; the path never goes back) |
 | Portal shard | Run collectible used by events |
 | Boss tile | Dedicated per boss: interacts with the boss (buffs it, changes the board, feeds or drains the awakening meter) |
-| Miniboss | **Two per run** (playtest 0.1.308), both on the path: a lair in each of the first two segments, a forced stop shown from afar by its crowned-skull marker (no clock ambushes). The lairs draw from the biome's elites (at least two; playtest 0.1.359; `LevelDef.ElitePool`, the same elites its elite fights meet), shuffled per run (`RunSystem.MinibossOrder`): the two lairs of a run always differ. Each beaten miniboss grants a **MYTHIC choice** |
+| Miniboss | **Two per run** (playtest 0.1.308), both on the path: a lair in each of the first two segments, a forced stop; the run's miniboss **hovers over its lair** in its own creature art with a shadow on the tile (owner playtest 2026-11-28; no skull marker, no clock ambushes). The lairs draw from the biome's elites (at least two; playtest 0.1.359; `LevelDef.ElitePool`, the same elites its elite fights meet), shuffled per run (`RunSystem.MinibossOrder`): the two lairs of a run always differ. Each beaten miniboss grants a **MYTHIC choice** |
 | GAME (Alien Arcade) | A short skill mini-game (§3.6) for run coins or a skill roll; stops the worm when passed |
 
 **Account loot is rare and always risky.** (Once a run's opportunities are used up, the chests ahead turn into supply
@@ -121,12 +123,31 @@ the Mushroom Forest. Treasure Pod and Campfire stay tile-bound. Results show as 
 random pick opens the sheet, a deterministic choice flies into the HUD, Leave is the toast "You move on.".
 
 ### 3.3 Boss and awakening meter
+**The boss on the board** (owner playtest 2026-11-28: "the boss and miniboss as a set tile that they are clearly visible
+hovering over"): the boss hovers over a tile ahead of the worm from the run's start — its creature art floating over the
+tile, bobbing, its shadow and a red ring on the tile. Its place is the awakening meter read as a distance
+(`RunSystem.BossColumnFor`): the path column the worm is expected to reach when the meter is full,
+`column = 3.5 × dice × min(MaxRolls, Rolls + (100 − Awakening) / awakening per roll)` (≈ 78 steps at the start with one
+die and the base pace). The per-roll growth keeps that number (one roll more, one roll's worth of meter less), so the boss
+stands still while the worm walks towards it; **every effect that adds or drains awakening or changes its pace moves the
+boss** forward or back to the newly computed tile (feed / tribute tiles and "the boss stirs" events pull it ~8 steps closer
+per +10, Rites "boss awakening −20" and relief tiles push it back, "awakens 25% slower" and Stasis Beacon / Calm Mind push it
+away), and the client glides it along the path to its new tile. The tile is the first one at or past that column that every
+way passes (never a fork arm the worm might skip, never a miniboss lair), always at least one step ahead of the worm
+(`RunSystem.SyncBoss`; it moves only when the column changes by a whole step). **Reaching it** — the move ends on or
+passes the tile — starts the fight; the tile's content is ignored. The boss **comes to the worm** after a move when it is
+fully awake (meter 100), at the roll limit, or when an awakening gain put its column at or behind the worm, so it never
+stands behind the worm and the worm never slips past it. The HUD rail reads "Boss in N" (steps to its tile,
+`RunSystem.StepsToBoss`) next to the meter.
+
 The boss is visible from the start. An **awakening meter** fills per roll (`BossDef.AwakenPerRoll` 4.5 points; 3.6 until the owner's
 2026-11-27 playtest call "runs are too long — shorten the required boss rage by 20%") and from
 boss tiles (feed +10/+12, relief −10, tribute +5 with run coins) and some event choices; at thresholds (25/50/75) the boss
-acts on the board (buff enemy tiles, transform tiles, summon) and at 100 it is fully awake (+15%). **The meter is the
-run's clock: when it is full the boss's arena opens right after the current move** and the next step walks in and
-fights (at the latest after the level's hard roll limit, `LevelDef.MaxRolls` 36, was 45). Without skills a run lasts **~23
+acts on the board (buff enemy tiles, transform tiles, summon — never on the boss's own tile) and at 100 it is fully awake
+(+15%) and comes to the worm. The thresholds stay meter-based (the meter is the boss's state; its board place is derived
+from it), so they keep their share of the run. **The meter and the boss's place are the run's clock**: the worm reaches the
+boss's tile about when the meter would be full, or the full boss comes to the worm after the current move (at the latest
+after the level's hard roll limit, `LevelDef.MaxRolls` 36, was 45). Without skills a run lasts **~23
 rolls** (21.5–27 on average for every level band, one or two dice; base pace 22 rolls, relief tiles and choices shift
 it; was ~30 / base 28); runs still give ~9–10 level-up drafts (run XP curve 2 + 1 per level, was 3 + 1, so the shorter
 run keeps its drafts; **one XP grant — a battle, a pickup, an event — gives
@@ -141,7 +162,7 @@ a little softer than the threat curve (`RunTuning.BoardEnemyPct` −15%) and eve
 **Build depth** (playtest: a run should end with ~20–40 skills and perks; progression report "Run depth"):
 - **Minibosses:** **two per run** (playtest 0.1.308, `RunTuning.MinibossesPerRun`), both **on the path**: the level's
   miniboss lair is placed in each of the first two segments only (trunk tiles, never bypassed by a fork) and is a forced
-  stop, so the worm always fights it and the player sees it coming (its crowned-skull marker, a "!" over it ahead). The
+  stop, so the worm always fights it and the player sees it coming (the miniboss hovers over its lair in its own art). The
   awakening clock sends no minibosses any more (`RunTuning.MinibossAtMeter` empty; the old ambush step stays in the code
   unused). A lair pays its fight's XP and coins. Every beaten miniboss grants a **MYTHIC choice**: 1 of 3 Mythic skills (three per synergy plus
   generic ones, family gates waived for this choice; Mythics never level, so owned ones are not offered again). The pool
@@ -645,7 +666,7 @@ The simulator's `--unlocks` table (`docs/balance/onboarding-unlocks.md`) shows t
 
 | Level | Unlock (feature id) | Guided action |
 |---|---|---|
-| – | **Level 1 = the tutorial run**: roll the dice, pick a skill on level-up, beat the boss (coach marks with a hand pointer; its own small tile pool: enemies, buffs, pickups; no events, elites, hazards, campfires, minibosses or signature; the boss after ~18 rolls; eased so a worm without parts wins it) | – |
+| – | **Level 1 = the tutorial run**: roll the dice, pick a skill on level-up, beat the boss (coach marks with a hand pointer, each shown once: the roll before the first roll ever, the pick on the first level-up draft ever, kept by the lifetime counters `run_rolls` / `run_skills_drafted`; its own small tile pool: enemies, buffs, pickups; no events, elites, hazards, campfires, minibosses or signature; the boss after ~18 rolls; eased so a worm without parts wins it) | – |
 | 1 | Parts / Worm tab (`parts`): equip the three starter parts. Daily Quests and the 7-day calendar are there from here on, with no unlock moment of their own (owner, 2026-11-26) | Equip your parts |
 | – | **No unlock: the Shop's offers** (owner, 2026-11-27): the Shop tab and its offer sections Offers / Diamonds / Passes / Items / Ads (the daily free gift on the Passes page) are there from the first session, no unlock moment, intro or teaser; the Shop opens on Offers until a pull section exists. Its pull sections still come with Parts, Aliens and the City | – |
 | – | **No unlock: run shops** (owner, 2026-11-27): shops stand on the board from the first run, no unlock moment or intro | – |

@@ -37,7 +37,7 @@ namespace RogueStars.Client.Tests
             var run = S.Run.Active;
             run.Tiles.Clear();
             for (int i = 0; i <= 30; i++) { var t = new RunTile { Id = i, TileId = i == 0 ? "start" : Array.IndexOf(shops, i) >= 0 ? "shop" : "empty", X = i }; if (i < 30) t.Next.Add(i + 1); run.Tiles.Add(t); }
-            run.BoardEnd = 30; run.BossGateTile = -1; run.Position = 0; run.Trail.Clear(); run.Trail.Add(0);
+            run.BoardEnd = 30; run.BossTile = -1; run.Position = 0; run.Trail.Clear(); run.Trail.Add(0);
             run.Coins = 5000;
             return run;
         }

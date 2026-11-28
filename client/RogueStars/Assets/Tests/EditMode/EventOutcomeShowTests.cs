@@ -45,7 +45,7 @@ namespace RogueStars.Client.Tests
                 if (i < 20) t.Next.Add(i + 1);
                 run.Tiles.Add(t);
             }
-            run.BossGateTile = -1; run.BoardEnd = 20;
+            run.BossTile = -1; run.BoardEnd = 20;
             run.Position = 1;
             run.Phase = RunPhase.Event; run.EventId = eventId; run.EventTile = 1;
             run.Coins = 500; run.Shards = 5;

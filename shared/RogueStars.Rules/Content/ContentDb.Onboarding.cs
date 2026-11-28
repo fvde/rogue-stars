@@ -354,13 +354,13 @@ namespace RogueStars.Rules.Content
                 "Six slots: head, body, tail, legs and two arms.", "parts_slots", Pulse,
                 "Put a part in a slot. Every part adds stats.", "part_equip", Slide,
                 "Rarer parts add skills to every run.", "part_rare", Bounce,
-                "Pull parts in the Shop. First 10× is free.", "signal", Spin);
+                "Pull parts in the Shop. First 10× is free.", "signal", Pulse); // static and readable: a turning icon read as a glitch (owner playtest 2026-11-28)
             I(Features.WormLevel,
                 "Feed Biomass to your worm to level it up.", "biomass", Count,
                 "Every level adds HP and attack.", "worm_up", Bounce,
                 "Levels open talents: perks that last forever.", "talents", Slide);
             I(Features.RunMiniboss,
-                "Two minibosses wait on the path: the crowned skulls.", "miniboss", Bounce,
+                "Two minibosses hover over the path ahead.", "miniboss", Bounce,
                 "Beat a miniboss to open a Mythic chest.", "chest_mythic", Tap,
                 "Pick one Mythic: it changes the whole run.", "mythic", Pulse);
             I(Features.RunTwoDice,
@@ -371,7 +371,7 @@ namespace RogueStars.Rules.Content
                 "Your crash site grows into a City.", "city", Pulse,
                 "Build on the land around the pod.", "farm_build", Tap,
                 "An alien must work in a building to run it.", "biomass", Count,
-                "Pull blueprints. The first 10× is free.", "blueprint_signal", Spin);
+                "Pull blueprints. The first 10× is free.", "blueprint_signal", Pulse);
             I(Features.AutoRoll,
                 "Hold the dice to roll on its own.", "dice_hold", Tap,
                 "Auto waits for every choice and fight.", "auto_pause", Pulse,
@@ -393,7 +393,7 @@ namespace RogueStars.Rules.Content
                 "Win a medal for coins or a skill.", "medal", Count);
             I(Features.Aliens,
                 "Your first alien has arrived.", "alien", Bounce,
-                "Pull more in the Shop. First 10× is free.", "alien_signal", Spin);
+                "Pull more in the Shop. First 10× is free.", "alien_signal", Pulse);
             I(Features.AlienSquad,
                 "A Launch Pod landed at your crash site.", "housing", Pulse,
                 "Aliens in its seat join your runs.", "alien_fight", Slide,
@@ -403,7 +403,7 @@ namespace RogueStars.Rules.Content
                 "Collect it in the City.", "grain", Count);
             I(Features.Heroes,
                 "Hero summon events are open.", "hero_event", Bounce,
-                "Pull with Crests for heroes and shards.", "hero_pull", Spin,
+                "Pull with Crests for heroes and shards.", "hero_pull", Pulse,
                 "Your hero adds its skills to every run.", "hero", Pulse);
             I(Features.OreMine,
                 "The Ore Mine digs Ore while you are away.", "ore_mine", Pulse,

@@ -51,7 +51,7 @@ namespace RogueStars.Client.Tests
             var run = S.Run.Active;
             run.Tiles.Clear();
             for (int i = 0; i <= 20; i++) { var t = new RunTile { Id = i, TileId = i == 0 ? "start" : i == 1 ? ContentDb.QuestTileId : "empty", X = i }; if (i < 20) t.Next.Add(i + 1); run.Tiles.Add(t); }
-            run.BossGateTile = -1; run.Position = 1; run.Trail.Clear(); run.Trail.AddRange(new[] { 0, 1 });
+            run.BossTile = -1; run.Position = 1; run.Trail.Clear(); run.Trail.AddRange(new[] { 0, 1 });
             var q = C.RunQuest(Q);
             S.RunQuests.Quests[Q] = new QuestProgress { Node = epilogue ? null : node, Completed = epilogue, CoinBonus = epilogue ? 3 : 1, Encounters = 3 };
             S.RunQuests.Quests[Q].Journal.Add(new QuestJournalEntry { Chapter = 1, NodeId = "m01", Choice = "Open the parcel", Line = "I opened Mothwick’s parcel." });

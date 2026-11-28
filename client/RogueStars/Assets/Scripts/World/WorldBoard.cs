@@ -91,6 +91,13 @@ namespace RogueStars.Client.World
         public Transform Token { get; private set; }
         public Transform TokenBody { get; private set; }
         public Transform TokenShadow { get; private set; }
+        /// <summary>The boss hovering over its tile (owner playtest 2026-11-28): its holder (on the tile top), null without one.</summary>
+        public Transform Boss { get; private set; }
+        /// <summary>The tile the boss was drawn over by the last build / <see cref="PlaceBoss"/> (−1 none).</summary>
+        public int BossTileDrawn { get; private set; } = -1;
+        private readonly List<SpriteRenderer> _bossSprites = new List<SpriteRenderer>();
+        /// <summary>Minibosses hovering over their lairs by the last build (tile id → enemy id; tests).</summary>
+        public readonly Dictionary<int, string> MinibossesDrawn = new Dictionary<int, string>();
         private SpriteRenderer _tokenSprite;
         /// <summary>The worm's code animation (idle sway; slither while it hops). Null without the hero art.</summary>
         public WorldCreature TokenCreature { get; private set; }
@@ -224,12 +231,11 @@ namespace RogueStars.Client.World
         public static int Depth(RunTile t) => RunBoard.CellX(t) + RunBoard.CellY(t);
 
         /// <summary>
-        /// Tiles drawn around the worm: a depth window from <see cref="Behind"/> behind to <see cref="Ahead"/> ahead; once
-        /// the boss arena opened only the walked path and the arena. Hand-built boards (no layout) draw every tile.
+        /// Tiles drawn around the worm: a depth window from <see cref="Behind"/> behind to <see cref="Ahead"/> ahead.
+        /// Hand-built boards (no layout) draw every tile.
         /// </summary>
         public static bool InWindow(ActiveRun run, RunTile t, int centreDepth)
         {
-            if (run.BossGateTile >= 0 && t.Id != run.BossGateTile && !run.Trail.Contains(t.Id)) return false;
             if (t.Segment < 0) return true;
             int d = Depth(t);
             return d >= centreDepth - Behind && d <= centreDepth + Ahead;
@@ -318,8 +324,9 @@ namespace RogueStars.Client.World
         /// look until <see cref="TileView.ApplyLanded"/>), set pieces, scatter, the token at
         /// <paramref name="tokenTile"/>, fork highlights (<paramref name="branchPaths"/>: option index per tile).
         /// </summary>
-        public void Build(ActiveRun run, ContentDb content, int landingId, int tokenTile, IDictionary<int, int> branchPaths, int seed)
+        public void Build(ActiveRun run, ContentDb content, int landingId, int tokenTile, IDictionary<int, int> branchPaths, int seed, int bossTile = int.MinValue)
         {
+            if (bossTile == int.MinValue) bossTile = run.BossTile;
             if (_content != null) Destroy(_content);
             _content = new GameObject("Content") { layer = Layer };
             _content.transform.SetParent(Root.transform, false);
@@ -328,6 +335,10 @@ namespace RogueStars.Client.World
             ScatterCount = 0;
             Token = TokenBody = TokenShadow = null;
             TokenCreature = null;
+            Boss = null; BossTileDrawn = -1; _bossSprites.Clear();
+            MinibossesDrawn.Clear();
+            bool bossWaits = run.BossTile >= 0 && !run.BossFought && run.BossId != null && content.RunBosses.ContainsKey(run.BossId);
+            var lairs = Lairs(run, content);
 
             var centre = run.Tiles[Mathf.Clamp(tokenTile, 0, run.Tiles.Count - 1)];
             int cd = Depth(centre);
@@ -346,7 +357,6 @@ namespace RogueStars.Client.World
                 var s = run.SetPieces[i];
                 int sd = s.X + s.Y;
                 if (sd + s.W + s.H < cd - Behind || sd > cd + Ahead) continue;
-                if (run.BossGateTile >= 0) continue;
                 slots.Add(new KeyValuePair<int, RunSetPiece>(i, s));
                 for (int x = s.X; x < s.X + s.W; x++)
                     for (int y = s.Y; y < s.Y + s.H; y++)
@@ -441,7 +451,20 @@ namespace RogueStars.Client.World
                     hl.transform.localScale = Vector3.one * 0.82f;
                 }
                 string marker = IsoArt.MarkerOf(cat);
+                if (bossWaits && t.Id == bossTile) marker = null; // the boss's tile: its own content is replaced by the fight
                 view.MarkerId = marker;
+                if (marker == "miniboss" && lairs.TryGetValue(t.Id, out var mbId) && !(landed && look.Cleared))
+                {
+                    // the run's miniboss hovers over its lair, its own art (no skull marker)
+                    var art = ArtCatalog.EnemyOrFamily(mbId, content, out _);
+                    if (art != null)
+                    {
+                        view.Marker = Hover(go, art, MinibossHeight, order, out view.MarkerShadow, "Miniboss:" + mbId);
+                        MinibossesDrawn[t.Id] = mbId;
+                        _tiles[t.Id] = view;
+                        continue;
+                    }
+                }
                 if (marker != null && t.Id != tokenTile && !(landed && look.Cleared && ClearsOnWin(marker)))
                 {
                     var mgo = new GameObject("Marker:" + marker) { layer = Layer };
@@ -458,6 +481,23 @@ namespace RogueStars.Client.World
                     if (look.Gate) mgo.transform.localScale = Vector3.one * 1.25f;
                 }
                 _tiles[t.Id] = view;
+            }
+
+            // the boss hovering over its tile (drawn wherever it is: off the window it is simply out of view)
+            if (bossWaits && bossTile >= 0 && bossTile < run.Tiles.Count)
+            {
+                var bossGo = new GameObject("Boss") { layer = Layer };
+                bossGo.transform.SetParent(_content.transform, false);
+                Boss = bossGo.transform;
+                var ring = Child(bossGo, "BossRing", IsoArt.Top(TileFace.Boss, 0), Vector2.zero, 0);
+                ring.color = new Color(1, 1, 1, 0.8f);
+                ring.transform.localScale = Vector3.one * 0.94f;
+                _bossSprites.Add(ring);
+                var bossBody = Hover(bossGo, IsoArt.BossMarker(content, run.BossId), BossHeight, 0, out var bossShadow, "BossBody");
+                _bossSprites.Add(bossShadow);
+                _bossSprites.Add(bossBody);
+                PlaceBoss(TopOf(run.Tiles[bossTile]), CellOf(run.Tiles[bossTile]));
+                BossTileDrawn = bossTile;
             }
 
             // the worm
@@ -658,6 +698,70 @@ namespace RogueStars.Client.World
             var sh = TokenShadow != null ? TokenShadow.GetComponent<SpriteRenderer>() : null;
             if (sh != null) sh.sortingOrder = order - 1;
         }
+
+        /// <summary>Height of the hovering boss / minibosses (world units; the worm is <see cref="WormHeight"/>).</summary>
+        public const float BossHeight = 2.5f, MinibossHeight = 2.0f;
+        /// <summary>How high a boss / miniboss floats above its tile (its shadow stays on the tile).</summary>
+        public const float HoverLift = 0.55f;
+
+        /// <summary>
+        /// A creature hovering over a tile (the boss, a miniboss): its contact shadow on the tile, the creature lifted
+        /// <see cref="HoverLift"/> above it, bobbing (play mode) and breathing. Returns the creature's sprite.
+        /// </summary>
+        private static SpriteRenderer Hover(GameObject parent, Sprite art, float height, int order, out SpriteRenderer shadow, string name)
+        {
+            var holder = new GameObject(name) { layer = Layer };
+            holder.transform.SetParent(parent.transform, false);
+            var lift = new GameObject("Lift") { layer = Layer };
+            lift.transform.SetParent(holder.transform, false);
+            lift.transform.localPosition = new Vector3(0, HoverLift, 0);
+            var sr = Fit(lift, art, height * 1.15f, height, order + 4, true, out float bw);
+            shadow = ContactShadow(holder, bw, Iso.TileW * 0.45f, Iso.TileW * 0.9f, order + 2);
+            shadow.color = new Color(1, 1, 1, 0.85f);
+            if (Application.isPlaying) { var bob = lift.AddComponent<WorldBob>(); bob.Amplitude = 0.14f; bob.Period = 1.9f; }
+            WorldCreature.Attach(sr);
+            return sr;
+        }
+
+        /// <summary>
+        /// The lairs of the run's minibosses ahead and their creature (tile id → enemy id, pure): the k-th lair not beaten yet
+        /// along the path meets <see cref="RunSystem.NextMiniboss"/> + k of the run's order.
+        /// </summary>
+        public static Dictionary<int, string> Lairs(ActiveRun run, ContentDb content)
+        {
+            var map = new Dictionary<int, string>();
+            var level = content.RunLevel(run.LevelId);
+            int k = 0;
+            foreach (var t in run.Tiles)
+            {
+                if (t.TileId != "miniboss") continue;
+                if (t.Cleared) continue;
+                var order = run.MinibossOrder;
+                string id = order != null && order.Count > 0 ? order[(run.MinibossesDefeated + k) % order.Count] : level?.MinibossId;
+                if (id != null) map[t.Id] = id;
+                k++;
+            }
+            return map;
+        }
+
+        /// <summary>Moves the hovering boss (board-local tile-top point, fractional grid cell for its draw order).</summary>
+        public void PlaceBoss(Vector2 at, Vector2 cell)
+        {
+            if (Boss == null) return;
+            Boss.localPosition = at;
+            int order = Iso.Order(cell.x, cell.y);
+            // ring on the tile top, shadow, creature: over the tile, under the worm standing on the same tile
+            if (_bossSprites.Count > 0 && _bossSprites[0] != null) _bossSprites[0].sortingOrder = order + 2;
+            if (_bossSprites.Count > 1 && _bossSprites[1] != null)
+            {
+                _bossSprites[1].sortingOrder = order + 3;
+                foreach (var c in _bossSprites[1].GetComponentsInChildren<SpriteRenderer>(true)) c.sortingOrder = order + 3;
+            }
+            if (_bossSprites.Count > 2 && _bossSprites[2] != null) _bossSprites[2].sortingOrder = order + 5;
+        }
+
+        /// <summary>The boss is drawn over <paramref name="tileId"/> now (after a glide).</summary>
+        public void SetBossTile(int tileId) => BossTileDrawn = tileId;
 
         /// <summary>Lifts the worm's body above its shadow (hop arc) without moving the shadow.</summary>
         public void LiftToken(float lift)

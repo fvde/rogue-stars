@@ -199,6 +199,7 @@ namespace RogueStars.Rules.Systems
 
             RunTriggers(ctx, run, TriggerKind.OnRunStart, null);
             RefreshMaxHp(c, run);
+            SyncBoss(c, run); // the boss hovers over its tile from the start (also while the signature pick is open)
 
             s.Count("runs_started");
             s.Count("runs_started_" + cmd.Mode.ToString().ToLowerInvariant());
@@ -215,12 +216,14 @@ namespace RogueStars.Rules.Systems
             run.LevelId = level.Id;
             run.Threat = level.Threat + (run.Mode == RunMode.Overcharged ? portal.OverchargedThreatBonus : 0);
             run.MinibossOrder = MinibossOrder(level, run.Rng); // a fork: the run's stream (and so its board) is untouched
-            var board = RunBoard.Generate(c, level, run.Rng, run);
+            run.BoardRng = run.Rng.Fork("board:" + level.Id); // its own stream: the board is the same however early it grows
+            var board = RunBoard.Generate(c, level, run.BoardRng, run);
             run.Tiles = board.Tiles;
             run.BoardEnd = board.EndTile;
             run.BoardSegments = board.Segments;
             run.SetPieces = board.SetPieces;
-            run.BossGateTile = -1;
+            run.BossTile = -1;
+            run.BossColumn = -1;
             run.StepPenaltyNext = 0;
             run.EncounterKind = null;
             run.Position = 0;

@@ -128,7 +128,8 @@ public static class RunTestKit
             run.Tiles.Add(t);
         }
         run.BoardEnd = all.Count - 1;
-        run.BossGateTile = -1;
+        run.BossTile = -1; // the boss is placed on the new board by the next step (RunSystem.SyncBoss)
+        run.BossColumn = -1;
         run.Position = 0;
         run.Trail.Clear();
         run.Trail.Add(0);

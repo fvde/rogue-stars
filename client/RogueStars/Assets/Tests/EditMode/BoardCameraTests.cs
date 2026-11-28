@@ -267,7 +267,7 @@ namespace RogueStars.Client.Tests
             void Link(int a, int b) => run.Tiles[a].Next.Add(b);
             Link(0, 1); Link(1, 2); Link(2, 3); Link(2, 7); Link(3, 4); Link(4, 5); Link(5, 6); Link(6, 9); Link(7, 8); Link(8, 9); Link(9, 10);
             run.Tiles[7].X = 3; run.Tiles[8].X = 4;
-            run.BossGateTile = -1; run.BoardEnd = 10;
+            run.BossTile = -1; run.BoardEnd = 10;
             run.Trail.Clear(); run.Trail.AddRange(new[] { 0, 1, 2 });
             run.Position = 2;
             run.Phase = RunPhase.ChooseBranch;

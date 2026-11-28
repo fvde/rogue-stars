@@ -143,8 +143,9 @@ namespace RogueStars.Rules.Core
                 "The skill your run is built around. It awakens at " + JoinAnd(t.SignatureAwakenAt) + " owned skills of its synergy, and its effect grows each time.",
                 "signature", "signatures"));
             list.Add(new GlossaryEntry(BossClock, "Boss awakening",
-                "Every roll fills the boss's awakening meter. Minibosses attack at " + JoinAnd(t.MinibossAtMeter, "%")
-                + ", and when the meter is full the boss fight begins. A slower meter means a longer run: more drafts, coins and fights.",
+                "The boss hovers over a tile on the path ahead and approaches as it awakens: awakening gains pull it closer, "
+                + "slowing it pushes it back. Reach its tile, or let its meter fill, and the boss fight begins. "
+                + "A slower boss means a longer run: more drafts, coins and fights.",
                 "boss awakens", "awakening"));
             list.Add(new GlossaryEntry(RunXp, "Run XP",
                 "Run XP fills your run level. Every run level up offers you a new skill.",

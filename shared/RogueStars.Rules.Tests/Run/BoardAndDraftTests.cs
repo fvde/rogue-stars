@@ -104,8 +104,11 @@ public class BoardTests
                 var r = RunTestKit.Exec(e, ref s, new RunAutoStep { Farming = true });
                 Assert.True(r.Ok, r.Error);
                 var after = s.Run.Active;
-                if (after != null && after.BossGateTile < 0 && after.Phase == RunPhase.AwaitRoll)
+                if (after != null && after.Phase == RunPhase.AwaitRoll)
                     Assert.True(RunBoard.StepsToEnd(after.Tiles, after.Position, after.BoardEnd) > 0, "board ahead");
+                // the boss hovers ahead of the worm: never behind it, never walked past without its fight
+                if (after != null && !after.BossFought && after.Phase != RunPhase.Encounter && after.BossTile >= 0)
+                    Assert.DoesNotContain(after.BossTile, after.Trail);
                 if (r.Events.Any(ev => ev.Type == "run_roll") && after != null && after.LastDice.Count > 0 && after.Phase != RunPhase.Encounter)
                     Assert.True(after.Trail.Count > 1);
             }
@@ -148,7 +151,7 @@ public class BoardTests
     }
 
     [Fact]
-    public void FullMeter_OpensTheBossArenaAhead_TheNextStepWalksInAndFights()
+    public void FullMeter_TheBossComesToTheWorm_AfterTheMove_TheNextStepFights()
     {
         var e = RunTestKit.Engine(RunTestKit.Strong());
         var s = RunTestKit.StartRun(e);
@@ -163,8 +166,7 @@ public class BoardTests
         Assert.Equal(RunDecision.Encounter, RunSystem.Decision(e.Content, run));
         Assert.False(RunSystem.RequiresPlayer(e.Content, run));                        // a clear step: auto walks in
         Assert.Contains(r.Events, ev => ev.Type == "run_encounter" && ev.Args[0] == "boss");
-        Assert.Equal("boss_gate", run.Tiles[run.BossGateTile].TileId);
-        Assert.Equal(new List<int> { run.BossGateTile }, run.Tiles[run.Position].Next); // the path ends in the arena
+        Assert.Equal(run.Position, run.BossTile);                                     // the boss came to the worm's tile
         Assert.False(RunTestKit.Exec(e, ref s, new RunRoll()).Ok);                     // no rolling past it
         var f = RunTestKit.Exec(e, ref s, new RunEncounter());
         Assert.True(f.Ok);
