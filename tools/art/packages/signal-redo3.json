@@ -1,0 +1,18 @@
+{
+  "_about": "Owner 2026-11-28 (R52): all Signals candidates rejected ('what are signal beacon and flares even used for?'). Signals pay for the Alien pulls in the Shop (like Crates for Parts, Schematics for Blueprints), so the icon must say 'get an alien', not 'radio signal'. Approved one becomes summon/menu 'signal' (kit icon_signals).",
+  "variants_from": "~/Projects/rogue-stars/tools/art/prompts/direction-icon-n.json",
+  "width": 512,
+  "height": 512,
+  "name": "pkg-signal-redo3",
+  "seeds": [
+    7541,
+    7542
+  ],
+  "suffix": ", game currency icon, one single simple solid object, centered, isolated on a plain pure white background",
+  "negative": "text, letters, numbers, frame, border, background scenery, watermark, blurry, photo, halo, sparkles, pedestal, ground, shadow, face, eyes, character, multiple objects, coin, badge",
+  "subjects": {
+    "signal_alien_egg": "signal: one chunky glowing green alien egg with purple spots, simple rounded shape",
+    "signal_ufo_beam": "signal: one small chunky purple flying saucer shining a short wide teal tractor beam cone straight down, simple shape",
+    "signal_summon_card": "signal: one chunky purple summon card standing upright with a big simple teal flying saucer emblem on its front"
+  }
+}
