@@ -1,0 +1,19 @@
+{
+  "_about": "Owner 2026-11-28: stamina becomes a blue lightning bolt (genre convention). Kit icon icon_stamina, shown at 64 px and smaller in the top-bar pill and on start buttons, so: one chunky shape, thick navy outline, no detached sparks.",
+  "variants_from": "~/Projects/rogue-stars/tools/art/prompts/direction-icon-n.json",
+  "suffix": ", game currency icon, one single simple solid object, centered, isolated on a plain pure white background",
+  "negative": "text, letters, numbers, frame, border, background scenery, watermark, blurry, photo, halo, sparkles, glow patch, pedestal, base, stand, ground, shadow, face, multiple objects, coin, badge, circle, cloud, separate sparks, yellow",
+  "width": 512,
+  "height": 512,
+  "name": "pkg-currency-stamina-bolt",
+  "seeds": [
+    7481,
+    7482
+  ],
+  "subjects": {
+    "stamina_bolt": "stamina: a single chunky bright blue lightning bolt, classic zigzag with three thick sharp segments, thick dark navy outline, flat cel shading, a light blue highlight along the left edge",
+    "stamina_bolt_core": "stamina: a single fat electric blue lightning bolt with a pale icy blue core stripe down its middle, thick dark navy outline, flat cel shading",
+    "stamina_bolt_tilt": "stamina: a single chunky royal blue lightning bolt tilted to the right, slightly rounded corners, thick dark navy outline, two-tone cel shading",
+    "stamina_bolt_crystal": "stamina: a single chunky faceted blue crystal lightning bolt, sharp gem facets in two blues, thick dark navy outline, flat cel shading"
+  }
+}
