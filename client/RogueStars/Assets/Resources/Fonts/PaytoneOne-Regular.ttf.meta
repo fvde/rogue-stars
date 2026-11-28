@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 24983a19c8692473783ff00e98241390
+guid: 2ad3dfed15da64266bd7caf52b75102f
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Fredoka
+  - Paytone One
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

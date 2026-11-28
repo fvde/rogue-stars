@@ -207,6 +207,9 @@ namespace RogueStars.Client.Editor
             // KitImportRules), plus approved icons reused as kit icons (trimmed). KitArt / KitV2 load them by id.
             { "ui-kit-v2", ("Art/Ui/Kit", false) },
             { "ui-kit-icons", ("Art/Ui/Kit", true) },
+            // the normalised bar icon set (2026-11-28, tools/art/bar_icons.py): every icon on the same 128 px canvas, centred by
+            // visual mass at the same visual size. NOT trimmed: trimming throws the centring away (KitImportRules.BarIcons)
+            { "bar-icons", ("Art/Ui/Kit", false) },
         };
 
         /// <summary>
@@ -312,6 +315,8 @@ namespace RogueStars.Client.Editor
             { "hp_rage_yellow", (600, 60, 14) },
             { "speed_button", (200, 110, 30) },
             { "nav_tile", (170, 170, 56) }, // also the home side rail: stretched, at 75% opacity (owner: no side_rail piece)
+            { "feature_band", (1000, 140, 40) },
+            { "hud_pill", (200, 70, 34) },
         };
 
         /// <summary>Fixed pieces (drawn whole, no border).</summary>
@@ -322,11 +327,25 @@ namespace RogueStars.Client.Editor
             "tile_common", "tile_rare", "tile_epic", "tile_legendary", "tile_mythic",
         };
 
-        /// <summary>Approved game icons reused as kit icons (currencies; the HUD cog, the settings glyph on <c>round_button</c>).</summary>
-        public static readonly string[] Icons = { "icon_stamina", "icon_diamond", "icon_ore", "icon_settings" };
+        /// <summary>Approved game icons reused as kit icons, trimmed to their opaque pixels (the HUD cog: the settings glyph on <c>round_button</c>).</summary>
+        public static readonly string[] Icons = { "icon_settings" };
+
+        /// <summary>
+        /// The normalised bar icons (picks "bar-icons/…", tools/art/bar_icons.py): one 128 px canvas each, centred by visual mass,
+        /// the same visual size, imported whole (never trimmed) and drawn as the full canvas in the one bar slot
+        /// (<c>KitV2.BarIcon</c>). <c>icon_stamina</c> joins once the blue bolt is approved (until then: the code-drawn bolt).
+        /// </summary>
+        public static readonly string[] BarIcons =
+        {
+            "icon_hp", "icon_exp", "icon_run_coin", "icon_diamond", "icon_ore", "icon_gear_cores", "icon_arena_medals", "icon_guild_marks",
+            "icon_schematics", "icon_crates", "icon_star_sigils", "icon_awaken_cores", "icon_fuel",
+        };
 
         /// <summary>Every imported kit id.</summary>
-        public static IEnumerable<string> All => NineSlice.Keys.Concat(Fixed).Concat(Icons);
+        public static IEnumerable<string> All => NineSlice.Keys.Concat(Fixed).Concat(Icons).Concat(BarIcons);
+
+        /// <summary>Kit ids imported trimmed to their opaque pixels (the reused game icons; never the normalised bar icons).</summary>
+        public static bool IsTrimmed(string id) => Array.IndexOf(Icons, id) >= 0;
 
         /// <summary>The kit id of an asset path under <c>…/Art/Ui/Kit/</c>, else null.</summary>
         public static string IdOf(string assetPath)

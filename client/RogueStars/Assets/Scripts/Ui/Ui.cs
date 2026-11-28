@@ -9,26 +9,33 @@ namespace RogueStars.Client.UiKit
     /// <summary>
     /// Code-built uGUI toolkit. Everything is a RectTransform under a layout group; widgets size themselves
     /// with LayoutElements. Look: rounded cards and pills (<see cref="UiShapes"/>), chunky buttons with a darker bottom
-    /// lip, the rounded display font (Fredoka, <see cref="DisplayFont"/>) for titles and numbers, the built-in font for body text.
+    /// lip, the display font (<see cref="DisplayFont"/>) for titles and numbers with one thin outline (<see cref="Outlined"/>), the body font for text.
     /// </summary>
     public static class Ui
     {
+        /// <summary>
+        /// THE font switch (owner, 2026-11-28: Fredoka Bold read as too heavy): the display font for titles, buttons and numbers
+        /// (Paytone One, SIL OFL, Resources/Fonts/PaytoneOne-OFL.txt) and the body font for descriptions (Fredoka Regular, SIL OFL).
+        /// Swapping a font = this resource path plus its <see cref="DisplayRanges"/> / <see cref="BodyRanges"/> cmap below.
+        /// </summary>
+        public const string DisplayFontResource = "Fonts/PaytoneOne-Regular", BodyFontResource = "Fonts/Fredoka-Regular";
+
         private static Font _font;
         private static Font _body;
         private static bool _bodyTried;
         private static Font _display;
         private static bool _displayTried;
 
-        /// <summary>The built-in system font: only the fallback for glyphs Fredoka lacks (★ ☆ ✓ →).</summary>
+        /// <summary>The built-in system font: only the fallback for glyphs the kit fonts lack (★ ☆ ✓ →).</summary>
         public static Font Font => _font != null ? _font : (_font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
 
-        /// <summary>Rounded body font (Fredoka Regular, SIL OFL) — the default for all Ui text (G6); falls back to <see cref="Font"/>.</summary>
+        /// <summary>Rounded body font (<see cref="BodyFontResource"/>) — the default for all Ui text (G6); falls back to <see cref="Font"/>.</summary>
         public static Font BodyFont
         {
             get
             {
                 if (_body != null) return _body;
-                if (!_bodyTried) { _bodyTried = true; _body = Resources.Load<Font>("Fonts/Fredoka-Regular"); }
+                if (!_bodyTried) { _bodyTried = true; _body = Resources.Load<Font>(BodyFontResource); }
                 return _body != null ? _body : Font;
             }
         }
@@ -39,36 +46,51 @@ namespace RogueStars.Client.UiKit
             var b = BodyFont;
             if (b == Font || string.IsNullOrEmpty(text)) return b;
             foreach (char c in text)
-                if (c > 0x7E && !char.IsWhiteSpace(c) && !DisplayHas(c)) return Font;
+                if (c > 0x7E && !char.IsWhiteSpace(c) && !Has(BodyRanges, c)) return Font;
             return b;
         }
 
-        /// <summary>Rounded display font for titles, buttons and numbers (Fredoka Bold, SIL OFL; falls back to the body font).</summary>
+        /// <summary>Display font for titles, buttons and numbers (<see cref="DisplayFontResource"/>; falls back to the system font).</summary>
         public static Font DisplayFont
         {
             get
             {
                 if (_display != null) return _display;
-                if (!_displayTried) { _displayTried = true; _display = Resources.Load<Font>("Fonts/Fredoka-Bold"); }
+                if (!_displayTried) { _displayTried = true; _display = Resources.Load<Font>(DisplayFontResource); }
                 return _display != null ? _display : Font;
             }
         }
 
-        /// <summary>The display font when it has every glyph of <paramref name="text"/> (★, ✓, → are not in Fredoka), else the body font.</summary>
+        /// <summary>The display font when it has every glyph of <paramref name="text"/> (★, ✓, → are not in it), else the system font.</summary>
         public static Font FontFor(string text)
         {
             var d = DisplayFont;
             if (d == Font || string.IsNullOrEmpty(text)) return d;
             foreach (char c in text)
-                if (c > 0x7E && !char.IsWhiteSpace(c) && !DisplayHas(c)) return Font;
+                if (c > 0x7E && !char.IsWhiteSpace(c) && !Has(DisplayRanges, c)) return Font;
             return d;
         }
 
         /// <summary>
-        /// Non-ASCII code point ranges of Fredoka-Bold.ttf (from its cmap). Font.HasCharacter is not used: dynamic fonts
+        /// Non-ASCII code point ranges of PaytoneOne-Regular.ttf (from its cmap). Font.HasCharacter is not used: dynamic fonts
         /// report OS fallback glyphs that a device may not have.
         /// </summary>
         private static readonly int[] DisplayRanges =
+        {
+            0x00A0, 0x017F, 0x018F, 0x018F, 0x0192, 0x0192, 0x01A0, 0x01A1, 0x01AF, 0x01B0, 0x01C4, 0x01CC, 0x01E6, 0x01E7, 0x01EA, 0x01EB,
+            0x01FA, 0x021B, 0x022A, 0x022D, 0x0230, 0x0233, 0x0237, 0x0237, 0x0259, 0x0259, 0x02B9, 0x02BA, 0x02BC, 0x02BC, 0x02C6, 0x02C7,
+            0x02C9, 0x02C9, 0x02D8, 0x02DD, 0x0300, 0x0304, 0x0306, 0x030C, 0x030F, 0x030F, 0x0311, 0x0312, 0x031B, 0x031B, 0x0323, 0x0324,
+            0x0326, 0x0328, 0x032E, 0x032E, 0x0331, 0x0331, 0x0335, 0x0335, 0x0337, 0x0338, 0x03A9, 0x03A9, 0x03BC, 0x03BC, 0x03C0, 0x03C0,
+            0x1E80, 0x1E85, 0x1E9E, 0x1E9E, 0x1EA0, 0x1EF9, 0x2010, 0x2010, 0x2013, 0x2014, 0x2018, 0x201A, 0x201C, 0x201E, 0x2020, 0x2022,
+            0x2026, 0x2026, 0x2030, 0x2030, 0x2032, 0x2033, 0x2039, 0x203A, 0x2044, 0x2044, 0x2052, 0x2052, 0x2070, 0x2070, 0x2074, 0x2079,
+            0x2080, 0x2089, 0x20A1, 0x20A1, 0x20A3, 0x20A4, 0x20A6, 0x20A7, 0x20A9, 0x20A9, 0x20AB, 0x20AD, 0x20B1, 0x20B2, 0x20B5, 0x20B5,
+            0x20B9, 0x20BA, 0x20BC, 0x20BD, 0x2116, 0x2116, 0x2122, 0x2122, 0x2202, 0x2202, 0x2206, 0x2206, 0x2212, 0x2212, 0x2215, 0x2215,
+            0x2219, 0x221A, 0x221E, 0x221E, 0x222B, 0x222B, 0x2248, 0x2248, 0x2260, 0x2260, 0x2264, 0x2265, 0x25CA, 0x25CA, 0x27E8, 0x27E9,
+            0xFB01, 0xFB02,
+        };
+
+        /// <summary>Non-ASCII code point ranges of Fredoka-Regular.ttf (from its cmap).</summary>
+        private static readonly int[] BodyRanges =
         {
             0x00A0, 0x00AC, 0x00AE, 0x00FF, 0x0131, 0x0131, 0x0141, 0x0142, 0x0152, 0x0153, 0x0160, 0x0161, 0x0178, 0x0178,
             0x017D, 0x017E, 0x0192, 0x0192, 0x02C6, 0x02C7, 0x02D8, 0x02DD, 0x2013, 0x2014, 0x2018, 0x201A, 0x201C, 0x201E,
@@ -76,11 +98,42 @@ namespace RogueStars.Client.UiKit
             0x2212, 0x2212,
         };
 
-        private static bool DisplayHas(char c)
+        private static bool Has(int[] ranges, char c)
         {
-            for (int i = 0; i < DisplayRanges.Length; i += 2)
-                if (c >= DisplayRanges[i] && c <= DisplayRanges[i + 1]) return true;
+            for (int i = 0; i < ranges.Length; i += 2)
+                if (c >= ranges[i] && c <= ranges[i + 1]) return true;
             return false;
+        }
+
+        // ---- the one text treatment ----------------------------------------------------------------------------
+
+        /// <summary>The navy of the kit outlines (#1d1b33): the colour of every text outline.</summary>
+        public static readonly Color TextInk = new Color32(0x1D, 0x1B, 0x33, 255);
+
+        /// <summary>Width of the text outline for a font size: thin (5 % of the size, 1.5 to 4 px), never a drop shadow.</summary>
+        public static float OutlineWidth(float fontSize) => Mathf.Clamp(fontSize * 0.05f, 1.5f, 4f);
+
+        /// <summary>
+        /// THE outlined-text look (owner, 2026-11-28: no heavy shadows): exactly one thin dark <see cref="Outline"/> and no drop
+        /// shadow. Removes any Shadow / Outline already on the text first, so calling it twice is harmless.
+        /// </summary>
+        public static Text Outlined(Text t, Color? ink = null)
+        {
+            if (t == null) return null;
+            foreach (var sh in t.GetComponents<Shadow>()) Object.DestroyImmediate(sh);
+            var o = t.gameObject.AddComponent<Outline>();
+            float d = OutlineWidth(t.fontSize);
+            o.effectColor = ink ?? TextInk;
+            o.effectDistance = new Vector2(d, -d);
+            return t;
+        }
+
+        /// <summary>Removes the outline of a text (plain text on a light face).</summary>
+        public static Text Plain(Text t)
+        {
+            if (t == null) return null;
+            foreach (var sh in t.GetComponents<Shadow>()) Object.DestroyImmediate(sh);
+            return t;
         }
 
         // ---- primitives -------------------------------------------------------------------------
@@ -460,7 +513,7 @@ namespace RogueStars.Client.UiKit
             {
                 text = Label(bg.transform, label, height >= 34 ? Theme.FontSmall : 20, Theme.Text, TextAnchor.MiddleCenter);
                 text.fontStyle = FontStyle.Bold;
-                text.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.6f);
+                Outlined(text);
                 Stretch(text.rectTransform);
             }
             if (height >= 24) UiShapes.Outline(bg.rectTransform, Theme.Shade(Theme.Track, 0.45f), r, 3);

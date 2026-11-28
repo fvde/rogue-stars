@@ -232,9 +232,10 @@ namespace RogueStars.Client.Screens
             float[] x = { 32, 378, 723 };
             for (int i = 0; i < 3; i++)
             {
-                KitV2.Box(stage, "stat_bar", x[i], 811, 325, 80, KitV2.BarFill, 34.7f, 5.3f, KitV2.Ink, null, "StatBar:" + stats[i]);
-                KitV2.Icon(stage, KitArt.Get(StatIcons[i]) ?? RogueStars.Client.World.HudArt.Icon(StatHud[i]), x[i] - 11, 812, 78, 78, "StatIcon:" + stats[i]);
-                var t = KitV2.Text(stage, values[i], x[i] + 74, 820, 240, 60, 40, Color.white, TextAnchor.MiddleCenter, "StatValue:" + stats[i]);
+                var bar = KitV2.Box(stage, "stat_bar", x[i], 811, 325, 80, KitV2.BarFill, 34.7f, 5.3f, KitV2.Ink, null, "StatBar:" + stats[i]).rectTransform;
+                KitV2.BarIcon(bar, KitArt.Get(StatIcons[i]) ?? RogueStars.Client.World.HudArt.Icon(StatHud[i]), "StatIcon:" + stats[i]);
+                float tx = KitV2.BarTextLeft(80);
+                var t = KitV2.Text(bar, values[i], tx, 10, 325 - tx - 20, 60, 40, Color.white, TextAnchor.MiddleCenter, "StatValue:" + stats[i]);
                 KitFit.On(t, 24);
             }
         }
@@ -261,11 +262,16 @@ namespace RogueStars.Client.Screens
             {
                 var f = feats[i];
                 var hit = KitV2.Place(stage, "Feature:" + f.Id, cx[i] - 110, 907, 220, 144);
-                var icon = KitV2.Icon(hit, KitArt.Get(f.Icon) ?? f.Fallback(), 56, 11, 107, 107, "Icon");
-                if (!f.Unlocked) { icon.color = new Color(0.35f, 0.33f, 0.4f, 0.75f); KitV2.Icon(hit, RogueStars.Client.World.SummonArt.Icon("lock"), 88, 40, 44, 44, "Lock"); }
-                var l = KitV2.Text(hit, f.Label, 10, 99, 200, 42, 32, f.Unlocked ? Color.white : Theme.Hex(0xC8BCA0), TextAnchor.MiddleCenter, "Label");
-                KitFit.On(l, 20);
-                if (f.Badge) KitV2.BadgeRed(hit, 116, 7, "!", 64, "Badge");
+                var (icon, _) = KitV2.IconLabel(hit, KitArt.Get(f.Icon) ?? f.Fallback(), f.Label, 6, 0, 208, 144, 107, 28, 18, 12, 14,
+                    labelColor: f.Unlocked ? Color.white : Theme.Hex(0xC8BCA0));
+                var irt = icon.rectTransform;
+                if (!f.Unlocked)
+                {
+                    icon.color = new Color(0.35f, 0.33f, 0.4f, 0.75f);
+                    float ls = irt.sizeDelta.x * 0.44f;
+                    KitV2.Icon(hit, RogueStars.Client.World.SummonArt.Icon("lock"), irt.anchoredPosition.x + (irt.sizeDelta.x - ls) / 2, -irt.anchoredPosition.y + (irt.sizeDelta.y - ls) / 2, ls, ls, "Lock");
+                }
+                if (f.Badge) KitV2.Badge(irt, "!", "Badge");
                 var ff = f;
                 KitV2.Tap(hit, () => { if (ff.Unlocked) ff.Open(); else LockedFeature(ff.Label, ff.FeatureId); });
             }
@@ -294,7 +300,7 @@ namespace RogueStars.Client.Screens
                 KitV2.Text(tab, label, 0, active ? 26 : 22, 357, active ? 59 : 53, active ? 50.7f : 45.3f, locked ? Theme.Hex(0xB0A8D0) : Color.white, TextAnchor.MiddleCenter, "Label");
                 if (locked) KitV2.Icon(tab, RogueStars.Client.World.SummonArt.Icon("lock"), 286, 30, 44, 44, "Lock");
                 bool dot = t == WormTab.Parts ? partsDot : t == WormTab.Levels && levelsDot;
-                if (dot) KitV2.BadgeRed(tab, 281, -15, "!", 64, "Badge");
+                if (dot) KitV2.Badge(tab, "!", "Badge");
                 var tt = t;
                 KitV2.Tap(tab, () =>
                 {

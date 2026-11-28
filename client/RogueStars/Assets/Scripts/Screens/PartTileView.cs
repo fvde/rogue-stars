@@ -136,7 +136,7 @@ namespace RogueStars.Client.Screens
             return root;
         }
 
-        /// <summary>The red "!" in the top-right corner, poking out over the tile edge like a notification badge.</summary>
-        private static void AlertBadge(RectTransform root, float size) => KitV2.BadgeRed(root, size - 64 + 14, -17, "!", 64, "Alert");
+        /// <summary>The red "!" inside the tile's top-right corner (the one kit badge, <see cref="KitV2.Badge"/>).</summary>
+        private static void AlertBadge(RectTransform root, float size) => KitV2.Badge(root, "!", "Alert");
     }
 }

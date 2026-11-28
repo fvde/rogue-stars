@@ -41,8 +41,7 @@ namespace RogueStars.Client.UiKit
 
             var t = Ui.Display(root, text, 96, Color.white, TextAnchor.MiddleCenter, "BannerText");
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var o = t.gameObject.AddComponent<Outline>();
-            o.effectColor = Theme.Shade(color, 0.35f); o.effectDistance = new Vector2(4, -4);
+            Ui.Outlined(t, Theme.Shade(color, 0.35f));
             var trt = t.rectTransform;
             trt.anchorMin = new Vector2(0, string.IsNullOrEmpty(subtitle) ? 0 : 0.3f); trt.anchorMax = Vector2.one;
             trt.offsetMin = trt.offsetMax = Vector2.zero;
