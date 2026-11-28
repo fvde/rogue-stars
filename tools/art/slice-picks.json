@@ -38,7 +38,7 @@
   "run-characters/cursed_vendor": "C_s6202.fix.png",
   "run-characters/black_marketeer": "C_s6201.fix.png",
   "run-characters/camp_cook": "C_s6202.fix.png",
-  "hero/hero_worm": "../hub-icons/tab_worm/S_s5001.png",
+  "hero/hero_worm": "hero_worm/O_s1.png",
   "hub-icons/tab_worm": "tab_worm/C_s5002.fix.png",
   "hub-icons/patrol": "quick_harvest/C_s5002.fix.png",
   "hub-icons/chapter_rewards": "quick_chest/C_s5001.png",
@@ -343,5 +343,17 @@
   "ui-kit-v2-bits/slot_glyph_tail": "N_s7522.png",
   "ui-kit-v2-bits/pip_lock": "N_s16521.png",
   "mounts-redo/mount_rift_racer": "S_s10612.png",
-  "skills-v3-redo5/combo_opening_ribbon": "N_s6971.png"
+  "skills-v3-redo5/combo_opening_ribbon": "N_s6971.png",
+  "hero-skins/hero_star_knight": "O_s1.png",
+  "hero-skins/hero_chef": "O_s1.png",
+  "hero-skins/hero_void_pirate": "O_s1.png",
+  "hero-skins/hero_noodle_ninja": "O_s1.png",
+  "hero-skins/hero_alchemist": "O_s1.png",
+  "hero-skins/hero_sparkplug": "O_s1.png",
+  "hero-skins/hero_beast_tamer": "O_s1.png",
+  "hero-skins/hero_glacier_monk": "O_s1.png",
+  "hero-skins/hero_hourglass_hermit": "O_s1.png",
+  "loading/loading_bg": "O_s1.png",
+  "loading/keyart_battle_landscape": "O_s1.png",
+  "loading/keyart_battle_portrait": "O_s1.png"
 }
