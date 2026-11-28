@@ -360,7 +360,7 @@ namespace RogueStars.Client.Editor
         /// <summary>
         /// Small kit bits (picks "ui-kit-v2-bits/…"), trimmed and downscaled like the kit icons (mip-mapped): the part-slot
         /// glyphs (navy art, whitened in code: <c>KitArt.White</c> via <c>PartArt.SlotGlyph</c>; the arm glyph is still code-drawn)
-        /// and <c>pip_lock</c> (22 × 22 spec, the one lock glyph: <c>KitV2.LockIcon</c>).
+        /// and <c>pip_lock</c> (22 × 22 spec, the one lock glyph: <c>KitV2.LockSprite</c>).
         /// </summary>
         public static readonly string[] Bits = { "slot_glyph_head", "slot_glyph_body", "slot_glyph_legs", "slot_glyph_tail", "pip_lock" };
 

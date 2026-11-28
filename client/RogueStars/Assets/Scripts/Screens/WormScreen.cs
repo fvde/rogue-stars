@@ -270,7 +270,7 @@ namespace RogueStars.Client.Screens
                 {
                     icon.color = new Color(0.35f, 0.33f, 0.4f, 0.75f);
                     float ls = irt.sizeDelta.x * 0.44f;
-                    KitV2.Icon(hit, KitV2.LockIcon(), irt.anchoredPosition.x + (irt.sizeDelta.x - ls) / 2, -irt.anchoredPosition.y + (irt.sizeDelta.y - ls) / 2, ls, ls, "Lock");
+                    KitV2.Icon(hit, KitV2.LockSprite(), irt.anchoredPosition.x + (irt.sizeDelta.x - ls) / 2, -irt.anchoredPosition.y + (irt.sizeDelta.y - ls) / 2, ls, ls, "Lock");
                 }
                 if (f.Badge) KitV2.Badge(irt, "Badge");
                 var ff = f;
@@ -299,7 +299,7 @@ namespace RogueStars.Client.Screens
                     : KitV2.Box(stage, "tab_inactive", x, 1067, 357, 136, KitV2.TabInactive, 32, 6.7f, KitV2.Ink, null, "Tab:" + label).rectTransform;
                 bool locked = t == WormTab.Levels && !levelUnlocked;
                 KitV2.Text(tab, label, 0, active ? 26 : 22, 357, active ? 59 : 53, active ? 50.7f : 45.3f, locked ? Theme.Hex(0xB0A8D0) : Color.white, TextAnchor.MiddleCenter, "Label");
-                if (locked) KitV2.Icon(tab, KitV2.LockIcon(), 286, 30, 44, 44, "Lock");
+                if (locked) KitV2.Icon(tab, KitV2.LockSprite(), 286, 30, 44, 44, "Lock");
                 bool dot = t == WormTab.Parts ? partsDot : t == WormTab.Levels && levelsDot;
                 if (dot) KitV2.Badge(tab, "Badge");
                 var tt = t;

@@ -71,12 +71,12 @@ namespace RogueStars.Client.Tests
             Assert.That(body.r == 255 && body.g == 255 && body.b == 255 && body.a == 200, Is.True, body.ToString());
             var line = KitArt.WhitePixel(new Color32(255, 255, 255, 255));
             Assert.That(line.r < 60 && line.b < 80, Is.True, line.ToString());
-            Assert.That(KitV2.LockIcon(), Is.SameAs(KitArt.Get(KitV2.LockId)).And.Not.Null, "THE lock glyph: pip_lock");
+            Assert.That(KitV2.LockSprite(), Is.SameAs(KitArt.Get(KitV2.LockId)).And.Not.Null, "THE lock glyph: pip_lock");
             var go = new GameObject("KitHost", typeof(RectTransform));
             try
             {
                 var strip = KitV2.PipStrip(go.transform, 0, 0, new System.Collections.Generic.List<Color?>(), 1);
-                Assert.That(strip.Find("Lock").GetComponent<UnityEngine.UI.Image>().sprite, Is.SameAs(KitV2.LockIcon()), "locked pips show the padlock");
+                Assert.That(strip.Find("Lock").GetComponent<UnityEngine.UI.Image>().sprite, Is.SameAs(KitV2.LockSprite()), "locked pips show the padlock");
             }
             finally { Object.DestroyImmediate(go); }
         }

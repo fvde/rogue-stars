@@ -222,13 +222,7 @@ namespace RogueStars.Client.UiKit
 
         // ---- lock ---------------------------------------------------------------------------------------------------------
 
-        /// <summary>The kit id of the one lock glyph (spec 22 × 22: locked pips, locked tiles, tabs and nodes).</summary>
+        /// <summary>The kit id of the one lock glyph (spec 22 × 22), drawn by <see cref="LockSprite"/>.</summary>
         public const string LockId = "pip_lock";
-
-        /// <summary>
-        /// THE lock glyph of locked UI: the approved kit <c>pip_lock</c> (grey padlock), else the code-drawn gold lock
-        /// (<c>SummonArt.Icon("lock")</c>).
-        /// </summary>
-        public static Sprite LockIcon() => KitArt.Get(LockId) ?? RogueStars.Client.World.SummonArt.Icon("lock");
     }
 }

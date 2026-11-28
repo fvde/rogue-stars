@@ -206,7 +206,7 @@ namespace RogueStars.Client.Screens
                 lockRt.anchorMin = lockRt.anchorMax = new Vector2(0.5f, 0.5f);
                 lockRt.sizeDelta = new Vector2(64, 64);
                 var li = lockRt.gameObject.AddComponent<Image>();
-                li.sprite = KitV2.LockIcon(); li.preserveAspect = true; li.raycastTarget = false;
+                li.sprite = KitV2.LockSprite(); li.preserveAspect = true; li.raycastTarget = false;
             }
             var col = Ui.Column(top, 4, 0, null, "Info");
             Ui.Size(col, -1, PortraitSize, 1);

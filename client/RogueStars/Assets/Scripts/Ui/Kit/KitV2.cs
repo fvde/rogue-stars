@@ -263,7 +263,7 @@ namespace RogueStars.Client.UiKit
                 else
                 {
                     // the kit padlock (22 × 22 spec, fitted into the socket), else the code-drawn grey lock block
-                    var l = KitArt.Get(LockId) != null ? Icon(strip, LockIcon(), px + 4, (h - 24) / 2, 22, 24, "Lock") : Box(strip, LockId, px + 7, 7, 16, 19, PipLock, 5.3f);
+                    var l = KitArt.Get(LockId) != null ? Icon(strip, LockSprite(), px + 4, (h - 24) / 2, 22, 24, "Lock") : Box(strip, LockId, px + 7, 7, 16, 19, PipLock, 5.3f);
                     l.name = "Lock";
                 }
             }

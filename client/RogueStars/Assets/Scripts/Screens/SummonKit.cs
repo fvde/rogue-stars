@@ -153,7 +153,7 @@ namespace RogueStars.Client.Screens
             }
             if (dim) { var d = Ui.RoundPanel(box.transform, new Color(0, 0, 0, 0.5f), size * 0.18f, "Dim"); Ui.Stretch(d.rectTransform); d.raycastTarget = false; }
             if (state == "claimed") Place(Img(box.transform, SummonArt.Icon("check"), "Claimed"), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size * 0.7f, size * 0.7f));
-            else if (state == "locked") Place(Img(box.transform, KitV2.LockIcon(), "Locked"), new Vector2(1, 1), new Vector2(size * 0.12f, size * 0.12f), new Vector2(size * 0.4f, size * 0.4f));
+            else if (state == "locked") Place(Img(box.transform, KitV2.LockSprite(), "Locked"), new Vector2(1, 1), new Vector2(size * 0.12f, size * 0.12f), new Vector2(size * 0.4f, size * 0.4f));
             if (caption != null)
             {
                 var c = Chunky(root, caption, 26, Color.white, TextAnchor.UpperCenter, "Caption");

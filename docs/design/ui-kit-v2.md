@@ -130,7 +130,7 @@ header, explainers, `SummonArt.CurrencyIcon`); the code bolt (`ScreenArt.Icon("s
 - Kit bits (picks `ui-kit-v2-bits/…`, `KitImportRules.Bits`, trimmed, downscaled to 256 and mip-mapped like kit icons):
   `slot_glyph_head`, `_body`, `_legs`, `_tail` (navy art; `PartArt.SlotGlyph` whitens it in code, `KitArt.White`: navy body →
   white, white detail lines → navy, so callers tint it like before; without a graphics device, and for the arm whose glyph is
-  still in review, the code-drawn glyph) and `pip_lock` (spec 22x22). `KitV2.LockIcon()` (`KitV2.LockId`) is THE lock glyph:
+  still in review, the code-drawn glyph) and `pip_lock` (spec 22x22). `KitV2.LockSprite()` (`KitV2.LockId`) is THE lock glyph (also the home nav tiles and quick band):
   locked rune pips (`KitV2.PipStrip`), locked part tiles, worm tabs / slots, hero / mount cards, breeding, summon reward slots,
   the lab's locked nodes; fallback the drawn lock (`SummonArt.Icon("lock")`).
 - `mounts-redo/mount_rift_racer` → `Art/Slice/Mounts/mount_rift_racer` (the purple hover bike; same mount id).
