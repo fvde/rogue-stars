@@ -533,10 +533,10 @@ namespace RogueStars.Client.Screens
 
         /// <summary>
         /// THE switch of the next-feature banner (owner, 2026-11-28: redesign it with the kit, three options to pick from):
-        /// <see cref="KitV2.UnlockBanner.Pill"/> (A), <see cref="KitV2.UnlockBanner.Band"/> (B, the default: a level hex counting
+        /// <see cref="KitV2.UnlockBanner.Pill"/> (A, the owner's pick: the locked feature's dimmed icon + "New feature in N levels"), <see cref="KitV2.UnlockBanner.Band"/> (B: a level hex counting
         /// down and a mini progress bar, no name or art, so the surprise stays) or <see cref="KitV2.UnlockBanner.Tile"/> (C).
         /// </summary>
-        public const KitV2.UnlockBanner TeaserStyle = KitV2.UnlockBanner.Band;
+        public const KitV2.UnlockBanner TeaserStyle = KitV2.UnlockBanner.Pill; // owner picked A (2026-11-28)
 
         /// <summary>Forces a banner option (showcase screenshots); null = <see cref="TeaserStyle"/>.</summary>
         public static KitV2.UnlockBanner? TeaserStyleOverride;

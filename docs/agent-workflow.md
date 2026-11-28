@@ -1,0 +1,25 @@
+# Agent workflow and token budget
+
+How the coordinating Claude session works on this repo with background agents. Adopted 2026-11-28 by the owner after a day
+with ~15 large parallel agents (200k–650k tokens each, ~5M in total) and heavy screenshot use.
+
+## Rules
+
+1. **Small tasks inline.** A fix that takes a handful of tool calls (one file, a known spot, e.g. the boss rail shape) is
+   done by the coordinator directly. Agents only for genuinely large work.
+2. **At most 1–2 agents at a time.** No fan-out of 3–4 parallel agents. Multi-batch work (e.g. migrating screens to the UI
+   kit) runs batch by batch, one agent after the other.
+3. **Fewer screenshots.** One showcase run per change, zoomed crops only where the owner flagged something. No default
+   full before/after sets; the coordinator looks at one representative image, not every file.
+4. **Targeted tests while working, one full suite before merge.** Agents run the tests for what they touched while
+   iterating and the full .NET + Unity EditMode suites once at the end. The coordinator runs the full suites once after
+   merging, not again per follow-up unless code changed.
+5. **Short briefs, short reports.** Briefs point at docs and files instead of restating them (`docs/design/*`, this file,
+   `docs/ENGINEERING.md`); agents report in one short paragraph plus the commit sha and the paths that matter.
+6. **Batched art imports.** Approved picks from the art session are collected and imported in one importer run, not one run
+   per message.
+
+## Still required
+
+- Unity only with `-batchmode`, one instance machine-wide (wait while `pgrep -x Unity` finds one).
+- All tests green before anything is pushed; releases only with the owner's explicit OK.

@@ -74,3 +74,7 @@ Grant rewards through `ctx.Grant(...)` so every reward kind goes through its own
 - **Timers:** long actions (construction, breeding, laboratory research) use City's `TimerSystem` so speed-ups apply.
 Only edit files outside your workstream folder when this list says so; if you must touch a core file,
 keep the change minimal and mention it in your summary.
+
+## Agent workflow
+
+Token budget and how background agents are used: see [agent-workflow.md](agent-workflow.md).

@@ -102,7 +102,9 @@ namespace RogueStars.Client.Tests
         {
             var hub = Hub;
             var teaser = hub.Root.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "Teaser");
-            Assert.That(teaser.GetComponentsInChildren<Image>(true).Any(i => i.name == "Icon" && i.sprite != null), Is.False, "no feature art: a surprise");
+            // owner picked banner A (2026-11-28): the feature's icon shows dimmed and locked, but never its name
+            var next = Features.Next(S, C, _f.Clock.NowMs);
+            Assert.That(teaser.GetComponentsInChildren<Text>(true).Any(t => !string.IsNullOrEmpty(next.Name) && t.text.Contains(next.Name)), Is.False, "the name stays a surprise");
             Assert.That(teaser.GetComponentsInChildren<Text>(true).Any(t => t.name == "TeaserText" && t.text == KitV2.BannerLine(HubScreen.TeaserStyle, Features.Next(S, C, _f.Clock.NowMs).LevelsToGo, Features.Next(S, C, _f.Clock.NowMs).Level)), Is.True);
         }
 
