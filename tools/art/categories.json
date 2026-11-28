@@ -679,6 +679,14 @@
     "brand-logo3": [
       "logo",
       "Loading and brand"
+    ],
+    "brand-mark": [
+      "icon",
+      "Loading and brand"
+    ],
+    "brand-battle": [
+      "fullframe",
+      "Loading and brand"
     ]
   }
 }

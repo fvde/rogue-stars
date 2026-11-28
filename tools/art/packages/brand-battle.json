@@ -1,0 +1,22 @@
+{
+  "_about": "Owner 2026-11-28: loading screens must show awesome scenes from the game, a sick space battle with the main characters (the worm, aliens, bosses). This is the battle backdrop only; brand_compose.py battle places the REAL game sprites (worm, approved aliens, an approved boss) in it. One seed each.",
+  "name": "pkg-brand-battle",
+  "width": 704,
+  "height": 1536,
+  "seeds": [
+    9491
+  ],
+  "fullframe": true,
+  "variants": [
+    {
+      "key": "Z",
+      "model": "flux",
+      "style": "comic style hand drawn epic outer space battle background, bold ink outlines, bright saturated colors with cel shading, dynamic diagonal composition, vertical mobile game splash art"
+    }
+  ],
+  "negative": "text, letters, user interface, watermark, blurry, photo, realistic, worm, characters, creatures",
+  "subjects": {
+    "battle_lasers": "crossing pink and teal laser beams, bright orange explosions, flying debris and sparks, tiny distant spaceships, a swirling purple nebula, a big glowing explosion high in the upper middle, the lower third fades into dark calm space",
+    "battle_planet": "a huge cracked glowing alien planet in the upper half, laser beams and explosions across the sky, flying debris and asteroid chunks, a teal nebula, the lower third fades into dark calm space"
+  }
+}

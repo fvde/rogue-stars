@@ -1,0 +1,18 @@
+{
+  "_about": "Owner 2026-11-28: 'a logo needs to be a small icon, no background, that conveys the essence of the game' (worm hero, space, dice-roll runs). Concept check: one seed each.",
+  "variants_from": "~/Projects/rogue-stars/tools/art/prompts/direction-icon-n.json",
+  "name": "pkg-brand-mark",
+  "width": 512,
+  "height": 512,
+  "seeds": [
+    9481
+  ],
+  "suffix": ", game logo mark, one single bold compact emblem shape that reads at small size, centered, isolated on a plain pure white background",
+  "negative": "text, letters, words, numbers, background scenery, watermark, blurry, photo, frame, border, shadow, pedestal, arms, legs, multiple worms",
+  "subjects": {
+    "mark_star_burst": "a cute chubby pink cartoon worm hero with two thin black antennae ending in round pink balls, big black oval eyes, rosy cheeks and a confident smile, no arms or legs, bursting forward out of a big chunky golden five-pointed star",
+    "mark_dice_ship": "a cute chubby pink cartoon worm hero with two thin black antennae ending in round pink balls, big black oval eyes, rosy cheeks and a confident smile, no arms or legs, riding a chunky purple six-sided dice shaped like a little spaceship with a flame thruster and gold star pips",
+    "mark_ringed_planet": "a cute chubby pink cartoon worm hero with two thin black antennae ending in round pink balls, big black oval eyes, rosy cheeks and a confident smile, no arms or legs, curled around a small purple planet like the planet ring, its head resting on top of the planet",
+    "mark_star_shield": "a bold shield emblem with a big golden star on top and a cute chubby pink cartoon worm hero with two thin black antennae ending in round pink balls, big black oval eyes, rosy cheeks and a confident smile, no arms or legs peeking out from the middle of the shield"
+  }
+}
