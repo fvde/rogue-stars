@@ -1,0 +1,16 @@
+{
+  "_about": "Owner 2026-11-28 (R48): Signals (code id alien_tokens, the alien summon currency) needs a new concept, not another orb. Four concepts; the approved one becomes summon/menu icon 'signal' (kit icon_signals).",
+  "variants_from": "~/Projects/rogue-stars/tools/art/prompts/direction-icon-n.json",
+  "suffix": ", game currency icon, one single simple solid object, centered, isolated on a plain pure white background",
+  "negative": "text, letters, numbers, frame, border, background scenery, watermark, blurry, photo, halo, sparkles, glow patch, pedestal, base, stand, ground, shadow, face, eyes, multiple objects, coin, badge, orb, sphere, wifi symbol, radio waves",
+  "width": 512,
+  "height": 512,
+  "name": "pkg-signal-redo2",
+  "seeds": [7491, 7492],
+  "subjects": {
+    "signal_crystal": "signal: a glowing purple alien transmitter crystal with three short prongs, each tip lit bright teal, one single solid object, bold black outline, flat colors",
+    "signal_beacon": "signal: a small chunky purple alien beacon lamp with a big glowing teal bulb on top, one single solid object, bold black outline, flat colors",
+    "signal_flare": "signal: a purple alien signal flare cartridge with a bright green glowing tip, tilted, one single solid object, bold black outline, flat colors",
+    "signal_tuning_fork": "signal: a purple alien tuning fork with glowing teal tines, one single solid object, bold black outline, flat colors"
+  }
+}

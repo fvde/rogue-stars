@@ -1,0 +1,16 @@
+{
+  "_about": "Owner 2026-11-28 (R48): combo_opening needs a new concept, the flag made no sense. Skill: Opening Flurry, +30% combo chance on your first turn each battle (Combo family, purple). Four concepts; the approved one becomes combo_opening.",
+  "variants_from": "~/Projects/rogue-stars/tools/art/prompts/direction-icon-n.json",
+  "suffix": ", simple flat game skill icon, one single clear object, very few details, two or three flat colors, thick black outline, centered, isolated on a plain pure white background",
+  "negative": "text, letters, numbers, frame, border, background scenery, watermark, blurry, photo, words, caption, label, typography, writing, multiple icons, halo, aura, glow, sparkles, crown, ornate, clutter, many details, background, flag, scattered pieces, debris, particles, many small objects",
+  "width": 512,
+  "height": 512,
+  "name": "pkg-skills-v3-redo5",
+  "seeds": [6971, 6972],
+  "subjects": {
+    "combo_opening_fists": "two purple boxing gloves punching forward side by side in a quick double jab, drawn big and bold, bold comic cartoon style with a thick black outline, hard-edged two-tone cel shading",
+    "combo_opening_starting_block": "a purple sprinter's starting block with a golden burst shape fused to its front edge, drawn big and bold, bold comic cartoon style with a thick black outline, hard-edged two-tone cel shading",
+    "combo_opening_ribbon": "a purple fist bursting through a torn golden finish ribbon, one solid shape, drawn big and bold, bold comic cartoon style with a thick black outline, hard-edged two-tone cel shading",
+    "combo_opening_triple_slash": "three parallel purple claw slashes joined at the base into one solid fan shape, drawn big and bold, bold comic cartoon style with a thick black outline, hard-edged two-tone cel shading"
+  }
+}
