@@ -83,13 +83,30 @@ namespace RogueStars.Client.Tests
                 var ti = (TextureImporter)AssetImporter.GetAtPath("Assets/Art/Resources/Art/Ui/Kit/" + id + ".png");
                 Assert.That(ti, Is.Not.Null, id);
                 Assert.That(ti.textureType, Is.EqualTo(TextureImporterType.Sprite), id);
-                Assert.That(ti.mipmapEnabled, Is.False, id);
-                Assert.That(ti.filterMode, Is.EqualTo(FilterMode.Bilinear), id);
+                bool icon = KitImportRules.IsIcon(id); // small icons are mip-mapped (no aliasing specks at phone size)
+                Assert.That(ti.mipmapEnabled, Is.EqualTo(icon), id);
+                Assert.That(ti.filterMode, Is.EqualTo(icon ? FilterMode.Trilinear : FilterMode.Bilinear), id);
                 Assert.That(ti.textureCompression, Is.EqualTo(TextureImporterCompression.CompressedHQ), id);
                 var settings = new TextureImporterSettings();
                 ti.ReadTextureSettings(settings);
                 Assert.That(settings.spriteMeshType, Is.EqualTo(SpriteMeshType.FullRect), id);
             }
+        }
+
+        [Test]
+        public void SmallIcons_AreMipMapped_FramesAndBackdropsAreNot()
+        {
+            foreach (var folder in new[] { "Skills", "Status", "Hub/Icons", "Run/Icons" })
+            {
+                var guids = AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Art/Resources/Art/" + folder });
+                Assert.That(guids, Is.Not.Empty, folder);
+                var path = AssetDatabase.GUIDToAssetPath(guids[0]);
+                var ti = (TextureImporter)AssetImporter.GetAtPath(path);
+                Assert.That(ti.mipmapEnabled, Is.True, path);
+                Assert.That(ti.filterMode, Is.EqualTo(FilterMode.Trilinear), path);
+            }
+            var frame = (TextureImporter)AssetImporter.GetAtPath("Assets/Art/Resources/Art/Ui/Kit/topbar.png");
+            Assert.That(frame.mipmapEnabled, Is.False);
         }
 
         [Test]

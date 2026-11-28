@@ -61,9 +61,20 @@ namespace RogueStars.Client.Editor
                 ti.textureCompression = TextureImporterCompression.CompressedHQ;
                 ti.maxTextureSize = KitImportRules.IsIcon(kitId) ? 256 : 2048;
             }
+            // small icons (owner, 2026-11-28: highlights and fine detail turned into noise at phone size): mip maps with a
+            // Kaiser filter + trilinear sampling, so a 256 px icon drawn at 48–90 px is averaged down instead of point-picking
+            // bright specks (sizes keep their caps: a big centrepiece like the tombstone stays sharp)
+            if (IsSmallIcon(assetPath, kitId))
+            {
+                ti.mipmapEnabled = true;
+                ti.mipmapFilter = TextureImporterMipFilter.KaiserFilter;
+                ti.borderMipmap = false;
+                s.filterMode = FilterMode.Trilinear;
+                s.mipmapEnabled = true;
+            }
             ti.SetTextureSettings(s);
             // trimmed props / NPCs / markers / buildings (≤ 768 px sources): capped at 1024, compressed (ASTC on Android) like the rest
-            if (assetPath.Contains("/Art/Run/") || assetPath.Contains("/Art/Slice/Markers/") || assetPath.Contains("/Art/Slice/SetPieces/") || IsBuilding(assetPath))
+            if ((assetPath.Contains("/Art/Run/") || assetPath.Contains("/Art/Slice/Markers/") || assetPath.Contains("/Art/Slice/SetPieces/") || IsBuilding(assetPath)))
             {
                 ti.maxTextureSize = 1024;
                 ti.textureCompression = TextureImporterCompression.Compressed;
@@ -72,8 +83,8 @@ namespace RogueStars.Client.Editor
             if (assetPath.Contains("/Art/Slice/Textures/")) { ti.isReadable = true; ti.wrapMode = TextureWrapMode.Repeat; }
         }
 
-        /// <summary>Bumped when the import rules change (Unity reimports the art): 2 = ground-contact pivots of standing art (3: footprint x over the lower quarter; 4: the hero worm stands too).</summary>
-        public override uint GetVersion() => 4;
+        /// <summary>Bumped when the import rules change (Unity reimports the art): 2 = ground-contact pivots of standing art (3: footprint x over the lower quarter; 4: the hero worm stands too; 5: mip-mapped small icons).</summary>
+        public override uint GetVersion() => 7;
 
         /// <summary>Reimports the standing board art (after a change of the contact rules; batch: -executeMethod).</summary>
         [MenuItem("Tools/Art/Reimport Standing Art (contact pivots)")]
@@ -90,6 +101,16 @@ namespace RogueStars.Client.Editor
         /// <summary>Board art that stands on the ground: tile markers, set pieces, scatter props and the hero worm (the board token).</summary>
         public static bool IsStanding(string path) =>
             path.Contains("/Art/Slice/Markers/") || path.Contains("/Art/Slice/SetPieces/") || path.Contains("/Art/Slice/Scatter/") || path.Contains("/Art/Hero/");
+
+        /// <summary>
+        /// Icons drawn small (≤ ~200 px at 1080 width): skills, statuses, hub / run / summon icons, HUD icons, part art and the
+        /// UI kit icons (bar icons included). They get mip maps so fine highlights average out instead of aliasing.
+        /// </summary>
+        public static bool IsSmallIcon(string path, string kitId = null) =>
+            (kitId != null && KitImportRules.IsIcon(kitId))
+            || path.Contains("/Art/Skills/") || path.Contains("/Art/Status/") || path.Contains("/Art/Hub/Icons/")
+            || path.Contains("/Art/Run/Icons/") || path.Contains("/Art/Summon/Icons/") || path.Contains("/Art/Slice/Hud/")
+            || path.Contains("/Art/Parts/");
 
         /// <summary>City building art (one per blueprint, standing on its foundation plate).</summary>
         public static bool IsBuilding(string path) => path.Contains("/Art/City/Buildings/");
