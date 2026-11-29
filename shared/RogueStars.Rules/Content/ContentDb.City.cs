@@ -127,7 +127,7 @@ namespace RogueStars.Rules.Content
         public string Description;
         public Rarity Rarity;
         public BuildingCategory Category;
-        /// <summary>Footprint (unrotated), from the rarity (CityTuningDef.Footprint).</summary>
+        /// <summary>Footprint (unrotated): from the building's art (ContentDb.ArtFootprints), else the rarity's (BuildingRarityTuning).</summary>
         public int Width = 1;
         public int Height = 1;
         /// <summary>Copies a player may own of this building (CityTuningDef.Copies by rarity unless set).</summary>
@@ -461,13 +461,29 @@ namespace RogueStars.Rules.Content
         private static PlacementSkillDef Skill(PlacementKind kind, double pct, double max, string text, string target = null, int count = 0, double flat = 0) =>
             new PlacementSkillDef { Kind = kind, Pct = pct, MaxPct = max, Text = text, Target = target, Count = count, Flat = flat };
 
+        /// <summary>
+        /// Footprints (unrotated W × H) measured from each building's art (owner, 2026-11-29: "fix the building shapes to the shapes
+        /// of the artwork"): W = the foundation plate's lower-left edge (grid x), H = its lower-right edge (grid y), rounded to whole
+        /// tiles at the building's rarity size. Table and method: docs/design/city.md "Footprints from the art". Buildings not listed
+        /// keep their rarity's footprint.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, (int W, int H)> ArtFootprints = new Dictionary<string, (int W, int H)>
+        {
+            ["bp_ore_mine"] = (1, 2),
+            ["bp_fuel_refinery"] = (1, 2), ["bp_gear_works"] = (1, 2), ["bp_training_grounds"] = (1, 2), ["bp_observatory"] = (1, 2),
+            ["bp_breeding_pen"] = (2, 2), ["bp_stamina_well"] = (2, 2),
+            ["bp_token_relay"] = (2, 3), ["bp_part_fabricator"] = (2, 3),
+            ["bp_barracks_dome"] = (3, 3), ["bp_scout_post"] = (3, 3), ["bp_war_academy"] = (3, 3), ["bp_signal_beacon"] = (3, 3),
+        };
+
         private BlueprintDef CityDef(string id, string name, Rarity rarity, BuildingCategory cat, BuildingCostType cost, string description, PlacementSkillDef placement)
         {
             var r = CityTuning.Rarity[(int)rarity];
+            var foot = ArtFootprints.TryGetValue(id, out var f) ? f : (r.Width, r.Height);
             var d = new BlueprintDef
             {
                 Id = id, Name = name, Rarity = rarity, Category = cat, CostType = cost, Description = description, Placement = placement,
-                Width = r.Width, Height = r.Height, Copies = r.Copies, WorkerSlots = 1,
+                Width = foot.Item1, Height = foot.Item2, Copies = r.Copies, WorkerSlots = 1,
             };
             Blueprints.Add(id, d);
             return d;

@@ -46,7 +46,7 @@ public class CityTests
     // ---- content ----
 
     [Fact]
-    public void Content_TwentyFourBuildings_FootprintAndCopiesByRarity()
+    public void Content_TwentyFourBuildings_CopiesByRarity_FootprintFromTheArt()
     {
         var c = new ContentDb();
         var ids = new[]
@@ -62,7 +62,7 @@ public class CityTests
         foreach (var d in c.Blueprints.Values)
         {
             Assert.Equal(d.Id == ContentDb.LaunchPodId ? 1 : copies[(int)d.Rarity], d.Copies);
-            Assert.Equal(foot[(int)d.Rarity], (d.Width, d.Height));
+            Assert.Equal(ContentDb.ArtFootprints.TryGetValue(d.Id, out var art) ? art : foot[(int)d.Rarity], (d.Width, d.Height));
             bool noSkill = d.Id == ContentDb.LaunchPodId || d.Id == ContentDb.LaboratoryId || d.Id == ContentDb.ShardReactorId;
             Assert.Equal(noSkill, d.Placement == null);
         }
@@ -73,6 +73,13 @@ public class CityTests
         Assert.Equal(Rarity.Legendary, c.Blueprint("bp_scout_post").Rarity);
         Assert.Equal(Rarity.Legendary, c.Blueprint("bp_war_academy").Rarity);
         Assert.Equal(3, c.Blueprints.Values.Count(d => d.Pull != null));
+        // footprints from the art (docs/design/city.md "Footprints from the art"): near-square plates square, lopsided ones W < H
+        Assert.Equal((1, 2), (c.Blueprint("bp_ore_mine")!.Width, c.Blueprint("bp_ore_mine")!.Height));
+        Assert.Equal((1, 2), (c.Blueprint("bp_fuel_refinery")!.Width, c.Blueprint("bp_fuel_refinery")!.Height));
+        Assert.Equal((2, 2), (c.Blueprint("bp_breeding_pen")!.Width, c.Blueprint("bp_breeding_pen")!.Height));
+        Assert.Equal((3, 3), (c.Blueprint("bp_barracks_dome")!.Width, c.Blueprint("bp_barracks_dome")!.Height));
+        Assert.Equal((2, 3), (c.Blueprint("bp_part_fabricator")!.Width, c.Blueprint("bp_part_fabricator")!.Height));
+        Assert.All(ContentDb.ArtFootprints.Keys, id => Assert.NotNull(c.Blueprint(id)));
         // Squad slots come from the Launch Pod only.
         foreach (var d in c.Blueprints.Values)
             if (d.Id != ContentDb.LaunchPodId) Assert.DoesNotContain(d.Milestones, m => m.Kind == BoonKind.SquadSlots);
@@ -511,6 +518,34 @@ public class CityTests
         // The tile is free: an Epic (2×2) building goes exactly where the foundry stood, and the timer passes.
         BuildAt(e, ref s, "bp_regen_spire", 9, 11, T0 + Min, out _);
         e.Settle(s, T0 + 2 * Hour);
+    }
+
+    // ---- footprints from the art (Version 1 → 2) ----
+
+    [Fact]
+    public void FootprintsFromArt_Version1Save_StoresOnlyTheBuildingsThatNoLongerFit()
+    {
+        var e = Engine();
+        var s = Rich(e);
+        foreach (var bp in new[] { Farm, "bp_stamina_well" }) GrantBlueprint(e, s, bp);
+        // a farm beside the plaza, and a Stamina Well saved when it was 2×1 at (6..7, 8): now 2×2 (6..7, 8..9), over the farm
+        s.City.Buildings.Add(new CityBuilding { Uid = Farm + "#1", BlueprintId = Farm, X = 7, Y = 9, Placed = true, Level = 3, LastSettleMs = T0 });
+        s.City.Buildings.Add(new CityBuilding { Uid = "bp_stamina_well#1", BlueprintId = "bp_stamina_well", X = 6, Y = 8, Placed = true, Level = 4, LastSettleMs = T0 });
+        GrantAlien(e, s, "alien_zib");
+        AlienSystem.Owned(s, "alien_zib").WorkBuildingId = "bp_stamina_well#1";
+        s.City.Version = 1;
+        CityLayout.Invalidate(s);
+        Assert.False(CityLayout.Check(CityLayout.Grid(s, e.Content)).Ok);
+
+        e.Settle(s, T0 + 1000);
+        Assert.Equal(CitySystem.LayoutVersion, s.City.Version);
+        var well = CitySystem.Building(s, "bp_stamina_well#1")!;
+        Assert.Equal((false, 4), (well.Placed, well.Level)); // stored with its level
+        Assert.Equal((true, 7, 9), (CitySystem.Building(s, Farm + "#1")!.Placed, CitySystem.Building(s, Farm + "#1")!.X, CitySystem.Building(s, Farm + "#1")!.Y));
+        Assert.Null(AlienSystem.Owned(s, "alien_zib").WorkBuildingId);
+        Assert.True(CityLayout.Check(CityLayout.Grid(s, e.Content)).Ok);
+        e.Settle(s, T0 + 2000); // once
+        Assert.True(CitySystem.Building(s, Farm + "#1")!.Placed);
     }
 
     // ---- the redesign reset ----

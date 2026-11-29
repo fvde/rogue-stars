@@ -43,8 +43,9 @@ namespace RogueStars.Rules.Systems
         public const string TimerUpgrade = "city_upgrade";
         public const string TimerDig = "city_dig";
         public const int MaxStars = 10;
-        /// <summary>CityState.Version of the redesigned city.</summary>
-        public const int LayoutVersion = 1;
+        /// <summary>CityState.Version: 1 = the redesigned city, 2 = footprints from the building art (StoreMisfits).</summary>
+        public const int LayoutVersion = 2;
+        private const int RedesignVersion = 1;
         private const double HourMs = 3_600_000.0;
         private const double DayMs = 24 * HourMs;
 
@@ -511,7 +512,8 @@ namespace RogueStars.Rules.Systems
 
         private static void Settle(CommandContext ctx)
         {
-            if (ctx.State.City.Version < LayoutVersion) Reset(ctx);
+            if (ctx.State.City.Version < RedesignVersion) Reset(ctx);
+            else if (ctx.State.City.Version < LayoutVersion) { StoreMisfits(ctx); ctx.State.City.Version = LayoutVersion; }
             DropRemovedBlueprints(ctx);
             TimerSystem.CompleteDue(ctx); // completes due construction/upgrades/digs at their exact end time first
             SettleAll(ctx.State, ctx.Content, ctx.NowMs);
@@ -587,6 +589,35 @@ namespace RogueStars.Rules.Systems
             city.UnlockedAreas.Clear();
             city.Version = LayoutVersion;
             CityLayout.Invalidate(s);
+        }
+
+        /// <summary>
+        /// Footprints from the building art (2026-11-29, pre-release, no migration): a save's layout stays, but every placed building
+        /// that no longer fits (overlaps another, leaves the land, sits on a street / feature / the plaza, or lost its street) goes to
+        /// storage with its level and stars, as the Store command does (production collected, its aliens idle). Repeats until the
+        /// layout checks clean (or only street problems are left, which footprints do not cause).
+        /// </summary>
+        public static void StoreMisfits(CommandContext ctx)
+        {
+            var s = ctx.State; var c = ctx.Content;
+            for (int guard = 0; guard < 64; guard++)
+            {
+                CityLayout.Invalidate(s);
+                var check = CityLayout.Check(CityLayout.Grid(s, c));
+                if (check.BadUids.Count == 0) break;
+                foreach (var uid in check.BadUids)
+                {
+                    var b = Building(s, uid);
+                    if (b == null || !b.Placed) continue;
+                    foreach (var a in Workers(s, b.Uid)) a.WorkBuildingId = null;
+                    var def = c.Blueprint(b.BlueprintId);
+                    if (def?.ProduceCurrency != null) CollectInto(ctx, b, def, null);
+                    b.Placed = false;
+                    b.Stored = 0;
+                }
+            }
+            CityLayout.Invalidate(s);
+            AlienSystem.SyncSquad(s);
         }
 
         /// <summary>

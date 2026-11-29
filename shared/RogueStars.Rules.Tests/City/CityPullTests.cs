@@ -95,8 +95,12 @@ public class CityPullTests
     {
         var e = TestHelpers.Engine();
         var s = Rich(e);
-        // The Beacon's Cliffside: +30% on the land edge: (6..7, 8..10) rotated, patch A (undug) to the west.
-        long t = BuildAt(e, ref s, "bp_signal_beacon", 6, 8, T0, out var beacon, rotated: true);
+        // The Beacon's Cliffside: +30% on the land edge: 3×3 at (4..6, 8..10) on patch A (dug), patches I / N (undug) to the west,
+        // linked by a street at (7,9) to the plaza.
+        s.City.DugPatches.Add("patch_a");
+        CityLayout.Invalidate(s);
+        Ok(e, ref s, new CityStreets { Adds = new List<int> { CityLayout.Cell(e.Content, 7, 9) } }, T0);
+        long t = BuildAt(e, ref s, "bp_signal_beacon", 4, 8, T0, out var beacon);
         Assert.Equal(30, CityLayout.PlacementPct(s, e.Content, beacon));
         Staff(e, ref s, beacon, "alien_zib", t);
         Assert.Equal(0.65, CitySystem.ChancesPerDay(s, e.Content, CitySystem.Building(s, beacon)), 9);
