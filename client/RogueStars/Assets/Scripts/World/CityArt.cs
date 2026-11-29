@@ -105,6 +105,15 @@ namespace RogueStars.Client.World
             return a <= 1 ? 1.35f : a <= 2 ? 1.75f : a <= 4 ? 2.3f : a <= 6 ? 2.6f : 3.1f;
         }
 
+        /// <summary>The plaza's art id (Art/City/Buildings, imported like a building: pivot on its 3 × 3 plate).</summary>
+        public const string PlazaId = "bp_city_plaza";
+
+        /// <summary>
+        /// The owner's plaza (3 × 3, fenced, the fireplace in its middle with the glow baked in), or null: then the code-drawn
+        /// stone tiles, the campfire and the saucer stand in.
+        /// </summary>
+        public static Sprite Plaza() => ArtCatalog.Building(PlazaId);
+
         public static Sprite Fire() => ArtCatalog.RunProp("campfire_big") ?? ScreenArt.Prop("campfire_big");
         public static Sprite Saucer() => ArtCatalog.SliceSetPiece("crashed_saucer") ?? IsoArt.SetPiece("crashed_saucer");
 

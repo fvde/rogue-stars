@@ -482,6 +482,8 @@ namespace RogueStars.Client.Editor
             }
             // the parts v2 item icons (the owner's AI sheet crops): neighbour-cell bits dropped, trimmed
             foreach (var item in PartsImportRules.Plan(PartsImportRules.DefaultRoot, Files)) plan.Add(item);
+            // the owner's clean City buildings and the plaza (replace the old "buildings/*" slice picks): trimmed, plate pivots on import
+            foreach (var item in CityImportRules.Plan(CityImportRules.DefaultRoot, Files)) plan.Add(item);
             try
             {
                 AssetDatabase.StartAssetEditing();
