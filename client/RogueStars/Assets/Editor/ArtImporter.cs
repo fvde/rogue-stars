@@ -22,6 +22,8 @@ namespace RogueStars.Client.Editor
         public bool Trim;
         /// <summary>Copy only when the destination does not exist yet (curated full-frame backgrounds are never replaced).</summary>
         public bool KeepExisting;
+        /// <summary>Drop detached bits of neighbouring atlas cells before trimming (kit v3: <see cref="Kit3ImportRules.Isolate"/>).</summary>
+        public bool Isolate;
 
         public override string ToString() => Kind + " " + Id + ": " + Source + " → " + Dest;
     }
@@ -468,6 +470,12 @@ namespace RogueStars.Client.Editor
                     if (File.Exists(item.Source)) plan.Add(item);
                     else log.Add("missing   " + item.Source);
                 }
+            // kit v3 (the owner's UI kit packs): every table piece, isolated and trimmed
+            foreach (var item in Kit3ImportRules.Plan(Kit3ImportRules.DefaultRoot, Dirs))
+            {
+                if (File.Exists(item.Source)) plan.Add(item);
+                else log.Add("missing   " + item.Source);
+            }
             try
             {
                 AssetDatabase.StartAssetEditing();
@@ -476,6 +484,7 @@ namespace RogueStars.Client.Editor
                     var dest = Path.Combine(ResourcesRoot, item.Dest);
                     if (item.KeepExisting && File.Exists(dest)) { log.Add("kept      " + item.Dest); continue; }
                     var bytes = File.ReadAllBytes(item.Source);
+                    if (item.Isolate) bytes = Kit3ImportRules.Isolate(bytes) ?? bytes;
                     if (item.Trim) bytes = TrimToOpaque(bytes) ?? bytes;
                     if (File.Exists(dest) && File.ReadAllBytes(dest).SequenceEqual(bytes)) { log.Add("unchanged " + item.Dest); continue; }
                     Directory.CreateDirectory(Path.GetDirectoryName(dest));

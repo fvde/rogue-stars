@@ -110,13 +110,13 @@ namespace RogueStars.Client.UiKit
             LevelHex(holder, 10, (BannerHeight - hex) / 2, hex, (info.LevelsToGo > 0 ? info.LevelsToGo : info.Level).ToString(), "Hex");
             float tx = 10 + hex + 12, tw = BannerWidth - 22 - tx;
             // navy on the cream band (white outlined text washes out on it)
-            var t = Text(holder, BannerLine(UnlockBanner.Band, info.LevelsToGo, info.Level), tx, y + 8, tw, 44, 34, Ink, TextAnchor.MiddleLeft, "TeaserText", false);
+            var t = Text(holder, BannerLine(UnlockBanner.Band, info.LevelsToGo, info.Level), tx, y + 8, tw, 44, 34, KitTheme.V3 ? Color.white : Ink, TextAnchor.MiddleLeft, "TeaserText", KitTheme.V3);
             KitFit.On(t, 20);
             // the mini progress bar to the unlock level
             const float bh = 40;
             var bar = Box(holder, "hud_pill", tx, y + h - 10 - bh, tw, bh, Ink, bh / 2, 0, null, null, "Bar").rectTransform;
             var track = bar.GetComponent<Image>();
-            if (track.type == Image.Type.Sliced) track.pixelsPerUnitMultiplier = 34 * 2 / bh; // the pill's 34 px ends fit the 40 px bar
+            if (track.type == Image.Type.Sliced && !Kit3Art.IsV3(track.sprite)) track.pixelsPerUnitMultiplier = 34 * 2 / bh; // the pill's 34 px ends fit the 40 px bar
             const float inset = 5;
             float fw = (tw - 2 * inset) * Mathf.Clamp01(info.Progress);
             var fill = Box(bar, "season_bar_fill", inset, inset, Mathf.Max(bh - 2 * inset, fw), bh - 2 * inset, Yellow.top, (bh - 2 * inset) / 2, 0, null, Yellow.bottom, "Fill");

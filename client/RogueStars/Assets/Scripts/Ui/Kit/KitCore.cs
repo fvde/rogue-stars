@@ -20,13 +20,20 @@ namespace RogueStars.Client.UiKit
         public static Sprite Get(string piece)
         {
             if (string.IsNullOrEmpty(piece)) return null;
+            // kit v3 (KitTheme.V3): a v2 id with a v3 counterpart draws the v3 sprite (Kit3Art.V2Map)
+            var v3 = Kit3Art.For(piece);
+            if (v3 != null)
+            {
+                var s3 = Kit3Art.Get(v3);
+                if (s3 != null) return s3;
+            }
             if (Cache.TryGetValue(piece, out var s) && (s != null || !Application.isPlaying)) return s;
             s = Resources.Load<Sprite>(Folder + piece);
             Cache[piece] = s;
             return s;
         }
 
-        public static void ClearCache() { Cache.Clear(); OpaqueCache.Clear(); WhiteCache.Clear(); SolidCache.Clear(); SlicedCache.Clear(); }
+        public static void ClearCache() { Kit3Art.ClearCache(); Cache.Clear(); OpaqueCache.Clear(); WhiteCache.Clear(); SolidCache.Clear(); SlicedCache.Clear(); }
 
         /// <summary>
         /// The kit id of the stamina icon: the approved blue lightning bolt (bar icon, picks "bar-icons/icon_stamina"), the one
@@ -241,6 +248,7 @@ namespace RogueStars.Client.UiKit
         {
             var s = Get(piece);
             if (s == null) { UiShapes.Round(img, radius); return false; }
+            if (Kit3Art.Apply(img, s)) return true;
             img.sprite = s;
             img.type = s.border.sqrMagnitude > 0 ? Image.Type.Sliced : Image.Type.Simple;
             img.fillCenter = true;

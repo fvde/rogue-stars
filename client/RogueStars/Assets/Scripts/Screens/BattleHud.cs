@@ -72,7 +72,7 @@ namespace RogueStars.Client.Screens
             KitFit.On(h.Def, 18);
             KitV2.BarIcon(def, KitArt.Get("icon_def") ?? HudArt.Icon("shield"), "ShieldIcon", RowH);
 
-            h.SettingsButton = (RectTransform)KitV2.SettingsButton(root, 979, Row1, 80, HudArt.Icon("cog"), onSettings).transform;
+            h.SettingsButton = (RectTransform)KitV2.SettingsButton(root, 979, Row1, 80, KitV2.SettingsGlyph(), onSettings).transform;
 
             // row 2: run coins left, the round centred, skip right
             if (coins)

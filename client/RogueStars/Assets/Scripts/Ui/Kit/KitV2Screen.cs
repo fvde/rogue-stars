@@ -134,6 +134,8 @@ namespace RogueStars.Client.UiKit
         /// <summary>The round back button: <see cref="RoundButton"/> with the code-drawn white chevron ("BackButton").</summary>
         public static Button BackButton(Transform parent, Action onBack, float size = RoundButtonSize)
         {
+            var v3 = V3Icon("back");
+            if (v3 != null) return IconButton(parent, v3, onBack, size, "BackButton");
             var b = RoundButton(parent, null, null, onBack, size, "BackButton");
             Chevron((RectTransform)b.transform, size, "Glyph");
             return b;
@@ -141,15 +143,35 @@ namespace RogueStars.Client.UiKit
 
         /// <summary>The round "?" button (feature help; "HelpButton").</summary>
         public static Button HelpButton(Transform parent, Action onHelp, float size = RoundButtonSize) =>
-            RoundButton(parent, null, "?", onHelp, size, "HelpButton");
+            V3Icon("help") is Sprite v3 ? IconButton(parent, v3, onHelp, size, "HelpButton") : RoundButton(parent, null, "?", onHelp, size, "HelpButton");
 
         /// <summary>The round close button: <see cref="RoundButton"/> with a code-drawn white cross ("CloseButton").</summary>
         public static Button CloseButton(Transform parent, Action onClose, float size = 84)
         {
+            var v3 = V3Icon("close");
+            if (v3 != null) return IconButton(parent, v3, onClose, size, "CloseButton");
             var b = RoundButton(parent, null, null, onClose, size, "CloseButton");
             var rt = (RectTransform)b.transform;
             for (int i = 0; i < 2; i++) GlyphBar(rt, size * 0.5f, size * 0.12f, i == 0 ? 45 : -45, Vector2.zero, "Cross" + i);
             return b;
+        }
+
+        /// <summary>A kit v3 UI icon (<c>03_icons/&lt;name&gt;</c>: back, help, close, settings, mail…) while <see cref="KitTheme.V3"/> is on, else null.</summary>
+        public static Sprite V3Icon(string name) => KitTheme.V3 ? Kit3Art.Get(Kit3Art.Icons + name) : null;
+
+        /// <summary>
+        /// A kit v3 icon that is itself a button (back: the blue octagon with the chevron, help: the "?" disc, close: the red
+        /// octagon with the cross), drawn whole with its aspect, <paramref name="size"/> square, layout-friendly like
+        /// <see cref="RoundButton"/>. Named <paramref name="name"/>.
+        /// </summary>
+        public static Button IconButton(Transform parent, Sprite art, Action onClick, float size, string name)
+        {
+            var rt = Place(parent, name, 0, 0, size, size);
+            var le = rt.GetComponent<LayoutElement>();
+            le.ignoreLayout = false; le.preferredWidth = le.minWidth = le.preferredHeight = le.minHeight = size;
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = art; img.preserveAspect = true; img.color = Color.white;
+            return Tap(rt, onClick);
         }
 
         /// <summary>A "&lt;" chevron of two rounded white bars (navy rim) centred in a round button.</summary>
@@ -181,6 +203,9 @@ namespace RogueStars.Client.UiKit
 
         // ---- section header and content panel ---------------------------------------------------------------------------
 
+        /// <summary>Kit v3: the section title's inset (clear of the hologram brackets) and the rim a panel's / dialog's title band sits inside (board px).</summary>
+        public const int SectionInsetV3 = 60, PanelRimV3 = 16;
+
         /// <summary>Height of a <see cref="SectionHeader"/> and of a panel's / dialog's title band.</summary>
         public const float SectionHeight = 96, PanelRadius = 30;
 
@@ -197,12 +222,13 @@ namespace RogueStars.Client.UiKit
             img.raycastTarget = false;
             if (!Skin(img, "grid_header")) Fallback(img, GridHeader, PanelRadius, 5.3f, Ink);
             var t = Kit.Title(rt, text, 44, Color.white, TextAnchor.MiddleLeft, "Text");
-            Ui.Stretch(t.rectTransform, 32, 0, string.IsNullOrEmpty(right) ? 32 : 300, 0);
+            float inX = Kit3Art.IsV3(img.sprite) ? SectionInsetV3 : 32; // kit v3: clear of the hologram's corner brackets
+            Ui.Stretch(t.rectTransform, inX, 0, string.IsNullOrEmpty(right) ? inX : 300, 0);
             KitFit.On(t, 26);
             if (!string.IsNullOrEmpty(right))
             {
                 var r = Kit.Title(rt, right, 34, SubtitleInk, TextAnchor.MiddleRight, "Right");
-                Ui.Stretch(r.rectTransform, 0, 0, 32, 0);
+                Ui.Stretch(r.rectTransform, 0, 0, inX, 0);
                 r.rectTransform.anchorMin = new Vector2(1, 0); r.rectTransform.pivot = new Vector2(1, 0.5f);
                 r.rectTransform.sizeDelta = new Vector2(280, 0);
             }
@@ -221,7 +247,8 @@ namespace RogueStars.Client.UiKit
             img.raycastTarget = false;
             PanelSkin(img);
             var v = rt.gameObject.AddComponent<VerticalLayoutGroup>();
-            v.padding = new RectOffset(0, 0, 0, padding);
+            int rim = Kit3Art.IsV3(img.sprite) ? PanelRimV3 : 0; // kit v3: the title band sits inside the steel rim
+            v.padding = new RectOffset(rim, rim, rim, padding);
             v.spacing = 0;
             v.childControlWidth = v.childControlHeight = true;
             v.childForceExpandWidth = true; v.childForceExpandHeight = false;
@@ -272,8 +299,7 @@ namespace RogueStars.Client.UiKit
                 {
                     var tile = slot.gameObject.AddComponent<Image>();
                     tile.raycastTarget = false;
-                    var c = TileColors(tileRarity);
-                    if (!Skin(tile, TileId(tileRarity))) Fallback(tile, c.top, 24, 5.3f, Ink, c.bottom);
+                    SkinRarityTile(tile, tileRarity, 24, 5.3f);
                 }
                 if (icon != null)
                 {
@@ -301,8 +327,11 @@ namespace RogueStars.Client.UiKit
             return rt;
         }
 
-        /// <summary>Navy body text on the beige kit surfaces (list rows, cream cards).</summary>
-        public static readonly Color BodyInk = Theme.Hex(0x3A2E4A);
+        /// <summary>Body text of the list rows: navy on kit v2's beige band, pale lavender on kit v3's navy frame.</summary>
+        public static Color BodyInk => KitTheme.V3 ? SubtitleInk : BodyInkV2;
+
+        /// <summary>Kit v2's navy body ink (on the beige band).</summary>
+        public static readonly Color BodyInkV2 = Theme.Hex(0x3A2E4A);
 
         /// <summary>
         /// A tile card for grids (heroes, mounts, buildings, features): the navy <c>nav_tile</c> (9-slice 56) with the icon over

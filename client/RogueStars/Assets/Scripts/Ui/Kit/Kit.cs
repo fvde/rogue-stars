@@ -181,12 +181,14 @@ namespace RogueStars.Client.UiKit
 
         /// <summary>
         /// A kit button in one of the skin colours. Primary, Gold and Positive are the kit v2 yellow primary, Secondary, Accent
-        /// and Premium the blue secondary (<see cref="KitV2.Button"/>); Danger keeps the old code-drawn red face until the kit
-        /// has a neutral face to tint.
+        /// and Premium the blue secondary (<see cref="KitV2.Button"/>); Danger is kit v3's red face (<see cref="KitButtonStyle.Danger"/>),
+        /// under kit v2 the old code-drawn red face.
         /// </summary>
         public static Button Button(Transform parent, string text, Action onClick, KitButtonColor color = KitButtonColor.Primary, float width = -1,
             float height = Theme.ButtonHeight, bool interactable = true, int fontSize = Theme.FontNormal)
         {
+            if (color == KitButtonColor.Danger && KitTheme.V3)
+                return KitV2.Button(parent, text, onClick, KitButtonStyle.Danger, width, height, interactable, Mathf.Max(fontSize, 34));
             if (color != KitButtonColor.Danger)
             {
                 var style = color == KitButtonColor.Primary || color == KitButtonColor.Gold || color == KitButtonColor.Positive ? KitButtonStyle.Primary : KitButtonStyle.Secondary;

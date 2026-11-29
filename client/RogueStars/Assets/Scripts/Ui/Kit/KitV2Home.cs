@@ -142,7 +142,8 @@ namespace RogueStars.Client.UiKit
                     var img = tile.gameObject.AddComponent<Image>();
                     img.raycastTarget = false;
                     var sliced = KitArt.Sliced("nav_tile_active", NavActiveBorder);
-                    if (sliced != null) { img.sprite = sliced; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 1; img.color = Color.white; }
+                    if (Kit3Art.IsV3(sliced)) Kit3Art.Apply(img, sliced); // kit v3: slot_purple, sliced at its own scale
+                    else if (sliced != null) { img.sprite = sliced; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 1; img.color = Color.white; }
                     else Fallback(img, Purple.top, 26.7f, 6.7f, Ink, Purple.bottom);
                     // the icon-label group's cell: from above the tile (the icon rises over it) down to the lip
                     var cell = Place(tile, "Face", 0, -NavIconRise, tw, th + NavIconRise - NavActiveLip);
@@ -186,9 +187,18 @@ namespace RogueStars.Client.UiKit
 
         // ---- top bar ------------------------------------------------------------------------------------------------
 
+        /// <summary>How far a kit v3 frame used as an edge band (top bar, edge tabs) reaches past the screen edge (board px): its rim there is off screen.</summary>
+        public const float TopBandBleed = 70;
+
         /// <summary>The navy top bar band with its dark bottom edge (board 0,0 1080×237).</summary>
         public static void TopBand(Transform design)
         {
+            if (Kit3Art.For("topbar") != null && KitArt.Get("topbar") != null)
+            {
+                // kit v3 has no band piece: the steel frame bleeds past the top and both sides, only its bottom rim shows
+                Box(design, "topbar", -TopBandBleed, -TopBandBleed, 1080 + 2 * TopBandBleed, TopBarDesign + TopBandBleed, Navy, 1, 0, null, null, "Bar");
+                return;
+            }
             Box(design, "topbar", 0, 0, 1080, TopBarDesign, Navy, 1, 0, null, null, "Bar");
             Box(design, "topbar_edge", 0, TopBarDesign - 8, 1080, 8, Ink, 1, 0, null, null, "Edge");
         }
@@ -200,6 +210,14 @@ namespace RogueStars.Client.UiKit
         public static RectTransform AvatarFrame(Transform parent, float x, float y, Sprite portrait, out Image portraitImage)
         {
             var holder = Place(parent, "AvatarFrame", x, y, 155, 155);
+            if (Kit3Art.IsV3(KitArt.Get("avatar_frame")))
+            {
+                // kit v3: the frame's face is opaque, so the frame goes under the portrait (the window is just its holder)
+                Box(holder, "avatar_frame", 0, 0, 155, 155, Color.clear, 1, 0, null, null, "Frame");
+                var w3 = Box(holder, "avatar_window", 18, 18, 119, 119, Color.clear, 21.3f, 0, null, null, "Avatar");
+                portraitImage = Icon(w3.rectTransform, portrait, 0, 0, 119, 119, "Portrait");
+                return holder;
+            }
             bool art = KitArt.Get("avatar_frame") != null;
             // fallback: the gold gradient square (navy rim) with the purple window on top; art: the window under the frame sprite
             if (!art) Box(holder, "avatar_gold", 0, 0, 155, 155, Gold.top, 32, 6.7f, Ink, Gold.bottom, "Gold");
@@ -313,7 +331,8 @@ namespace RogueStars.Client.UiKit
         {
             float h = RailHeight(entries);
             var rail = Place(parent, name, x, y, RailWidth, h);
-            var railBg = Box(rail, "nav_tile", 0, 0, RailWidth, h, RailFill, 32, 0, null, null, "Rail");
+            var railBg = Box(rail, Kit3Art.For("side_rail") != null ? "side_rail" : "nav_tile", 0, 0, RailWidth, h, RailFill, 32, 0, null, null, "Rail");
+            if (Kit3Art.IsV3(railBg.sprite)) railBg.color = new Color(1, 1, 1, 0.85f); // kit v3: the hologram panel, the sky faintly through it
             if (railBg.sprite == KitArt.Get("nav_tile") && railBg.sprite != null) railBg.color = new Color(1, 1, 1, 0.75f); // owner: the rail is the nav tile, stretched, 75%
             float cy = RailPad;
             foreach (var e in entries)
@@ -410,7 +429,10 @@ namespace RogueStars.Client.UiKit
             float x = left ? 0 : 1080 - w;
             var holder = Place(parent, name, x, y, w, h);
             var s = KitArt.Get(left ? "edge_tab_left" : "edge_tab_right");
-            var bgRt = Place(holder, "Bg", s != null ? 0 : left ? -40 : 0, 0, s != null ? w : w + 40, h);
+            // kit v3: the steel frame bleeds past the screen edge (only the inner rim shows), like the code-drawn tab
+            bool bleed = s == null || Kit3Art.IsV3(s);
+            float over = s == null ? 40 : TopBandBleed;
+            var bgRt = Place(holder, "Bg", bleed && left ? -over : 0, 0, bleed ? w + over : w, h);
             var bg = bgRt.gameObject.AddComponent<Image>();
             bg.raycastTarget = false;
             if (s != null) Skin(bg, left ? "edge_tab_left" : "edge_tab_right");

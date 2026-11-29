@@ -66,7 +66,7 @@ namespace RogueStars.Client.Tests
             Assert.That(screen.CoversResourceBar, Is.True, "the kit bar replaces the app bar");
             var back = Find(screen.Root, "BackButton");
             Assert.That(back, Is.Not.Null);
-            Assert.That(SpriteOf(back), Is.EqualTo(KitArt.Get("round_button")), "the round kit button");
+            Assert.That(SpriteOf(back), Is.EqualTo(KitV2.V3Icon("back") ?? KitArt.Get("round_button")), "kit v3: the back icon button (v2: the round kit button)");
             Assert.That(Find(screen.Root, "Title").GetComponent<Text>().text, Is.EqualTo("Laboratory"));
             Assert.That(screen.HelpButton, Is.Not.Null);
             Assert.That(screen.HelpButton.name, Is.EqualTo("HelpButton"));
@@ -83,7 +83,7 @@ namespace RogueStars.Client.Tests
         {
             var b = Kit.BackButton(Host, "<", () => { });
             Assert.That(b.name, Is.EqualTo("BackButton"));
-            Assert.That(SpriteOf(b.transform), Is.EqualTo(KitArt.Get("round_button")));
+            Assert.That(SpriteOf(b.transform), Is.EqualTo(KitV2.V3Icon("back") ?? KitArt.Get("round_button")));
         }
 
         [Test]
@@ -96,7 +96,7 @@ namespace RogueStars.Client.Tests
             });
             var root = m.Root.transform;
             Assert.That(root.name, Is.EqualTo("Modal:Sell part?"));
-            Assert.That(SpriteOf(root.Find("Box")), Is.EqualTo(KitArt.Get("grid_panel")));
+            Assert.That(SpriteOf(root.Find("Box")), Is.EqualTo(KitTheme.V3 ? KitArt.Get("dialog") : KitArt.Get("grid_panel")), "kit v3: modal_standard");
             Assert.That(SpriteOf(root.Find("Box/Header")), Is.EqualTo(KitArt.Get("grid_header")));
             Assert.That(root.Find("Box/Header/Title").GetComponent<Text>().text, Is.EqualTo("Sell part?"));
             var row = root.Find("Box/Buttons");
@@ -147,7 +147,13 @@ namespace RogueStars.Client.Tests
             Assert.That(on.name, Is.EqualTo("Button:Claim"));
             Assert.That(SpriteOf(on.transform), Is.EqualTo(KitArt.Get("button_small_yellow")));
             Assert.That(on.targetGraphic.color, Is.EqualTo(Color.white));
-            Assert.That(off.targetGraphic.color, Is.EqualTo(KitButtonLook.DisabledFace), "disabled: grey face");
+            if (KitTheme.V3)
+            {
+                Assert.That(off.targetGraphic.color, Is.EqualTo(Color.white), "kit v3: the disabled face is its own art");
+                Assert.That(off.spriteState.disabledSprite, Is.SameAs(KitV2.ButtonSpriteV3(KitButtonStyle.Secondary, "disabled")).And.Not.Null);
+                Assert.That(off.spriteState.pressedSprite, Is.SameAs(KitV2.ButtonSpriteV3(KitButtonStyle.Secondary, "pressed")).And.Not.Null);
+            }
+            else Assert.That(off.targetGraphic.color, Is.EqualTo(KitButtonLook.DisabledFace), "disabled: grey face");
             Assert.That(off.GetComponentInChildren<Text>().color.a, Is.EqualTo(UiButtonLook.DisabledTextAlpha).Within(0.001f));
             var pair = KitV2.ButtonPair(Host, "Buy", null, "Cancel", null);
             Assert.That(pair.GetChild(0).name, Is.EqualTo("Button:Cancel"));
@@ -160,12 +166,12 @@ namespace RogueStars.Client.Tests
         public void RewardSlot_States_AndTheOldHelperDelegates()
         {
             var claimed = KitV2.RewardSlot(Host, null, "x5", 160, 2, "claimed");
-            Assert.That(SpriteOf(claimed.Find("Tile")), Is.EqualTo(KitArt.Get("tile_epic")));
+            Assert.That(SpriteOf(claimed.Find("Tile")), Is.EqualTo(KitTheme.V3 ? Kit3Art.Get(KitV2.RarityFrameV3(2)) : KitArt.Get("tile_epic")));
             Assert.That(claimed.Find("Check"), Is.Not.Null);
             Assert.That(KitV2.RewardSlot(Host, null, null, 160, 0, "locked").Find("Lock"), Is.Not.Null);
             Assert.That(KitV2.RewardSlot(Host, null, null, 160, 0, "ready").Find("Glow"), Is.Not.Null);
             var old = Kit.RewardSlot(Host, null, "100", 140);
-            Assert.That(SpriteOf(old.Find("Tile")), Is.EqualTo(KitArt.Get("tile_common")));
+            Assert.That(SpriteOf(old.Find("Tile")), Is.EqualTo(KitTheme.V3 ? Kit3Art.Get(KitV2.RarityFrameV3(0)) : KitArt.Get("tile_common")));
             Assert.That(old.Find("Amount").GetComponent<Text>().text, Is.EqualTo("100"));
         }
 

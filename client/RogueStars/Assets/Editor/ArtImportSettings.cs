@@ -61,6 +61,17 @@ namespace RogueStars.Client.Editor
                 ti.textureCompression = TextureImporterCompression.CompressedHQ;
                 ti.maxTextureSize = KitImportRules.IsIcon(kitId) ? 256 : 2048;
             }
+            // UI kit v3 (Kit3ImportRules): the measured 9-slice border of the piece, bilinear, high-quality compression; the small
+            // pieces (UI icons, markers, medals) capped at 256 and mip-mapped below, the rest at their file size (never upscaled)
+            var kit3Id = Kit3ImportRules.IdOf(assetPath);
+            if (kit3Id != null)
+            {
+                ti.GetSourceTextureWidthAndHeight(out int k3w, out int k3h);
+                s.spriteBorder = Kit3ImportRules.Border(kit3Id, k3w, k3h);
+                s.filterMode = FilterMode.Bilinear;
+                ti.textureCompression = TextureImporterCompression.CompressedHQ;
+                ti.maxTextureSize = Kit3ImportRules.IsSmall(kit3Id) ? 256 : 2048; // room for the high-res files that replace these at the same path
+            }
             // small icons (owner, 2026-11-28: highlights and fine detail turned into noise at phone size): mip maps with a
             // Kaiser filter + trilinear sampling, so a 256 px icon drawn at 48–90 px is averaged down instead of point-picking
             // bright specks (sizes keep their caps: a big centrepiece like the tombstone stays sharp)
@@ -108,6 +119,7 @@ namespace RogueStars.Client.Editor
         /// </summary>
         public static bool IsSmallIcon(string path, string kitId = null) =>
             (kitId != null && KitImportRules.IsIcon(kitId))
+            || Kit3ImportRules.IsSmall(Kit3ImportRules.IdOf(path))
             || path.Contains("/Art/Skills/") || path.Contains("/Art/Status/") || path.Contains("/Art/Hub/Icons/")
             || path.Contains("/Art/Run/Icons/") || path.Contains("/Art/Summon/Icons/") || path.Contains("/Art/Slice/Hud/")
             || path.Contains("/Art/Parts/");

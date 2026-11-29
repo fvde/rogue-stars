@@ -5,8 +5,12 @@ using UnityEngine.UI;
 
 namespace RogueStars.Client.UiKit
 {
-    /// <summary>The kit v2 button faces: yellow primary (<c>button_small_yellow</c>), blue secondary (<c>button_small_blue</c>).</summary>
-    public enum KitButtonStyle { Primary, Secondary }
+    /// <summary>
+    /// The kit button faces. Kit v2: yellow primary (<c>button_small_yellow</c>), blue secondary (<c>button_small_blue</c>), the
+    /// others code-drawn. Kit v3 (<see cref="KitV2.ButtonColorV3"/>): gold primary, blue secondary, red danger, grey neutral, green
+    /// positive, purple premium, each with its pressed and disabled art.
+    /// </summary>
+    public enum KitButtonStyle { Primary, Secondary, Danger, Neutral, Positive, Premium }
 
     /// <summary>
     /// Kit v2 dialogs and their parts (docs/design/ui-kit-v2-migration.md, "Scaffold"): the glossy buttons and the confirm /
@@ -23,6 +27,38 @@ namespace RogueStars.Client.UiKit
         /// <summary>The 9-slice id of a button style.</summary>
         public static string ButtonId(KitButtonStyle style) => style == KitButtonStyle.Primary ? "button_small_yellow" : "button_small_blue";
 
+        /// <summary>The kit v3 colour of a button style (<c>06_controls/button_rect_&lt;colour&gt;_&lt;state&gt;</c>).</summary>
+        public static string ButtonColorV3(KitButtonStyle style)
+        {
+            switch (style)
+            {
+                case KitButtonStyle.Primary: return "gold";
+                case KitButtonStyle.Danger: return "red";
+                case KitButtonStyle.Neutral: return "gray";
+                case KitButtonStyle.Positive: return "green";
+                case KitButtonStyle.Premium: return "purple";
+                default: return "blue";
+            }
+        }
+
+        /// <summary>The kit v3 button art of <paramref name="style"/> in <paramref name="state"/> (normal, pressed, selected, disabled); null without kit v3.</summary>
+        public static Sprite ButtonSpriteV3(KitButtonStyle style, string state = "normal") =>
+            KitTheme.V3 ? Kit3Art.Get(Kit3Art.Controls + "button_rect_" + ButtonColorV3(style) + "_" + state) : null;
+
+        /// <summary>The kit v2 code-drawn colours of a style (the art covers only primary / secondary).</summary>
+        private static (Color top, Color bottom) ButtonColors(KitButtonStyle style)
+        {
+            switch (style)
+            {
+                case KitButtonStyle.Primary: return Yellow;
+                case KitButtonStyle.Danger: return Red;
+                case KitButtonStyle.Neutral: return (Theme.Hex(0xB9C0CC), Theme.Hex(0x7D8796));
+                case KitButtonStyle.Positive: return Green;
+                case KitButtonStyle.Premium: return Purple;
+                default: return Blue;
+            }
+        }
+
         /// <summary>
         /// A glossy kit button in a layout: the style's 9-slice face, the outlined white caption (never wraps; shrinks), an
         /// optional icon in front of the caption, the pressed tint and the disabled look (<see cref="KitButtonLook"/>: grey face,
@@ -35,10 +71,22 @@ namespace RogueStars.Client.UiKit
             var rt = Ui.Rect(parent, name ?? "Button:" + label);
             Ui.Size(rt, width, height, width < 0 ? 1 : 0, 0);
             var img = rt.gameObject.AddComponent<Image>();
-            var colors = style == KitButtonStyle.Primary ? Yellow : Blue;
-            if (!Skin(img, ButtonId(style))) Fallback(img, colors.top, 21.3f, 6.7f, Ink, colors.bottom);
+            var colors = ButtonColors(style);
+            var v3 = ButtonSpriteV3(style);
+            if (v3 != null) Kit3Art.Apply(img, v3);
+            else if ((style != KitButtonStyle.Primary && style != KitButtonStyle.Secondary) || !Skin(img, ButtonId(style)))
+                Fallback(img, colors.top, 21.3f, 6.7f, Ink, colors.bottom);
             var b = rt.gameObject.AddComponent<Button>();
             b.targetGraphic = img;
+            if (v3 != null)
+            {
+                // kit v3: the pressed and disabled faces are their own art (Kit3Fit rescales on the swap)
+                b.transition = Selectable.Transition.SpriteSwap;
+                var ss = b.spriteState;
+                ss.pressedSprite = ButtonSpriteV3(style, "pressed");
+                ss.disabledSprite = ButtonSpriteV3(style, "disabled");
+                b.spriteState = ss;
+            }
             var bc = b.colors;
             bc.pressedColor = new Color(0.82f, 0.82f, 0.82f);
             bc.disabledColor = Color.white; // KitButtonLook draws the disabled face
@@ -86,6 +134,7 @@ namespace RogueStars.Client.UiKit
         {
             if (!color.HasValue) return KitButtonStyle.Secondary;
             var c = color.Value;
+            if (KitTheme.V3 && c == Theme.Bad) return KitButtonStyle.Danger; // kit v3 has a red face
             return c == Theme.Accent || c == Theme.Gold || c == Theme.Warn || c == Theme.Good || c == Theme.AccentLight ? KitButtonStyle.Primary : KitButtonStyle.Secondary;
         }
 
@@ -93,6 +142,9 @@ namespace RogueStars.Client.UiKit
 
         /// <summary>Width of a kit dialog (board px) and of its body (the panel's padding off).</summary>
         public const float DialogWidth = 940, DialogPad = 36;
+
+        /// <summary>Kit v3 dialog: the side rim and the top (under the modal's tab) the title band sits inside (board px).</summary>
+        public const int DialogRimV3 = 26, DialogTopV3 = 44;
 
         /// <summary>
         /// THE modal dialog (every popup): the dim over <paramref name="layer"/> ("Modal:" + <paramref name="title"/>), the
@@ -112,9 +164,11 @@ namespace RogueStars.Client.UiKit
             box.sizeDelta = new Vector2(width, 0);
             var img = box.gameObject.AddComponent<Image>();
             img.raycastTarget = true; // taps on the box never reach the dim
-            PanelSkin(img);
+            // kit v3: the standard modal frame, the title band inside its rim and under its top tab; v2: grid_panel
+            bool v3 = Kit3Art.For("dialog") != null && Skin(img, "dialog");
+            if (!v3) PanelSkin(img);
             var v = box.gameObject.AddComponent<VerticalLayoutGroup>();
-            v.padding = new RectOffset(0, 0, 0, Mathf.RoundToInt(DialogPad));
+            v.padding = v3 ? new RectOffset(DialogRimV3, DialogRimV3, DialogTopV3, Mathf.RoundToInt(DialogPad) + 8) : new RectOffset(0, 0, 0, Mathf.RoundToInt(DialogPad));
             v.spacing = 24;
             v.childControlWidth = v.childControlHeight = true;
             v.childForceExpandWidth = true; v.childForceExpandHeight = false;
@@ -274,8 +328,7 @@ namespace RogueStars.Client.UiKit
             Ui.Stretch(tile);
             var ti = tile.gameObject.AddComponent<Image>();
             ti.raycastTarget = false;
-            var c = TileColors(rarity);
-            if (!Skin(ti, TileId(rarity))) Fallback(ti, c.top, 26.7f * k, 6.7f * k, Ink, c.bottom);
+            SkinRarityTile(ti, rarity, 26.7f * k, 6.7f * k);
             if (claimed || locked) ti.color = new Color(0.6f, 0.6f, 0.66f, 1);
             if (icon != null)
             {
@@ -365,7 +418,7 @@ namespace RogueStars.Client.UiKit
             if (_button == null) return;
             bool on = _button.interactable;
             _applied = true; _shown = on;
-            if (_face != null) _face.color = on ? Color.white : DisabledFace;
+            if (_face != null) _face.color = on || Kit3Art.IsV3(_face.sprite) ? Color.white : DisabledFace; // kit v3: the disabled art
             if (_label != null) _label.color = new Color(1, 1, 1, on ? 1 : UiButtonLook.DisabledTextAlpha);
         }
 

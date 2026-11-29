@@ -119,6 +119,7 @@ namespace RogueStars.Client.UiKit
         {
             var s = KitArt.Get(id);
             if (s == null) return false;
+            if (Kit3Art.Apply(img, s)) return true;
             img.sprite = s;
             img.type = s.border.sqrMagnitude > 0 ? Image.Type.Sliced : Image.Type.Simple;
             img.preserveAspect = false;
@@ -319,7 +320,7 @@ namespace RogueStars.Client.UiKit
             float tx = BarTextLeft(69);
             var t = Text(pill, amount, tx, 14, w - tx - 64, 40, 34.7f, Color.white, TextAnchor.MiddleCenter, "Amount");
             KitFit.On(t, 20);
-            if (KitArt.Get("plus_button") != null)
+            if (KitArt.Get("plus_button") != null && !Kit3Art.IsV3(KitArt.Get("plus_button")))
             {
                 // the kit's plus is cut out of the green square: a white backing under it makes it the board's white "+"
                 var back = Place(pill, "PlusBack", w - 62 + 10, 8 + 8, 33, 33).gameObject.AddComponent<Image>();
@@ -469,11 +470,24 @@ namespace RogueStars.Client.UiKit
             return Tap(img.rectTransform, onClick);
         }
 
+        /// <summary>The settings glyph: the kit v3 cog while <see cref="KitTheme.V3"/> is on, else the HUD cog.</summary>
+        public static Sprite SettingsGlyph()
+        {
+            var v3 = Kit3Art.For("icon_settings") != null ? KitArt.Get("icon_settings") : null;
+            return v3 ?? RogueStars.Client.World.HudArt.Icon("cog");
+        }
+
         /// <summary>The round settings button: the generic <c>round_button</c> (a navy disc) with the cog glyph on top.</summary>
         public static Button SettingsButton(Transform parent, float x, float y, float size, Sprite cog, Action onClick, string name = "SettingsButton")
         {
             var img = Circle(parent, "round_button", x, y, size, BarFill, (Ink, 5.3f));
             img.name = name;
+            if (Kit3Art.IsV3(cog))
+            {
+                // kit v3: the v3 cog (icons/settings) on the blue round button, no hub needed
+                Icon(img.rectTransform, cog, size * 0.19f, size * 0.17f, size * 0.62f, size * 0.62f, "Cog");
+                return Tap(img.rectTransform, onClick);
+            }
             {
                 var g = Icon(img.rectTransform, cog, size * 0.2f, size * 0.2f, size * 0.6f, size * 0.6f, "Cog", Theme.Hex(0xE8ECF6));
                 // the imported cog has an opaque white hole: a navy hub over it

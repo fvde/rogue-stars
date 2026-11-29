@@ -6,6 +6,14 @@ the five batches below, in parallel. Kit spec and layout rules: [ui-kit-v2.md](u
 the scratchpad `uikit-review/before/` folder (`inv_*` = `UiInventoryShowcaseTests`, plus the run, summon, worm, city, loading and
 slice showcases). New kit pieces the owner still has to approve: the review document `uikit-review/review.md`.
 
+**Kit v3 (2026-11-29):** the owner's kit v3 replaces kit v2 everywhere ([ui-kit-v3.md](ui-kit-v3.md)). Step 1 imported it and
+retargeted the scaffold, the home and the delegating old helpers behind `KitTheme.V3` (default on), so every phase-2 batch below now
+targets **v3**: build with the same `KitV2.*` scaffold calls (they draw v3), use `KitV2.Button` styles (Primary gold, Secondary blue,
+Danger red, Neutral gray, Positive green, Premium purple), `KitV2.Toggle` / `Checkbox`, `KitV2.IconButton` for v3 icon buttons, and
+load any other v3 piece by id (`Kit3Art.Get("05_panels/frame_gold")` + `Kit3Art.Apply`). Kit v2 sprite ids without a v3 counterpart
+(bars, skill tiles, pips, part tiles, speed button) stay v2 until the gap below is filled. "v2 piece" in the tables below now means
+"the scaffold piece", which draws v3.
+
 Paths are relative to `client/RogueStars/Assets/Scripts/`.
 
 ## Already kit v2 (the quality bar)
@@ -150,6 +158,23 @@ helpers it is built from. "Kit v2 target": what phase 2 should build it from (sc
 | City HUD, dock, pins, building card, dig, output, workers, edit bar, rail | S + H + Sh | `CityScreen.cs:421`, 452, 321, 609, 788, 961, 1006; `CityScreen.Edit.cs:480`, 553; `CityScreen.Camp.cs:21` | own top strip, code dock buttons, `Ui.Card` popovers, `Ui.Sheet` | top strip as `ScreenBar` (back + pills), dock = `Card` on `nav_tile` + yellow "Collect all", building card = `Panel` popover, `KitV2.Button` | `city_*`, `inv_city` |
 | Aliens (+ assign) | S + M | `AliensScreen.cs:47`, 342 | `Kit.RarityCard`, `Kit.Surface` stage, `Kit.TabChips` footer (now v2) | `KitHeader`, alien cards on `tile_*` + `StatusChip`, `ProgressBar` | `inv_aliens`, `inv_aliens_tab_shop` |
 | Breeding pen (+ keep baby) | S + M | `BreedingScreen.cs:31`, 70 | `Ui` cards | `KitHeader`, `Panel`, `ListRow` | `inv_breeding` |
+
+## Kit v3 gaps (step 1)
+
+What v3 can't cover yet; resolution-only issues wait for the owner's high-res files ("resolution, high-res pending").
+
+- No plain progress track / fill (sliders bake fill and knob): progress bars, season bar and battle HP stay v2; no slider builder.
+- No tab piece (tabs use the selected blue / grey rect buttons), no top-bar band and no one-sided edge tab (`frame_plain` bleeds past
+  the screen edges), no nav bar band (code-drawn), no pill with an icon socket and no small chip (`frame_blue` at 32–69 px, its rim
+  crowds short texts), no text input, no bare padlock (the octagon `status_locked` is the lock), no red / Mythic product frame (gold).
+- Baked content: `03_icons/mail` has its own red dot (kept the hub mail icon: one marker only); ornamented modals / frames stretch
+  only vertically (fine at the 940 dialog width); title banners and ribbons are whole, not section headers; composites and the
+  cut-off `button_home` / `_mail` / `_upgrade` are skipped (list in ui-kit-v3.md).
+- Battle / run pieces (skill tiles, pips, part tiles, speed button) have no v3 equivalent yet.
+- Resolution, high-res pending: rect buttons (225 × 68 atlas px at 100 board px, START at 533 × 208), round / icon buttons and
+  controls (47–75 atlas px), `slot_purple`, `frame_hexagon`.
+- Doubts left to the owner: v3 diamond / energy / chest / gift / trophy icons vs the approved game icons; v3 home / shop / hero /
+  map icons vs the hub tab icons.
 
 ## Phase 2 batches
 

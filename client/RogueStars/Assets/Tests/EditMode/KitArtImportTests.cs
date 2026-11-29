@@ -16,8 +16,10 @@ namespace RogueStars.Client.Tests
     /// </summary>
     public sealed class KitArtImportTests
     {
-        [SetUp] public void SetUp() => KitArt.ClearCache();
-        [TearDown] public void TearDown() => KitArt.ClearCache();
+        // these check the kit v2 files themselves: KitArt.Get by v2 id without the kit v3 map (Kit3ArtTests covers v3)
+        private bool _v3;
+        [SetUp] public void SetUp() { _v3 = KitTheme.V3; KitTheme.V3 = false; KitArt.ClearCache(); }
+        [TearDown] public void TearDown() { KitTheme.V3 = _v3; KitArt.ClearCache(); }
 
         private static string PicksPath => Path.GetFullPath(Path.Combine(Application.dataPath, "../../../tools/art/slice-picks.json"));
 

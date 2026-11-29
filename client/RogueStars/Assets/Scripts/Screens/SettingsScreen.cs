@@ -24,9 +24,8 @@ namespace RogueStars.Client.Screens
             var card = Card(body);
             Section(card, "Mode");
             KeyValue(card, "Current", ModeLine(Session.IsOnline, App.ConnectionStatus), Session.IsOnline ? Theme.Good : Theme.Warn).name = "ModeLine";
-            var row = Ui.Row(card);
-            Ui.Button(row, "Offline", () => App.SwitchMode(false), !s.Online ? Theme.Accent : Theme.Button);
-            Ui.Button(row, "Online", () => App.SwitchMode(true), s.Online ? Theme.Accent : Theme.Button);
+            // the kit switch (kit v3 toggle art): on = online
+            KitV2.Toggle(card, "Play online", s.Online, on => App.SwitchMode(on), "Toggle:Online");
 
             Section(card, "Server");
             var url = Ui.Input(card, s.ServerUrl, "http://host:8080");
