@@ -367,7 +367,7 @@ namespace RogueStars.Client.Screens
             if (run == null) { BuildFinished(body); return; }
             var level = Content.RunLevel(run.LevelId);
             _biome = ArtCatalog.BiomeFor(level);
-            _lastSkills = RunSystem.ActiveSkillIds(run);
+            _lastSkills = RunPresentation.ShownSkills(run);
             _lastSkillLevels = new Dictionary<string, int>();
             foreach (var id in _lastSkills) _lastSkillLevels[id] = RunDraft.Level(run, id);
             bool newRun = run.RunId != _runId;
@@ -1730,7 +1730,7 @@ namespace RogueStars.Client.Screens
         {
             var counts = new Dictionary<SkillFamily, int>();
             var order = new List<SkillFamily>();
-            foreach (var id in RunSystem.ActiveSkillIds(run))
+            foreach (var id in RunPresentation.ShownSkills(run))
             {
                 var f = Content.Skill(id)?.Family ?? SkillFamily.None;
                 if (f == SkillFamily.None) continue;
@@ -2016,7 +2016,7 @@ namespace RogueStars.Client.Screens
 
         private void SkillsBookSkills(RectTransform b, ActiveRun run)
         {
-            var ids = RunSystem.ActiveSkillIds(run);
+            var ids = RunPresentation.ShownSkills(run);
             if (ids.Count == 0) Note(b, "No skills yet: level up on the board to draft some.");
             // the signatures first (the run's identity; several can be found): each with its awakening and how far the next one is
             foreach (var sigId in RunSystem.Signatures(run))

@@ -1707,7 +1707,7 @@ namespace RogueStars.Client.Screens
             ctx.Coins = run.Coins;
             ctx.SkillCount = RunSystem.BuildSize(run);
             ctx.Rolls = RunScreen.RollText(c, run);
-            ctx.Skills = RunSystem.ActiveSkillIds(run);
+            ctx.Skills = RunPresentation.ShownSkills(run); // run skills only; gear etc. still apply (owner)
             foreach (var id in ctx.Skills) ctx.Levels[id] = RunDraft.Level(run, id);
             return ctx;
         }

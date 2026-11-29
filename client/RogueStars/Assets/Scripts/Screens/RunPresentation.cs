@@ -130,7 +130,13 @@ namespace RogueStars.Client.Screens
         /// The skill tray of <paramref name="slots"/> tiles (pure): every run skill in the order gained with its tier colour and
         /// "Lv x/max"; with more skills than slots the last tile is "+N" (the skills not shown) and opens the full list.
         /// </summary>
-        public static SkillTray Tray(ContentDb c, ActiveRun run, int slots) => Tray(c, RunSystem.ActiveSkillIds(run), id => RunDraft.Level(run, id), slots);
+        /// <summary>
+        /// The skills shown during a run: only the run's own (drafted, signatures, found). Gear, hero, mount and Laboratory skills
+        /// still apply in battle (RunSystem.ActiveSkillIds) but are not listed (owner, 2026-11-29).
+        /// </summary>
+        public static List<string> ShownSkills(ActiveRun run) => new List<string>(run.Skills);
+
+        public static SkillTray Tray(ContentDb c, ActiveRun run, int slots) => Tray(c, ShownSkills(run), id => RunDraft.Level(run, id), slots);
 
         public static SkillTray Tray(ContentDb c, IList<string> skillIds, Func<string, int> level, int slots)
         {
