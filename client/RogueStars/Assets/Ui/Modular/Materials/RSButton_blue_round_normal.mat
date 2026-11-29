@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: RSButton_blue_round_normal
+  m_Shader: {fileID: 4800000, guid: 57878c16551d542c6ba9420beaf50d32, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MaskB:
+        m_Texture: {fileID: 2800000, guid: a67ef0cad5f9b499292ce8efe2748e16, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _ColorMask: 15
+    - _Stencil: 0
+    - _StencilComp: 8
+    - _StencilOp: 0
+    - _StencilReadMask: 255
+    - _StencilWriteMask: 255
+    - _UseUIAlphaClip: 0
+    m_Colors:
+    - _Face: {r: 0.08235294, g: 0.61960787, b: 0.8627451, a: 1}
+    - _Highlight: {r: 0.6784314, g: 0.8666667, b: 0.9529412, a: 1}
+    - _Lower: {r: 0.05490196, g: 0.42745098, b: 0.59607846, a: 1}
+    - _Outline: {r: 0.11372549, g: 0.105882354, b: 0.2, a: 1}
+    - _Rim: {r: 0.07450981, g: 0.5686275, b: 0.7921569, a: 1}
+    - _Side: {r: 0.07058824, g: 0.52156866, b: 0.7254902, a: 1}
+    - _Upper: {r: 0.29411766, g: 0.7058824, b: 0.89411765, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

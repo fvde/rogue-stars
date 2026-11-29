@@ -29,7 +29,9 @@ namespace RogueStars.Client.Tests
                 var screen = entry.Create();
                 _f.App.Router.Push(screen);
                 Assert.That(screen.IsCreated, Is.True, entry.Id);
-                Assert.That(screen.Root.GetComponentsInChildren<Text>(true).Length, Is.GreaterThan(1), entry.Id + " renders text");
+                // Text or TMP (the modular controls trial: Settings labels are TMP)
+                Assert.That(screen.Root.GetComponentsInChildren<Text>(true).Length + screen.Root.GetComponentsInChildren<TMPro.TMP_Text>(true).Length,
+                    Is.GreaterThan(1), entry.Id + " renders text");
                 screen.Rebuild();
                 screen.Tick();
                 _f.App.Update(0.6f);

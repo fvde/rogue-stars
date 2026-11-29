@@ -4,6 +4,8 @@ using RogueStars.Client.Services;
 using RogueStars.Client.UiKit;
 using RogueStars.Client.World.Anim;
 using RogueStars.Rules.Systems;
+using RogueStars.UI;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,53 +14,113 @@ namespace RogueStars.Client.Screens
     /// <summary>
     /// Offline/online toggle, server URL, display name, run auto mode and the Developer card (owner dev tools: reset progress,
     /// jump to account day N, offline cheats; offline always, online only for players on the server's allowlist).
+    /// Trial screen of the modular controls V2 (docs/design/ui-modular-controls.md): its buttons, switch and text fields are the
+    /// shared modular prefabs and its labels TMP (<see cref="KitLabel"/>) while <see cref="Modular"/> is on (default); off = the
+    /// previous Ui / kit controls exactly as before.
     /// </summary>
     public sealed class SettingsScreen : UiScreen
     {
         public override string Title => "Settings";
         public override bool AutoRebuild => false; // keep text inputs intact
 
+        /// <summary>The modular controls V2 trial switch (off = the previous controls and UnityEngine.UI.Text labels).</summary>
+        public static bool Modular = true;
+
+        /// <summary>The trial is on and its assets are built.</summary>
+        public static bool UseModular => Modular && RSControls.Available && KitLabel.Font(true) != null;
+
         protected override void Build(RectTransform body)
         {
             var s = App.Settings;
             var card = Card(body);
-            Section(card, "Mode");
-            KeyValue(card, "Current", ModeLine(Session.IsOnline, App.ConnectionStatus), Session.IsOnline ? Theme.Good : Theme.Warn).name = "ModeLine";
-            // the kit switch (kit v3 toggle art): on = online
-            KitV2.Toggle(card, "Play online", s.Online, on => App.SwitchMode(on), "Toggle:Online");
+            Sec(card, "Mode");
+            KV(card, "Current", ModeLine(Session.IsOnline, App.ConnectionStatus), Session.IsOnline ? Theme.Good : Theme.Warn).name = "ModeLine";
+            // the switch: on = online (modular: the track + round knob; else the kit v3 toggle art)
+            if (UseModular) RSControls.Toggle(card, "Play online", s.Online, on => App.SwitchMode(on), "Toggle:Online");
+            else KitV2.Toggle(card, "Play online", s.Online, on => App.SwitchMode(on), "Toggle:Online");
 
-            Section(card, "Server");
-            var url = Ui.Input(card, s.ServerUrl, "http://host:8080");
+            Sec(card, "Server");
+            var url = Field(card, s.ServerUrl, "http://host:8080");
             var firebase = (Session.Service as RemoteGameService)?.Auth as FirebaseAuthProvider;
-            if (firebase == null) Note(card, "Dev auth device id: " + s.DeviceId + "  (server player id dev_" + s.DeviceId + ")");
+            if (firebase == null) Nt(card, "Dev auth device id: " + s.DeviceId + "  (server player id dev_" + s.DeviceId + ")");
             else AccountSection(card, firebase);
-            Section(card, "Display name");
-            var name = Ui.Input(card, CurrentName(State?.DisplayName, s.DisplayName), "Worm");
-            Ui.Button(card, "Save & reconnect", () =>
+            Sec(card, "Display name");
+            var name = Field(card, CurrentName(State?.DisplayName, s.DisplayName), "Worm");
+            Btn(card, "Save & reconnect", () =>
             {
-                s.ServerUrl = url.text.Trim();
-                s.DisplayName = string.IsNullOrWhiteSpace(name.text) ? "Worm" : name.text.Trim();
+                s.ServerUrl = url().Trim();
+                s.DisplayName = string.IsNullOrWhiteSpace(name()) ? "Worm" : name().Trim();
                 s.Save();
                 App.Start();
             }, Theme.Accent);
 
             var runCard = Card(body);
-            Section(runCard, "Run auto mode");
-            Note(runCard, "Hold the dice to keep rolling. Auto only rolls: every fight, chest, event, shop and choice waits for your tap, then rolling goes on. Tap anywhere to stop.");
+            Sec(runCard, "Run auto mode");
+            Nt(runCard, "Hold the dice to keep rolling. Auto only rolls: every fight, chest, event, shop and choice waits for your tap, then rolling goes on. Tap anywhere to stop.");
 
             if (AnimSettings.Enabled) // animation is deferred (AnimSettings.Enabled = false): no control
             {
             var animCard = Card(body);
             animCard.name = "AnimCard";
-            Section(animCard, "Animation");
-            Note(animCard, "Auto turns the animation down on a slow phone (little memory or few cores). Reduced: everything draws still and nothing is updated.");
-            Ui.Button(animCard, "Animation: " + AnimSettings.Label(AnimSettings.Level, AnimSettings.Reduced), () => { AnimSettings.Level = AnimSettings.Next(AnimSettings.Level); Rebuild(); },
-                AnimSettings.Level == AnimLevel.Auto ? Theme.Button : Theme.Accent).name = "AnimLevel";
+            Sec(animCard, "Animation");
+            Nt(animCard, "Auto turns the animation down on a slow phone (little memory or few cores). Reduced: everything draws still and nothing is updated.");
+            Btn(animCard, "Animation: " + AnimSettings.Label(AnimSettings.Level, AnimSettings.Reduced), () => { AnimSettings.Level = AnimSettings.Next(AnimSettings.Level); Rebuild(); },
+                AnimSettings.Level == AnimLevel.Auto ? Theme.Button : Theme.Accent, -1, "AnimLevel");
             }
 
             // Owner dev tools: offline in the editor/development builds, online only when the server's allowlist says so (session devTools).
             var tools = Session.Service?.DevTools;
             if (tools != null) DeveloperCard(body, tools, Session.Service as LocalGameService);
+        }
+
+        // ---- trial controls (modular V2 + TMP while UseModular, else the previous ones) --------------------------------
+
+        private static Component Sec(Transform parent, string text) =>
+            UseModular ? KitLabel.Label(parent, text, Theme.Type(Theme.FontLarge), Theme.Gold, TextAlignmentOptions.MidlineLeft, true, KitLabelStyle.Plain, "Section") : Section(parent, text);
+
+        private static Component Nt(Transform parent, string text) =>
+            UseModular ? KitLabel.Label(parent, text, Theme.Type(Theme.FontSmall), Theme.TextDim, TextAlignmentOptions.MidlineLeft, false, KitLabelStyle.Plain, "Note") : Note(parent, text);
+
+        private static Component KV(Transform parent, string key, string value, Color? valueColor = null)
+        {
+            if (!UseModular) return KeyValue(parent, key, value, valueColor);
+            var row = Ui.Row(parent, 48, 10);
+            var k = KitLabel.Label(row, key, Theme.Type(Theme.FontSmall), Theme.TextDim, TextAlignmentOptions.MidlineLeft, false, KitLabelStyle.Plain, "Label", false);
+            Ui.Size(k, 330, -1, 0);
+            return KitLabel.Label(row, value, Theme.Type(Theme.FontSmall), valueColor ?? Theme.Text, TextAlignmentOptions.MidlineLeft, false, KitLabelStyle.Plain, "Label", false);
+        }
+
+        /// <summary>A button of the legacy <paramref name="color"/> (modular: its theme, legacy_mapping.json); keeps the callback and the name.</summary>
+        private static Button Btn(Transform parent, string text, Action onClick, Color color, float width = -1, string name = null)
+        {
+            var b = UseModular ? RSControls.Button(parent, text, onClick, RSControls.ColorOf(color), width, Theme.ButtonHeight, true, null, 36).Button
+                : Ui.Button(parent, text, onClick, color, width);
+            if (name != null) b.name = name;
+            return b;
+        }
+
+        /// <summary>A text field; returns its current text.</summary>
+        private static Func<string> Field(Transform parent, string value, string placeholder)
+        {
+            if (UseModular)
+            {
+                var f = RSControls.Field(parent, value, placeholder, Theme.ButtonHeight);
+                return () => f.text;
+            }
+            var i = Ui.Input(parent, value, placeholder);
+            return () => i.text;
+        }
+
+        /// <summary>A label whose text changes later; returns the setter.</summary>
+        private static Action<string> LiveLabel(Transform parent, string text, int size, Color color, bool display, string name)
+        {
+            if (UseModular)
+            {
+                var t = KitLabel.Label(parent, text, Theme.Type(size), color, TextAlignmentOptions.Center, display, KitLabelStyle.Plain, name);
+                return v => t.text = v;
+            }
+            var l = display ? Ui.Display(parent, text, size, color, TextAnchor.MiddleCenter, name) : Ui.Label(parent, text, size, color, TextAnchor.MiddleCenter, name);
+            return v => l.text = v;
         }
 
         /// <summary>MS5: "Offline" (never "offline — connected"); online shows the connection state.</summary>
@@ -92,19 +154,18 @@ namespace RogueStars.Client.Screens
         {
             var dev = Card(body, Theme.PanelAlt);
             dev.name = "DeveloperCard";
-            Section(dev, "Developer");
-            if (!string.IsNullOrEmpty(App.DevStatus)) Note(dev, App.DevStatus).name = "DevStatus"; // T58: dev tool results stay in the panel
-            Note(dev, local != null
+            Sec(dev, "Developer");
+            if (!string.IsNullOrEmpty(App.DevStatus)) Nt(dev, App.DevStatus).name = "DevStatus"; // T58: dev tool results stay in the panel
+            Nt(dev, local != null
                 ? "Offline save: " + local.SavePath
                 : "Owner tools on this server (player id " + (Session.Service as RemoteGameService)?.PlayerId + "). They replace this account's progress.");
             var row = Ui.Row(dev, Theme.ButtonHeight, 10);
-            Ui.Button(row, "Reset progress…", ConfirmReset, Theme.Bad).name = "DevReset";
-            Ui.Button(row, "Jump to day…", OpenJump, Theme.Accent).name = "DevJump";
+            Btn(row, "Reset progress…", ConfirmReset, Theme.Bad, -1, "DevReset");
+            Btn(row, "Jump to day…", OpenJump, Theme.Accent, -1, "DevJump");
             if (local == null) return;
-            Section(dev, "Cheats (offline only)");
+            Sec(dev, "Cheats (offline only)");
             bool all = State.Flags.Contains(Features.DevUnlockAllFlag);
-            Ui.Button(dev, all ? "Relock features (dev)" : "Unlock all features (dev)", () => { local.DevSetFlag(Features.DevUnlockAllFlag, !all); Rebuild(); })
-                .name = "DevUnlockAll";
+            Btn(dev, all ? "Relock features (dev)" : "Unlock all features (dev)", () => { local.DevSetFlag(Features.DevUnlockAllFlag, !all); Rebuild(); }, Theme.Button, -1, "DevUnlockAll");
         }
 
         public void ConfirmReset() =>
@@ -120,20 +181,20 @@ namespace RogueStars.Client.Screens
                 Ui.Label(b, "Replaces this account's progress with a player who played every day so far in the chosen style (levels, worm, parts, city, aliens, laboratory, unlocks).",
                     Theme.FontSmall, Theme.TextDim, TextAnchor.MiddleCenter);
                 var row = Ui.Row(b, Theme.ButtonHeight, 10);
-                Text dayLabel = null;
-                Text profileNote = null;
+                Action<string> dayLabel = null;
+                Action<string> profileNote = null;
                 void Step(int delta)
                 {
                     JumpDay = Mathf.Clamp(JumpDay + delta, RogueStars.Sim.AccountAgeJump.MinDays, RogueStars.Sim.AccountAgeJump.MaxDays);
-                    dayLabel.text = JumpDayLabel(JumpDay);
+                    dayLabel(JumpDayLabel(JumpDay));
                 }
-                Ui.Button(row, "−7", () => Step(-7), Theme.Button, 120).name = "JumpDay-7";
-                Ui.Button(row, "−1", () => Step(-1), Theme.Button, 120).name = "JumpDay-1";
-                dayLabel = Ui.Display(row, JumpDayLabel(JumpDay), Theme.FontLarge, Theme.Cream, TextAnchor.MiddleCenter, "JumpDay");
-                Ui.Button(row, "+1", () => Step(1), Theme.Button, 120).name = "JumpDay+1";
-                Ui.Button(row, "+7", () => Step(7), Theme.Button, 120).name = "JumpDay+7";
-                Ui.TabBar(b, JumpProfileLabels, JumpProfile, i => { JumpProfile = i; profileNote.text = JumpProfileNotes[i]; });
-                profileNote = Ui.Label(b, JumpProfileNotes[JumpProfile], Theme.FontSmall, Theme.TextDim, TextAnchor.MiddleCenter, "JumpProfileNote");
+                Btn(row, "−7", () => Step(-7), Theme.Button, 120, "JumpDay-7");
+                Btn(row, "−1", () => Step(-1), Theme.Button, 120, "JumpDay-1");
+                dayLabel = LiveLabel(row, JumpDayLabel(JumpDay), Theme.FontLarge, Theme.Cream, true, "JumpDay");
+                Btn(row, "+1", () => Step(1), Theme.Button, 120, "JumpDay+1");
+                Btn(row, "+7", () => Step(7), Theme.Button, 120, "JumpDay+7");
+                Ui.TabBar(b, JumpProfileLabels, JumpProfile, i => { JumpProfile = i; profileNote(JumpProfileNotes[i]); });
+                profileNote = LiveLabel(b, JumpProfileNotes[JumpProfile], Theme.FontSmall, Theme.TextDim, false, "JumpProfileNote");
             },
             new ModalButton("Cancel", null),
             new ModalButton("Jump", () =>
@@ -165,19 +226,19 @@ namespace RogueStars.Client.Screens
         /// <summary>Firebase account: Play Games or guest (anonymous), with "Link Play Games" for guests.</summary>
         private void AccountSection(RectTransform card, FirebaseAuthProvider auth)
         {
-            Section(card, "Account");
+            Sec(card, "Account");
             var user = auth.User;
             string who = user == null ? "not signed in" : user.IsAnonymous ? "Guest (anonymous)" : user.HasPlayGames ? "Google Play Games" : "Signed in";
-            KeyValue(card, "Account", who, user != null && !user.IsAnonymous ? Theme.Good : Theme.Warn);
-            if (user != null) Note(card, "Player id " + user.Uid);
-            if (!string.IsNullOrEmpty(auth.LastEvent)) Note(card, "Last sign-in step: " + auth.LastEvent);
+            KV(card, "Account", who, user != null && !user.IsAnonymous ? Theme.Good : Theme.Warn);
+            if (user != null) Nt(card, "Player id " + user.Uid);
+            if (!string.IsNullOrEmpty(auth.LastEvent)) Nt(card, "Last sign-in step: " + auth.LastEvent);
             if (user != null && user.IsAnonymous)
             {
-                Note(card, auth.PlayGamesAvailable
+                Nt(card, auth.PlayGamesAvailable
                     ? "Guest progress lives on this device only. Link Play Games to keep it across devices."
                     : "Play Games sign-in is not configured in this build.");
                 if (auth.PlayGamesAvailable)
-                    Ui.Button(card, "Link Play Games", () => auth.LinkPlayGames(r =>
+                    Btn(card, "Link Play Games", () => auth.LinkPlayGames(r =>
                     {
                         if (r.Ok) App.Start(); // T54: the row switches to "Google Play Games"
                         else Session.Error(Fmt.Humanize(r.Error));

@@ -548,7 +548,7 @@ namespace RogueStars.Client.Tests
                 Assert.That(AnimSettings.Reduced, Is.True, "Auto on a weak phone");
                 _f.App.Router.Push(new SettingsScreen());
                 Button Toggle() { foreach (var b in _f.App.Router.Current.Root.GetComponentsInChildren<Button>(true)) if (b.name == "AnimLevel") return b; return null; }
-                string Text() => Toggle().GetComponentInChildren<Text>().text;
+                string Text() { var tmp = Toggle().GetComponentInChildren<TMPro.TMP_Text>(); return tmp != null ? tmp.text : Toggle().GetComponentInChildren<Text>().text; } // TMP on the modular Settings trial
                 Assert.That(Toggle(), Is.Not.Null, "Settings has the animation level control");
                 Assert.That(Text(), Does.Contain("Auto (Reduced)"));
                 Toggle().onClick.Invoke();

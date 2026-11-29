@@ -1,0 +1,179 @@
+using System;
+using System.Collections.Generic;
+using RogueStars.UI;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace RogueStars.Client.UiKit
+{
+    /// <summary>
+    /// Builders of the modular controls V2 (docs/design/ui-modular-controls.md): instances of the shared prefabs from
+    /// <see cref="RSControlTheme"/>, themed by swapping the shared skin (no material is ever created at runtime), wired to the
+    /// native Selectable's callbacks. Labels are TMP (<see cref="KitLabel"/>). Trial: only the Settings screen uses them.
+    /// </summary>
+    public static class RSControls
+    {
+        public const float ButtonHeight = 100, ButtonFont = 40, RowHeight = 100;
+
+        public static RSControlTheme Theme => RSControlTheme.Instance;
+
+        /// <summary>The modular assets are built (Resources/RSControlTheme).</summary>
+        public static bool Available => Theme != null;
+
+        /// <summary>The theme of a legacy <see cref="Ui.Button"/> colour (legacy_mapping: accent / gold → gold, bad → red, good → green, premium → purple, else blue).</summary>
+        public static RSColor ColorOf(Color? legacy)
+        {
+            if (!legacy.HasValue) return RSColor.Blue;
+            var c = legacy.Value;
+            if (c == RogueStars.Client.UiKit.Theme.Bad) return RSColor.Red;
+            if (c == RogueStars.Client.UiKit.Theme.Good) return RSColor.Green;
+            if (c == RogueStars.Client.UiKit.Theme.Premium) return RSColor.Purple;
+            if (c == RogueStars.Client.UiKit.Theme.Accent || c == RogueStars.Client.UiKit.Theme.Gold || c == RogueStars.Client.UiKit.Theme.Warn) return RSColor.Gold;
+            return RSColor.Blue;
+        }
+
+        /// <summary>
+        /// A modular button in a layout (rect: 9-sliced, round: square). <paramref name="width"/> &lt; 0 = flexible. Named
+        /// "Button:" + label unless <paramref name="name"/>. The symbol (e.g. "play") sits centred alone, or left of the label.
+        /// </summary>
+        public static RSButtonState Button(Transform parent, string label, Action onClick, RSColor color = RSColor.Blue, float width = -1,
+            float height = ButtonHeight, bool interactable = true, string symbol = null, float fontSize = ButtonFont, string name = null,
+            RSShape shape = RSShape.Rect)
+        {
+            var st = UnityEngine.Object.Instantiate(shape == RSShape.Rect ? Theme.rectButton : Theme.roundButton, parent, false);
+            st.name = name ?? "Button:" + label;
+            var rt = (RectTransform)st.transform;
+            rt.sizeDelta = new Vector2(width > 0 ? width : rt.sizeDelta.x, height);
+            Ui.Size(rt, width, height, width < 0 ? 1 : 0, 0);
+            st.view.skin = Theme.Skin(color, shape);
+            var b = st.Button;
+            b.onClick.AddListener(() => Ui.LastPressed = b);
+            if (onClick != null) b.onClick.AddListener(() => onClick());
+            var sym = Theme.Symbol(symbol);
+            bool hasLabel = !string.IsNullOrEmpty(label);
+            if (sym != null)
+            {
+                var srt = st.symbol.rectTransform;
+                float side = hasLabel ? height * 0.56f : Mathf.Min(height, width > 0 ? width : height) * 0.65f;
+                srt.sizeDelta = new Vector2(side, side);
+                if (hasLabel)
+                {
+                    srt.anchorMin = srt.anchorMax = srt.pivot = new Vector2(0, 0.5f);
+                    srt.anchoredPosition = new Vector2(20, 2);
+                }
+                st.SetSymbol(sym);
+            }
+            var t = st.label;
+            t.text = label ?? "";
+            t.fontSize = fontSize;
+            KitLabel.Fit(t, 18);
+            if (sym != null && hasLabel) t.rectTransform.offsetMin = new Vector2(20 + height * 0.56f + 6, t.rectTransform.offsetMin.y);
+            b.interactable = interactable;
+            st.Refresh();
+            return st;
+        }
+
+        /// <summary>A settings row with the switch (on = blue knob right with the check, off = gray knob left).</summary>
+        public static RSToggleState Toggle(Transform parent, string label, bool on, Action<bool> onChange, string name = null) =>
+            ToggleRow(Theme.toggle, parent, label, on, onChange, name ?? "Toggle:" + label);
+
+        /// <summary>A settings row with the checkbox (square rect base, check when on).</summary>
+        public static RSToggleState Checkbox(Transform parent, string label, bool on, Action<bool> onChange, string name = null) =>
+            ToggleRow(Theme.checkbox, parent, label, on, onChange, name ?? "Checkbox:" + label);
+
+        /// <summary>A radio row (round base, dot when on) in <paramref name="group"/>.</summary>
+        public static RSToggleState Radio(Transform parent, string label, bool on, ToggleGroup group, Action<bool> onChange, string name = null)
+        {
+            var st = ToggleRow(Theme.radio, parent, label, on, onChange, name ?? "Radio:" + label);
+            st.Toggle.group = group;
+            return st;
+        }
+
+        private static RSToggleState ToggleRow(RSToggleState prefab, Transform parent, string label, bool on, Action<bool> onChange, string name)
+        {
+            var st = UnityEngine.Object.Instantiate(prefab, parent, false);
+            st.name = name;
+            Ui.Size((RectTransform)st.transform, -1, RowHeight, 1, 0);
+            st.label.text = label ?? "";
+            KitLabel.Fit(st.label, 24);
+            st.Toggle.SetIsOnWithoutNotify(on);
+            st.Toggle.onValueChanged.AddListener(v => onChange?.Invoke(v));
+            st.Refresh();
+            return st;
+        }
+
+        /// <summary>A slider (track, fill, round handle of <paramref name="handle"/>: blue or purple).</summary>
+        public static RSSliderState Slider(Transform parent, float value, Action<float> onChange, RSColor handle = RSColor.Blue, string name = "Slider")
+        {
+            var st = UnityEngine.Object.Instantiate(Theme.slider, parent, false);
+            st.name = name;
+            Ui.Size((RectTransform)st.transform, -1, 74, 1, 0);
+            st.handle.skin = Theme.Skin(handle, RSShape.Round);
+            st.Slider.SetValueWithoutNotify(value);
+            if (onChange != null) st.Slider.onValueChanged.AddListener(v => onChange(v));
+            st.Refresh();
+            return st;
+        }
+
+        /// <summary>A dropdown (rect base, caption, down / up symbol; the native TMP list).</summary>
+        public static RSDropdownState Dropdown(Transform parent, IList<string> options, int value, Action<int> onChange, float width = -1, string name = "Dropdown")
+        {
+            var st = UnityEngine.Object.Instantiate(Theme.dropdown, parent, false);
+            st.name = name;
+            Ui.Size((RectTransform)st.transform, width, ButtonHeight, width < 0 ? 1 : 0, 0);
+            var dd = st.Dropdown;
+            dd.ClearOptions();
+            dd.AddOptions(new List<string>(options));
+            dd.SetValueWithoutNotify(value);
+            if (onChange != null) dd.onValueChanged.AddListener(v => onChange(v));
+            st.Refresh();
+            return st;
+        }
+
+        /// <summary>Quantity: minus, the value field, plus; clamped to [min, max].</summary>
+        public static RSQuantity Quantity(Transform parent, int value, int min, int max, Action<int> onChange, string name = "Quantity")
+        {
+            var q = UnityEngine.Object.Instantiate(Theme.quantity, parent, false);
+            q.name = name;
+            Ui.Size((RectTransform)q.transform, 440, ButtonHeight, 0, 0);
+            q.Min = min; q.Max = max;
+            if (onChange != null) q.Changed += onChange;
+            q.Set(value);
+            return q;
+        }
+
+        /// <summary>Pagination: <paramref name="count"/> dots, <paramref name="selected"/> highlighted.</summary>
+        public static RSPagination Pagination(Transform parent, int count, int selected, Action<int> onSelect, string name = "Pagination")
+        {
+            var p = UnityEngine.Object.Instantiate(Theme.pagination, parent, false);
+            p.name = name;
+            Ui.Size((RectTransform)p.transform, -1, 48, 1, 0);
+            p.Set(count, selected, onSelect);
+            return p;
+        }
+
+        /// <summary>A text field (field sprite, TMP input; body font) in a layout, flexible width.</summary>
+        public static TMP_InputField Field(Transform parent, string value, string placeholder, float height = ButtonHeight, string name = "Input")
+        {
+            var f = UnityEngine.Object.Instantiate(Theme.textField, parent, false);
+            f.name = name;
+            Ui.Size((RectTransform)f.transform, -1, height, 1, 0);
+            ((TMP_Text)f.placeholder).text = placeholder ?? "";
+            f.text = value ?? "";
+            return f;
+        }
+
+        /// <summary>The decorative divider (preserves its aspect).</summary>
+        public static Image Divider(Transform parent, float width = 512, string name = "Divider")
+        {
+            var rt = Ui.Rect(parent, name);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = Theme.divider;
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            Ui.Size(rt, width, width / 8f, 0, 0);
+            return img;
+        }
+    }
+}
