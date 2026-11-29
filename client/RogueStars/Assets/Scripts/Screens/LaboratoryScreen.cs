@@ -19,7 +19,7 @@ namespace RogueStars.Client.Screens
     /// </summary>
     public sealed class LabTreeLayout
     {
-        public const float NodeWidth = 224, NodeHeight = 196, ColGap = 30, RowGap = 104, LaneGap = 48, HeaderHeight = 84, Margin = 28;
+        public const float NodeWidth = 370, NodeHeight = 236, ColGap = 40, RowGap = 96, LaneGap = 56, HeaderHeight = 150, Margin = 28;
         public float Width, Height;
         public readonly Dictionary<string, Rect> Nodes = new Dictionary<string, Rect>();
         /// <summary>Dependency depth per node (0 = no prerequisites).</summary>
@@ -180,11 +180,14 @@ namespace RogueStars.Client.Screens
 
     /// <summary>
     /// Laboratory (L1): header (Data, next cost/time, slots, Research Annex), active research slots (timers, speed-ups,
-    /// collect) and the whole research tree in a pannable view (both directions). Nodes show their state (locked: dark
-    /// with a lock; available: orange outline; researching: pulsing cyan outline + progress; researched: bright with a
-    /// check; maxed: gold), their level and their next effect in words. Lines connect every prerequisite (gold = all
-    /// needed, thin = any one). Tapping a node opens its detail (effect now/next, requirement rows, Research with a
-    /// disabled reason, timer controls, draft-pool toggle).
+    /// collect) and the whole research tree in a pannable view (both directions) over the lab wall, dimmed (owner review
+    /// 2026-11-29: "noisy, background too stark"). Each branch lane has its ribbon (Offense red, Defense blue, Elements green,
+    /// Command purple). Nodes are kit v3 cards, large and readable without shortcuts: a kit icon in a hexagon, the full name,
+    /// the next effect in words and a state line ("Locked", "Available · Level 0/5", "Researching" + timer, "Researched",
+    /// "Maxed"); the frame says the state too (locked: dark plain; available: blue with a gold glow; researching: blue with a purple
+    /// pulse and progress; researched / maxed: steel with a green / gold check). Lines connect every prerequisite (gold = all
+    /// needed, thin = any one; outlined, dim until met). Tapping a node opens its detail (effect now/next, requirement rows,
+    /// Research with a disabled reason, timer controls, draft-pool toggle).
     /// </summary>
     public sealed class LaboratoryScreen : UiScreen
     {
@@ -367,6 +370,22 @@ namespace RogueStars.Client.Screens
 
         private static string LaneName(string branch) => Fmt.Humanize(branch);
 
+        /// <summary>The scrim over the lab wall: deep navy, so the tree reads first.</summary>
+        public static readonly Color Scrim = new Color(0.05f, 0.04f, 0.13f, 0.74f);
+
+        /// <summary>A branch's ribbon colour (01 ribbon_&lt;colour&gt;): Offense red, Defense blue, Elements green, Command purple.</summary>
+        public static string LaneRibbon(string branch)
+        {
+            switch (branch)
+            {
+                case "offense": return "red";
+                case "defense": return "blue";
+                case "elements": return "green";
+                case "command": return "purple";
+                default: return "cyan";
+            }
+        }
+
         private string BranchProgress(string branch)
         {
             int have = 0, max = 0;
@@ -390,7 +409,13 @@ namespace RogueStars.Client.Screens
             {
                 var v = Kit.Surface(b, Theme.Hex(0x2A2250), Theme.RadiusCard, Theme.Border, name: "LabTree");
                 Ui.Size(v, -1, ViewportHeight);
-                Kit.CoverArt(v, "backdrop_lab"); // the lab wall behind the scrolling tree
+                var wall = Kit.CoverArt(v, "backdrop_lab"); // the lab wall behind the scrolling tree, calmed by a deep scrim
+                if (wall != null) wall.color = new Color(0.62f, 0.6f, 0.78f, 1);
+                var scrim = Ui.Panel(v.transform, Scrim, "Scrim");
+                scrim.raycastTarget = false;
+                scrim.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                Ui.Stretch(scrim.rectTransform);
+                scrim.transform.SetSiblingIndex(wall != null ? 1 : 0);
                 v.gameObject.AddComponent<RectMask2D>();
                 var c = Ui.Rect(v.transform, "TreeCanvas");
                 c.anchorMin = c.anchorMax = new Vector2(0, 1);
@@ -419,10 +444,14 @@ namespace RogueStars.Client.Screens
                     var stripe = Ui.Panel(cv, new Color(1, 1, 1, li++ % 2 == 0 ? 0.035f : 0.015f), "Lane:" + kv.Key);
                     stripe.raycastTarget = false;
                     Place(stripe.rectTransform, kv.Value);
-                    var head = Ui.Display(stripe.transform, LaneName(kv.Key) + "  <size=24>" + BranchProgress(kv.Key) + "</size>", 32, Theme.Gold, TextAnchor.MiddleCenter, "LaneHeader");
-                    var hrt = head.rectTransform;
-                    hrt.anchorMin = new Vector2(0, 1); hrt.anchorMax = Vector2.one; hrt.pivot = new Vector2(0.5f, 1);
-                    hrt.sizeDelta = new Vector2(-12, LabTreeLayout.HeaderHeight - 16); hrt.anchoredPosition = new Vector2(0, -8);
+                    // the branch on its ribbon (01 ribbon_<colour>), its progress beside it in plain words
+                    var ribbon = KitShop.Tag(stripe.transform, LaneRibbon(kv.Key), LaneName(kv.Key), 280, 130, "LaneHeader");
+                    ribbon.anchorMin = ribbon.anchorMax = new Vector2(0.5f, 1); ribbon.pivot = new Vector2(1, 1);
+                    ribbon.sizeDelta = new Vector2(280, 130); ribbon.anchoredPosition = new Vector2(40, -10);
+                    var prog = Ui.Display(stripe.transform, BranchProgress(kv.Key) + " levels", 28, Theme.Cream, TextAnchor.MiddleLeft, "LaneProgress");
+                    var prt = prog.rectTransform;
+                    prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 1); prt.pivot = new Vector2(0, 1);
+                    prt.sizeDelta = new Vector2(260, 80); prt.anchoredPosition = new Vector2(52, -36);
                 }
             });
 
@@ -460,18 +489,29 @@ namespace RogueStars.Client.Screens
                 float lane = n <= 1 ? 0 : (k - (n - 1) / 2f) * 7f;
                 bool met = LaboratorySystem.Entry(State, e.Key).Level >= RequiredLevel(def, e.Key);
                 var col = def.RequireAll ? Theme.Gold : Theme.Cream;
-                col = met ? col : Color.Lerp(col, Theme.Background, 0.62f);
+                col = met ? col : new Color(0.55f, 0.58f, 0.75f, 0.75f);
                 var edge = Ui.Rect(lines, "Edge:" + e.Key + ">" + e.Value);
                 edge.anchorMin = edge.anchorMax = new Vector2(0, 1); edge.pivot = new Vector2(0, 1);
                 edge.sizeDelta = Vector2.zero;
-                Polyline(edge, layout.Route(e.Key, e.Value, lane), col, def.RequireAll ? 6 : 3);
+                float thick = def.RequireAll ? 8 : 5;
+                var route = layout.Route(e.Key, e.Value, lane);
+                Polyline(edge, route, EdgeOutline, thick + 6); // a dark outline, so a line reads on every part of the wall
+                Polyline(edge, route, col, thick);
                 var tip = layout.Nodes[e.Value];
-                var dot = Ui.Dot(edge, col, def.RequireAll ? 16 : 12, "Tip");
+                float tipSize = def.RequireAll ? 22 : 18;
+                var rim = Ui.Dot(edge, EdgeOutline, tipSize + 6, "TipRim");
+                rim.rectTransform.anchorMin = rim.rectTransform.anchorMax = new Vector2(0, 1);
+                rim.rectTransform.sizeDelta = Vector2.one * (tipSize + 6);
+                rim.rectTransform.anchoredPosition = new Vector2(tip.center.x + lane, -tip.yMin);
+                var dot = Ui.Dot(edge, col, tipSize, "Tip");
                 dot.rectTransform.anchorMin = dot.rectTransform.anchorMax = new Vector2(0, 1);
-                dot.rectTransform.sizeDelta = Vector2.one * (def.RequireAll ? 16 : 12);
+                dot.rectTransform.sizeDelta = Vector2.one * tipSize;
                 dot.rectTransform.anchoredPosition = new Vector2(tip.center.x + lane, -tip.yMin);
             }
         }
+
+        /// <summary>The dark rim under every connector line.</summary>
+        public static readonly Color EdgeOutline = new Color(0.04f, 0.03f, 0.1f, 0.85f);
 
         private static void Place(RectTransform rt, Rect r)
         {
@@ -517,8 +557,12 @@ namespace RogueStars.Client.Screens
             return level.Stats.Count <= 2 ? StatsText(level.Stats) : first + " +" + (level.Stats.Count - 1) + " more";
         }
 
+        /// <summary>A stat's full name, never its shortcut (owner review 2026-11-29): "Attack", "Defense", "Health", then <see cref="Fmt.StatName"/>.</summary>
+        public static string FullStatName(StatId stat) =>
+            stat == StatId.Atk ? "Attack" : stat == StatId.Def ? "Defense" : stat == StatId.Hp ? "Health" : Fmt.StatName(stat);
+
         private static string StatLine(StatMod m) =>
-            Fmt.StatName(m.Stat) + " +" + (m.Percent != 0 ? Fmt.Pct(m.Percent) : WormScreen.StatText(m.Stat, m.Flat));
+            FullStatName(m.Stat) + " +" + (m.Percent != 0 ? Fmt.Pct(m.Percent) : WormScreen.StatText(m.Stat, m.Flat));
 
         private static string StatsText(List<StatMod> stats)
         {
@@ -527,77 +571,174 @@ namespace RogueStars.Client.Screens
             return string.Join(", ", parts);
         }
 
-        /// <summary>The initials on a node's badge (two letters; stat nodes show their stat's abbreviation).</summary>
-        private static string Glyph(LabResearchDef def)
+        /// <summary>
+        /// The kit v3 icon of a node (<c>03 icons</c>): its first stat's family (attack, defense, health, speed, critical, dodge,
+        /// energy, alien, ufo, chest, upgrade), <c>skills</c> for a skill node. No initials: the node says its full name.
+        /// </summary>
+        public static string NodeIcon(LabResearchDef def)
         {
-            if (def.Kind == LabNodeKind.Stat && def.Levels.Count > 0 && def.Levels[0].Stats.Count > 0) return WormScreen.StatAbbr(def.Levels[0].Stats[0].Stat);
-            var words = def.Name.Split(' ');
-            string g = words[0].Substring(0, 1) + (words.Length > 1 ? words[1].Substring(0, 1) : words[0].Length > 1 ? words[0].Substring(1, 1) : "");
-            return g.ToUpperInvariant();
-        }
-
-        private static Image HexRingOn(RectTransform hex, Color color, string name, float scale = 1.1f)
-        {
-            var ring = Ui.Panel(hex, color, name);
-            ring.sprite = UiShapes.HexRing; ring.preserveAspect = true; ring.raycastTarget = false;
-            Ui.Stretch(ring.rectTransform);
-            ring.rectTransform.localScale = new Vector3(scale, scale, 1);
-            return ring;
+            if (def == null || def.Kind == LabNodeKind.Skill || def.Levels.Count == 0 || def.Levels[0].Stats.Count == 0) return Kit3Art.Icons + "skills";
+            switch (def.Levels[0].Stats[0].Stat)
+            {
+                case StatId.Hp: case StatId.Regen: case StatId.HealPower: case StatId.LifeSteal: return Kit3Art.Icons + "health";
+                case StatId.Def: case StatId.DamageReduction: case StatId.ShieldPower: case StatId.CritResist: case StatId.StatusResist: return Kit3Art.Icons + "defense";
+                case StatId.Speed: return Kit3Art.Icons + "speed";
+                case StatId.CritChance: case StatId.CritDamage: return Kit3Art.Icons + "critical";
+                case StatId.Dodge: case StatId.DodgeIgnore: return Kit3Art.Icons + "dodge";
+                case StatId.RageGain: case StatId.ComboChance: case StatId.CounterChance: return Kit3Art.Icons + "energy";
+                case StatId.AlienPower: return Kit3Art.Icons + "alien";
+                case StatId.MountPower: return Kit3Art.Icons + "ufo";
+                case StatId.LootLuck: return Kit3Art.Icons + "chest";
+                case StatId.XpGain: return Kit3Art.Icons + "upgrade";
+                default: return Kit3Art.Icons + "attack";
+            }
         }
 
         /// <summary>
-        /// One node: a hex badge (colour by kind, greyed while locked) with the node's initials and "level/max" on it, state
-        /// rings and badges on the hex, and the node's name and next effect under it. The button covers the grid cell.
+        /// The kit v3 frame of a node in a state (frames without a top ornament, so the name stays clear): locked the dark plain
+        /// frame, available / researching the bright blue one (plus a gold / purple pulse), researched / maxed the steel octagon.
+        /// </summary>
+        public static string NodeFrame(LabNodeState state)
+        {
+            switch (state)
+            {
+                case LabNodeState.Available:
+                case LabNodeState.Researching: return Kit3Art.Panels + "frame_blue";
+                case LabNodeState.Researched:
+                case LabNodeState.Maxed: return Kit3Art.Panels + "frame_octagonal";
+                default: return Kit3Art.Panels + "frame_plain";
+            }
+        }
+
+        /// <summary>A node's state line in words: "Locked", "Available · Level 0/5", "Researching Level 2", "Researched · Level 1/5", "Maxed · Level 5/5".</summary>
+        public static string StateLine(LabNodeState state, int level, int max, int researching)
+        {
+            switch (state)
+            {
+                case LabNodeState.Locked: return "Locked · Level " + level + "/" + max;
+                case LabNodeState.Available: return "Available · Level " + level + "/" + max;
+                case LabNodeState.Researching: return "Researching Level " + researching;
+                case LabNodeState.Maxed: return "Maxed · Level " + level + "/" + max;
+                default: return "Researched · Level " + level + "/" + max;
+            }
+        }
+
+        private static Color StateColor(LabNodeState state)
+        {
+            switch (state)
+            {
+                case LabNodeState.Locked: return new Color(0.66f, 0.66f, 0.78f, 1);
+                case LabNodeState.Available: return Theme.Gold;
+                case LabNodeState.Researching: return Theme.Premium;
+                case LabNodeState.Maxed: return Theme.Gold;
+                default: return Theme.Good;
+            }
+        }
+
+        private static Image Glow(RectTransform node, Color color, string name)
+        {
+            var ring = UiShapes.Outline(node, color, 30, 6, name);
+            ring.raycastTarget = false;
+            var rt = ring.rectTransform;
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(-7, -7); rt.offsetMax = new Vector2(7, 7);
+            var le = ring.GetComponent<LayoutElement>() ?? ring.gameObject.AddComponent<LayoutElement>();
+            le.ignoreLayout = true;
+            return ring;
+        }
+
+        private static TMP_Text NodeText(RectTransform node, string text, float size, Color color, string name, float x0, float y0, float x1, float y1, TextAlignmentOptions align)
+        {
+            var t = KitLabel.Label(node, text, size, color, align, false, KitLabelStyle.Plain, name, false);
+            var rt = t.rectTransform;
+            var le = t.GetComponent<LayoutElement>() ?? t.gameObject.AddComponent<LayoutElement>();
+            le.ignoreLayout = true;
+            rt.anchorMin = rt.anchorMax = new Vector2(0, 1); rt.pivot = new Vector2(0, 1);
+            rt.anchoredPosition = new Vector2(x0, -y0); rt.sizeDelta = new Vector2(x1 - x0, y1 - y0);
+            t.textWrappingMode = TextWrappingModes.Normal;
+            t.overflowMode = TextOverflowModes.Ellipsis;
+            return t;
+        }
+
+        /// <summary>
+        /// One node, a kit v3 card filling its grid cell (<see cref="NodeFrame"/> by state): the kit icon in a
+        /// <c>frame_hexagon</c> top-left, the full name beside it, the next effect in words under them and the state line at the
+        /// bottom (a progress bar and the time left while researching); a padlock / check in the top-right corner. The whole
+        /// card is the button.
         /// </summary>
         private void Node(RectTransform canvas, LabResearchDef def, Rect r)
         {
             var e = LaboratorySystem.Entry(State, def.Id);
             var state = NodeState(State, Content, def);
-            var baseCol = NodeColor(def);
-            string lvText = e.Level + "/" + def.Levels.Count;
-            string label = "<b>" + def.Name + "</b>\n<size=17>" + FaceLine(def) + "</size>";
-            var btn = Ui.Button(canvas, label, () => NodeModal(def.Id), new Color(0, 0, 0, 0), -1, -1, true, 21);
+            bool locked = state == LabNodeState.Locked;
+            var btn = Ui.Button(canvas, "", () => NodeModal(def.Id), new Color(0, 0, 0, 0), -1, -1, true, 21);
             btn.name = "LabNode:" + def.Id;
             var rt = (RectTransform)btn.transform;
             Object.DestroyImmediate(btn.GetComponent<LayoutElement>());
             Place(rt, r);
             _nodes[def.Id] = rt;
-            var text = btn.GetComponentInChildren<TMP_Text>();
-            text.color = state == LabNodeState.Locked ? Theme.TextDim : Theme.Text;
-            text.overflowMode = TextOverflowModes.Truncate;
-            var trt = text.rectTransform;
-            trt.anchorMin = new Vector2(0, 0); trt.anchorMax = new Vector2(1, 0); trt.pivot = new Vector2(0.5f, 0);
-            trt.sizeDelta = new Vector2(0, r.height - HexSize - 6); trt.anchoredPosition = Vector2.zero;
-            text.alignment = TextAlignmentOptions.Top;
+            foreach (var t in btn.GetComponentsInChildren<TMP_Text>(true)) Ui.DestroyGo(t.gameObject);
             Ui.Rect(rt, "State:" + state).gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
 
-            bool locked = state == LabNodeState.Locked, maxed = state == LabNodeState.Maxed;
-            var hex = Kit.HexNode(rt, baseCol, Glyph(def), lvText, HexSize, locked, maxed, "Hex");
-            hex.anchorMin = hex.anchorMax = new Vector2(0.5f, 1); hex.pivot = new Vector2(0.5f, 1);
-            hex.sizeDelta = new Vector2(HexSize, HexSize); hex.anchoredPosition = new Vector2(0, -2);
+            // the card
+            var frame = KitShop.Piece(rt, NodeFrame(state), "Frame");
+            if (frame.sprite == null) { frame.sprite = UiShapes.Fill; frame.type = Image.Type.Sliced; frame.color = Theme.Panel; }
+            KitShop.Anchor(frame.rectTransform, 0, 0, 1, 1);
+            if (locked) frame.color = new Color(0.5f, 0.5f, 0.6f, 1);
+            var face = Ui.Panel(rt, locked ? new Color(0.05f, 0.05f, 0.1f, 0.5f) : new Color(0.06f, 0.05f, 0.16f, 0.35f), "Face");
+            face.raycastTarget = false;
+            KitShop.Anchor(face.rectTransform, 0, 0, 1, 1);
+            face.rectTransform.offsetMin = new Vector2(16, 16); face.rectTransform.offsetMax = new Vector2(-16, -16);
+
+            // the kit icon in a hexagon
+            const float hexSize = 96;
+            var hex = Ui.Rect(rt, "Hex");
+            hex.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            hex.anchorMin = hex.anchorMax = new Vector2(0, 1); hex.pivot = new Vector2(0, 1);
+            hex.sizeDelta = new Vector2(hexSize, hexSize * 0.875f); hex.anchoredPosition = new Vector2(20, -20);
+            var hexArt = KitShop.Piece(hex, Kit3Art.Panels + "frame_hexagon", "HexFrame");
+            KitShop.Anchor(hexArt.rectTransform, 0, 0, 1, 1);
+            if (hexArt.sprite == null) { hexArt.sprite = UiShapes.Hex; hexArt.color = NodeColor(def); }
+            var icon = KitShop.Piece(hex, NodeIcon(def), "Icon");
+            KitShop.Anchor(icon.rectTransform, 0.2f, 0.18f, 0.8f, 0.82f);
+            if (locked) { hexArt.color = new Color(0.55f, 0.55f, 0.65f, 1); if (icon.sprite != null) icon.color = new Color(0.6f, 0.6f, 0.68f, 0.85f); }
             _hexes[def.Id] = hex;
+
+            float w = r.width, h = r.height;
+            var textCol = locked ? new Color(0.78f, 0.78f, 0.88f, 1) : Color.white;
+            var name = NodeText(rt, def.Name, 30, textCol, "Name", 20 + hexSize + 12, 20, w - 58, 22 + hexSize * 0.875f, TextAlignmentOptions.MidlineLeft);
+            KitLabel.SetFont(name, true);
+            KitLabel.SetStyle(name, KitLabelStyle.Outlined);
+            KitLabel.Fit(name, 22);
+            name.maxVisibleLines = 2;
+            var effect = NodeText(rt, FaceLine(def), 25, locked ? new Color(0.7f, 0.72f, 0.82f, 1) : Theme.Cream, "Effect", 24, 22 + hexSize * 0.875f + 8, w - 24, h - 66, TextAlignmentOptions.TopLeft);
+            KitLabel.Fit(effect, 19);
+            var line = NodeText(rt, StateLine(state, e.Level, def.Levels.Count, e.ResearchingLevel), 23, StateColor(state), "StateLine", 24, h - 62, w - 24, h - 24, TextAlignmentOptions.MidlineLeft);
+            KitLabel.Fit(line, 18);
 
             switch (state)
             {
                 case LabNodeState.Locked:
-                    LockIcon(hex);
+                    LockIcon(rt);
                     break;
                 case LabNodeState.Available:
-                    HexRingOn(hex, Theme.Accent, "AvailableRing");
+                {
+                    var ring = Glow(rt, new Color(1f, 0.82f, 0.3f, 0.9f), "AvailableRing");
+                    if (Application.isPlaying) UiPulse.On(ring, 0.0f, 1.8f, 0.45f);
                     break;
+                }
                 case LabNodeState.Researching:
                 {
-                    var ring = HexRingOn(hex, Theme.Premium, "ResearchingRing");
-                    UiPulse.On(ring, 0.03f, 1.2f, 0.4f);
-                    ResearchProgress(hex, def.Id);
+                    var ring = Glow(rt, Theme.Premium, "ResearchingRing");
+                    UiPulse.On(ring, 0.0f, 1.2f, 0.4f);
+                    ResearchProgress(rt, def.Id, line);
                     break;
                 }
                 case LabNodeState.Researched:
-                    CheckBadge(hex, Theme.Good);
+                    CheckBadge(rt, Theme.Good);
                     break;
                 case LabNodeState.Maxed:
-                    HexRingOn(hex, Theme.Gold, "MaxedRing");
-                    CheckBadge(hex, Theme.Gold);
+                    CheckBadge(rt, Theme.Gold);
                     break;
             }
         }
@@ -607,7 +748,7 @@ namespace RogueStars.Client.Screens
             var c = Ui.Rect(node, name);
             c.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             c.anchorMin = c.anchorMax = new Vector2(1, 1); c.pivot = new Vector2(0.5f, 0.5f);
-            c.sizeDelta = new Vector2(size, size); c.anchoredPosition = new Vector2(-8, -8);
+            c.sizeDelta = new Vector2(size, size); c.anchoredPosition = new Vector2(-34, -34);
             return c;
         }
 
@@ -643,23 +784,22 @@ namespace RogueStars.Client.Screens
             Ui.Stretch(t.rectTransform);
         }
 
-        /// <summary>A thin progress bar plus the time left on a researching node (live).</summary>
-        private void ResearchProgress(RectTransform node, string id)
+        /// <summary>A progress bar in the node's bottom row plus the time left on it (live); the state line keeps "Researching Level N".</summary>
+        private void ResearchProgress(RectTransform node, string id, TMP_Text stateLine)
         {
-            var track = Ui.RoundPanel(node, new Color(0, 0, 0, 0.45f), 6, "ResearchBar");
+            var track = Ui.RoundPanel(node, new Color(0, 0, 0, 0.55f), 10, "ResearchBar");
             track.raycastTarget = false;
             var trt = track.rectTransform;
-            trt.anchorMin = new Vector2(0.08f, 0); trt.anchorMax = new Vector2(0.92f, 0); trt.pivot = new Vector2(0.5f, 0);
-            trt.sizeDelta = new Vector2(0, 12); trt.anchoredPosition = new Vector2(0, 10);
-            var fill = Ui.RoundPanel(track.transform, Theme.Premium, 6, "Fill");
+            trt.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            trt.anchorMin = new Vector2(0.55f, 0); trt.anchorMax = new Vector2(1, 0); trt.pivot = new Vector2(0.5f, 0);
+            trt.offsetMin = new Vector2(0, 28); trt.offsetMax = new Vector2(-24, 58);
+            var fill = Ui.RoundPanel(track.transform, Theme.Premium, 10, "Fill");
             fill.raycastTarget = false;
             var frt = fill.rectTransform;
             frt.anchorMin = Vector2.zero; frt.offsetMin = frt.offsetMax = Vector2.zero;
-            var left = Ui.Label(node, "", 18, Theme.Premium, TextAnchor.MiddleCenter, "TimeLeft");
-            var lrt = left.rectTransform;
-            lrt.anchorMin = new Vector2(0, 0); lrt.anchorMax = new Vector2(1, 0); lrt.pivot = new Vector2(0.5f, 0);
-            lrt.sizeDelta = new Vector2(0, 24); lrt.anchoredPosition = new Vector2(0, 26);
-            var lvl = node.Find("Level"); if (lvl != null) lvl.gameObject.SetActive(false); // the timer takes its place
+            var left = Ui.Label(track.transform, "", 20, Color.white, TextAnchor.MiddleCenter, "TimeLeft");
+            Ui.Stretch(left.rectTransform);
+            if (stateLine != null) { var srt = stateLine.rectTransform; srt.sizeDelta = new Vector2(node.rect.width * 0.55f - 30, srt.sizeDelta.y); stateLine.text = "Researching"; }
             System.Func<string> update = () =>
             {
                 var e = LaboratorySystem.Entry(State, id);
@@ -678,7 +818,8 @@ namespace RogueStars.Client.Screens
         public void PlayResearchDone(string nodeId)
         {
             if (nodeId == null || !_nodes.TryGetValue(nodeId, out var node) || node == null) return;
-            var flash = HexRingOn(_hexes.TryGetValue(nodeId, out var hx) && hx != null ? hx : node, Theme.Gold, "DoneFlash", 1.25f);
+            var flash = Glow(node, Theme.Gold, "DoneFlash");
+            KitReveal.Flash(_hexes.TryGetValue(nodeId, out var hx) && hx != null ? hx : node, Kit3Art.Rewards + "unlock_effect", 1.6f, "UnlockFlash");
             var go = node.gameObject;
             UiTweens.Play(go, "lab_done", 0.6f, t =>
             {

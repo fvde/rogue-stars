@@ -393,7 +393,7 @@ namespace RogueStars.Client.Screens
             {
                 bool afford = GearGuide.CanLevelUp(State, Content, p);
                 string price = Fmt.Num(ore) + " Ore" + (cores > 0 ? " + " + Fmt.Num(cores) + " Gear Cores" : "");
-                SheetButton(lvRow, "Level up", price, afford ? BtnGreen : BtnGrey, () => Run(new PartLevelUp { Uid = uid }, _ => Reopen(uid)), afford, -1, "PartLevelUp");
+                SheetButton(lvRow, "Level up", price, afford ? BtnGreen : BtnGrey, () => Run(new PartLevelUp { Uid = uid }, r => { Reopen(uid); if (r == null || r.Ok) FlashSheetTile(); }), afford, -1, "PartLevelUp");
                 if (!afford) SheetButton(lvRow, "Ore " + Fmt.Num(State.Wallet.Get(Currencies.Ore)), "where to get", BtnBlue, () => App.Bar.ShowCurrency(Currencies.Ore), true, 260, "OreInfo");
             }
             else
@@ -470,6 +470,13 @@ namespace RogueStars.Client.Screens
             Modal("Feed " + PartName(Content, p) + "?", b => Note(b, RarityName(Content, p.Rarity) + ": becomes " + PartsSystem.MetalValue(Content, p)
                 + " Metal for the Mythic ladder; its level Ore and runes come back."),
                 new ModalButton("Cancel", () => Reopen(uid)), new ModalButton("Feed", Go, BtnYellow));
+        }
+
+        /// <summary>A level up landed: kit v3's <c>04 upgrade_effect</c> flashes over the part's tile in its sheet (play mode only).</summary>
+        private void FlashSheetTile()
+        {
+            foreach (var rt in App.ModalLayer.GetComponentsInChildren<RectTransform>(false))
+                if (rt.name == "SheetTile") { KitReveal.Flash(rt, Kit3Art.Rewards + "upgrade_effect", 1.4f, "LevelUpFlash"); return; }
         }
 
         /// <summary>Close the open sheets and reopen the part sheet on the updated state.</summary>

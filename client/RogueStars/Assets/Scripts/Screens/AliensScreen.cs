@@ -14,9 +14,11 @@ using UnityEngine.UI;
 namespace RogueStars.Client.Screens
 {
     /// <summary>
-    /// Owned aliens (aliens pass): stars are the only progression, so each card shows the ability of its star, what the next star
-    /// changes, how often it acts, its synergies and traits (genes stay hidden until they do something); star up, breed (Grain's sink), work and squad.
-    /// No levels, no stats.
+    /// Owned aliens (aliens pass): stars are the only progression. The screen shows the squad on its stage (read-only: the squad
+    /// is managed ONLY at the City's Launch Pod, owner review 2026-11-29), the collection's bonus row and the collection grid; a
+    /// tap on an alien opens its sub-menu (<see cref="ShowAlien"/>): the alien on its lit rarity pedestal, the ability of its
+    /// star, what the next star changes, how often it acts, its synergies and traits (genes stay hidden until they do
+    /// something); star up, breed (Grain's sink) and work. No levels, no stats.
     /// </summary>
     public sealed class AliensScreen : UiScreen
     {
@@ -35,15 +37,17 @@ namespace RogueStars.Client.Screens
             return list;
         }
 
-        private string _selected;
-
         /// <summary>The collection / summon chips sit at the bottom (kit chip tabs in the footer).</summary>
         public override float FooterHeight => 124;
 
         private bool CanSummon => Features.IsUnlocked(State, Content, GachaSystem.FeatureFor(GachaType.Alien));
 
-        /// <summary>In place: the stage, the bonus row, every collection card and the detail are keyed parts.</summary>
+        /// <summary>In place: the stage, the bonus row and every collection card are keyed parts.</summary>
         protected override bool InPlace => true;
+
+        /// <summary>The alien whose sub-menu is open, or null.</summary>
+        public string OpenAlien { get; private set; }
+        private UiModal _sheet;
 
         protected override void Build(RectTransform body)
         {
@@ -59,7 +63,6 @@ namespace RogueStars.Client.Screens
             }
             int slots = CitySystem.SquadSlots(State, Content);
             var aliens = Sorted();
-            if (_selected == null || !State.Aliens.Owned.ContainsKey(_selected)) _selected = aliens.Count > 0 ? aliens[0].TypeId : null;
 
             var squadKey = new System.Text.StringBuilder().Append(slots).Append('|');
             foreach (var id in AlienSystem.ActiveSquad(State, Content))
@@ -89,23 +92,11 @@ namespace RogueStars.Client.Screens
             {
                 var a = owned;
                 long shards = State.Wallet.Get(Currencies.AlienShards(a.TypeId));
-                Part(grid, "alien:" + a.TypeId, K(a.Stars, shards, AlienSystem.StarCost(Content, a), a.TypeId == _selected, State.Aliens.Squad.Contains(a.TypeId)), g => CollectionCard(g, a));
+                Part(grid, "alien:" + a.TypeId, K(a.Stars, shards, AlienSystem.StarCost(Content, a), State.Aliens.Squad.Contains(a.TypeId)), g => CollectionCard(g, a));
             }
-
-            var sel = State.Aliens.Owned[_selected];
-            var detail = Part(body, "detail", VersionKey(_selected, slots, Features.IsUnlocked(State, Content, Features.Breeding)), b => AlienCard(b, sel, slots));
-            if (_scrollToDetail) { ScrollToAfterBuild(detail); _scrollToDetail = false; }
         }
 
-        private bool _scrollToDetail;
         public const float CardW = 223, CardH = 268, CardGap = 12;
-
-        private void Select(string typeId)
-        {
-            _selected = typeId;
-            _scrollToDetail = true;
-            Refresh();
-        }
 
         /// <summary>The alien's picture: its art, else the drawn critter in the alien's colour. <paramref name="spriteName"/> is the name when art exists.</summary>
         private Image Portrait(Transform parent, OwnedAlien a, string spriteName)
@@ -118,70 +109,99 @@ namespace RogueStars.Client.Screens
             return portrait;
         }
 
-        /// <summary>The stage: the squad's aliens (up to three) on pedestals over an illustrated backdrop, or empty seats.</summary>
+        /// <summary>The game rarity (0..4) of an alien, for its kit v3 look (<see cref="KitRarity"/>, <see cref="KitReveal"/>).</summary>
+        private int RarityOf(string typeId) => (int)(Content.AlienType(typeId)?.Rarity ?? Rarity.Common);
+
+        public const float StageHeight = 600, SeatWidth = 270;
+
+        /// <summary>
+        /// The stage (read-only): the squad's aliens (up to three) on their lit rarity pedestals (<c>04 pedestal_&lt;tier&gt;</c> +
+        /// a breathing <c>aura_&lt;tier&gt;</c>, <see cref="KitReveal.Pedestal"/>) in a <c>05 frame_portal</c> window on the calm
+        /// nebula; empty seats are dark, unlit pedestals. Seats are set at the Launch Pod in the City (said under the title).
+        /// </summary>
         private void Stage(RectTransform body, int slots)
         {
-            var stage = Kit.Surface(body, Theme.Hex(0x2F6F5A), 40, Theme.Border, name: "Stage");
-            Ui.Size(stage, -1, 540);
-            Kit.CoverArt(stage, "backdrop_aliens", 0.43f); // the meadow, its lit platform along the stage's floor
+            var stage = KitShop.Piece(body, Kit3Art.Panels + "frame_portal", "Stage");
+            if (stage.sprite == null) stage.color = Theme.Hex(0x1E1838);
+            Ui.Size(stage, -1, StageHeight);
+            // the window: the nebula, dimmed and cooled so the pedestals carry the light, a soft violet floor under the seats
+            var window = Ui.Panel(stage.transform, Theme.Hex(0x120E26), "StageWindow");
+            window.raycastTarget = false;
+            KitShop.Anchor(window.rectTransform, 0, 0, 1, 1);
+            Ui.Stretch(window.rectTransform, 26, 30, 26, 30);
+            window.transform.SetAsFirstSibling();
+            var sky = Kit.CoverArt(window, "backdrop_menu", 0.35f);
+            if (sky != null) sky.color = new Color(0.42f, 0.38f, 0.58f, 1);
+            var floor = Ui.Panel(window.transform, new Color(0.55f, 0.42f, 1f, 0.2f), "FloorGlow");
+            floor.sprite = UiShapes.Circle; floor.raycastTarget = false;
+            KitShop.Anchor(floor.rectTransform, -0.1f, -0.22f, 1.1f, 0.3f);
+
             var title = Kit.Title(stage.transform, SquadTitle(State.Aliens.Squad.Count, slots), 38, Color.white, TextAnchor.UpperCenter, "SquadTitle");
-            Ui.Stretch(title.rectTransform, 16, 16, 16, 0);
+            KitShop.Anchor(title.rectTransform, 0, 1, 1, 1);
+            title.rectTransform.offsetMin = new Vector2(30, -92); title.rectTransform.offsetMax = new Vector2(-30, -42);
             KitFit.On(title, 20);
+            var where = Ui.Label(stage.transform, SquadWhere, 22, Theme.Cream, TextAnchor.UpperCenter, "SquadWhere");
+            KitShop.Anchor(where.rectTransform, 0, 1, 1, 1);
+            where.rectTransform.offsetMin = new Vector2(30, -126); where.rectTransform.offsetMax = new Vector2(-30, -92);
+
             var squad = AlienSystem.ActiveSquad(State, Content);
-            int shown = Math.Min(3, Math.Max(squad.Count, Math.Min(3, slots)));
+            int shown = Math.Max(1, Math.Min(3, Math.Max(squad.Count, Math.Min(3, slots)))); // no seats yet: one dark pedestal
             float[] xs = { 0.2f, 0.5f, 0.8f };
-            float[] ys = { 0.05f, 0.11f, 0.05f };
+            float[] ys = { 92, 112, 92 };
             for (int i = 0; i < shown; i++)
             {
                 int k = shown == 1 ? 1 : shown == 2 ? (i == 0 ? 0 : 2) : i; // one: centred, two: left and right
-                var seat = Ui.Rect(stage.transform, "Seat:" + i);
-                seat.anchorMin = seat.anchorMax = new Vector2(xs[k], ys[k]);
+                bool filled = i < squad.Count && State.Aliens.Owned.ContainsKey(squad[i]);
+                var a = filled ? State.Aliens.Owned[squad[i]] : null;
+                var st = KitReveal.Pedestal(stage.transform, filled ? RarityOf(a.TypeId) : 0, SeatWidth, "Seat:" + i);
+                var seat = st.Root;
+                seat.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                seat.anchorMin = seat.anchorMax = new Vector2(xs[k], 0);
                 seat.pivot = new Vector2(0.5f, 0);
-                seat.sizeDelta = new Vector2(250, 330);
-                seat.anchoredPosition = Vector2.zero;
-                var ped = Ui.Panel(seat, new Color(0, 0, 0, 0.28f), "Pedestal");
-                ped.sprite = UiShapes.Circle; ped.raycastTarget = false;
-                var prt = ped.rectTransform;
-                prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 0); prt.pivot = new Vector2(0.5f, 0.5f);
-                prt.sizeDelta = new Vector2(220, 60); prt.anchoredPosition = new Vector2(0, 22);
-                if (i < squad.Count && State.Aliens.Owned.TryGetValue(squad[i], out var a))
+                seat.anchoredPosition = new Vector2(0, ys[k]);
+                if (filled)
                 {
+                    // lit: the pedestal's own light and the aura at full strength, the alien standing on the disc
                     var pic = Portrait(seat, a, "StageSprite");
                     var rt = pic.rectTransform;
-                    rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0); rt.pivot = new Vector2(0.5f, 0);
-                    rt.sizeDelta = new Vector2(240, 250); rt.anchoredPosition = new Vector2(0, 26);
+                    rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.17f); rt.pivot = new Vector2(0.5f, 0);
+                    rt.sizeDelta = new Vector2(SeatWidth * 0.86f, SeatWidth * 0.9f); rt.anchoredPosition = Vector2.zero;
                     UiCreature.Attach(pic, true);
-                    var nm = Kit.Title(seat, (Content.AlienType(a.TypeId)?.Name ?? a.TypeId) + " " + Fmt.Stars(a.Stars), 26, Color.white, TextAnchor.LowerCenter, "SeatName");
-                    nm.rectTransform.anchorMin = new Vector2(0, 0); nm.rectTransform.anchorMax = new Vector2(1, 0);
-                    nm.rectTransform.pivot = new Vector2(0.5f, 0); nm.rectTransform.sizeDelta = new Vector2(0, 40); nm.rectTransform.anchoredPosition = new Vector2(0, -22);
+                    var nm = Kit.Title(seat, (Content.AlienType(a.TypeId)?.Name ?? a.TypeId) + " " + Fmt.Stars(a.Stars), 26, Color.white, TextAnchor.UpperCenter, "SeatName");
+                    nm.rectTransform.anchorMin = new Vector2(-0.1f, 0); nm.rectTransform.anchorMax = new Vector2(1.1f, 0);
+                    nm.rectTransform.pivot = new Vector2(0.5f, 1); nm.rectTransform.sizeDelta = new Vector2(0, 40); nm.rectTransform.anchoredPosition = new Vector2(0, -20);
+                    KitFit.On(nm, 18);
                     string id = a.TypeId;
-                    var btn = seat.gameObject.AddComponent<UnityEngine.UI.Button>();
-                    btn.targetGraphic = ped;
-                    ped.raycastTarget = true;
-                    btn.onClick.AddListener(() => Select(id));
+                    KitV2.Tap(seat, () => ShowAlien(id));
                 }
                 else
                 {
+                    // an empty seat: a dark, unlit pedestal
+                    if (st.Aura != null) st.Aura.gameObject.SetActive(false);
+                    if (st.Pedestal != null) st.Pedestal.color = new Color(0.45f, 0.45f, 0.55f, 0.55f);
                     var empty = Kit.Title(seat, "Empty\nseat", 28, new Color(1, 1, 1, 0.55f), TextAnchor.MiddleCenter, "EmptySeat");
-                    empty.rectTransform.anchorMin = empty.rectTransform.anchorMax = new Vector2(0.5f, 0);
-                    empty.rectTransform.sizeDelta = new Vector2(220, 120); empty.rectTransform.anchoredPosition = new Vector2(0, 90);
+                    empty.rectTransform.anchorMin = empty.rectTransform.anchorMax = new Vector2(0.5f, 0.45f);
+                    empty.rectTransform.sizeDelta = new Vector2(220, 120); empty.rectTransform.anchoredPosition = Vector2.zero;
                 }
             }
             string hint = SquadHint(Content, State.Aliens.Squad);
             if (hint != null)
             {
-                var h = Ui.Label(stage.transform, hint, Theme.FontSmall, Theme.Warn, TextAnchor.LowerCenter, "SquadHint");
-                Ui.Stretch(h.rectTransform, 24, 0, 24, 12);
+                var h = Ui.Label(stage.transform, hint, Theme.FontSmall, Theme.Warn, TextAnchor.UpperCenter, "SquadHint");
+                KitShop.Anchor(h.rectTransform, 0, 1, 1, 1);
+                h.rectTransform.offsetMin = new Vector2(40, -170); h.rectTransform.offsetMax = new Vector2(-40, -126);
             }
         }
 
-        /// <summary>A collection card: rarity colour, picture, stars, a star-up arrow when it can star up, a shard progress pill.</summary>
+        /// <summary>Where the squad is set (the Aliens screen only shows it).</summary>
+        public const string SquadWhere = "Seats are set at the Launch Pod in the City.";
+
+        /// <summary>A collection card: rarity colour, picture, stars, a star-up "!" when it can star up, a shard progress pill. Tap: its sub-menu.</summary>
         private void CollectionCard(Transform grid, OwnedAlien a)
         {
             var def = Content.AlienType(a.TypeId);
             var color = Theme.RarityColor(def?.Rarity ?? Rarity.Common);
-            bool sel = a.TypeId == _selected;
-            Kit.RarityCard(grid, "Alien:" + a.TypeId, color, () => Select(a.TypeId), out var c, 28, 10, 4, sel, sel ? Theme.Gold : (Color?)null, 0.42f);
+            Kit.RarityCard(grid, "Alien:" + a.TypeId, color, () => ShowAlien(a.TypeId), out var c, 28, 10, 4, false, null, 0.42f);
             var pic = Portrait(c, a, "AlienSprite");
             Ui.Size(pic, -1, 132, 1);
             UiCreature.Attach(pic, true); // idle sway only on the cards
@@ -200,38 +220,82 @@ namespace RogueStars.Client.Screens
             if (!max && shards >= need) KitV2.Badge((RectTransform)c.transform, "StarUpBadge");
         }
 
-        private RectTransform AlienCard(RectTransform body, OwnedAlien a, int slots)
+        // ---- the alien's sub-menu ------------------------------------------------------------------
+
+        /// <summary>
+        /// Open an alien's sub-menu (a sheet over the screen): its picture on its lit rarity pedestal, name, rarity tag, stars and
+        /// synergies; the ability, next star, frequency, traits and work; Star up, Breed and Work. No squad buttons: the squad is
+        /// managed at the Launch Pod. <paramref name="celebrate"/>: a star-up just landed (<c>04 upgrade_effect</c> on the pedestal).
+        /// </summary>
+        public void ShowAlien(string typeId, bool celebrate = false)
+        {
+            if (typeId == null || !State.Aliens.Owned.TryGetValue(typeId, out var a)) return;
+            Ui.Clear(App.ModalLayer); // one sheet at a time (its Work picker included)
+            OpenAlien = typeId;
+            var def = Content.AlienType(typeId);
+            var sheet = Modal(def?.Name ?? typeId, b => AlienSheet(b, a, celebrate), new ModalButton("Close", null));
+            sheet.Root.name = "Modal:Alien";
+            sheet.Closed += () => { if (_sheet == sheet) { _sheet = null; OpenAlien = null; } };
+            _sheet = sheet;
+        }
+
+        private void AlienSheet(RectTransform body, OwnedAlien a, bool celebrate)
         {
             var def = Content.AlienType(a.TypeId);
+            int rarity = RarityOf(a.TypeId);
+            var look = KitRarity.Of(rarity);
             var color = Theme.RarityColor(def?.Rarity ?? Rarity.Common);
-            var card = Ui.Card(body, Color.Lerp(color, Theme.Panel, 0.75f), Color.Lerp(color, Color.white, 0.2f), Theme.RadiusCard, 24, 8, 5, "AlienDetail");
-            var head = Ui.Row(card, 104);
-            var portrait = Portrait(head, a, "DetailSprite");
-            Ui.Size(portrait, 104, 104, 0, 0);
-            Ui.Label(head, (def?.Name ?? a.TypeId) + "  " + Fmt.Stars(a.Stars), Theme.FontNormal, Color.Lerp(color, Color.white, 0.4f));
-            Ui.Label(head, SynergyLine(def), Theme.FontSmall, Theme.Text, TextAnchor.MiddleRight, "Synergies");
+            var card = Ui.Column(body, 14, 0, null, "AlienDetail");
+
+            // the alien on its lit pedestal, and who it is
+            var head = Ui.Row(card, 330, 16, null, 0, "Head");
+            var holder = Ui.Rect(head, "StageHolder");
+            Ui.Size(holder, 300, 330, 0, 0);
+            var st = KitReveal.Pedestal(holder, rarity, 275, "DetailStage");
+            st.Root.anchorMin = st.Root.anchorMax = new Vector2(0.5f, 0); st.Root.pivot = new Vector2(0.5f, 0);
+            st.Root.anchoredPosition = Vector2.zero;
+            var portrait = Portrait(st.Root, a, "DetailSprite");
+            var prt = portrait.rectTransform;
+            prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 0.17f); prt.pivot = new Vector2(0.5f, 0);
+            prt.sizeDelta = new Vector2(240, 250); prt.anchoredPosition = Vector2.zero;
+            UiCreature.Attach(portrait, true);
+            if (celebrate) KitReveal.Flash(st.Root, Kit3Art.Rewards + "upgrade_effect", 1.1f, "StarUpFlash");
+
+            var who = Ui.Column(head, 10, 0, null, "Who");
+            Ui.Size(who, -1, -1, 1);
+            who.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+            var tags = Ui.Row(who, 56, 10, null, 0, "Tags");
+            tags.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+            tags.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+            KitShop.Tag(tags, look.Ribbon, look.Name, 230, 56, "RarityTag");
+            var stars = Kit.Title(tags, Fmt.Stars(a.Stars), 40, Theme.Gold, TextAnchor.MiddleLeft, "Stars");
+            Ui.Size(stars, 120, 56, 0, 0);
+            var syn = Ui.Label(who, SynergyLine(def), 26, Color.Lerp(color, Color.white, 0.55f), TextAnchor.MiddleLeft, "Synergies");
+            syn.textWrappingMode = TextWrappingModes.Normal;
+            var workAt = CitySystem.Building(State, a.WorkBuildingId);
+            bool inSquad = State.Aliens.Squad.Contains(a.TypeId);
+            string work = inSquad ? "Flies with the squad" : workAt != null ? "Works at " + (Content.Blueprint(workAt.BlueprintId)?.Name ?? workAt.Uid) : "Idle";
+            var wl = Ui.Label(who, work + " · work +" + Fmt.Whole(AlienSystem.WorkPower(Content, a)) + "%", 22, Theme.TextDim, TextAnchor.MiddleLeft, "WorkLine");
+            wl.textWrappingMode = TextWrappingModes.Normal;
+
             // its one ability at its star, what the next star changes, and how often it acts (Speed)
-            var ability = Ui.Label(card, AbilityLine(Content, a), Theme.FontSmall, Color.Lerp(color, Color.white, 0.55f), TextAnchor.MiddleLeft, "Ability");
+            var box = Kit.Card(card, KitTone.Raised, 20, 8, "AbilityBox");
+            var ability = Ui.Label(box, AbilityLine(Content, a), Theme.FontSmall, Color.Lerp(color, Color.white, 0.55f), TextAnchor.MiddleLeft, "Ability");
             ability.textWrappingMode = TextWrappingModes.Normal;
             string next = NextStarLine(Content, a);
-            if (next != null) Note(card, next).name = "NextStar";
-            Note(card, ActsText(AlienSystem.ActsEvery(Content, a)) + " · numbers are % of the worm's ATK / max HP").name = "Acts";
-            Note(card, TraitsLine(Content, a)).name = "Traits";
-            var workAt = CitySystem.Building(State, a.WorkBuildingId);
-            string work = workAt != null ? "works at " + (Content.Blueprint(workAt.BlueprintId)?.Name ?? workAt.Uid) : "idle";
-            bool inSquad = State.Aliens.Squad.Contains(a.TypeId);
-            Note(card, "Work +" + Fmt.Whole(AlienSystem.WorkPower(Content, a)) + "% · " + work + (inSquad ? " · in squad" : ""));
+            if (next != null) Note(box, next).name = "NextStar";
+            Note(box, ActsText(AlienSystem.ActsEvery(Content, a)) + " · numbers are % of the worm's ATK / max HP").name = "Acts";
+            Note(box, TraitsLine(Content, a)).name = "Traits";
 
-            var row = Ui.Row(card, 80, 8);
+            var row = Ui.Row(card, 90, 10, null, 0, "Actions");
             long shards = State.Wallet.Get(Currencies.AlienShards(a.TypeId));
             long need = AlienSystem.StarCost(Content, a);
+            string id = a.TypeId;
             Kit.Button(row, a.Stars >= AlienSystem.MaxStars ? "Max ★" : "Star up\n<size=20>" + shards + "/" + need + " shards</size>",
-                () => Run(new AlienStarUp { AlienTypeId = a.TypeId }), KitButtonColor.Gold, -1, 80, a.Stars < AlienSystem.MaxStars && shards >= need, 26);
+                () => Run(new AlienStarUp { AlienTypeId = id }, r => { if (r == null || r.Ok) ShowAlien(id, true); }), KitButtonColor.Gold, -1, 90, a.Stars < AlienSystem.MaxStars && shards >= need, 26).name = "StarUp";
             bool breeding = Features.IsUnlocked(State, Content, Features.Breeding);
-            Kit.Button(row, "Breed\n<size=20>for shards</size>", () => App.Router.Push(new BreedingScreen(a.TypeId)), KitButtonColor.Positive, -1, 80, breeding, 26);
-            Kit.Button(row, "Assign", () => AssignModal(a), KitButtonColor.Secondary, -1, 80, true, 26);
-            Kit.Button(row, inSquad ? "Bench" : "Squad", () => ToggleSquad(a.TypeId, slots), KitButtonColor.Primary, -1, 80, inSquad || State.Aliens.Squad.Count < slots, 26);
-            return card;
+            Kit.Button(row, "Breed\n<size=20>for shards</size>", () => { Ui.Clear(App.ModalLayer); App.Router.Push(new BreedingScreen(id)); }, KitButtonColor.Positive, -1, 90, breeding, 26).name = "Breed";
+            Kit.Button(row, "Work\n<size=20>" + (inSquad ? "in squad" : workAt != null ? "assigned" : "idle") + "</size>", () => AssignModal(a), KitButtonColor.Secondary, -1, 90, true, 26).name = "Assign";
         }
 
         /// <summary>"Squad 2/3"; without housing slots (or fewer slots than members): "Squad 2 · build housing for slots" (AL1).</summary>
@@ -330,37 +394,39 @@ namespace RogueStars.Client.Screens
             return r <= 1 ? "acts every turn" : "acts about every " + Fmt.OneDecimal(r) + " turns";
         }
 
-        private void ToggleSquad(string typeId, int slots)
-        {
-            var squad = new List<string>(State.Aliens.Squad);
-            if (!squad.Remove(typeId)) squad.Add(typeId);
-            if (squad.Count > slots) squad.RemoveRange(slots, squad.Count - slots);
-            var cmd = new AlienSetSquad();
-            cmd.AlienTypeIds.AddRange(squad);
-            Run(cmd);
-        }
-
+        /// <summary>
+        /// Where the alien works (City buildings with worker seats). The Launch Pod is not listed: the squad is managed only there,
+        /// so a squad alien first gets its seat freed at the Launch Pod.
+        /// </summary>
         private void AssignModal(OwnedAlien a)
         {
-            Modal("Assign " + (Content.AlienType(a.TypeId)?.Name ?? a.TypeId), b =>
+            string id = a.TypeId;
+            Ui.Clear(App.ModalLayer);
+            Modal("Work: " + (Content.AlienType(a.TypeId)?.Name ?? a.TypeId), b =>
             {
-                Ui.Button(b, "Unassign (idle)", () => Run(new AlienAssign { AlienTypeId = a.TypeId, BuildingUid = null }), Theme.Button, -1, 80, a.WorkBuildingId != null);
+                var at = CitySystem.Building(State, a.WorkBuildingId);
+                if (at != null && at.BlueprintId == ContentDb.LaunchPodId)
+                {
+                    Note(b, "It flies with the squad. Free its seat at the Launch Pod in the City to put it to work.").name = "InSquadNote";
+                    return;
+                }
+                Ui.Button(b, "Unassign (idle)", () => Run(new AlienAssign { AlienTypeId = id, BuildingUid = null }, _ => ShowAlien(id)), Theme.Button, -1, 80, a.WorkBuildingId != null);
                 int options = 0;
                 foreach (var building in State.City.Buildings)
                 {
                     var bld = building;
                     var def = Content.Blueprint(bld.BlueprintId);
-                    if (def == null || !CitySystem.IsBuilt(bld)) continue;
+                    if (def == null || !CitySystem.IsBuilt(bld) || bld.BlueprintId == ContentDb.LaunchPodId) continue;
                     int slots = CitySystem.WorkerSlots(State, Content, bld);
                     if (slots <= 0) continue;
                     int used = CitySystem.Workers(State, bld.Uid).Count;
                     options++;
                     string bonus = def.ProduceCurrency != null ? " +" + Fmt.Pct(AlienSystem.WorkBonusPct(State, Content, a, def.ProduceCurrency)) : "";
                     Ui.Button(b, def.Name + " " + bld.Uid.Substring(bld.Uid.IndexOf('#')) + " (" + used + "/" + slots + ")" + bonus,
-                        () => Run(new AlienAssign { AlienTypeId = a.TypeId, BuildingUid = bld.Uid }), Theme.Button, -1, 80, used < slots && a.WorkBuildingId != bld.Uid);
+                        () => Run(new AlienAssign { AlienTypeId = id, BuildingUid = bld.Uid }, _ => ShowAlien(id)), Theme.Button, -1, 80, used < slots && a.WorkBuildingId != bld.Uid);
                 }
                 if (options == 0) Note(b, "No built building with worker slots.");
-            }, new ModalButton("Close", null));
+            }, new ModalButton("Back", () => ShowAlien(id)));
         }
     }
 }
