@@ -446,7 +446,7 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>The bottom panel: the dark title band (white chunky title), the paper panel and its flavour line.</summary>
-        public static void Panel(RectTransform root, RectTransform frame, float s, string title, string flavour, int flavourSize = 56)
+        public static void Panel(RectTransform root, RectTransform frame, float s, string title, string flavour, int flavourSize = 56, string banner = KitRun.Event)
         {
             var band = Ui.Panel(root, Band, "TitleBand");
             band.raycastTarget = false;
@@ -467,10 +467,21 @@ namespace RogueStars.Client.Screens
             inner.raycastTarget = false;
             float innerBottom = Mathf.Min(RefH - 16, (root.rect.height > 100 ? root.rect.height / s : RefH) - 16);
             At(inner.rectTransform, s, RefW / 2, (BandBottom + 18 + innerBottom) / 2, RefW - 40, innerBottom - BandBottom - 18);
-            var t = SliceKit.Chunky(frame, title, (int)(84 * s), Color.white, TextAnchor.MiddleCenter, "Title");
-            At(t.rectTransform, s, RefW / 2, (SceneBottom + BandBottom) / 2 + 2, 1040, 120);
-            t.textWrappingMode = TextWrappingModes.Normal;
-            t.enableAutoSizing = true; t.fontSizeMax = t.fontSize; t.fontSizeMin = (int)(52 * s);
+            // kit v3: the title on its banner (events banner_chapter, story quests banner_transmission), the face on the band
+            var ban = Kit3Art.Get(banner) != null ? Ui.Panel(frame, Color.white, "TitleBanner") : null;
+            var t = SliceKit.Chunky(ban != null ? ban.transform : frame, title, (int)(84 * s), Color.white, TextAnchor.MiddleCenter, "Title");
+            if (ban != null && KitRun.Banner(ban, banner, t, 40 * s))
+            {
+                ban.raycastTarget = false;
+                float bw = 1000, bh = KitRun.Height(banner, bw), faceMid = (KitRun.Face(banner).yMin + KitRun.Face(banner).yMax) / 2;
+                At(ban.rectTransform, s, RefW / 2, (SceneBottom + BandBottom) / 2 - (0.5f - faceMid) * bh, bw, bh);
+            }
+            else
+            {
+                At(t.rectTransform, s, RefW / 2, (SceneBottom + BandBottom) / 2 + 2, 1040, 120);
+                t.textWrappingMode = TextWrappingModes.Normal;
+                t.enableAutoSizing = true; t.fontSizeMax = t.fontSize; t.fontSizeMin = (int)(52 * s);
+            }
             if (!string.IsNullOrEmpty(flavour))
             {
                 var f = Text(frame, flavour, s, flavourSize, Ink, TextAnchor.MiddleCenter, "Flavour", 36);
@@ -482,7 +493,7 @@ namespace RogueStars.Client.Screens
         /// One option tile (reference rest / event): the label above, a purple framed icon tile (the button, named
         /// <paramref name="name"/>), the outcome text below. Centre x / tile centre y and the tile size in reference px.
         /// </summary>
-        public static Button OptionTile(RectTransform frame, float s, float x, float tileY, float size, string label, Sprite icon, string outcome, bool enabled, Action onClick, string name, int labelSize = 56, int outcomeSize = 50, float textWidth = 400)
+        public static Button OptionTile(RectTransform frame, float s, float x, float tileY, float size, string label, Sprite icon, string outcome, bool enabled, Action onClick, string name, int labelSize = 56, int outcomeSize = 50, float textWidth = 400, KitRun.Risk? risk = null)
         {
             var l = Text(frame, label, s, labelSize, Ink, TextAnchor.LowerCenter, "OptionLabel", 32);
             At(l.rectTransform, s, x, tileY - size / 2 - 70, textWidth + 20, 110);
@@ -490,6 +501,25 @@ namespace RogueStars.Client.Screens
             btn.name = name;
             var brt = (RectTransform)btn.transform;
             At(brt, s, x, tileY, size, size + 12);
+            // kit v3: the tile is a product frame coloured by the option's risk (KitRun: safe gray, gamble gold, fight red)
+            var kitFrame = risk.HasValue ? Kit3Art.Get(KitRun.RiskFrame(risk.Value)) : null;
+            if (kitFrame != null)
+            {
+                var kf = Ui.Panel(brt, Color.white, "Fill");
+                kf.raycastTarget = false;
+                Ui.Stretch(kf.rectTransform);
+                Kit3Art.Apply(kf, kitFrame);
+                kf.color = KitRun.RiskTint(risk.Value, enabled);
+                if (icon != null)
+                {
+                    var ki = Ui.Panel(kf.transform, enabled ? Color.white : new Color(0.7f, 0.7f, 0.7f, 1), "Icon");
+                    ki.sprite = icon; ki.preserveAspect = true; ki.raycastTarget = false;
+                    Ui.Stretch(ki.rectTransform, size * 0.2f * s, size * 0.2f * s, size * 0.2f * s, size * 0.2f * s);
+                }
+                var ko = Text(frame, outcome, s, outcomeSize, Ink, TextAnchor.UpperCenter, "OptionOutcome", 30);
+                At(ko.rectTransform, s, x, tileY + size / 2 + 26 + 130, textWidth, 260);
+                return btn;
+            }
             var shadow = Ui.RoundPanel(brt, new Color(0, 0, 0, 0.25f), 34 * s, "Shadow");
             shadow.raycastTarget = false;
             Ui.Stretch(shadow.rectTransform, 0, 12 * s, 0, 0);
@@ -581,6 +611,7 @@ namespace RogueStars.Client.Screens
             At(rib.rectTransform, s, 540, 370, 1060, 180);
             var t = SliceKit.Chunky(rib.transform, title, (int)(80 * s), Color.white, TextAnchor.MiddleCenter, "Title");
             Ui.Stretch(t.rectTransform, 0, 0, 0, 14 * s);
+            if (KitRun.Banner(rib, KitRun.Event, t, 40 * s)) At(rib.rectTransform, s, 540, 340, 1000, KitRun.Height(KitRun.Event, 1000));
             Bubble(frame, s, 395, 585, 520, 190, line, true);
         }
 
@@ -651,6 +682,16 @@ namespace RogueStars.Client.Screens
         /// <summary>A white speech bubble with a tail toward the speaker (tail at the bottom-right or bottom-left).</summary>
         public static TMP_Text Bubble(RectTransform frame, float s, float x, float y, float w, float h, string text, bool tailRight)
         {
+            // kit v3: speech_light, the tail mirrored toward the speaker, the line above the tail
+            if (Kit3Art.Get(KitRun.SpeechId(false)) != null)
+            {
+                var root = Ui.Rect(frame, "Bubble");
+                At(root, s, x, y, w, h);
+                KitRun.Speech(root, false, tailRight, false);
+                var kl = Text(root, text, s, 50, Ink, TextAnchor.MiddleCenter, "BubbleText", 30);
+                Ui.Stretch(kl.rectTransform, 30 * s, 16 * s, 30 * s, h * KitRun.TailShare(false) * s);
+                return kl;
+            }
             var edge = Ui.RoundPanel(frame, SliceKit.Ink, 30 * s, "Bubble");
             edge.raycastTarget = false;
             At(edge.rectTransform, s, x, y, w, h);

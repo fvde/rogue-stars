@@ -57,18 +57,27 @@ namespace RogueStars.Client.Screens
         /// Rich text with the keywords coloured: numbers (and %) green, statuses / stats blue; a cost marked by SkillText
         /// (CostStart … CostEnd) is all in the warning colour (pure; tested).
         /// </summary>
-        public static string Keywords(string text)
+        public static string Keywords(string text) => Keywords(text, false);
+
+        /// <summary>Keyword colours on a dark kit v3 card face (lighter green, blue and warning red; the same rules as on cream).</summary>
+        public static readonly Color KeyGreenLight = new Color32(0x7C, 0xE8, 0x8A, 255), KeyBlueLight = new Color32(0x8C, 0xC8, 0xFF, 255), CostRedLight = new Color32(0xFF, 0x7A, 0x84, 255);
+
+        /// <summary>The card body's ink on a dark kit v3 face.</summary>
+        public static readonly Color BodyLight = new Color32(0xEE, 0xEA, 0xF8, 255);
+
+        /// <summary><see cref="Keywords(string)"/> in the colours of a dark face (<paramref name="onDark"/>) or of the cream panel (pure; tested).</summary>
+        public static string Keywords(string text, bool onDark)
         {
             if (string.IsNullOrEmpty(text)) return "";
             text = text.Replace("→", "»"); // the display font has no arrow; » keeps the card in the chunky font
             var sb = new System.Text.StringBuilder();
-            string r = ColorUtility.ToHtmlStringRGB(CostRed);
+            string r = ColorUtility.ToHtmlStringRGB(onDark ? CostRedLight : CostRed);
             int i = 0;
             while (i < text.Length)
             {
                 int s = text.IndexOf(SkillText.CostStart, i);
-                if (s < 0) { sb.Append(Plain(text.Substring(i))); break; }
-                sb.Append(Plain(text.Substring(i, s - i)));
+                if (s < 0) { sb.Append(Plain(text.Substring(i), onDark)); break; }
+                sb.Append(Plain(text.Substring(i, s - i), onDark));
                 int e = text.IndexOf(SkillText.CostEnd, s + 1);
                 if (e < 0) e = text.Length;
                 sb.Append("<color=#").Append(r).Append('>').Append(text, s + 1, e - s - 1).Append("</color>");
@@ -77,10 +86,10 @@ namespace RogueStars.Client.Screens
             return sb.ToString();
         }
 
-        private static string Plain(string text)
+        private static string Plain(string text, bool onDark)
         {
             if (string.IsNullOrEmpty(text)) return "";
-            string g = ColorUtility.ToHtmlStringRGB(KeyGreen), b = ColorUtility.ToHtmlStringRGB(KeyBlue);
+            string g = ColorUtility.ToHtmlStringRGB(onDark ? KeyGreenLight : KeyGreen), b = ColorUtility.ToHtmlStringRGB(onDark ? KeyBlueLight : KeyBlue);
             var withKeys = Keys.Replace(text, m => "\u0001" + m.Value + "\u0004");
             var withNums = Numbers.Replace(withKeys, m => "<color=#" + g + ">" + m.Value + "</color>");
             return withNums.Replace("\u0001", "<color=#" + b + ">").Replace("\u0004", "</color>");
@@ -93,6 +102,8 @@ namespace RogueStars.Client.Screens
         /// from the bar); the description's bottom margin (#23).
         /// </summary>
         public const float InfoSize = 60, InfoRight = 104, BodyBottom = 34;
+        /// <summary>The body's bottom margin on a kit v3 frame (clear of the product frames' bottom rail).</summary>
+        public const float DarkBodyBottom = 58;
 
         private static Sprite _gold, _red, _blue;
 
@@ -129,8 +140,25 @@ namespace RogueStars.Client.Screens
             return dim.rectTransform;
         }
 
-        /// <summary>The header: the hero large, the ribbon with its title and the subtitle (reference px, top-anchored).</summary>
-        public static void Header(RectTransform root, float s, Sprite ribbon, string title, string titleName, string subtitle, float heroY = 520, float ribbonY = 760, string heroId = null)
+        /// <summary>
+        /// The header: the hero large, the ribbon with its title and the subtitle (reference px, top-anchored). With a kit v3
+        /// <paramref name="banner"/> (<see cref="KitRun"/>: LEVEL UP <c>banner_worm</c>, MYTHIC! <c>banner_premium</c>, signatures
+        /// <c>banner_chapter</c>) the "Ribbon" is that banner, its bottom just above the subtitle, the title in its face.
+        /// </summary>
+        public static void Header(RectTransform root, float s, Sprite ribbon, string title, string titleName, string subtitle, float heroY = 520, float ribbonY = 760, string heroId = null, string banner = null)
+        {
+            HeaderCore(root, s, ribbon, title, titleName, subtitle, heroY, ribbonY, heroId);
+            var rib = root.Find("Ribbon")?.GetComponent<Image>();
+            var t = rib != null ? rib.transform.Find(titleName)?.GetComponent<TMP_Text>() : null;
+            if (banner == null || rib == null || !KitRun.Banner(rib, banner, t, 40 * s)) return;
+            float w = BannerWidth, h = KitRun.Height(banner, w);
+            SliceKit.Place(rib.rectTransform, s, 540, ribbonY + 78 - h / 2, w, h);
+        }
+
+        /// <summary>Reference width of a kit v3 title banner in the card overlays.</summary>
+        public const float BannerWidth = 880;
+
+        private static void HeaderCore(RectTransform root, float s, Sprite ribbon, string title, string titleName, string subtitle, float heroY, float ribbonY, string heroId)
         {
             var hero = ArtCatalog.Hero(heroId);
             if (hero != null && heroY > 0)
@@ -169,17 +197,37 @@ namespace RogueStars.Client.Screens
             var c = Ui.Rect(brt, contentName ?? "Draft:" + spec.Id);
             Ui.Stretch(c);
             float k = height / 280f;
-            // cream panel (behind the icon frame) with a lip
-            var lip = Ui.RoundPanel(c, CreamEdge, 26 * s, "Panel");
-            lip.raycastTarget = false;
-            lip.rectTransform.anchorMin = Vector2.zero; lip.rectTransform.anchorMax = Vector2.one;
-            lip.rectTransform.offsetMin = new Vector2(0, 0); lip.rectTransform.offsetMax = new Vector2(0, -52 * s * k);
-            UiShapes.Outline(lip.rectTransform, spec.TierColor, 26 * s, 4, "RarityOutline");
-            var face = Ui.RoundPanel(lip.transform, spec.Dim ? Shade(Cream, -0.25f) : Cream, 24 * s, "Face");
-            face.raycastTarget = false;
-            Ui.Stretch(face.rectTransform, 4 * s, 4 * s, 4 * s, 12 * s);
+            // kit v3 (KitRun): the card frame of its tier (navy / gold / purple, Mythic red-violet), a dark face, light ink;
+            // without the art the cream panel with a lip and the rarity outline
+            var kitFrame = Kit3Art.Get(KitRun.CardFrame(spec.Tier));
+            bool dark = kitFrame != null;
+            if (dark)
+            {
+                var panel = Ui.Panel(c, Color.white, "Panel");
+                panel.raycastTarget = false;
+                panel.rectTransform.anchorMin = Vector2.zero; panel.rectTransform.anchorMax = Vector2.one;
+                panel.rectTransform.offsetMin = Vector2.zero; panel.rectTransform.offsetMax = new Vector2(0, -34 * s * k);
+                Kit3Art.Apply(panel, kitFrame);
+                var tint = KitRun.CardTint(spec.Tier);
+                panel.color = spec.Dim ? tint * new Color(0.6f, 0.6f, 0.65f, 1f) : tint;
+                // a dark glass over the face keeps the light text readable on every frame (the gold one's face is light)
+                var glass = Ui.RoundPanel(panel.transform, new Color(0.04f, 0.05f, 0.14f, spec.Dim ? 0.7f : 0.58f), 18 * s, "Face");
+                glass.raycastTarget = false;
+                Ui.Stretch(glass.rectTransform, 16 * s, 16 * s, 16 * s, 14 * s);
+            }
+            else
+            {
+                var lip = Ui.RoundPanel(c, CreamEdge, 26 * s, "Panel");
+                lip.raycastTarget = false;
+                lip.rectTransform.anchorMin = Vector2.zero; lip.rectTransform.anchorMax = Vector2.one;
+                lip.rectTransform.offsetMin = new Vector2(0, 0); lip.rectTransform.offsetMax = new Vector2(0, -52 * s * k);
+                UiShapes.Outline(lip.rectTransform, spec.TierColor, 26 * s, 4, "RarityOutline");
+                var face = Ui.RoundPanel(lip.transform, spec.Dim ? Shade(Cream, -0.25f) : Cream, 24 * s, "Face");
+                face.raycastTarget = false;
+                Ui.Stretch(face.rectTransform, 4 * s, 4 * s, 4 * s, 12 * s);
+            }
             // name ribbon along the top of the panel
-            var rib = Ui.RoundPanel(c, NameRibbon, 10 * s, "NameRibbon");
+            var rib = Ui.RoundPanel(c, dark ? new Color(0.02f, 0.03f, 0.1f, 0.55f) : NameRibbon, 10 * s, "NameRibbon");
             rib.raycastTarget = false;
             rib.rectTransform.anchorMin = new Vector2(0, 1); rib.rectTransform.anchorMax = new Vector2(1, 1);
             rib.rectTransform.pivot = new Vector2(0.5f, 1);
@@ -199,7 +247,7 @@ namespace RogueStars.Client.Screens
                 chip.sizeDelta = new Vector2(chip.sizeDelta.x, 40 * s);
             }
             // the description with coloured keywords
-            var body = Ui.Display(c, Keywords(spec.Body), (int)(BodySize * s * Mathf.Lerp(0.78f, 1, k)), BodyInk, TextAnchor.UpperLeft, "SkillText");
+            var body = Ui.Display(c, Keywords(spec.Body, dark), (int)(BodySize * s * Mathf.Lerp(0.78f, 1, k)), dark ? BodyLight : BodyInk, TextAnchor.UpperLeft, "SkillText");
             body.fontSize = (int)(BodySize * s * Mathf.Lerp(0.78f, 1, k)); // exact, measured against reference 2
             body.richText = true;
             body.raycastTarget = false;
@@ -208,7 +256,7 @@ namespace RogueStars.Client.Screens
             body.rectTransform.anchorMin = Vector2.zero; body.rectTransform.anchorMax = Vector2.one;
             // #23: a clear bottom margin (three-line texts ended 2–4 px over the card's edge at 720); the card keeps its size,
             // best fit shrinks the text instead
-            body.rectTransform.offsetMin = new Vector2(266 * s * k, BodyBottom * s); body.rectTransform.offsetMax = new Vector2(-40 * s, -106 * s * k);
+            body.rectTransform.offsetMin = new Vector2(266 * s * k, (dark ? DarkBodyBottom : BodyBottom) * s); body.rectTransform.offsetMax = new Vector2(-40 * s, -106 * s * k);
             // the framed icon tile with the tier tag above it
             // the shared skill tile (SkillTileView): tier frame, the art filling the face
             float fs = 210 * k;
@@ -224,6 +272,18 @@ namespace RogueStars.Client.Screens
                 if (onClick == null) SkillTileView.Tappable(frame, content, () => tip); // where a tap does not pick: the tile too
             }
             BiomeView.CardBadge(frame, s * Mathf.Max(0.9f, k), spec.Weather); // on the icon tile's bottom edge, clear of the text
+            // kit v3: the tier on its ribbon (KitRun.CardRibbon) over the frame's top-left corner
+            string ribbon = KitRun.CardRibbon(spec.Tier);
+            if (dark && Kit3Art.Get(Kit3Art.Banners + "ribbon_" + ribbon) != null)
+            {
+                var kt = KitShop.Tag(c, ribbon, spec.Tier, (fs + 30) * s, 92 * s * k, "TierTag");
+                kt.anchorMin = kt.anchorMax = new Vector2(0, 1);
+                kt.pivot = new Vector2(0, 1);
+                kt.sizeDelta = new Vector2((fs + 30) * s, 92 * s * k);
+                kt.anchoredPosition = new Vector2(4 * s, 22 * s * k);
+                if (spec.Dim) kt.GetComponent<Image>().color = new Color(0.6f, 0.6f, 0.65f, 1f);
+                return InfoButton(c, s, k, onInfo, brt, true);
+            }
             // G5: the tier pill is filled with the rarity colour (white caption); the card has a matching 4 px outline
             var tag = Ui.RoundPanel(c, spec.TierColor, 12 * s, "TierTag");
             tag.raycastTarget = false;
@@ -236,6 +296,12 @@ namespace RogueStars.Client.Screens
             Ui.Outlined(tt);
             tt.raycastTarget = false;
             Ui.Stretch(tt.rectTransform);
+            return InfoButton(c, s, k, onInfo, brt);
+        }
+
+        /// <summary>The card's "?" (opens <paramref name="onInfo"/>) on the name bar's right end; returns <paramref name="card"/>.</summary>
+        private static RectTransform InfoButton(RectTransform c, float s, float k, Action onInfo, RectTransform card, bool dark = false)
+        {
             if (onInfo != null)
             {
                 var q = Ui.Button(c, "", onInfo, new Color32(0xE4, 0xE2, 0xEE, 255), InfoSize * s, InfoSize * s, true, 20);
@@ -247,14 +313,14 @@ namespace RogueStars.Client.Screens
                 // centred on the name bar (its middle is 73 px under the card's top), inside the card's right edge
                 qrt.anchoredPosition = new Vector2(-(InfoRight - InfoSize / 2 - 14) * s, -73 * s * k);
                 var face2 = qrt.Find("Face");
-                if (face2 != null) face2.GetComponent<Image>().sprite = UiShapes.Circle;
+                if (face2 != null) { var fi = face2.GetComponent<Image>(); fi.sprite = UiShapes.Circle; if (dark) fi.color = new Color(0.16f, 0.2f, 0.42f, 1f); }
                 qrt.GetComponent<Image>().color = new Color(0, 0, 0, 0);
-                UiShapes.Outline(qrt, IsoArt.Ink, 32 * s, 4);
-                var qt = SliceKit.Chunky(qrt, "?", (int)(44 * s), new Color32(0x3A, 0x34, 0x50, 255), TextAnchor.MiddleCenter, "Q");
+                UiShapes.Outline(qrt, dark ? (Color)new Color32(0xC8, 0xD4, 0xF0, 255) : IsoArt.Ink, 32 * s, 4);
+                var qt = SliceKit.Chunky(qrt, "?", (int)(44 * s), dark ? Color.white : (Color)new Color32(0x3A, 0x34, 0x50, 255), TextAnchor.MiddleCenter, "Q");
                 Ui.Plain(qt);
                 Ui.Stretch(qt.rectTransform);
             }
-            return brt;
+            return card;
         }
 
         /// <summary>Where the header and a column of cards go (reference px from the top of the overlay).</summary>

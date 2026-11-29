@@ -1764,7 +1764,7 @@ namespace RogueStars.Client.Screens
             // D1: the cards fit above the reroll button on any aspect (16:9 moves the header up / shrinks the cards)
             var lay = SliceCards.Layout(SliceCards.RefHeight(root, s), run.DraftOffer.Count, SliceCards.RerollReserve);
             SliceCards.Header(root, s, mythic ? SliceCards.RedRibbon : SliceCards.GoldRibbon, mythic ? "MYTHIC!" : "LEVEL UP!", mythic ? "MythicTitle" : "Title",
-                mythic ? "Miniboss defeated! Take a Mythic skill" : "Select a Skill to learn!", lay.HeroY, lay.RibbonY, State?.Run.Active?.Loadout?.HeroId);
+                mythic ? "Miniboss defeated! Take a Mythic skill" : "Select a Skill to learn!", lay.HeroY, lay.RibbonY, State?.Run.Active?.Loadout?.HeroId, mythic ? KitRun.Mythic : KitRun.LevelUp);
             if (mythic) UiPulse.On(root.Find("Ribbon").GetComponent<Image>(), 0.03f, 1.4f, 1f);
             float step = lay.Step, y = lay.FirstY;
             foreach (var id in run.DraftOffer)
@@ -1826,7 +1826,7 @@ namespace RogueStars.Client.Screens
             // the hero stays on the board (no big hero at the top): the ribbon sits under the HUD, the cards under it
             var lay = SliceCards.Layout(SliceCards.RefHeight(root, s), n, SliceCards.RerollReserve - 170);
             float ribbonY = 470;
-            SliceCards.Header(root, s, SignaturePick.VioletRibbon, "CHOOSE YOUR SIGNATURE", "Title", "It gives this run its identity!", 0, ribbonY);
+            SliceCards.Header(root, s, SignaturePick.VioletRibbon, "CHOOSE YOUR SIGNATURE", "Title", "It gives this run its identity!", 0, ribbonY, banner: KitRun.Signature);
             var title = root.Find("Ribbon/Title")?.GetComponent<TMP_Text>();
             if (title != null) title.fontSize = (int)(62 * s);
             float h = Mathf.Min(300, lay.CardH + 20), step = h + 18, y = ribbonY + 160 + h / 2;

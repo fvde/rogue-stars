@@ -40,9 +40,15 @@ namespace RogueStars.Client.Screens
                 new Color32(0xFF, 0xE0, 0x8A, 255), TextAnchor.LowerCenter, "QuestProgress", 24);
             Ui.Stretch(sub.rectTransform, 10 * s, 84 * s, 10 * s, 14 * s);
 
-            RunScenes.Panel(root, frame, s, title, null);
-            var text = RunScenes.Text(frame, epilogue != null ? epilogue.Text : node?.Text ?? "", s, 44, RunScenes.Ink, TextAnchor.MiddleCenter, "QuestText", 30);
-            RunScenes.At(text.rectTransform, s, 540, 1560, 960, 330);
+            RunScenes.Panel(root, frame, s, title, null, banner: KitRun.Story);
+            // kit v3: the character speaks in speech_dark, the tail up toward the portrait (else the line on the paper)
+            string said = epilogue != null ? epilogue.Text : node?.Text ?? "";
+            var speech = Ui.Rect(frame, "QuestSpeech");
+            RunScenes.At(speech, s, 540, 1555, 1000, 340);
+            bool bubble = KitRun.Speech(speech, true, false, true) != null;
+            var text = RunScenes.Text(speech, said, s, 44, bubble ? Color.white : RunScenes.Ink, TextAnchor.MiddleCenter, "QuestText", 30);
+            if (bubble) Ui.Stretch(text.rectTransform, 46 * s, 340 * KitRun.TailShare(true) * s, 46 * s, 26 * s);
+            else Ui.Stretch(text.rectTransform, 20 * s, 25 * s, 20 * s, 25 * s);
 
             if (epilogue != null)
             {

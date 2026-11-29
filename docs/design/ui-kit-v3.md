@@ -74,6 +74,24 @@ title band, message bar, cancel / confirm labels on the baked faces). Shop use: 
 `premium_panel` with 04 key art (starter `diamond_chest`, rolling `cargo_blue`, flash `cargo_orange`, gift `diamond_capsule` / a
 crate) and ribbon tags (once, days, time left); items in `product_frame` by price; the Monthly Pass card on `premium_panel`.
 
+## Run decisions (`KitRun`)
+
+The run's decision pieces (`Scripts/Ui/Kit/KitRun.cs`, batch 3), used by `SliceCards` and `RunScenes`:
+
+- **Skill cards** (level-up draft, Mythic choice, Train, Offering, signature pick, Resonance, run-shop skills): the frame by tier
+  (`CardFrame`: Common `frame_blue`, Legendary `product_frame_gold`, Mythic and Signature `product_frame_purple`, Mythic tinted
+  red-violet), a dark glass over the face with light keyword colours (`SliceCards.Keywords(text, onDark)`), and the tier on its ribbon
+  (`CardRibbon`: Common blue, Legendary gold, Mythic pink, Signature purple, Coins amber). The ornate `frame_gold` / `frame_portal`
+  only stretch in x with their centre ornament on top and break on a 4:1 card, so the cards take the 9-sliced product frames.
+- **Title banners** (`SliceCards.Header(..., banner)`, `RunScenes.Panel(..., banner)`), the title in the banner's measured face
+  (`Face`): LEVEL UP and TRAIN `banner_worm`, MYTHIC! `banner_premium`, signatures, Offering, events, vendors and the outcome sheet
+  `banner_chapter`, story quests `banner_transmission`.
+- **Event options** framed by risk (`RiskOf`: several outcomes = gamble, a single outcome with a battle = fight, else safe):
+  safe `product_frame_gray`, gamble `product_frame_gold`, fight the gray frame tinted red (the kit has no red frame).
+- **Speech**: vendor and shopkeeper lines on `speech_light` (tail mirrored toward the speaker), story characters on `speech_dark`
+  with the tail up toward the portrait.
+- **Gamble result**: the landed SUCCESS! on `banner_victory` with `burst_gold` behind, NO LUCK on `banner_defeat`.
+
 ## Draw modes (`Kit3Mode`, applied by `Kit3Art.Apply` + `Kit3Fit`)
 
 - **Whole**: drawn simple with its aspect (icons, markers, medals, emblems, crates, banners, round buttons, toggles).

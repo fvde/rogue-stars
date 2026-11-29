@@ -117,7 +117,7 @@ namespace RogueStars.Client.Screens
                 if (!Affordable(run, o)) outcome = RunScenes.Bad("Not enough " + (run.Coins < o.CoinCost ? "coins" : "shards"));
                 else if (useless != null) outcome = RunScenes.Bad(useless); // Rest at full HP: said on the button, not resolved to nothing
                 var tile = RunScenes.OptionTile(frame, s, xs[k], 1915, size, o.Text, RunScenes.IconSprite(RunScenes.OptionIcon(o)), outcome, ok,
-                    () => ChooseOption(run, ev, index, modal), OptionName(o), n <= 2 ? (campfire ? 62 : 46) : 38, n <= 2 ? (campfire ? 56 : 46) : 36, n <= 2 ? 400 : 330);
+                    () => ChooseOption(run, ev, index, modal), OptionName(o), n <= 2 ? (campfire ? 62 : 46) : 38, n <= 2 ? (campfire ? 56 : 46) : 36, n <= 2 ? 400 : 330, KitRun.RiskOf(o));
                 if (campfire) AddAlias(tile, RunSystem.ImprovesSkill(o) ? "Option:Train" : "Option:Rest");
             }
             if (_auto)
@@ -183,7 +183,7 @@ namespace RogueStars.Client.Screens
             // C1: the cards live in a scroll area between the ribbon and the footer (note + Back), on any aspect
             const float footer = 2400 - 2120 + 25 + 24;
             var lay = SliceCards.Layout(SliceCards.RefHeight(root, s), Math.Min(n, 3), footer);
-            SliceCards.Header(root, s, SliceCards.GoldRibbon, "TRAIN", "TrainTitle", "Pick a skill to improve!", lay.HeroY, lay.RibbonY, State?.Run.Active?.Loadout?.HeroId);
+            SliceCards.Header(root, s, SliceCards.GoldRibbon, "TRAIN", "TrainTitle", "Pick a skill to improve!", lay.HeroY, lay.RibbonY, State?.Run.Active?.Loadout?.HeroId, KitRun.LevelUp);
             float top = lay.RibbonY + 150, h = lay.CardH, step = h + 10;
             var view = Ui.Rect(root, "TrainList");
             view.anchorMin = Vector2.zero; view.anchorMax = Vector2.one;
@@ -248,7 +248,7 @@ namespace RogueStars.Client.Screens
             var lay = SliceCards.Layout(SliceCards.RefHeight(root, s), Math.Min(n, 3), footer);
             var gain = RunScenes.EffectLines(o, Content, run).Find(l => l.Key).Value;
             SliceCards.Header(root, s, SliceCards.GoldRibbon, "OFFERING", "OfferingTitle",
-                "Give up 1 " + RunScenes.OfferingName(o.OfferFamily) + (gain != null ? ": " + gain : ""), lay.HeroY, lay.RibbonY, State?.Run.Active?.Loadout?.HeroId);
+                "Give up 1 " + RunScenes.OfferingName(o.OfferFamily) + (gain != null ? ": " + gain : ""), lay.HeroY, lay.RibbonY, State?.Run.Active?.Loadout?.HeroId, KitRun.Event);
             float top = lay.RibbonY + 150, h = lay.CardH, step = h + 10;
             var view = Ui.Rect(root, "OfferingList");
             view.anchorMin = Vector2.zero; view.anchorMax = Vector2.one;
@@ -383,7 +383,7 @@ namespace RogueStars.Client.Screens
         {
             float s = ModalScale();
             var root = SliceCards.Overlay(App.ModalLayer, "Signature", out var modal);
-            SliceCards.Header(root, s, SliceCards.Ribbon(SignaturePick.SignatureColor), "SIGNATURE!", "SignatureTitle", "Attune to a signal!");
+            SliceCards.Header(root, s, SliceCards.Ribbon(SignaturePick.SignatureColor), "SIGNATURE!", "SignatureTitle", "Attune to a signal!", banner: KitRun.Signature);
             var visible = VisibleOptions(run, ev);
             float step = Mathf.Min(287, 900f / Math.Max(1, visible.Count)), y = 1050;
             foreach (int i in visible)
@@ -437,15 +437,22 @@ namespace RogueStars.Client.Screens
             var title = SliceKit.Chunky(rib.transform, o.Title ?? "Result", (int)(76 * s), Color.white, TextAnchor.MiddleCenter, "ResultTitle");
             Ui.Stretch(title.rectTransform, 40 * s, 0, 40 * s, 14 * s);
             title.textWrappingMode = TextWrappingModes.Normal; title.enableAutoSizing = true; title.fontSizeMax = title.fontSize; title.fontSizeMin = (int)(44 * s);
+            // kit v3: the event's title on its chapter banner (the face where the ribbon was), the caption above it
+            bool kitTitle = KitRun.Banner(rib, KitRun.Event, title, 40 * s);
+            if (kitTitle)
+            {
+                float bh = KitRun.Height(KitRun.Event, 860), faceMid = (KitRun.Face(KitRun.Event).yMin + KitRun.Face(KitRun.Event).yMax) / 2;
+                RunScenes.At(rib.rectTransform, s, 540, 500 - (0.5f - faceMid) * bh, 860, bh);
+            }
             if (!string.IsNullOrEmpty(o.Choice) && o.Source != "shop")
             {
                 var ch = SliceKit.Chunky(frame, (o.Source == "minigame" ? "Medal: " : "You chose: ") + o.Choice, (int)(46 * s), Color.white, TextAnchor.MiddleCenter, "Choice");
-                RunScenes.At(ch.rectTransform, s, 540, 575, 1000, 70);
+                RunScenes.At(ch.rectTransform, s, 540, kitTitle ? 630 : 575, 1000, 70);
             }
 
             // the paper panel with the chance roll, the outcome text and one row per gain / loss
-            float rows = o.Lines.Count * 122 + (o.Chance ? 330 : 0) + (string.IsNullOrEmpty(o.Text) ? 0 : 110) + 70;
-            float top = 650, height = Mathf.Clamp(rows, 260, 1320);
+            float rows = o.Lines.Count * 122 + (o.Chance ? 370 : 0) + (string.IsNullOrEmpty(o.Text) ? 0 : 110) + 70;
+            float top = kitTitle ? 690 : 650, height = Mathf.Clamp(rows, 260, kitTitle ? 1280 : 1320);
             var paper = Ui.RoundPanel(frame, SliceKit.Ink, 40 * s, "Paper");
             paper.raycastTarget = false;
             RunScenes.At(paper.rectTransform, s, 540, top + height / 2, 980, height);
@@ -456,7 +463,7 @@ namespace RogueStars.Client.Screens
             Ui.Stretch(col);
             col.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
 
-            RectTransform meter = null, marker = null;
+            RectTransform meter = null, marker = null, stampBox = null;
             TMP_Text stamp = null;
             float landing = 0.5f;
             if (o.Chance)
@@ -483,8 +490,12 @@ namespace RogueStars.Client.Screens
                 marker.pivot = new Vector2(0.5f, 0.5f);
                 marker.sizeDelta = new Vector2(30 * s, 130 * s);
                 landing = o.Success ? pct * 0.5f : pct + (1 - pct) * 0.5f;
-                stamp = SliceKit.Chunky(panel, "", (int)(84 * s), Color.white, TextAnchor.MiddleCenter, "ChanceResult");
-                Ui.Size(stamp, -1, 110 * s);
+                // the result: "rolling…" while the marker swings, then SUCCESS! on banner_victory (burst_gold behind) or NO LUCK
+                // on banner_defeat (KitRun; without the art the coloured stamp alone)
+                stampBox = Ui.Rect(panel, "ChanceStamp");
+                Ui.Size(stampBox, -1, 150 * s);
+                stamp = SliceKit.Chunky(stampBox, "", (int)(84 * s), Color.white, TextAnchor.MiddleCenter, "ChanceResult");
+                Ui.Stretch(stamp.rectTransform);
                 meter = track;
             }
             var details = Ui.Column(col, 12 * s, 0, null, "Lines");
@@ -548,6 +559,7 @@ namespace RogueStars.Client.Screens
                     marker.anchoredPosition = new Vector2(landing * w, 0);
                     stamp.text = o.Success ? "SUCCESS!" : "NO LUCK";
                     stamp.color = o.Success ? new Color32(0x6C, 0xE0, 0x4C, 255) : new Color32(0xF0, 0x50, 0x58, 255);
+                    ResultBanner(stampBox, stamp, o.Success, s);
                     details.GetComponent<CanvasGroup>().alpha = 1;
                     _outcomeRevealing = false;
                 }
@@ -581,6 +593,42 @@ namespace RogueStars.Client.Screens
             }
             else startReveal();
             return modal;
+        }
+
+        /// <summary>
+        /// A gamble's landed result on its kit v3 banner (<see cref="KitRun.Success"/> / <see cref="KitRun.NoLuck"/>, named
+        /// "ResultBanner"; a success gets <c>burst_gold</c> behind it): the stamp moves into the banner's face in white.
+        /// </summary>
+        private static void ResultBanner(RectTransform box, TMP_Text stamp, bool success, float s)
+        {
+            if (box == null || stamp == null || box.Find("ResultBanner") != null) return;
+            string id = success ? KitRun.Success : KitRun.NoLuck;
+            if (Kit3Art.Get(id) == null) return;
+            float w = 560, h = KitRun.Height(id, w);
+            if (success)
+            {
+                var burst = Kit3Art.Get(Kit3Art.Rewards + "burst_gold");
+                if (burst != null)
+                {
+                    var b = Ui.Panel(box, Color.white, "ResultBurst");
+                    b.raycastTarget = false;
+                    Kit3Art.Apply(b, burst);
+                    b.color = new Color(1, 1, 1, 0.85f);
+                    var brt = b.rectTransform;
+                    brt.anchorMin = brt.anchorMax = new Vector2(0.5f, 0.5f);
+                    brt.sizeDelta = new Vector2(w * 0.6f * s, w * 0.6f * s);
+                    if (Application.isPlaying) { b.gameObject.AddComponent<UiSpin>().DegreesPerSecond = 12; UiTween.PopIn(b, 0.3f); }
+                }
+            }
+            var ban = Ui.Panel(box, Color.white, "ResultBanner");
+            ban.raycastTarget = false;
+            var rt = ban.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(w * s, h * s);
+            stamp.transform.SetParent(ban.transform, false);
+            stamp.color = Color.white;
+            KitRun.Banner(ban, id, stamp, 40 * s);
+            if (Application.isPlaying) UiTween.PopIn(ban, 0.25f);
         }
 
         // ---- shop ----------------------------------------------------------------------------------------------

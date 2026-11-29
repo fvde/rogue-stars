@@ -47,7 +47,7 @@ namespace RogueStars.Client.Screens
             float w = layer is RectTransform rt ? rt.rect.width : 0;
             float s = (w > 100 ? w : 1080) / 1080f;
             var root = SliceCards.Overlay(layer, "Choose a signature", out var modal);
-            SliceCards.Header(root, s, VioletRibbon, "CHOOSE YOUR SIGNATURE", "Title", "It gives this run its identity!");
+            SliceCards.Header(root, s, VioletRibbon, "CHOOSE YOUR SIGNATURE", "Title", "It gives this run its identity!", banner: KitRun.Signature);
             var title = root.Find("Ribbon/Title")?.GetComponent<TMP_Text>();
             if (title != null) title.fontSize = (int)(62 * s);
             float step = Mathf.Min(300, 900f / Math.Max(1, offer.Count)), y = 1050;
