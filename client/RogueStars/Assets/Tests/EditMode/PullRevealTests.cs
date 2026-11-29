@@ -144,7 +144,8 @@ namespace RogueStars.Client.Tests
             var all = cards[2].GetComponentsInChildren<TMP_Text>(true).Select(t => t.text).ToList();
             Assert.That(all.Count(t => t.Contains(part.Name)), Is.EqualTo(1));
             Assert.That(all.Any(t => t.Contains("Common")), Is.False);
-            Assert.That(cards[2].Find("Front/ArtBox/Glyph"), Is.Not.Null, "parts have no art yet: a rarity glyph");
+            Assert.That(cards[2].Find("Front/ArtBox/PartSprite"), Is.Not.Null, "the part's icon (Art/Parts/<id>)");
+            Assert.That(cards[2].Find("Front/ArtBox/Glyph"), Is.Null);
 
             Assert.That(modal.Root.GetComponentsInChildren<Button>(true).Any(b => b.name == "Again:1"), Is.True);
             Assert.That(modal.Root.GetComponentsInChildren<Button>(true).Any(b => b.name == "Again:10"), Is.True);

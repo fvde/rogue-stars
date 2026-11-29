@@ -25,9 +25,12 @@ namespace RogueStars.Client.World
         /// <summary>The item icon of a part def, or null while no art exists (callers draw the glyph fallback).</summary>
         public static Sprite Icon(PartDef def)
         {
-            var key = IconKey(def);
-            return string.IsNullOrEmpty(key) ? null : ArtCatalog.Load(Folder + "/" + key);
+            return Icon(IconKey(def));
         }
+
+        /// <summary>The item icon of a part id (reveal cards, reward rows), or null while no art exists (or for a random part, "*").</summary>
+        public static Sprite Icon(string partId) =>
+            string.IsNullOrEmpty(partId) || partId == "*" ? null : ArtCatalog.Load(Folder + "/" + partId);
 
         /// <summary>Colour of the fallback glyph: the role colour (docs/art/parts-v2-icons.md) or a Mythic's synergy colour.</summary>
         public static Color GlyphColor(PartDef def)

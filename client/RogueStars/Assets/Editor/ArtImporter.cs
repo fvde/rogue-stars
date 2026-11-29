@@ -24,6 +24,8 @@ namespace RogueStars.Client.Editor
         public bool KeepExisting;
         /// <summary>Drop detached bits of neighbouring atlas cells before trimming (kit v3: <see cref="Kit3ImportRules.Isolate"/>).</summary>
         public bool Isolate;
+        /// <summary>Drop the cut-off bits of neighbouring sheet cells before trimming (parts icons: <see cref="PartsImportRules.FragmentMask"/>).</summary>
+        public bool DropCellFragments;
 
         public override string ToString() => Kind + " " + Id + ": " + Source + " → " + Dest;
     }
@@ -476,6 +478,8 @@ namespace RogueStars.Client.Editor
                 if (File.Exists(item.Source)) plan.Add(item);
                 else log.Add("missing   " + item.Source);
             }
+            // the parts v2 item icons (the owner's AI sheet crops): neighbour-cell bits dropped, trimmed
+            foreach (var item in PartsImportRules.Plan(PartsImportRules.DefaultRoot, Files)) plan.Add(item);
             try
             {
                 AssetDatabase.StartAssetEditing();
@@ -485,6 +489,7 @@ namespace RogueStars.Client.Editor
                     if (item.KeepExisting && File.Exists(dest)) { log.Add("kept      " + item.Dest); continue; }
                     var bytes = File.ReadAllBytes(item.Source);
                     if (item.Isolate) bytes = Kit3ImportRules.Isolate(bytes) ?? bytes;
+                    if (item.DropCellFragments) bytes = PartsImportRules.DropCellFragments(bytes) ?? bytes;
                     if (item.Trim) bytes = TrimToOpaque(bytes) ?? bytes;
                     if (File.Exists(dest) && File.ReadAllBytes(dest).SequenceEqual(bytes)) { log.Add("unchanged " + item.Dest); continue; }
                     Directory.CreateDirectory(Path.GetDirectoryName(dest));

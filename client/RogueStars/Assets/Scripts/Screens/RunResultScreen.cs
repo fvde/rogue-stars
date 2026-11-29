@@ -274,7 +274,7 @@ namespace RogueStars.Client.Screens
             var orb = Ui.Panel(face.transform, Color.white, "Icon");
             orb.raycastTarget = false;
             // R1: one icon per currency everywhere (the gem for Diamonds), the same as the top bar
-            orb.sprite = r.Kind == RewardKinds.Currency ? SummonArt.CurrencyIcon(r.Id) : r.Kind == RewardKinds.Part ? HudArt.Icon("sword") : ScreenArt.Icon("blessing");
+            orb.sprite = r.Kind == RewardKinds.Currency ? SummonArt.CurrencyIcon(r.Id) : r.Kind == RewardKinds.Part ? PartArt.Icon(r.Id) ?? HudArt.Icon("sword") : ScreenArt.Icon("blessing");
             orb.color = Color.white;
             orb.preserveAspect = true;
             Ui.Stretch(orb.rectTransform, size * 0.16f * s, size * 0.08f * s, size * 0.16f * s, size * 0.26f * s);
