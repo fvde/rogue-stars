@@ -454,6 +454,27 @@ public class SignatureTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.True(failures.Count == 0, string.Join(", ", failures));
     }
 
+    // ---- awakening counts only the run's own skills (owner, 2026-11-29) ---------------------------------------------
+
+    [Fact]
+    public void Awakening_IgnoresGearHeroMountAndLabSkills()
+    {
+        var e = RunTestKit.Engine(RunTestKit.Strong());
+        var s = RunTestKit.StartRun(e);
+        var run = s.Run.Active!;
+        var c = e.Content;
+        var sig = c.Skill(run.SignatureId!)!;
+        int before = RunDraft.FamilyCount(c, run, sig.Family);
+        int nextBefore = RunSystem.NextAwakeningAt(c, run, sig.Id);
+        // the loadout's meta skills (parts, hero, mount, lab) of the signature's family: they apply in battle, but never awaken
+        foreach (var sk in c.Skills.Values)
+            if (sk.Family == sig.Family && !sk.Signature && !run.Skills.Contains(sk.Id) && run.Loadout.MetaSkillIds.Count < 8)
+                run.Loadout.MetaSkillIds.Add(sk.Id);
+        Assert.NotEmpty(run.Loadout.MetaSkillIds);
+        Assert.Equal(before, RunDraft.FamilyCount(c, run, sig.Family));
+        Assert.Equal(nextBefore, RunSystem.NextAwakeningAt(c, run, sig.Id));
+    }
+
     // ---- old saves ----------------------------------------------------------------------------------------------------
 
     [Fact]
