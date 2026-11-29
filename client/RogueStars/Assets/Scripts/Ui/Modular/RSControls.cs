@@ -164,6 +164,107 @@ namespace RogueStars.Client.UiKit
             return f;
         }
 
+        // ---- tiles and bars (package modular_tiles_bars) ---------------------------------------------------------------
+
+        /// <summary>The fill theme of a legacy fill colour by hue: red → health, orange / yellow → rage, green → xp, blue → shield, purple → season.</summary>
+        public static RSFill FillOf(Color c)
+        {
+            Color.RGBToHSV(c, out float h, out float sat, out _);
+            if (sat < 0.2f) return RSFill.Shield;
+            if (h < 0.05f || h >= 0.92f) return RSFill.Health;
+            if (h < 0.19f) return RSFill.Rage;
+            if (h < 0.46f) return RSFill.Xp;
+            if (h < 0.70f) return RSFill.Shield;
+            return RSFill.Season;
+        }
+
+        /// <summary>The fill theme of a kit fill id (migration.json: hp_red, hp_shield_blue, hp_rage_yellow, season_bar_fill).</summary>
+        public static RSFill FillOf(string kitId)
+        {
+            switch (kitId)
+            {
+                case "hp_red": return RSFill.Health;
+                case "hp_shield_blue": return RSFill.Shield;
+                case "season_bar_fill": return RSFill.Season;
+                default: return RSFill.Rage;
+            }
+        }
+
+        /// <summary>The tile theme of a kit tile id (migration.json: tile_common … tile_mythic, skill_tile, skill_tile_active); null = not covered.</summary>
+        public static RSTile? TileOf(string kitId)
+        {
+            switch (kitId)
+            {
+                case "tile_common": return RSTile.Common;
+                case "tile_rare": return RSTile.Rare;
+                case "tile_epic": return RSTile.Epic;
+                case "tile_legendary": return RSTile.Legendary;
+                case "tile_mythic": return RSTile.Mythic;
+                case "skill_tile": return RSTile.Neutral;
+                case "skill_tile_active": return RSTile.Rare;
+                default: return null;
+            }
+        }
+
+        /// <summary>
+        /// The universal tile on an existing Image: the tile mask A + the theme's shared material, a fixed square (Simple, preserve
+        /// aspect; never stretched). False when the modular assets are not built.
+        /// </summary>
+        public static bool ApplyTile(Image img, RSTile tile)
+        {
+            var skin = Available ? Theme.Tile(tile) : null;
+            if (img == null || skin == null || skin.normal == null) return false;
+            img.sprite = skin.normal;
+            img.material = skin.normalMaterial;
+            img.type = Image.Type.Simple;
+            img.preserveAspect = true;
+            img.pixelsPerUnitMultiplier = 1;
+            img.color = Color.white;
+            return true;
+        }
+
+        /// <summary>
+        /// A modular bar filling <paramref name="holder"/> (the holder's rect = the frame's visible box): track, the
+        /// <paramref name="fill"/> (+ the hidden secondary shield fill behind it), the standard or season frame, an outlined
+        /// TMP label over the aperture (empty when <paramref name="label"/> is null). Null when the modular assets are not built.
+        /// </summary>
+        public static RSBar Bar(RectTransform holder, RSFill fill, float value, string label = null, bool season = false, float fontSize = 0, string name = "RSBar")
+        {
+            if (!Available || Theme.bar == null) return null;
+            var bar = UnityEngine.Object.Instantiate(season && Theme.seasonBar != null ? Theme.seasonBar : Theme.bar, holder, false);
+            bar.name = name;
+            Ui.Stretch((RectTransform)bar.transform);
+            bar.SetFill(fill);
+            if (bar.label != null)
+            {
+                bar.label.text = label ?? "";
+                float h = holder.rect.height > 1 ? holder.rect.height : 40;
+                bar.label.fontSize = fontSize > 0 ? fontSize : Mathf.Clamp(h * 0.62f, 16, 44);
+                KitLabel.Fit(bar.label, 12);
+                bar.label.gameObject.SetActive(label != null);
+            }
+            bar.Set(value);
+            bar.Layout();
+            return bar;
+        }
+
+        /// <summary>A tile button (the universal tile of <paramref name="tile"/>, an icon, the state driver: pressed / selected / locked).</summary>
+        public static RSButtonState Tile(Transform parent, RSTile tile, Sprite icon, float size, Action onClick, string name = "Tile")
+        {
+            if (!Available || Theme.tile == null) return null;
+            var st = UnityEngine.Object.Instantiate(Theme.tile, parent, false);
+            st.name = name;
+            Ui.Size((RectTransform)st.transform, size, size, 0, 0);
+            st.view.skin = Theme.Tile(tile);
+            if (icon != null) st.SetSymbol(icon);
+            var b = st.Button;
+            b.onClick.AddListener(() => Ui.LastPressed = b);
+            if (onClick != null) b.onClick.AddListener(() => onClick());
+            if (st.label != null) st.label.text = "";
+            st.Refresh();
+            return st;
+        }
+
         /// <summary>The decorative divider (preserves its aspect).</summary>
         public static Image Divider(Transform parent, float width = 512, string name = "Divider")
         {

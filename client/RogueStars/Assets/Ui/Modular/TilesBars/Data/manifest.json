@@ -1,0 +1,137 @@
+{
+  "universal_tile": {
+    "size": [
+      512,
+      512
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "border": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "maskA": "universal_tile_mask_a.png",
+    "maskB": "universal_tile_mask_b.png",
+    "palette": {
+      "outline": "#1d1b33",
+      "rim": "#393557",
+      "upper": "#a6c3df",
+      "side": "#6d8caf",
+      "lower": "#405779",
+      "face": "#536789",
+      "highlight": "#c2d9ed"
+    }
+  },
+  "standard_frame": {
+    "size": [
+      1024,
+      128
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "border": [
+      160,
+      0,
+      160,
+      0
+    ],
+    "maskA": "standard_frame_mask_a.png",
+    "maskB": "standard_frame_mask_b.png",
+    "palette": {
+      "outline": "#1d1b33",
+      "rim": "#516b8d",
+      "upper": "#a9c6e4",
+      "side": "#6787ad",
+      "lower": "#3e5579",
+      "face": "#334560",
+      "highlight": "#c5dff2"
+    }
+  },
+  "season_frame": {
+    "size": [
+      1024,
+      128
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "border": [
+      160,
+      0,
+      160,
+      0
+    ],
+    "maskA": "season_frame_mask_a.png",
+    "maskB": "season_frame_mask_b.png",
+    "palette": {
+      "outline": "#30203c",
+      "rim": "#b67a26",
+      "upper": "#ffdc77",
+      "side": "#e3a33d",
+      "lower": "#98601f",
+      "face": "#49325f",
+      "highlight": "#fff1ae"
+    }
+  },
+  "track": {
+    "size": [
+      1024,
+      128
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "border": [
+      160,
+      0,
+      160,
+      0
+    ],
+    "maskA": "track_mask_a.png",
+    "maskB": "track_mask_b.png",
+    "palette": {
+      "outline": "#161b30",
+      "rim": "#394764",
+      "upper": "#52647e",
+      "side": "#334560",
+      "lower": "#1c263d",
+      "face": "#28354e",
+      "highlight": "#64758d"
+    }
+  },
+  "fill": {
+    "size": [
+      1024,
+      128
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "border": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "maskA": "fill_mask_a.png",
+    "maskB": "fill_mask_b.png",
+    "palette": {
+      "outline": "#391e38",
+      "rim": "#8b293b",
+      "upper": "#ef777d",
+      "side": "#bf414c",
+      "lower": "#a32c40",
+      "face": "#df4e58",
+      "highlight": "#ffc1bb"
+    }
+  }
+}

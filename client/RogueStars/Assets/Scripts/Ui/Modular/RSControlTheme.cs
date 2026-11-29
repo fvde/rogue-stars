@@ -33,6 +33,21 @@ namespace RogueStars.UI
         /// <summary>The text field (field sprite + TMP_InputField).</summary>
         public TMPro.TMP_InputField textField;
 
+        // ---- tiles and bars (package modular_tiles_bars) -------------------------------------------------------------
+        /// <summary>The universal tile mask A and its skins in <see cref="RSTile"/> order (normal = pressed: a colour-only state).</summary>
+        public Sprite tileMask;
+        public RSButtonSkin[] tiles = new RSButtonSkin[6];
+        /// <summary>Mask A sprites of the bar pieces (sliced: frames / track 96 px, fill 30 px horizontal borders).</summary>
+        public Sprite frameMask, seasonFrameMask, trackMask, fillMask;
+        public Material frameMaterial, seasonFrameMaterial, trackMaterial;
+        /// <summary>The fill materials in <see cref="RSFill"/> order.</summary>
+        public Material[] fills = new Material[5];
+        public RSBar bar, seasonBar;
+        public RSButtonState tile;
+
+        public RSButtonSkin Tile(RSTile t) => tiles != null && (int)t < tiles.Length ? tiles[(int)t] : null;
+        public Material FillMaterial(RSFill f) => fills != null && (int)f < fills.Length ? fills[(int)f] : null;
+
         private static RSControlTheme _instance;
         private Dictionary<string, Sprite> _symbols;
 

@@ -38,6 +38,21 @@ namespace RogueStars.Client.Editor
         public static readonly string[] Shapes = { "rect", "round" };
         public static readonly string[] States = { "normal", "pressed" };
 
+        /// <summary>The additive tile / bar package (modular_tiles_bars): its own folders, so its track / fill never clash with V2's.</summary>
+        public const string TilesRoot = Root + "/TilesBars";
+        public const string TilesMasksDir = TilesRoot + "/Masks", TilesSpritesDir = TilesRoot + "/Sprites", TilesDataDir = TilesRoot + "/Data";
+        /// <summary>Tile themes in <see cref="RSTile"/> order, fill themes in <see cref="RSFill"/> order (themes.json keys).</summary>
+        public static readonly string[] TileThemes = { "common", "rare", "epic", "legendary", "mythic", "neutral" };
+        public static readonly string[] FillThemes = { "health", "shield", "rage", "season", "xp" };
+
+        public static string TilesSourceRoot => Environment.GetEnvironmentVariable("ROGUESTARS_MODULAR_TILES")
+                                                ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AI/assets-incoming/modular_tiles_bars");
+
+        public static string TileMaterialPath(string theme) => MaterialsDir + "/RSTile_" + theme + ".mat";
+        public static string TileSkinPath(string theme) => SkinsDir + "/RSSkin_tile_" + theme + ".asset";
+        public static string BarMaterialPath(string piece) => MaterialsDir + "/RSBar_" + piece + ".mat";
+        public static string TilesMaskPath(string geometry, char ab) => TilesMasksDir + "/" + geometry + "_mask_" + ab + ".png";
+
         public static string SourceRoot => Environment.GetEnvironmentVariable("ROGUESTARS_MODULAR_V2")
                                            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AI/assets-incoming/modular_v2");
 
@@ -72,8 +87,10 @@ namespace RogueStars.Client.Editor
         public static void Build()
         {
             CopySources();
+            CopyTilesSources();
             BuildFonts();
             BuildMaterialsAndSkins();
+            BuildTileAndBarMaterials();
             BuildPrefabs();
             AssetDatabase.SaveAssets();
             Debug.Log("[modular] build done");
@@ -91,6 +108,20 @@ namespace RogueStars.Client.Editor
             foreach (var f in new[] { "themes.json", "manifest.json", "legacy_mapping.json" }) written += CopyFile(Path.Combine(src, f), Path.Combine(DataDir, f));
             AssetDatabase.Refresh();
             Debug.Log("[modular] copied " + written + " changed files");
+        }
+
+        /// <summary>The tile / bar package: 10 masks, 5 ordinary (fallback / reference) sprites, themes / manifest / migration / QA JSON.</summary>
+        public static void CopyTilesSources()
+        {
+            var src = TilesSourceRoot;
+            if (!Directory.Exists(src)) { Debug.LogWarning("[modular] no tiles package at " + src + ": using the committed copies"); return; }
+            int written = 0;
+            written += CopyDir(Path.Combine(src, "Runtime", "Masks"), TilesMasksDir, "*.png");
+            written += CopyDir(Path.Combine(src, "Runtime", "Sprites"), TilesSpritesDir, "*.png");
+            Directory.CreateDirectory(TilesDataDir);
+            foreach (var f in new[] { "themes.json", "manifest.json", "migration.json", "QA.json" }) written += CopyFile(Path.Combine(src, f), Path.Combine(TilesDataDir, f));
+            AssetDatabase.Refresh();
+            Debug.Log("[modular] tiles: copied " + written + " changed files");
         }
 
         private static int CopyDir(string from, string to, string pattern)
@@ -209,6 +240,52 @@ namespace RogueStars.Client.Editor
             AssetDatabase.SaveAssets();
         }
 
+        /// <summary>
+        /// The tile / bar materials (shared; palettes from the package's themes.json): 6 tiles (universal tile mask B), the
+        /// standard / season frame, the track and 5 fills; the 6 tile skins (normal = pressed: the package has no pressed state).
+        /// </summary>
+        public static void BuildTileAndBarMaterials()
+        {
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>(ShaderPath);
+            if (shader == null) throw new InvalidOperationException("missing " + ShaderPath);
+            var themesPath = Path.Combine(TilesDataDir, "themes.json");
+            if (!File.Exists(themesPath)) { Debug.LogWarning("[modular] no tiles themes.json: tiles / bars skipped"); return; }
+            var themes = JObject.Parse(File.ReadAllText(themesPath));
+            Directory.CreateDirectory(MaterialsDir);
+            Directory.CreateDirectory(SkinsDir);
+            foreach (var theme in TileThemes)
+            {
+                var m = MaskMaterial(shader, TileMaterialPath(theme), "universal_tile", (JObject)themes[theme]);
+                var skin = AssetDatabase.LoadAssetAtPath<RSButtonSkin>(TileSkinPath(theme));
+                if (skin == null) { skin = ScriptableObject.CreateInstance<RSButtonSkin>(); AssetDatabase.CreateAsset(skin, TileSkinPath(theme)); }
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(TilesMaskPath("universal_tile", 'a'));
+                skin.normal = skin.pressed = sprite;
+                skin.normalMaterial = skin.pressedMaterial = m;
+                EditorUtility.SetDirty(skin);
+            }
+            MaskMaterial(shader, BarMaterialPath("standard_frame"), "standard_frame", (JObject)themes["standard_frame"]);
+            MaskMaterial(shader, BarMaterialPath("season_frame"), "season_frame", (JObject)themes["season_frame"]);
+            MaskMaterial(shader, BarMaterialPath("track"), "track", (JObject)themes["track"]);
+            foreach (var f in FillThemes) MaskMaterial(shader, BarMaterialPath("fill_" + f), "fill", (JObject)themes[f]);
+            AssetDatabase.SaveAssets();
+        }
+
+        private static Material MaskMaterial(Shader shader, string path, string geometry, JObject pal)
+        {
+            if (pal == null) throw new InvalidOperationException("themes.json: no palette for " + path);
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(shader); AssetDatabase.CreateAsset(m, path); }
+            m.shader = shader;
+            m.SetTexture("_MaskB", AssetDatabase.LoadAssetAtPath<Texture2D>(TilesMaskPath(geometry, 'b')));
+            foreach (var (prop, key) in new[] { ("_Outline", "outline"), ("_Rim", "rim"), ("_Upper", "upper"), ("_Side", "side"), ("_Lower", "lower"), ("_Face", "face"), ("_Highlight", "highlight") })
+            {
+                if (!ColorUtility.TryParseHtmlString((string)pal[key], out var c)) throw new InvalidOperationException(path + " " + key);
+                m.SetColor(prop, c);
+            }
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
         // ---- prefabs -----------------------------------------------------------------------------------------------------
 
         private static RSButtonSkin Skin(string theme, string shape) => AssetDatabase.LoadAssetAtPath<RSButtonSkin>(SkinPath(theme, shape));
@@ -246,6 +323,22 @@ namespace RogueStars.Client.Editor
             theme.quantity = Save(Quantity(rect), "RSQuantity").GetComponent<RSQuantity>();
             theme.pagination = Save(Pagination(round), "RSPagination").GetComponent<RSPagination>();
             theme.textField = Save(Field(), "RSField").GetComponent<TMP_InputField>();
+            if (File.Exists(TilesMaskPath("universal_tile", 'a')))
+            {
+                theme.tileMask = AssetDatabase.LoadAssetAtPath<Sprite>(TilesMaskPath("universal_tile", 'a'));
+                theme.tiles = TileThemes.Select(t => AssetDatabase.LoadAssetAtPath<RSButtonSkin>(TileSkinPath(t))).ToArray();
+                theme.frameMask = AssetDatabase.LoadAssetAtPath<Sprite>(TilesMaskPath("standard_frame", 'a'));
+                theme.seasonFrameMask = AssetDatabase.LoadAssetAtPath<Sprite>(TilesMaskPath("season_frame", 'a'));
+                theme.trackMask = AssetDatabase.LoadAssetAtPath<Sprite>(TilesMaskPath("track", 'a'));
+                theme.fillMask = AssetDatabase.LoadAssetAtPath<Sprite>(TilesMaskPath("fill", 'a'));
+                theme.frameMaterial = AssetDatabase.LoadAssetAtPath<Material>(BarMaterialPath("standard_frame"));
+                theme.seasonFrameMaterial = AssetDatabase.LoadAssetAtPath<Material>(BarMaterialPath("season_frame"));
+                theme.trackMaterial = AssetDatabase.LoadAssetAtPath<Material>(BarMaterialPath("track"));
+                theme.fills = FillThemes.Select(f => AssetDatabase.LoadAssetAtPath<Material>(BarMaterialPath("fill_" + f))).ToArray();
+                theme.bar = Save(Bar("RSBar", false), "RSBar").GetComponent<RSBar>();
+                theme.seasonBar = Save(Bar("RSSeasonBar", true), "RSSeasonBar").GetComponent<RSBar>();
+                theme.tile = Save(TileButton(), "RSTile").GetComponent<RSButtonState>();
+            }
             EditorUtility.SetDirty(theme);
             AssetDatabase.SaveAssets();
         }
@@ -522,6 +615,76 @@ namespace RogueStars.Client.Editor
             return root.gameObject;
         }
 
+        private static Image MaskImage(RectTransform rt, Sprite mask, Material m, bool sliced)
+        {
+            var img = Img(rt, mask, sliced);
+            img.material = m;
+            return img;
+        }
+
+        /// <summary>
+        /// A bar (<see cref="RSBar"/>): the root is the frame's visible box; "Art" extends the sources' 12 / 104 transparent
+        /// padding above and below; inside it track, "Area" (the fill aperture: "Secondary" shield behind "Value"), frame;
+        /// "Label" (outlined TMP over the aperture). Fill and track 9-slices keep the artwork's proportions (<see cref="RSSliceFit"/>).
+        /// </summary>
+        private static GameObject Bar(string name, bool season)
+        {
+            var root = Node(null, name);
+            root.sizeDelta = new Vector2(600, 52);
+            var art = Node(root, "Art");
+            float pad = RSBar.FramePad / RSBar.FrameVisible;
+            art.anchorMin = new Vector2(0, -pad); art.anchorMax = new Vector2(1, 1 + pad);
+            art.offsetMin = art.offsetMax = Vector2.zero;
+            var track = MaskImage(Stretch(Node(art, "Track")), AssetDatabase.LoadAssetAtPath<Sprite>(TilesMaskPath("track", 'a')), AssetDatabase.LoadAssetAtPath<Material>(BarMaterialPath("track")), true);
+            var area = Stretch(Node(art, "Area"));
+            RSBarFill Value(string n, string fillTheme)
+            {
+                var v = Node(area, n);
+                v.anchorMin = Vector2.zero; v.anchorMax = new Vector2(1, 1); v.pivot = new Vector2(0, 0.5f);
+                v.offsetMin = v.offsetMax = Vector2.zero;
+                var f = MaskImage(Node(v, "Fill"), AssetDatabase.LoadAssetAtPath<Sprite>(TilesMaskPath("fill", 'a')), AssetDatabase.LoadAssetAtPath<Material>(BarMaterialPath("fill_" + fillTheme)), true);
+                var bf = v.gameObject.AddComponent<RSBarFill>();
+                bf.fill = f;
+                return bf;
+            }
+            var secondary = Value("Secondary", "shield");
+            secondary.gameObject.SetActive(false);
+            var value = Value("Value", season ? "season" : "health");
+            var frameGeo = season ? "season_frame" : "standard_frame";
+            var frame = MaskImage(Stretch(Node(art, "Frame")), AssetDatabase.LoadAssetAtPath<Sprite>(TilesMaskPath(frameGeo, 'a')), AssetDatabase.LoadAssetAtPath<Material>(BarMaterialPath(frameGeo)), true);
+            var label = Text(Stretch(Node(root, "Label"), 12, 0, 12, 0), "", 30, true, KitLabelStyle.Outlined, TextAlignmentOptions.Center);
+            var bar = root.gameObject.AddComponent<RSBar>();
+            bar.art = art; bar.area = area; bar.track = track; bar.frame = frame; bar.value = value; bar.secondary = secondary; bar.label = label;
+            return root.gameObject;
+        }
+
+        /// <summary>A tile button (<c>RSTile</c>): the universal tile (fixed square, the skin view), the V2 selection overlay, an icon slot, a label.</summary>
+        private static GameObject TileButton()
+        {
+            var root = Node(null, "RSTile");
+            root.sizeDelta = new Vector2(180, 180);
+            var skin = AssetDatabase.LoadAssetAtPath<RSButtonSkin>(TileSkinPath("common"));
+            var img = Img(root, skin.normal, false, true);
+            img.material = skin.normalMaterial;
+            var view = root.gameObject.AddComponent<RSButtonSkinView>();
+            view.skin = skin;
+            view.disabledSkin = AssetDatabase.LoadAssetAtPath<RSButtonSkin>(TileSkinPath("neutral"));
+            var sel = Img(Stretch(Node(root, "Selection")), Sprite("selection_rect"), true);
+            sel.enabled = false;
+            view.selectionOverlay = sel;
+            var b = root.gameObject.AddComponent<Button>();
+            b.transition = Selectable.Transition.None;
+            b.targetGraphic = img;
+            var icon = Img(Stretch(Node(root, "Symbol"), 30, 30, 30, 30), null, false);
+            icon.enabled = false;
+            var label = Text(Place(Node(root, "Label"), new Vector2(0.5f, 0), new Vector2(160, 44), new Vector2(0, 14)), "", 30, true, KitLabelStyle.Outlined, TextAlignmentOptions.Center);
+            var st = root.gameObject.AddComponent<RSButtonState>();
+            SetTarget(st, b);
+            st.view = view; st.label = label; st.symbol = icon; st.lockSprite = Sprite("symbol_lock");
+            Presets(st);
+            return root.gameObject;
+        }
+
         private static GameObject Field()
         {
             var root = Node(null, "RSField");
@@ -569,8 +732,20 @@ namespace RogueStars.Client.Editor
             return _borders.TryGetValue(name, out var v) ? v : Vector4.zero;
         }
 
-        public static bool IsMask(string path) => path.StartsWith(ModularControlsSetup.MasksDir + "/");
-        public static bool IsSprite(string path) => path.StartsWith(ModularControlsSetup.SpritesDir + "/");
+        public static bool IsMask(string path) => path.StartsWith(ModularControlsSetup.MasksDir + "/") || path.StartsWith(ModularControlsSetup.TilesMasksDir + "/");
+        public static bool IsSprite(string path) => path.StartsWith(ModularControlsSetup.SpritesDir + "/") || path.StartsWith(ModularControlsSetup.TilesSpritesDir + "/");
+        public static bool IsTiles(string path) => path.StartsWith(ModularControlsSetup.TilesRoot + "/");
+
+        /// <summary>
+        /// Borders of the tile / bar package (INSTRUCTIONS.md; its manifest says 160, the instructions say 96 and win): frames and
+        /// the track 96 px left / right, the fill 30 px left / right, the tile none (a fixed square).
+        /// </summary>
+        public static Vector4 TilesBorder(string name)
+        {
+            if (name.StartsWith("fill")) return new Vector4(30, 0, 30, 0);
+            if (name.StartsWith("standard_frame") || name.StartsWith("season_frame") || name.StartsWith("track")) return new Vector4(96, 0, 96, 0);
+            return Vector4.zero;
+        }
 
         private void OnPreprocessTexture()
         {
@@ -597,7 +772,7 @@ namespace RogueStars.Client.Editor
             s.spriteMeshType = SpriteMeshType.FullRect;
             s.spriteAlignment = (int)SpriteAlignment.Center;
             s.spritePixelsPerUnit = 100;
-            s.spriteBorder = Border(name);
+            s.spriteBorder = IsTiles(assetPath) ? TilesBorder(name) : Border(name);
             s.spriteGenerateFallbackPhysicsShape = false;
             ti.SetTextureSettings(s);
             foreach (var platform in new[] { "Android", "iPhone", "Standalone" })

@@ -68,3 +68,27 @@ MonoBehaviour:
   quantity: {fileID: 4215144734814192961, guid: b48468fe7d95a4e069c3d7d752be3a5d, type: 3}
   pagination: {fileID: 5798888655770737372, guid: 8372332824bd649a39c884cc7b1a95f6, type: 3}
   textField: {fileID: 438567453127354259, guid: 5a5c47ebd92704d19a14a3424fc0a989, type: 3}
+  tileMask: {fileID: 21300000, guid: beb04e006eff74a9c827fb32e0457977, type: 3}
+  tiles:
+  - {fileID: 11400000, guid: a0f3c0354d5ff4fa58c46d871d022af9, type: 2}
+  - {fileID: 11400000, guid: 12d3ec5f16006462a8cb2931442196da, type: 2}
+  - {fileID: 11400000, guid: 1d3383805fb43426f88a0d38552b5e95, type: 2}
+  - {fileID: 11400000, guid: b4cac85a6cc1149cfb94c862f1a36b8c, type: 2}
+  - {fileID: 11400000, guid: 93e248e730dc548bdb4558e965056c8d, type: 2}
+  - {fileID: 11400000, guid: e1a87ee1c6cd344e986ba932187dfbec, type: 2}
+  frameMask: {fileID: 21300000, guid: e007d4f0d014f4b2d8605f6bcde40baa, type: 3}
+  seasonFrameMask: {fileID: 21300000, guid: 09fa266caebbf44a3aa062be082135c2, type: 3}
+  trackMask: {fileID: 21300000, guid: e0f2816fc780e497e87d1b402d133738, type: 3}
+  fillMask: {fileID: 21300000, guid: 434a9c97272aa487cbb3033a5368dee4, type: 3}
+  frameMaterial: {fileID: 2100000, guid: 520c45e5ca2ce4c0f851d8368ecd36a2, type: 2}
+  seasonFrameMaterial: {fileID: 2100000, guid: e6d2c8168aa9e402fbe2b7576100ae94, type: 2}
+  trackMaterial: {fileID: 2100000, guid: f42cac43a124041d38ab52629f1b38b8, type: 2}
+  fills:
+  - {fileID: 2100000, guid: 10d8cd11299054a16940332e4968c20c, type: 2}
+  - {fileID: 2100000, guid: a2c5db4187e0b442fb13b58aa4c56893, type: 2}
+  - {fileID: 2100000, guid: 88eb24be84af34d11b555f4e3007d83a, type: 2}
+  - {fileID: 2100000, guid: d98ff21954f9a43e69c8068a27192beb, type: 2}
+  - {fileID: 2100000, guid: 88c8b7ad144d840d4a4d0994707b8359, type: 2}
+  bar: {fileID: 6287025853804335932, guid: df3666eea0e324092b7a759c8fff7763, type: 3}
+  seasonBar: {fileID: 6510386662635376152, guid: 56d47c006af854c9d88c4ef526999626, type: 3}
+  tile: {fileID: 5640454530080543287, guid: f7ac649d708db404c89bb3251db03cb1, type: 3}

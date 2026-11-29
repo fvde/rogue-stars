@@ -1,0 +1,146 @@
+{
+  "universal_tile": {
+    "outline": "#1d1b33",
+    "rim": "#393557",
+    "upper": "#a6c3df",
+    "side": "#6d8caf",
+    "lower": "#405779",
+    "face": "#536789",
+    "highlight": "#c2d9ed"
+  },
+  "standard_frame": {
+    "outline": "#1d1b33",
+    "rim": "#516b8d",
+    "upper": "#a9c6e4",
+    "side": "#6787ad",
+    "lower": "#3e5579",
+    "face": "#334560",
+    "highlight": "#c5dff2"
+  },
+  "season_frame": {
+    "outline": "#30203c",
+    "rim": "#b67a26",
+    "upper": "#ffdc77",
+    "side": "#e3a33d",
+    "lower": "#98601f",
+    "face": "#49325f",
+    "highlight": "#fff1ae"
+  },
+  "track": {
+    "outline": "#161b30",
+    "rim": "#394764",
+    "upper": "#52647e",
+    "side": "#334560",
+    "lower": "#1c263d",
+    "face": "#28354e",
+    "highlight": "#64758d"
+  },
+  "fill": {
+    "outline": "#391e38",
+    "rim": "#8b293b",
+    "upper": "#ef777d",
+    "side": "#bf414c",
+    "lower": "#a32c40",
+    "face": "#df4e58",
+    "highlight": "#ffc1bb"
+  },
+  "common": {
+    "outline": "#1d1b33",
+    "rim": "#7b7f8f",
+    "upper": "#ced3da",
+    "side": "#989eac",
+    "lower": "#6c7081",
+    "face": "#898f9e",
+    "highlight": "#e2e5e9"
+  },
+  "rare": {
+    "outline": "#1d1b33",
+    "rim": "#578a56",
+    "upper": "#addda5",
+    "side": "#69ad61",
+    "lower": "#4e7951",
+    "face": "#609c5c",
+    "highlight": "#cfebca"
+  },
+  "epic": {
+    "outline": "#1d1b33",
+    "rim": "#3c6ea6",
+    "upper": "#94c3ef",
+    "side": "#4587ca",
+    "lower": "#376194",
+    "face": "#417bb8",
+    "highlight": "#c0dcf5"
+  },
+  "legendary": {
+    "outline": "#1d1b33",
+    "rim": "#7452ab",
+    "upper": "#c8a9f4",
+    "side": "#8f63d1",
+    "lower": "#674999",
+    "face": "#825abe",
+    "highlight": "#dfccf8"
+  },
+  "mythic": {
+    "outline": "#1d1b33",
+    "rim": "#af5f40",
+    "upper": "#ffb590",
+    "side": "#dd7544",
+    "lower": "#99553e",
+    "face": "#c66a42",
+    "highlight": "#ffd4be"
+  },
+  "neutral": {
+    "outline": "#1d1b33",
+    "rim": "#5d6984",
+    "upper": "#b2becf",
+    "side": "#71819d",
+    "lower": "#535d77",
+    "face": "#677590",
+    "highlight": "#d2d9e3"
+  },
+  "health": {
+    "outline": "#1d1b33",
+    "rim": "#9b3c4b",
+    "upper": "#eb949a",
+    "side": "#c14652",
+    "lower": "#873747",
+    "face": "#ae414e",
+    "highlight": "#f3c1c4"
+  },
+  "shield": {
+    "outline": "#1d1b33",
+    "rim": "#2f76a3",
+    "upper": "#88caec",
+    "side": "#3492c6",
+    "lower": "#2c6892",
+    "face": "#3284b4",
+    "highlight": "#b9e0f4"
+  },
+  "rage": {
+    "outline": "#1d1b33",
+    "rim": "#a07e38",
+    "upper": "#f0d28a",
+    "side": "#c89d3a",
+    "lower": "#8c6f37",
+    "face": "#b48d39",
+    "highlight": "#f6e4ba"
+  },
+  "season": {
+    "outline": "#1d1b33",
+    "rim": "#7445a3",
+    "upper": "#c79dec",
+    "side": "#8e53c6",
+    "lower": "#663f92",
+    "face": "#814cb4",
+    "highlight": "#dec6f4"
+  },
+  "xp": {
+    "outline": "#1d1b33",
+    "rim": "#428153",
+    "upper": "#99d5a2",
+    "side": "#4da15d",
+    "lower": "#3c714e",
+    "face": "#479158",
+    "highlight": "#c3e6c9"
+  }
+}

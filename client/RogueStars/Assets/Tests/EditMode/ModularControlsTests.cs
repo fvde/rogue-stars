@@ -51,7 +51,7 @@ namespace RogueStars.Client.Tests
                 }
             }
             Assert.That(mats, Is.EqualTo(24));
-            Assert.That(AssetDatabase.FindAssets("t:Material", new[] { ModularControlsSetup.MaterialsDir }).Length, Is.EqualTo(24), "no other materials");
+            Assert.That(AssetDatabase.FindAssets("t:Material", new[] { ModularControlsSetup.MaterialsDir }).Length, Is.EqualTo(24 + 14), "no other materials (+ the 14 tile / bar ones: 6 tiles, 2 frames, track, 5 fills)");
         }
 
         [Test]

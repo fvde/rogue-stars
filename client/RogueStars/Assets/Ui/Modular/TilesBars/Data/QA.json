@@ -1,0 +1,52 @@
+{
+  "universal_tile": {
+    "dimensions": [
+      512,
+      512
+    ],
+    "alpha_extrema": [
+      0,
+      255
+    ]
+  },
+  "standard_frame": {
+    "dimensions": [
+      1024,
+      128
+    ],
+    "alpha_extrema": [
+      0,
+      255
+    ]
+  },
+  "season_frame": {
+    "dimensions": [
+      1024,
+      128
+    ],
+    "alpha_extrema": [
+      0,
+      255
+    ]
+  },
+  "track": {
+    "dimensions": [
+      1024,
+      128
+    ],
+    "alpha_extrema": [
+      0,
+      255
+    ]
+  },
+  "fill": {
+    "dimensions": [
+      1024,
+      128
+    ],
+    "alpha_extrema": [
+      0,
+      255
+    ]
+  }
+}

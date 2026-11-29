@@ -113,6 +113,7 @@ namespace RogueStars.Client.PlayTests
             RSControls.Button(r9, "", null, RSColor.Blue, 60, 36, true, null, 30, "Min60x36");
             RSControls.Button(r9, "Big", null, RSColor.Purple, 300, 150, true, null, 56, "Big300x150");
 
+            RolloutAShowcaseTests.TilesAndBars(col);
             var r10 = Row(col, 100);
             var opts = new[] { "Casual", "Active", "Hardcore" };
             RSControls.Dropdown(r10, opts, 0, null, 420, "DropdownClosed");

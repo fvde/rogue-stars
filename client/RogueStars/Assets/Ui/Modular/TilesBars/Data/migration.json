@@ -1,0 +1,60 @@
+{
+  "tile_common": {
+    "geometry": "universal_tile",
+    "theme": "common"
+  },
+  "tile_rare": {
+    "geometry": "universal_tile",
+    "theme": "rare"
+  },
+  "tile_epic": {
+    "geometry": "universal_tile",
+    "theme": "epic"
+  },
+  "tile_legendary": {
+    "geometry": "universal_tile",
+    "theme": "legendary"
+  },
+  "tile_mythic": {
+    "geometry": "universal_tile",
+    "theme": "mythic"
+  },
+  "skill_tile": {
+    "geometry": "universal_tile",
+    "theme": "neutral"
+  },
+  "skill_tile_active": {
+    "geometry": "universal_tile",
+    "theme": "rare",
+    "selection": "existing V2 overlay if compatible"
+  },
+  "hp_frame": {
+    "geometry": "standard_frame",
+    "track": "track"
+  },
+  "hp_red": {
+    "geometry": "fill",
+    "theme": "health"
+  },
+  "hp_shield_blue": {
+    "geometry": "fill",
+    "theme": "shield"
+  },
+  "hp_rage_yellow": {
+    "geometry": "fill",
+    "theme": "rage"
+  },
+  "season_bar": {
+    "geometry": "season_frame",
+    "track": "track"
+  },
+  "season_bar_fill": {
+    "geometry": "fill",
+    "theme": "season"
+  },
+  "stat_bar": {
+    "geometry": "standard_frame",
+    "track": "track",
+    "fill": "fill"
+  }
+}
