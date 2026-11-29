@@ -241,18 +241,28 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void RunHud_PauseCog_HasADarkHubOverItsWhiteHole_AndIsLargerThanBefore()
+        public void RunHud_IsTheBattlesTopStrip_NoRoundOrSkip()
         {
+            // owner review 2026-11-29: "use the in-fight UI consistently": the board shows the battle's strip
             StartRun();
             _f.App.Router.Push(new RunScreen());
             var screen = _f.App.Router.Current;
-            var cog = Find(screen.Root, "PauseButton");
-            Assert.That(cog, Is.Not.Null);
-            var face = cog.Find("Face").GetComponent<Image>();
-            Assert.That(face.sprite, Is.SameAs(HudArt.Icon("cog")));
-            Assert.That(face.color, Is.EqualTo(SliceHud.CogTint), "tinted grey, no longer pure white");
-            Assert.That(face.transform.Find("CogHub"), Is.Not.Null, "the art's opaque white hole is covered");
-            Assert.That(SliceHud.CogSize, Is.GreaterThan(72f));
+            var strip = Find(screen.Root, "TopStrip");
+            Assert.That(strip, Is.Not.Null);
+            var battle = BattleHud.Build((RectTransform)screen.Root, true, null, null, null);
+            foreach (var name in new[] { "RunLevel", "HpBar", "AtkPill", "DefPill", "SettingsButton", "CoinsChip" })
+            {
+                var a = (RectTransform)strip.Find(name);
+                var b = (RectTransform)battle.Root.Find(name);
+                Assert.That(a, Is.Not.Null, name);
+                Assert.That(a.rect.size, Is.EqualTo(b.rect.size), name + ": the battle's size");
+                var ac = new Vector3[4]; a.GetLocalCorners(ac);
+                var bc = new Vector3[4]; b.GetLocalCorners(bc);
+                Assert.That((Vector2)(a.localPosition + ac[1]), Is.EqualTo((Vector2)(b.localPosition + bc[1])), name + ": the battle's position");
+            }
+            Assert.That(strip.Find("Round").gameObject.activeSelf, Is.False, "no Round on the board");
+            Assert.That(strip.Find("SkipButton").gameObject.activeSelf, Is.False, "no Skip on the board");
+            Object.DestroyImmediate(battle.Root.gameObject);
         }
 
         private void StartRun()

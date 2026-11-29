@@ -107,170 +107,67 @@ namespace RogueStars.Client.Screens
     }
 
     /// <summary>
-    /// The run's HUD floating over the world board (vertical slice, reference 1): top-left the level with its EXP hexagon
-    /// and XP fill, the HP pill (heart), ATK (sword) and DEF (shield) pills, the cog (pause) top-right, the coin chip under
-    /// them; the boss rail down the left edge (boss skull on top, miniboss skull pips, dice icon and "n/N" at the bottom).
-    /// Values: RunSystem.WormStats / LevelInfo through <see cref="RunHudStats"/>. Names kept for tests: TopStrip,
-    /// PauseButton, HpBar, AtkChip, DefChip, RunLevel, LvNumber, XpFill, CoinsChip, BossClock (the rail), RollCounter,
-    /// MinibossMarker:i, ClockFill.
+    /// The run's HUD floating over the world board and its decision sheets: the battle's top strip (<see cref="BattleHud"/>:
+    /// level with the XP line, the full-width HP bar with the heart on top, ATK / DEF, settings, coins), same pieces, positions
+    /// and look as in the fight (owner review 2026-11-29: "use the in-fight UI consistently"), scaled from board px to the
+    /// holder's width. Board-only: no Round / Skip, the level pill's tap shows the "Run level … · XP" tip, the settings button
+    /// opens the pause menu; the boss rail down the left edge (<see cref="BossRail"/>). Names kept for tests: TopStrip,
+    /// SettingsButton, HpBar, HpFill, AtkChip, DefChip, RunLevel, LvNumber, XpFill, CoinsChip, BossClock (the rail),
+    /// RollCounter, MinibossMarker:i, ClockFill.
     /// </summary>
     public sealed class SliceHud
     {
+        /// <summary>The battle strip this HUD shows.</summary>
+        public BattleHud Strip;
+        /// <summary>The strip (TopStrip), a direct child of the parent, scaled by <see cref="Scale"/>; its parts in board px.</summary>
         public RectTransform Root;
-        public Button Cog;
-        /// <summary>The pause cog: reference size, a cool grey tint (the art is grey on a dark strip) and the dark hub disc over the art's white hole.</summary>
-        public const float CogSize = 84, CogHubFraction = 0.46f;
-        public static readonly Color CogTint = new Color32(0xD2, 0xD8, 0xEA, 255);
-        public Image XpFill, HpFill;
+        public Image XpFill;
+        /// <summary>The HP fill (its anchorMax.x is the value).</summary>
+        public RectTransform HpFill;
         public TMP_Text Level, HpText, Atk, Def, Coins, Skills;
-        public RectTransform CoinsChip, AtkPill, DefPill;
-        public string XpText = "";
-        private string _hpLine = "", _atkLine = "", _defLine = "", _skillsLine = "";
+        public RectTransform CoinsChip, AtkPill, DefPill, HpBar, SettingsButton;
+        /// <summary>Holder px per board px.</summary>
         public float Scale;
 
+        public string XpText => Strip.XpText;
+
         /// <summary>Plain-text view (tests): "HP a / b | ATK n | DEF n | Lv n | XP x / y | SKILLS n".</summary>
-        public string Summary => string.Join(" | ", Array.FindAll(new[] { _hpLine, _atkLine, _defLine, _level.Length > 0 ? "Lv " + _level : "", XpText, _skillsLine }, x => x.Length > 0));
-        private string _level = "";
+        public string Summary => Strip.Summary;
 
-        /// <summary>Builds the top HUD over <paramref name="parent"/> (a full-screen rect of width <paramref name="width"/>).</summary>
-        /// <summary>Reference px (1080 wide): the level pill's centre / width and the HP heart's centre / size (they must not overlap).</summary>
-        public const float LevelPillX = 110, LevelPillW = 180;
-
-        /// <summary>Height of every HUD pill (reference px): one height, so every bar icon (<see cref="KitV2.BarIcon"/>) has one size.</summary>
-        public const float PillH = 64;
-
+        /// <summary>Builds the strip at the top of <paramref name="parent"/> (a full-screen rect of width <paramref name="width"/>).</summary>
         public static SliceHud Build(RectTransform parent, float width, Action onCog, Action onLevel, bool coins)
         {
-            var h = new SliceHud { Scale = width / 1080f };
-            float s = h.Scale;
-            var root = Ui.Rect(parent, "TopStrip");
-            Ui.Stretch(root);
-            h.Root = root;
-
-            // level: EXP hexagon over a dark pill with the XP fill (playtest 0.1.325: the pill ends clear of the HP heart, the
-            // level text shrinks to fit it instead of spilling under the heart)
-            // every pill: its icon in the left end cap (KitV2.BarIcon, 68 % of the pill's height), fill and value after it
-            float cap = KitV2.BarTextLeft(PillH) * s;
-            var lvl = SliceKit.Pill(root, s, LevelPillX, 208, LevelPillW, PillH, SliceKit.PillDark, "RunLevel");
-            var xpTrack = Ui.Rect(lvl.transform.Find("Face"), "XpTrack");
-            Ui.Stretch(xpTrack);
-            // the fill spans the whole pill, the icon sits on top of its left end (owner review 2026-11-29, as the HP bar)
-            var xp = Ui.RoundPanel(xpTrack, new Color32(0x6E, 0xD2, 0xF6, 255), 22 * s, "XpFill");
-            xp.raycastTarget = false;
-            xp.type = Image.Type.Filled;
-            xp.fillMethod = Image.FillMethod.Horizontal;
-            xp.fillOrigin = 0;
-            Ui.Stretch(xp.rectTransform);
-            h.XpFill = xp;
-            var lvText = SliceKit.Chunky(lvl.transform, "Lv. 1", (int)(42 * s), Color.white, TextAnchor.MiddleCenter, "LvNumber");
-            Ui.Stretch(lvText.rectTransform, cap, 0, 8 * s, 2);
-            lvText.textWrappingMode = TextWrappingModes.Normal;
-            lvText.enableAutoSizing = true; lvText.fontSizeMax = lvText.fontSize; lvText.fontSizeMin = Mathf.Max(10, (int)(26 * s));
-            h.Level = lvText;
-            var lvBtn = lvl.gameObject.AddComponent<Button>();
-            lvBtn.targetGraphic = lvl;
-            if (onLevel != null) lvBtn.onClick.AddListener(() => onLevel());
-            KitV2.BarIcon(lvl.rectTransform, KitArt.Get("icon_exp") ?? HudArt.Icon("exp"), "ExpIcon", PillH * s);
-
-            // HP pill: red fill across the pill, the heart on top
-            var hp = SliceKit.Pill(root, s, 402, 208, 376, PillH, new Color32(0x4A, 0x16, 0x22, 255), "HpBar");
-            var hpFill = Ui.RoundPanel(hp.transform.Find("Face"), new Color32(0xEE, 0x3E, 0x4E, 255), 22 * s, "HpFill");
-            hpFill.raycastTarget = false;
-            hpFill.type = Image.Type.Filled;
-            hpFill.fillMethod = Image.FillMethod.Horizontal;
-            Ui.Stretch(hpFill.rectTransform); // the whole bar, the heart on top of its left end (owner review 2026-11-29)
-            h.HpFill = hpFill;
-            var shine = Ui.RoundPanel(hpFill.transform, new Color(1, 1, 1, 0.22f), 10 * s, "Shine");
-            shine.raycastTarget = false;
-            shine.rectTransform.anchorMin = new Vector2(0, 0.55f); shine.rectTransform.anchorMax = new Vector2(1, 0.9f);
-            shine.rectTransform.offsetMin = new Vector2(14 * s, 0); shine.rectTransform.offsetMax = new Vector2(-14 * s, 0);
-            h.HpText = SliceKit.Chunky(hp.transform, "", (int)(44 * s), Color.white, TextAnchor.MiddleCenter, "HpText");
-            Ui.Stretch(h.HpText.rectTransform, cap, 0, 6, 2);
-            KitV2.BarIcon(hp.rectTransform, KitArt.Get("icon_hp") ?? HudArt.Icon("heart"), "HeartIcon", PillH * s);
-
-            // ATK / DEF pills
-            h.AtkPill = SliceKit.Pill(root, s, 697, 208, 186, PillH, SliceKit.PillDark, "AtkPill").rectTransform;
-            h.Atk = SliceKit.Chunky(h.AtkPill, "", (int)(40 * s), Color.white, TextAnchor.MiddleCenter, "AtkChip");
-            Ui.Stretch(h.Atk.rectTransform, cap, 0, 10 * s, 2);
-            KitV2.BarIcon(h.AtkPill, KitArt.Get("icon_atk") ?? HudArt.Icon("sword"), "SwordIcon", PillH * s);
-            h.DefPill = SliceKit.Pill(root, s, 889, 208, 170, PillH, SliceKit.PillDark, "DefPill").rectTransform;
-            h.Def = SliceKit.Chunky(h.DefPill, "", (int)(40 * s), Color.white, TextAnchor.MiddleCenter, "DefChip");
-            Ui.Stretch(h.Def.rectTransform, cap, 0, 10 * s, 2);
-            KitV2.BarIcon(h.DefPill, KitArt.Get("icon_def") ?? HudArt.Icon("shield"), "ShieldIcon", PillH * s);
-
-            // cog (pause)
-            var cog = Ui.Button(root, "", onCog, new Color(0, 0, 0, 0), 70 * s, 70 * s, true, 20);
-            cog.name = "PauseButton";
-            SliceKit.Place((RectTransform)cog.transform, s, 1022, 204, CogSize, CogSize);
-            var face = cog.transform.Find("Face");
-            if (face != null)
+            var b = BattleHud.Build(parent, coins, onCog, null, null, onLevel);
+            var h = new SliceHud
             {
-                var fi = face.GetComponent<Image>();
-                if (fi != null)
-                {
-                    fi.sprite = HudArt.Icon("cog"); fi.type = Image.Type.Simple; fi.color = CogTint; fi.preserveAspect = true;
-                    // the imported cog has an opaque white hole that read as a white blob at HUD size: a dark hub disc over it
-                    var hub = Ui.Panel(face, SliceKit.PillDark, "CogHub");
-                    hub.sprite = UiShapes.Circle; hub.raycastTarget = false;
-                    var hr = hub.rectTransform;
-                    hr.anchorMin = hr.anchorMax = new Vector2(0.5f, 0.495f);
-                    hr.sizeDelta = new Vector2(CogSize * s * CogHubFraction, CogSize * s * CogHubFraction);
-                    hr.anchoredPosition = Vector2.zero;
-                }
-            }
-            foreach (Transform c in cog.transform) if (c.name != "Face") c.gameObject.SetActive(false);
-            h.Cog = cog;
-
-            if (coins)
-            {
-                var chip = SliceKit.Pill(root, s, LevelPillX, 296, LevelPillW, PillH, SliceKit.PillDark, "CoinsChip");
-                h.CoinsChip = chip.rectTransform;
-                // #2: the count at the size of the other pills' numbers (HP 44, ATK / DEF 40)
-                h.Coins = SliceKit.Chunky(chip.transform, "-", (int)(42 * s), Color.white, TextAnchor.MiddleCenter, "Coins");
-                Ui.Stretch(h.Coins.rectTransform, cap, 0, 10 * s, 2);
-                KitV2.BarIcon(chip.rectTransform, KitArt.Get("icon_run_coin") ?? HudArt.Icon("coin"), "CoinIcon", PillH * s);
-            }
+                Strip = b, Root = b.Root, Scale = width / KitV2.DesignWidth,
+                XpFill = b.XpFill, HpFill = b.HpFill, Level = b.Level, HpText = b.HpText, Atk = b.Atk, Def = b.Def, Coins = b.Coins,
+                CoinsChip = b.CoinsChip, AtkPill = b.AtkPill, DefPill = b.DefPill, HpBar = b.HpBar, SettingsButton = b.SettingsButton,
+            };
+            b.Root.localScale = new Vector3(h.Scale, h.Scale, 1); // pivot top-left: the battle's design container, scaled the same way
+            if (b.Coins != null) b.Coins.text = "-";
+            // no Round / Skip on the board
+            b.Round.gameObject.SetActive(false);
+            b.SkipButton.gameObject.SetActive(false);
+            // the pills pop about their centres (stat changes, level-ups, shop buys): same rects, centred pivots
+            foreach (var rt in new[] { b.RunLevel, b.HpBar, b.AtkPill, b.DefPill, b.CoinsChip }) CentrePivot(rt);
             return h;
         }
 
-        /// <summary>
-        /// The shown values: HP fill and text, ATK / DEF numbers, level and XP fill. <paramref name="inRun"/> false (Q2: a
-        /// battle with no run behind it — hero / mount kit fights, a finished run): no level badge and no XP bar at all.
-        /// </summary>
+        private static void CentrePivot(RectTransform rt)
+        {
+            if (rt == null) return;
+            var size = rt.sizeDelta;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition += new Vector2(size.x / 2, -size.y / 2);
+        }
+
+        /// <summary>The shown values (<see cref="BattleHud.Show"/>) and the skills book's count.</summary>
         public void Show(RunHudStats st, int level, float xpFrac, int skills, bool known = true, bool inRun = true)
         {
-            double hpFrac = st.MaxHp > 0 ? st.Hp / st.MaxHp : 1;
-            HpFill.fillAmount = Mathf.Clamp01((float)hpFrac);
-            HpText.text = Fmt.Num(Math.Round(st.Hp)) + " / " + Fmt.Num(Math.Round(st.MaxHp));
-            _hpLine = "HP " + HpText.text;
-            // never "–" (BT3): stats that are unknown hide their pills instead
-            Atk.text = Fmt.Num(Math.Round(st.Atk));
-            Def.text = Fmt.Num(Math.Round(st.Def));
-            ShowPart("AtkPill", known); ShowPart("SwordIcon", known); ShowPart("DefPill", known); ShowPart("ShieldIcon", known);
-            _atkLine = known ? "ATK " + Atk.text : "";
-            _defLine = known ? "DEF " + Def.text : "";
-            _skillsLine = "SKILLS " + skills;
+            Strip.Show(st, level, xpFrac, skills, known, inRun);
             if (Skills != null) Skills.text = skills.ToString();
-            bool hasLevel = inRun && known && level > 0;
-            _level = hasLevel ? level.ToString() : "";
-            Level.text = "Lv. " + _level;
-            ShowPart("RunLevel", hasLevel); ShowPart("ExpIcon", hasLevel);
-            XpFill.fillAmount = Mathf.Clamp01(xpFrac);
-            XpText = hasLevel ? "XP " + st.Xp + " / " + st.XpNeed : "";
         }
-
-        private void ShowPart(string name, bool on)
-        {
-            if (Root == null) return;
-            if (_parts == null)
-            {
-                _parts = new Dictionary<string, GameObject>();
-                foreach (var t in Root.GetComponentsInChildren<Transform>(true)) if (!_parts.ContainsKey(t.name)) _parts[t.name] = t.gameObject;
-            }
-            if (_parts.TryGetValue(name, out var go) && go != null && go.activeSelf != on) go.SetActive(on);
-        }
-
-        private Dictionary<string, GameObject> _parts;
 
         // ---- the boss rail ----------------------------------------------------------------------------------------------
 

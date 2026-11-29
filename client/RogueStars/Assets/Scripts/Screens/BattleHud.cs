@@ -15,7 +15,8 @@ namespace RogueStars.Client.Screens
     /// ("12K / 12K", heart), the ATK and DEF pills, the settings button. Row 2: the run coins pill left, "Round n" centred (never
     /// the battle's length), the skip button ("»", closes the playback) right. Parts (tests): TopStrip, RunLevel, ExpIcon,
     /// LvNumber, XpFill, HpBar, HpFill, HpText, HeartIcon, AtkPill, SwordIcon, AtkChip, DefPill, ShieldIcon, DefChip,
-    /// SettingsButton, CoinsChip, CoinIcon, Coins, Round, SkipButton.
+    /// SettingsButton, CoinsChip, CoinIcon, Coins, Round, SkipButton. The run board and its decision sheets show this same
+    /// strip (<see cref="SliceHud"/> wraps it, without Round / Skip; owner review 2026-11-29).
     /// </summary>
     public sealed class BattleHud
     {
@@ -24,7 +25,7 @@ namespace RogueStars.Client.Screens
         /// <summary>The HP fill (its anchorMax.x is the value): the modular bar's value rect.</summary>
         public RectTransform HpFill;
         public TMP_Text Level, HpText, Atk, Def, Coins, Round;
-        public RectTransform CoinsChip, SkipButton, SettingsButton;
+        public RectTransform CoinsChip, SkipButton, SettingsButton, RunLevel, HpBar, AtkPill, DefPill;
         public string XpText = "";
         private string _hpLine = "", _atkLine = "", _defLine = "", _skillsLine = "", _level = "";
 
@@ -34,7 +35,11 @@ namespace RogueStars.Client.Screens
         /// <summary>Board rows: the stat row's top and the coins / round row's top (board px).</summary>
         public const float Row1 = 139, Row2 = 240, RowH = 80;
 
-        public static BattleHud Build(RectTransform design, bool coins, Action onSettings, Action onSkip, Action onHudTap)
+        /// <summary>
+        /// Builds the strip at the top-left of <paramref name="design"/> (board px). <paramref name="onHudTap"/>: a tap on the
+        /// level pill or the HP bar; <paramref name="onLevelTap"/> (the run board's level tip) replaces it on the level pill.
+        /// </summary>
+        public static BattleHud Build(RectTransform design, bool coins, Action onSettings, Action onSkip, Action onHudTap, Action onLevelTap = null)
         {
             var h = new BattleHud();
             var root = KitV2.Place(design, "TopStrip", 0, 0, KitV2.DesignWidth, Row2 + RowH + 10);
@@ -52,7 +57,8 @@ namespace RogueStars.Client.Screens
             h.Level = KitV2.Text(lvl, "Lv. 1", tx, 12, 160 - tx - 10, 46, 37.3f, Color.white, TextAnchor.MiddleCenter, "LvNumber");
             KitFit.On(h.Level, 20);
             KitV2.BarIcon(lvl, KitArt.Get("icon_exp") ?? HudArt.Icon("exp"), "ExpIcon", RowH);
-            KitV2.Tap(lvl, onHudTap);
+            if (onLevelTap != null || onHudTap != null) KitV2.Tap(lvl, onLevelTap ?? onHudTap);
+            h.RunLevel = lvl;
 
             // the HP bar: navy frame, the red fill across its whole interior, the heart on top of its left end, "hp / max"
             // (owner review 2026-11-29: "The bar should fill the entire health bar, heart sitting on top of it.")
@@ -68,17 +74,20 @@ namespace RogueStars.Client.Screens
             h.HpText = KitV2.Text(hp, "", tx, 18, 436 - tx - 13, 44, 34.7f, Color.white, TextAnchor.MiddleCenter, "HpText");
             KitFit.On(h.HpText, 20);
             KitV2.BarIcon(hp, KitArt.Get("icon_hp") ?? HudArt.Icon("heart"), "HeartIcon", RowH);
-            KitV2.Tap(hp, onHudTap);
+            if (onHudTap != null) KitV2.Tap(hp, onHudTap);
+            h.HpBar = hp;
 
             // ATK / DEF pills
             var atk = KitV2.HudPill(root, 643, Row1, 165, RowH, "AtkPill").rectTransform;
             h.Atk = KitV2.Text(atk, "", tx, 18, 165 - tx - 12, 44, 34.7f, Color.white, TextAnchor.MiddleCenter, "AtkChip");
             KitFit.On(h.Atk, 18);
             KitV2.BarIcon(atk, KitArt.Get("icon_atk") ?? HudArt.Icon("sword"), "SwordIcon", RowH);
+            h.AtkPill = atk;
             var def = KitV2.HudPill(root, 822, Row1, 143, RowH, "DefPill").rectTransform;
             h.Def = KitV2.Text(def, "", tx, 18, 143 - tx - 12, 44, 34.7f, Color.white, TextAnchor.MiddleCenter, "DefChip");
             KitFit.On(h.Def, 18);
             KitV2.BarIcon(def, KitArt.Get("icon_def") ?? HudArt.Icon("shield"), "ShieldIcon", RowH);
+            h.DefPill = def;
 
             h.SettingsButton = (RectTransform)KitV2.SettingsButton(root, 979, Row1, 80, KitV2.SettingsGlyph(), onSettings).transform;
 

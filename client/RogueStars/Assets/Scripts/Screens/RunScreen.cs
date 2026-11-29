@@ -16,8 +16,8 @@ namespace RogueStars.Client.Screens
     /// <summary>
     /// The run (vertical slice, reference 1): ONE composed world with a thin HUD floating over it. The board is a real 2D
     /// world (<see cref="WorldBoard"/>: tile blocks on the rules' iso grid, markers standing on tiles, set pieces in the
-    /// loops, scatter, the worm) rendered under the uGUI HUD (<see cref="SliceHud"/>: level / HP / ATK / DEF pills, cog,
-    /// coins, the boss rail) and the bottom controls (the big dice button on its pedestal — tap to roll, hold for auto —,
+    /// loops, scatter, the worm) rendered under the uGUI HUD (<see cref="SliceHud"/>: the battle's top strip — level / XP, HP,
+    /// ATK / DEF, settings, coins — and the boss rail) and the bottom controls (the big dice button on its pedestal — tap to roll, hold for auto —,
     /// the speed chip, the skills book). Decision popups (branch on the board, event cards, skill draft, shop,
     /// revive, Burrow), battle playback and auto mode as before.
     /// Auto mode (hold the dice; a level unlock, Features.AutoRoll) rolls the dice and starts the fights it meets (a clock

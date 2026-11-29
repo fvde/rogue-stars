@@ -162,7 +162,7 @@ namespace RogueStars.Client.Tests
                 AssertInSlot(b.Find(icon).GetComponent<Image>(), b, BattleHud.RowH, "battle " + icon);
             }
             var slice = SliceHud.Build(Host, 720, null, null, true);
-            float sh = SliceHud.PillH * slice.Scale;
+            float sh = BattleHud.RowH; // the battle's strip, scaled as a whole (its parts in board px)
             foreach (var (bar, icon) in new[] { ("RunLevel", "ExpIcon"), ("HpBar", "HeartIcon"), ("AtkPill", "SwordIcon"), ("DefPill", "ShieldIcon"), ("CoinsChip", "CoinIcon") })
             {
                 var b = (RectTransform)slice.Root.Find(bar);

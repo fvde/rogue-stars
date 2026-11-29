@@ -105,7 +105,7 @@ namespace RogueStars.Client.Tests
                     var heart = (RectTransform)bar.Find("HeartIcon");
                     Assert.That(heart, Is.Not.Null, "the heart sits inside the HP bar (its left end cap), never over the level pill");
                     var lv = hud.Level;
-                    Assert.That(lv.textWrappingMode, Is.EqualTo(TextWrappingModes.Normal), "the level text stays inside its pill");
+                    Assert.That(lv.GetComponent<KitFit>(), Is.Not.Null, "the level text shrinks to stay inside its pill");
                     Assert.That(lv.enableAutoSizing, Is.True);
                 }
                 finally { Object.DestroyImmediate(go); }

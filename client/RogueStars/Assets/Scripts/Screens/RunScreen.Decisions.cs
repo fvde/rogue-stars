@@ -942,8 +942,8 @@ namespace RogueStars.Client.Screens
             {
                 if (Math.Round(after.Atk) != Math.Round(before.Atk)) Pop(_shopHud.AtkPill);
                 if (Math.Round(after.Def) != Math.Round(before.Def)) Pop(_shopHud.DefPill);
-                if ((Math.Round(after.Hp) != Math.Round(before.Hp) || Math.Round(after.MaxHp) != Math.Round(before.MaxHp)) && _shopHud.HpFill != null)
-                    Pop(_shopHud.HpFill.transform.parent as RectTransform);
+                if ((Math.Round(after.Hp) != Math.Round(before.Hp) || Math.Round(after.MaxHp) != Math.Round(before.MaxHp)))
+                    Pop(_shopHud.HpBar);
             }
         }
 

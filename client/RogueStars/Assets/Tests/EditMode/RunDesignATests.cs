@@ -97,7 +97,7 @@ namespace RogueStars.Client.Tests
             Assert.That(FindNamed(screen.Root, "Header"), Is.Null);
             var strip = FindNamed(screen.Root, "TopStrip");
             Assert.That(strip, Is.Not.Null);
-            foreach (var name in new[] { "PauseButton", "HpBar", "AtkChip", "DefChip", "RunLevel", "XpFill", "CoinsChip", "HeartIcon", "SwordIcon", "ShieldIcon", "ExpIcon", "CoinIcon" })
+            foreach (var name in new[] { "SettingsButton", "HpBar", "AtkChip", "DefChip", "RunLevel", "XpFill", "CoinsChip", "HeartIcon", "SwordIcon", "ShieldIcon", "ExpIcon", "CoinIcon" })
                 Assert.That(FindNamed(strip, name), Is.Not.Null, name + " in the top HUD");
 
             var hud = RunPresentation.Hud(C, run);
@@ -114,8 +114,8 @@ namespace RogueStars.Client.Tests
             Assert.That(xp.fillMethod, Is.EqualTo(Image.FillMethod.Horizontal));
             Assert.That(xp.fillAmount, Is.EqualTo((float)lv.Xp / lv.XpNeeded).Within(1e-4f), "XP progress fills the level pill");
             Assert.That(screen.HudText, Does.Contain("XP 1 / " + lv.XpNeeded));
-            var hp = FindNamed(strip, "HpFill").GetComponent<Image>();
-            Assert.That(hp.fillAmount, Is.EqualTo((float)(w.Hp / w.MaxHp)).Within(1e-3f));
+            var hp = (RectTransform)FindNamed(strip, "HpFill");
+            Assert.That(hp.anchorMax.x, Is.EqualTo((float)(w.Hp / w.MaxHp)).Within(1e-3f), "the battle's HP bar: anchorMax.x is the value");
             screen.Tick();
             Assert.That(Texts(FindNamed(strip, "CoinsChip")), Does.Contain(Fmt.Num(418)));
             // display text: white with the one thin dark outline, no drop shadow (owner, 2026-11-28)
@@ -123,7 +123,7 @@ namespace RogueStars.Client.Tests
             Assert.That(KitLabel.IsOutlined(FindNamed(strip, "AtkChip").GetComponent<TMP_Text>()), Is.True, "the Outlined preset");
 
             // the cog opens the pause modal naming the level and the pending loot
-            FindNamed(strip, "PauseButton").GetComponent<Button>().onClick.Invoke();
+            FindNamed(strip, "SettingsButton").GetComponent<Button>().onClick.Invoke();
             Assert.That(Texts(_f.App.ModalLayer), Does.Contain(screen.Title).And.Contain("Pending loot"));
         }
 
