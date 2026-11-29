@@ -102,8 +102,12 @@ namespace RogueStars.Client.Screens
         public const float FocalShare = 0.55f;
         /// <summary>Bottom of the top HUD (the coin chip) from the top, in reference px (× width / 1080).</summary>
         public const float HudTopRef = 340;
-        /// <summary>The dice stand's frame reaches this far below the screen's bottom edge (reference px): the column runs off-screen.</summary>
-        public const float StandDrop = 46;
+        /// <summary>
+        /// The dice stand's frame reaches this far below the screen's bottom edge (reference px): the column and most of the slab
+        /// run off-screen, the cap sits at the bottom edge (owner review 2026-11-29: "it's ridiculous how much the pedestal sticks
+        /// out"); its engraved front wall lines up with the speed chip.
+        /// </summary>
+        public const float StandDrop = 190;
         /// <summary>
         /// The dice stand is drawn at this share of its model frame (playtest: at full size its slab and column ran into the speed
         /// chip and the skills book and the cap reached up to the revive buttons): still the screen's big thumb target.

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using RogueStars.Client.App;
 using RogueStars.Client.Screens;
@@ -441,7 +442,7 @@ namespace RogueStars.Client.Tests
         [Test]
         public void Battle_SkillArea_ShowsEverySkill_ScrollsAboveTheControlBar()
         {
-            // BT1 / BT2: every skill gets a tile (no "+N"), the area scrolls and ends above the speed / Log controls
+            // BT1 / BT2: every skill gets a tile (no "+N"), the area scrolls and ends above the speed control
             var sk = RunSkills(Rarity.Common, 14);
             var run = StartRun();
             foreach (var s in sk) run.Skills.Add(s.Id);
@@ -449,12 +450,19 @@ namespace RogueStars.Client.Tests
             _f.App.Router.Push(screen);
             var strip = FindNamed(screen.Root, "SkillStrip");
             foreach (var s in sk) Assert.That(FindNamed(strip, "Slot:" + s.Id), Is.Not.Null, s.Id);
+            // a clean grid (owner review 2026-11-29): every column on the same x, the short last row starts at the left column
+            var pos = sk.ConvertAll(x => ((RectTransform)FindNamed(strip, "Slot:" + x.Id)).anchoredPosition);
+            var xs = new SortedSet<float>(pos.ConvertAll(p => Mathf.Round(p.x)));
+            Assert.That(xs.Count, Is.EqualTo(BattlePlaybackScreen.WideColumns), "fixed columns");
+            float lastRowY = pos.ConvertAll(p => p.y).Min();
+            Assert.That(pos.FindAll(p => Mathf.Approximately(p.y, lastRowY)).ConvertAll(p => Mathf.Round(p.x)).Min(), Is.EqualTo(xs.Min), "the short last row starts at the left");
             Assert.That(FindNamed(screen.Root, "MoreSkills"), Is.Null);
             Assert.That(screen.SkillScroll, Is.Not.Null);
             Assert.That(screen.SkillScroll.vertical, Is.True);
             var view = (RectTransform)FindNamed(strip, "SkillViewport");
             Assert.That(FindNamed(screen.Root, "SpeedChip"), Is.Null, "one speed setting: the battle's SpeedButton cycles the shared one (playtest 0.1.308)");
-            var log = (RectTransform)FindNamed(screen.Root, "Button:Battle log");
+            Assert.That(FindNamed(screen.Root, "Button:Battle log"), Is.Null, "no Log button (owner review 2026-11-29); the log opens from the pause menu");
+            var log = (RectTransform)FindNamed(screen.Root, "SpeedButton");
             var corners = new Vector3[4];
             view.GetWorldCorners(corners);
             float viewBottom = corners[0].y;

@@ -54,14 +54,14 @@ namespace RogueStars.Client.Screens
             KitV2.BarIcon(lvl, KitArt.Get("icon_exp") ?? HudArt.Icon("exp"), "ExpIcon", RowH);
             KitV2.Tap(lvl, onHudTap);
 
-            // the HP bar: navy frame, the heart in its left end cap, the red fill after it, "hp / max"
+            // the HP bar: navy frame, the red fill across its whole interior, the heart on top of its left end, "hp / max"
+            // (owner review 2026-11-29: "The bar should fill the entire health bar, heart sitting on top of it.")
             var hp = KitV2.Place(root, "HpBar", 194, Row1, 436, RowH);
             var hpFill = KitV2.Bar(hp, "hp_red", KitV2.HpRed, 34.7f, 0, 0, 24);
-            if (hpFill.GetComponentInParent<RSBar>(true) != null) KitV2.BarFillFrom(hpFill, tx);
-            else
+            if (hpFill.GetComponentInParent<RSBar>(true) == null)
             {
                 var track = (RectTransform)hpFill.parent;
-                track.offsetMin = new Vector2(tx, 16); track.offsetMax = new Vector2(-13, -16);
+                track.offsetMin = new Vector2(13, 16); track.offsetMax = new Vector2(-13, -16);
             }
             hpFill.name = "HpFill";
             h.HpFill = hpFill;

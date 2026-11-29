@@ -155,7 +155,7 @@ namespace RogueStars.Client.Screens
         /// Board "New · battle" (UI kit v2, docs/design/ui-kit-v2.md): everything is placed in board px (1080 wide, y down) in a
         /// design container scaled to the screen's width; its height is the screen's height in board px (2400 on 9:20 phones).
         /// The arena art covers the top down to the dimmed lower area (<see cref="DimTop"/>, its top edge cut at an angle); the
-        /// top HUD (<see cref="BattleHud"/>) and the stage sit on top; the skill tiles, speed / Continue / Log keep to the bottom.
+        /// top HUD (<see cref="BattleHud"/>) and the stage sit on top; the skill tiles, speed / Continue keep to the bottom.
         /// </summary>
         protected override void Build(RectTransform body)
         {
@@ -243,7 +243,7 @@ namespace RogueStars.Client.Screens
             _order.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
             _order.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
 
-            // the bottom row: speed (left), Continue (centre, after a lost fight), battle log (right)
+            // the bottom row: speed (left), Continue (centre, after a lost fight)
             _speed = PlaySpeed.Allowed(ShopSystem.HasBattleSpeed3(State, Content, Now));
             float rowY = H - BottomRowFromBottom;
             // the same speed chip as the run board (owner, 2026-11-29: "use same button as on the run map")
@@ -257,10 +257,7 @@ namespace RogueStars.Client.Screens
             var cont = KitV2.SmallButton(_endPanel, "button_small_yellow", 0, 0, 340, 112, KitV2.Yellow, "Continue", Close, "ContinueButton");
             cont.GetComponentInChildren<TMP_Text>().fontSize = 48;
             _endPanel.gameObject.SetActive(false);
-            // not speed_button: its art has the "»" glyph baked in (it showed through the label)
-            var logImg = KitV2.Box(d, "log_button", 893, rowY, 160, 112, KitV2.Navy, 26.7f, 6.7f, KitV2.Ink, null, "Button:Battle log");
-            KitV2.Text(logImg.rectTransform, "Log", 0, 22, 160, 68, 44, Theme.Hex(0xD8D4EE), TextAnchor.MiddleCenter, "Label");
-            KitV2.Tap(logImg.rectTransform, ToggleLog);
+            // no Log button (owner review 2026-11-29: "Ditch log button."): the battle log opens from the pause menu
 
             SkillGrid(d, dimTop, rowY);
             _feed = Ui.Card(d, Theme.Panel, null, 30, 20, 4, 0, "Feed");
@@ -276,7 +273,7 @@ namespace RogueStars.Client.Screens
             TurnOrder();
         }
 
-        /// <summary>Board px: the stage's centre line, the kit HUD / NEXT row, the bottom row (speed, Continue, Log) from the bottom.</summary>
+        /// <summary>Board px: the stage's centre line, the kit HUD / NEXT row, the bottom row (speed, Continue) from the bottom.</summary>
         public const float StageCenterY = 850, KitRowY = 336, BottomRowFromBottom = 171;
         /// <summary>The dimmed lower area: 800 px on the 2400 board, its left edge <see cref="DimCut"/> lower (the angled cut).</summary>
         public const float DimHeight = 800, DimCut = 80, ArenaOverlap = 107;
@@ -330,9 +327,9 @@ namespace RogueStars.Client.Screens
         private float _scale = 1;
         private BattleHud _hud;
 
-        // ---- the skill tiles (board: light silver tiles centred in rows, the firing one green) ----------------------------
+        // ---- the skill tiles (board: light silver tiles in a fixed grid filled left to right, the firing one green) ----------------------------
 
-        /// <summary>Tiles per row and their size / step (board px): four of 181 up to 8 skills, five of 160 above; rows centred.</summary>
+        /// <summary>Tiles per row and their size / step (board px): four of 181 up to 8 skills, five of 160 above; the grid centred, rows filled from the left.</summary>
         public const int GridColumns = 4, WideColumns = 5;
         public const float GridTile = 181, GridStep = 208, WideTile = 160, WideStep = 190;
         /// <summary>Board px from the dimmed area's top to the first tile row (more room on tall screens).</summary>
@@ -373,8 +370,9 @@ namespace RogueStars.Client.Screens
             for (int i = 0; i < n; i++)
             {
                 var t = tray.Tiles[i];
-                int row = i / cols, inRow = Mathf.Min(cols, n - row * cols);
-                float cx = KitV2.DesignWidth / 2 - (inRow - 1) * step / 2 + (i % cols) * step;
+                int row = i / cols;
+                // a clean grid: fixed columns, rows filled left to right, a short last row stays left (owner review 2026-11-29)
+                float cx = KitV2.DesignWidth / 2 - (cols - 1) * step / 2 + (i % cols) * step;
                 float cy = pad + row * step + step / 2;
                 var family = Content.Skill(t.SkillId)?.Family ?? SkillFamily.None;
                 var tileRt = KitV2.SkillTile(content, tile, ArtCatalog.SkillIcon(t.SkillId), family == SkillFamily.None ? "★" : SkillText.FamilyName(family).Substring(0, 1),

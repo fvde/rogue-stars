@@ -151,7 +151,8 @@ header, explainers, `SummonArt.CurrencyIcon`); the code bolt (`ScreenArt.Icon("s
   stat bars, the run HUD) puts it in one slot: a square of 68 % of the bar's height, centred on the bar's left end cap (h/2, h/2),
   a child of the bar. Normalised bar icons fill the slot with their canvas; any other sprite is cut to its opaque pixels at load
   (`KitArt.Opaque`, GPU read-back, cached) and drawn at 84 % of the slot (the normalised icons' extent). The value text starts at
-  `KitV2.BarTextLeft(h)`, right after the slot; fills start there too.
+  `KitV2.BarTextLeft(h)`, right after the slot. Fills (HP, XP, progress bars) span the bar's whole interior with the icon on
+  top of their left end (owner review 2026-11-29: "The bar should fill the entire health bar, heart sitting on top of it.").
 - **Red badge** (`KitV2.Badge`): THE one "something to do here" marker (owner 2026-11-28): a red disc with a white "!", 48 px,
   inside the owner's top-right corner (inset 4), so it never covers a neighbour. No words ("NEW", "▲ UP") and no counts: nav
   tabs, rails, worm tabs, part tiles (level-up and climb), Feed, shop / summon / city buttons all show the same "!".

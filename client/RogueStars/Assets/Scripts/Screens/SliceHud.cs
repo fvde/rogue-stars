@@ -150,11 +150,11 @@ namespace RogueStars.Client.Screens
             // level: EXP hexagon over a dark pill with the XP fill (playtest 0.1.325: the pill ends clear of the HP heart, the
             // level text shrinks to fit it instead of spilling under the heart)
             // every pill: its icon in the left end cap (KitV2.BarIcon, 68 % of the pill's height), fill and value after it
-            float cap = KitV2.BarTextLeft(PillH) * s, rim = Mathf.Max(4, 6 * s);
+            float cap = KitV2.BarTextLeft(PillH) * s;
             var lvl = SliceKit.Pill(root, s, LevelPillX, 208, LevelPillW, PillH, SliceKit.PillDark, "RunLevel");
             var xpTrack = Ui.Rect(lvl.transform.Find("Face"), "XpTrack");
             Ui.Stretch(xpTrack);
-            xpTrack.offsetMin = new Vector2(cap - rim - 4 * s, 0);
+            // the fill spans the whole pill, the icon sits on top of its left end (owner review 2026-11-29, as the HP bar)
             var xp = Ui.RoundPanel(xpTrack, new Color32(0x6E, 0xD2, 0xF6, 255), 22 * s, "XpFill");
             xp.raycastTarget = false;
             xp.type = Image.Type.Filled;
@@ -172,13 +172,13 @@ namespace RogueStars.Client.Screens
             if (onLevel != null) lvBtn.onClick.AddListener(() => onLevel());
             KitV2.BarIcon(lvl.rectTransform, KitArt.Get("icon_exp") ?? HudArt.Icon("exp"), "ExpIcon", PillH * s);
 
-            // HP pill: red fill with the heart
+            // HP pill: red fill across the pill, the heart on top
             var hp = SliceKit.Pill(root, s, 402, 208, 376, PillH, new Color32(0x4A, 0x16, 0x22, 255), "HpBar");
             var hpFill = Ui.RoundPanel(hp.transform.Find("Face"), new Color32(0xEE, 0x3E, 0x4E, 255), 22 * s, "HpFill");
             hpFill.raycastTarget = false;
             hpFill.type = Image.Type.Filled;
             hpFill.fillMethod = Image.FillMethod.Horizontal;
-            Ui.Stretch(hpFill.rectTransform, cap - rim - 4 * s, 0, 0, 0);
+            Ui.Stretch(hpFill.rectTransform); // the whole bar, the heart on top of its left end (owner review 2026-11-29)
             h.HpFill = hpFill;
             var shine = Ui.RoundPanel(hpFill.transform, new Color(1, 1, 1, 0.22f), 10 * s, "Shine");
             shine.raycastTarget = false;

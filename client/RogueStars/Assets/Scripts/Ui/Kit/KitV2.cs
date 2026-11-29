@@ -423,18 +423,6 @@ namespace RogueStars.Client.UiKit
         }
 
         /// <summary>
-        /// Start a bar's fill <paramref name="left"/> px from the holder's left (the bar icon slot, <see cref="BarIcon"/>): the
-        /// modular bar's <see cref="RSBar.leftInset"/>, else the old track's left offset.
-        /// </summary>
-        public static void BarFillFrom(RectTransform fill, float left)
-        {
-            var rs = fill.GetComponentInParent<RSBar>(true);
-            if (rs != null) { rs.leftInset = left; rs.Layout(); return; }
-            var track = (RectTransform)fill.parent;
-            track.offsetMin = new Vector2(left, track.offsetMin.y);
-        }
-
-        /// <summary>
         /// A battle skill tile of <paramref name="size"/> board px (181 on the board), centred on its rect: the face
         /// ("Face", <c>skill_tile</c>: light silver, navy rim, white inner line), the skill's icon ("IconArt", inset 29/181) or a
         /// family glyph ("Glyph"), and the hidden firing look ("Active", <c>skill_tile_active</c>: green face, lime glow ring

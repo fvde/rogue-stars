@@ -438,7 +438,7 @@ namespace RogueStars.Client.UiKit
         /// <summary>
         /// A progress bar in a layout: the navy <c>hp_frame</c> with a coloured fill (<c>hp_rage_yellow</c> gold by default,
         /// <c>hp_red</c>, <c>hp_shield_blue</c>) and the outlined value text centred on it. Returns a <see cref="UiBar"/> (Set
-        /// moves the fill). <paramref name="icon"/> sits in the bar icon slot (<see cref="BarIcon"/>).
+        /// moves the fill). <paramref name="icon"/> sits in the bar icon slot (<see cref="BarIcon"/>), on top of the fill.
         /// </summary>
         public static UiBar ProgressBar(Transform parent, float value, string label = null, string fillId = "hp_rage_yellow", float height = 52,
             Sprite icon = null, string name = "Bar")
@@ -448,11 +448,7 @@ namespace RogueStars.Client.UiKit
             var colors = fillId == "hp_red" ? HpRed : fillId == "hp_shield_blue" ? ShieldBlue : RageYellow;
             float inset = height * 0.14f;
             var fill = Bar(holder, fillId, colors, height / 2, inset, inset, height / 2 - inset);
-            if (icon != null)
-            {
-                BarIcon(holder, icon, "Icon", height);
-                BarFillFrom(fill, BarTextLeft(height) - 4);
-            }
+            if (icon != null) BarIcon(holder, icon, "Icon", height); // on top of the fill's left end; the fill spans the whole bar
             TMP_Text text = null;
             if (label != null)
             {
