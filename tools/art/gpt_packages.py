@@ -1,0 +1,319 @@
+#!/usr/bin/env python3
+"""Per-category asset packages for an external generator (owner 2026-11-29: ChatGPT, no API). One ZIP per category:
+
+    <cat>/Instructions.md         rework the samples, then extrapolate the style to every requested asset
+    <cat>/manifest.json           every requested asset: id, name, what it is / does, visual notes, output spec
+    <cat>/samples/*.png           up to 10 approved assets of this category (+ contact_sheet.png)
+    <cat>/references/style/*.png  the owner-approved target quality (hero skins, base worm, loading screen)
+
+Sources: the game data (shared/RogueStars.Rules/Content), the biome design data (docs/design/biomes/data.py), the
+art packages' subject descriptions (tools/art/packages) and the approved art (~/AI/out/art-state.json).
+Runs in the ComfyUI venv from the repo root:  gpt_packages.py <out_dir> [category ...]
+"""
+import importlib.util, json, os, re, shutil, sys, tempfile, zipfile
+from PIL import Image, ImageDraw
+
+ROOT = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.abspath(os.path.join(ROOT, "..", ".."))
+CONTENT = os.path.join(REPO, "shared/RogueStars.Rules/Content")
+PKG = os.path.join(ROOT, "packages")
+STATE = json.load(open(os.path.expanduser("~/AI/out/art-state.json")))
+STYLE = {"base_worm.png": "~/AI/assets/hero/hero_worm/O_s1.png", "hero_star_knight.png": "~/AI/assets/hero-skins/hero_star_knight/O_s1.png",
+         "hero_beast_tamer.png": "~/AI/assets/hero-skins/hero_beast_tamer/O_s1.png", "loading_screen.png": "~/AI/assets/loading/loading_bg/O_s1.png",
+         "keyart_battle.png": "~/AI/assets/loading/keyart_battle_portrait/O_s1.png"}
+
+spec = importlib.util.spec_from_file_location("biomes", os.path.join(REPO, "docs/design/biomes/data.py"))
+BIO = importlib.util.module_from_spec(spec); spec.loader.exec_module(BIO)
+
+
+def slug(s):
+    return re.sub(r"[^a-z0-9]+", "_", s.lower()).strip("_")
+
+
+def subjects(*pkgs):
+    out = {}
+    for p in pkgs:
+        f = os.path.join(PKG, p + ".json")
+        if os.path.exists(f):
+            out.update(json.load(open(f)).get("subjects", {}))
+    return out
+
+
+def visual(subj, *keys):
+    for k in keys:
+        if k in subj:
+            return subj[k].split(", bold comic")[0].split(", 2D cartoon")[0]
+    return ""
+
+
+def approved(title_prefix, filt=lambda f: True):
+    for c in STATE["collections"]:
+        if c["title"].startswith(title_prefix):
+            return [os.path.expanduser(f) for f in c.get("approved", []) if os.path.exists(os.path.expanduser(f)) and filt(f)]
+    return []
+
+
+def sid_of(f):
+    s = re.sub(r"_\d$", "", os.path.splitext(os.path.basename(f))[0]) if "/Art/Resources/" in f else os.path.basename(os.path.dirname(f))
+    return re.sub(r"(_v\d+|__alt)$", "", s)
+
+
+def uniq(files, n):
+    out, seen = [], set()
+    for f in files:
+        if sid_of(f) not in seen:
+            seen.add(sid_of(f)); out.append(f)
+    return out[:n]
+
+
+def biome_ctx(b):
+    return {"biome": b["name"], "biome_fantasy": b["fantasy"], "biome_palette": b["palette"]}
+
+
+# ---------------------------------------------------------------- requested assets per category
+def req_aliens():
+    src = open(os.path.join(CONTENT, "ContentDb.Aliens.cs")).read(); vis = subjects("aliens3", "aliens")
+    out = []
+    for m in re.finditer(r'AlienSpecies\("(alien_[a-z0-9_]+)",\s*"([^"]+)",\s*Rarity\.(\w+),[^"]*"([^"]+)",\s*"([^"]*)"(?:,\s*new\[\]\s*\{([^}]*)\})?', src):
+        fam = [x.strip().replace("SkillFamily.", "") for x in (m.group(6) or "").split(",") if x.strip()]
+        out.append({"id": m.group(1), "name": m.group(2), "rarity": m.group(3), "ability": m.group(4), "role": m.group(5),
+                    "families": fam, "visual": visual(vis, m.group(1))})
+    return out
+
+
+def req_creatures(kind):
+    vis = subjects("biome-live-creatures", *[f"biome-{b['id']}" for b in BIO.BIOMES], "enemies3", "enemies-elites2", "bosses")
+    out = []
+    for b in BIO.BIOMES:
+        for name, status, ability in b[kind]:
+            sid = slug(name); pre = {"elites": "elite_", "bosses": "boss_"}.get(kind, "")
+            out.append({"id": pre + sid, "name": name, "ability": ability, "family": BIO.FAMILIES.get(b["family"], ("",))[0],
+                        **biome_ctx(b), "visual": visual(vis, sid, pre + sid, "elite_" + sid, "boss_" + sid),
+                        "has_approved_art": status in ("art", "artonly")})
+    return out
+
+
+def req_mounts():
+    src = open(os.path.join(CONTENT, "ContentDb.Mounts.cs")).read(); vis = subjects("mounts", "mounts-redo")
+    return [{"id": i, "name": n, "role": d, "visual": visual(vis, i),
+             "rider": "the worm hero rides in an open seat on top (it is NOT drawn in; leave the seat empty)"}
+            for i, n, d in re.findall(r'NewMount\("(mount_[a-z0-9_]+)",\s*"([^"]+)",\s*"([^"]*)"', src)]
+
+
+def req_buildings():
+    src = open(os.path.join(CONTENT, "ContentDb.City.cs")).read(); vis = subjects("buildings", "buildings-redo")
+    names = dict(re.findall(r'"(bp_[a-z0-9_]+)",\s*"([^"]+)"', src))
+    out = [{"id": i, "name": names.get(i, i[3:].replace("_", " ").title()), "visual": d, "kind": "building"} for i, d in vis.items()]
+    for i, d in [("city_scaffold", "construction scaffold shown while a building is being built"), ("city_street_tile", "a street / road tile"),
+                 ("city_lamp", "a small street lamp"), ("city_drill_bot", "a little mining drill robot"), ("city_hut", "a small worker hut")]:
+        out.append({"id": i, "name": i[5:].replace("_", " ").title(), "visual": d, "kind": "city prop"})
+    return out
+
+
+def req_level_backgrounds():
+    out = []
+    for b in BIO.BIOMES:
+        for pid, name, desc in b["props"]:
+            out.append({"id": f"{b['id']}__{pid}", "name": name, "visual": desc, "kind": "board set piece", **biome_ctx(b)})
+        for g in ("ground_large", "ground_long", "ground_corner", "ground_small"):
+            out.append({"id": f"{b['id']}__{g}", "name": g.replace("_", " "), "kind": "board ground chunk",
+                        "visual": f"an isometric chunk of {b['name']} ground ({g.split('_')[1]} shape), top surface only, no props", **biome_ctx(b)})
+        for s in ("scatter_rock", "scatter_plant", "scatter_crystal", "scatter_small"):
+            out.append({"id": f"{b['id']}__{s}", "name": s.replace("_", " "), "kind": "board scatter prop",
+                        "visual": f"a small {s.split('_')[1]} scatter prop that belongs to {b['name']}", **biome_ctx(b)})
+    return out
+
+
+def req_level_icons():
+    out = []
+    marks = subjects("slice-markers", "slice-markers2", "slice-markers4", "slice-markers6")
+    for m in ("enemy", "elite", "boss", "event", "mystery", "chest", "rest", "shop", "minigame", "reward", "portal"):
+        out.append({"id": f"marker_{m}", "name": f"{m} tile marker", "kind": "board tile marker", "sample_id": m,
+                    "visual": visual(marks, m) or f"the board marker for a {m} tile, readable at a glance"})
+    for b in BIO.BIOMES:
+        for e in b["events"]:
+            title, scene, art = e[0], e[1], e[2]
+            out.append({"id": f"event_{b['id']}__{slug(title)}", "name": title, "kind": "event illustration",
+                        "visual": scene, "art_key": art, "options": [o[0] for o in e[3]] if len(e) > 3 else [], **biome_ctx(b)})
+    return out
+
+
+def req_currencies():
+    C = [("stamina", "Stamina", "energy spent to start runs (approved: a blue lightning bolt)"), ("diamonds", "Diamonds", "premium currency"),
+         ("ore", "Ore", "upgrades parts (approved: one chunky ore lump)"), ("biomass", "Biomass", "City and worm growth resource"),
+         ("metal", "Metal", "City building resource"), ("grain", "Grain", "feeds and levels Aliens"), ("data", "Data", "Laboratory research"),
+         ("hero_xp", "Hero XP", "levels heroes"), ("gear_cores", "Gear Cores", "part upgrades"), ("arena_medals", "Arena Medals", "Arena shop"),
+         ("guild_marks", "Guild Marks", "Guild shop"), ("signals", "Signals", "pays for Alien pulls in the shop"),
+         ("schematics", "Schematics", "pays for Blueprint pulls"), ("crates", "Crates", "pays for Part pulls"), ("crests", "Crests", "hero shards"),
+         ("saddles", "Saddles", "mount shards"), ("hangar_bolts", "Hangar Bolts", "mount upgrades"), ("star_sigils", "Star Sigils", "hero pulls"),
+         ("awaken_cores", "Awaken Cores", "awakening"), ("fuel", "Fuel", "mount fuel level"), ("run_coins", "Run Coins", "currency inside a run"),
+         ("burrow_keys", "Burrow Keys", "open the Dark Side mode"), ("hero_ticket", "Hero Ticket", "summon a hero"),
+         ("mount_ticket", "Mount Ticket", "summon a mount"), ("arena_ticket", "Arena Ticket", "enter an arena fight"), ("luck_gem", "Luck Gem", "raises pull luck")]
+    alias = {"stamina": "stamina_bolt_core", "ore": "ore_lump", "awaken_cores": "awaken_core"}
+    return [{"id": i, "name": n, "used_for": u, "kind": "currency icon", **({"sample_id": alias[i]} if i in alias else {})} for i, n, u in C]
+
+
+def req_backgrounds():
+    out = [{"id": i, "name": n, "kind": "menu backdrop", "visual": v} for i, n, v in [
+        ("backdrop_menu", "Menu backdrop", "behind all secondary menu screens, calm, low contrast"), ("backdrop_worm", "Worm screen backdrop", "behind the worm / parts screen"),
+        ("backdrop_aliens", "Aliens screen backdrop", "behind the Aliens screen"), ("backdrop_lab", "Laboratory backdrop", "behind the Laboratory research tree"),
+        ("backdrop_hero_summon", "Hero summon backdrop", "summon event stage for heroes"), ("backdrop_mount_summon", "Mount summon backdrop", "summon event stage for mounts"),
+        ("space_day", "Home sky: day", "home screen space backdrop, friendly"), ("space_night", "Home sky: night", "home screen space backdrop, starry"),
+        ("space_event", "Home sky: event", "home screen backdrop during events"), ("space_invasion", "Home sky: invasion", "home screen backdrop during an invasion")]]
+    for b in BIO.BIOMES:
+        out.append({"id": f"battle_{b['id']}", "name": f"{b['name']} battle background", "kind": "battle background",
+                    "visual": f"the battle arena of {b['name']}: {b['fantasy']}", **biome_ctx(b)})
+    return out
+
+
+def req_home_planet():
+    vis = subjects("hub-planet", "hub-planet2")
+    out = [{"id": f"planet_stage{i}", "name": f"Home planet, stage {i}", "kind": "home planet",
+            "visual": visual(vis, f"planet_stage{i}") or f"the player's home planet at growth stage {i} of 4, more built up than stage {i - 1}"} for i in range(1, 5)]
+    out += [{"id": "planet_ship_" + s, "name": s.replace("_", " "), "kind": "planet eye candy", "visual": f"a small {s.replace('_', ' ')} flying around the home planet"}
+            for s in ("cargo_ship", "scout_ship", "satellite")]
+    return out
+
+
+def req_parts():
+    vis = subjects("parts-v2", "parts-v2-mythic")
+    return [{"id": i, "name": d.split(":")[0], "visual": d, "kind": "part item icon"} for i, d in vis.items()]
+
+
+def req_skills_missing():
+    src = open(os.path.join(CONTENT, "ContentDb.Skills.cs")).read()
+    have = {os.path.basename(os.path.dirname(f)) for f in approved("Skill icons")}
+    out = []
+    for m in re.finditer(r'RunSkill\("([a-z0-9_]+)",\s*"([^"]+)",\s*SkillFamily\.(\w+),\s*Rarity\.(\w+)\)(?:\.Desc\("([^"]*)"\))?', src):
+        if m.group(1) not in have:
+            out.append({"id": m.group(1), "name": m.group(2), "family": m.group(3), "rarity": m.group(4), "effect": m.group(5) or "", "kind": "skill icon"})
+    return out
+
+
+def req_menu_icons():
+    L = [("icon_quests", "Quests", "daily and weekly quests (side button on home)"), ("icon_guild", "Guild", "the guild screen: members, guild shop, guild boss"),
+         ("icon_modes", "Game modes", "picks between campaign, dark side, trials, arena"), ("icon_city", "City tab", "bottom nav tab to the player's alien city"),
+         ("icon_arena", "Arena tab", "bottom nav tab to PvP arena"), ("icon_talents", "Talents", "permanent talent tree of the worm"),
+         ("icon_runes", "Runes", "rune sockets that boost the worm"), ("icon_laboratory", "Laboratory", "research tree that uses Data"),
+         ("icon_mounts", "Mounts menu", "the mount garage"), ("icon_hero_event", "Hero / mount event", "limited-time summon event for heroes and mounts"),
+         ("icon_atk", "Attack stat", "attack power number next to it"), ("icon_def", "Defence stat", "defence number next to it"),
+         ("icon_more", "More menu", "opens settings, mail, friends"), ("icon_lock", "Locked", "feature or item not unlocked yet"),
+         ("icon_check", "Done / claimed", "a finished quest or claimed reward"), ("icon_leave", "Leave / walk away", "skip an event or leave a run screen"),
+         ("icon_fight", "Fight", "start a battle"), ("slot_glyph_arm", "Arm slot glyph", "empty arm part slot; one flat colour, the game tints it"),
+         ("icon_back", "Back arrow", "back to the previous screen"), ("icon_help", "Help / info", "opens a rules / help popup")]
+    return [{"id": i, "name": n, "used_for": u, "kind": "menu icon"} for i, n, u in L]
+
+
+MEANING = {"bleed": "status: takes damage each turn, stacks", "charm": "status: fights for the other side for a turn", "chill": "status: slowed, stacks into Freeze",
+    "delay": "status: its next action comes later", "exposed": "status: takes extra damage", "freeze": "status: frozen solid, skips its turn",
+    "heat": "status: builds up, burns at high stacks", "radiation": "status: damage that grows each turn", "stun": "status: skips its next action",
+    "guard": "status: a shield that blocks damage", "shock": "status: chained lightning damage on hit",
+    "blessing": "run reward: a positive blessing", "coins_big": "run reward: a big pile of run coins", "coins_small": "run reward: a few run coins",
+    "curse": "run event: a curse (negative effect)", "heal": "run reward: heal HP", "max_hp": "run reward: raise max HP", "reroll": "run shop: reroll offers",
+    "sale_tag": "run shop: discounted item", "skill_book": "run reward: learn a new skill", "upgrade": "run reward: upgrade a skill", "tombstone": "run: defeat / death marker",
+    "skull": "HUD: enemies left", "heart": "HUD: hit points", "coin": "HUD: run coins", "book": "HUD: skills owned", "exp": "HUD: experience bar",
+    "dice": "HUD: dice roll / luck", "pedestal": "HUD: item pedestal", "boss_rail_top": "HUD: boss progress rail end cap", "cog": "HUD: settings"}
+
+
+def req_status_run():
+    out = []
+    for f in approved("Status icons") + approved("Reward icons") + approved("HUD icons"):
+        i = sid_of(f)
+        out.append({"id": i, "name": i.replace("_", " "), "used_for": MEANING.get(i, ""), "kind": "rework of an existing icon"})
+    return out
+
+
+# ---------------------------------------------------------------- categories
+CATS = {
+    "aliens": dict(title="Aliens", samples=lambda: approved("Aliens"), req=req_aliens, size=[512, 512], anchor="bottom-center",
+        notes="Allied creatures that fight next to the worm hero. Cute but capable, each with one clear signature trait. Keep the names and personalities; face RIGHT (they stand on the player's side)."),
+    "city_buildings": dict(title="City buildings", samples=lambda: approved("Buildings"), req=req_buildings, size=None, anchor="bottom-center",
+        notes="Isometric city buildings, each standing on its own foundation plate, as in the samples. Same isometric angle and plate size for all."),
+    "enemies": dict(title="Enemies (all biomes)", samples=lambda: approved("Enemies", lambda f: "/elite_" not in f), req=lambda: req_creatures("enemies"), size=[512, 512], anchor="bottom-center",
+        notes="Regular enemies of every biome. Each biome has its own palette and fantasy (see biome_* fields); creatures of one biome must look like they belong together. Face LEFT (enemies stand on the right of the battle screen)."),
+    "elites": dict(title="Elites (minibosses)", samples=lambda: approved("Enemies", lambda f: "/elite_" in f), req=lambda: req_creatures("elites"), size=[512, 512], anchor="bottom-center",
+        notes="Elites are stronger than regular enemies: bigger, more armoured, more menacing, but still in the same cartoon style. Face LEFT."),
+    "bosses": dict(title="Bosses", samples=lambda: approved("Bosses"), req=lambda: req_creatures("bosses"), size=[512, 512], anchor="bottom-center",
+        notes="The big final fight of a biome: imposing, readable, full of character, filling the frame more than elites. Face LEFT."),
+    "mounts": dict(title="Mounts", samples=lambda: approved("Mounts"), req=req_mounts, size=[512, 512], anchor="bottom-center",
+        notes="Small spaceship / vehicle mounts the worm hero rides. Every mount needs an open, EMPTY seat on top for the worm (the game places the worm separately). No pilot, no worm drawn in. Face RIGHT."),
+    "level_backgrounds": dict(title="Level (board) environment assets", samples=lambda: uniq(approved("Board set pieces"), 6) + uniq(approved("Board ground chunks"), 4), req=req_level_backgrounds, size=None, anchor="bottom-center",
+        notes="Pieces of the isometric run board, per biome: set pieces, ground chunks and scatter props. High three-quarter top-down isometric view, as in the samples. Ground chunks tile next to each other; props stand on the board without their own ground patch."),
+    "level_icons": dict(title="Level icons: tile markers and events", samples=lambda: approved("Tile markers"), req=req_level_icons, size=[512, 512], anchor="center",
+        notes="Board tile markers (what waits on a tile) and one illustration per biome event (shown when the event opens). Markers must read at a glance at small size; event illustrations show the scene / NPC described."),
+    "currencies": dict(title="Currencies", samples=lambda: approved("Currencies") + approved("Summon & menu icons")[:4], req=req_currencies, size=[512, 512], anchor="center",
+        notes="Currency icons shown at 32-90 px in resource bars, buttons and rewards. One single bold object each, no coins unless it is a coin currency, no text, no faces. Each must be instantly distinguishable from the others."),
+    "backgrounds": dict(title="Backgrounds", samples=lambda: approved("UI backdrops") + approved("Home space backgrounds") + approved("Battle backgrounds"), req=req_backgrounds, size=[1080, 2400], anchor="center",
+        notes="Full-screen portrait backgrounds (1080x2400). Keep the key content in the middle 1080x1600 (phones crop top and bottom). Menu backdrops stay calm and low-contrast behind UI; battle backgrounds show the biome with an open floor for the fighters, no characters."),
+    "home_planet": dict(title="Home planet", samples=lambda: approved("Home planet") or approved("Planet"), req=req_home_planet, size=[512, 512], anchor="center",
+        notes="The player's home planet at its 4 growth stages (shown in the middle of the home screen), plus small eye-candy ships around it."),
+    "parts": dict(title="Part items (worm equipment)", samples=lambda: [], req=req_parts, size=[512, 512], anchor="center",
+        notes="Equipment parts for the worm (helm, body, arm, legs, tail slots). Tiers must read Scrap -> Alloy -> Plasma -> Quantum (crude to high-tech), the role colour holds within a role, Mythics show their element. No samples exist yet: use the style references."),
+    "skills_missing": dict(title="Skill icons without art", samples=lambda: approved("Skill icons")[:10], req=req_skills_missing, size=[512, 512], anchor="center",
+        notes="Skill icons for every skill that has none yet. One bold subject per icon, readable at 48 px, family colour dominant. The game draws the frame; no frame or background."),
+    "menu_icons": dict(title="Home and menu icons", samples=lambda: approved("Home tab and side icons")[:10], req=req_menu_icons, size=[512, 512], anchor="center",
+        notes="Navigation and menu icons for the home screen, bottom nav and menus. Readable at 64-140 px, one bold object each, no text."),
+    "status_run_icons": dict(title="Status, reward and HUD icons (rework)", samples=lambda: approved("Status icons") + approved("Reward icons") + approved("HUD icons"), max_samples=40, req=req_status_run, size=[512, 512], anchor="center",
+        notes="Rework of the existing status effect, reward and HUD icons into the same unified quality. Keep each icon's meaning."),
+}
+
+
+def contact(files, path, cell=180, cols=5):
+    if not files:
+        return
+    rows = (len(files) + cols - 1) // cols
+    im = Image.new("RGBA", (cols * cell, rows * (cell + 20)), (40, 37, 72, 255)); d = ImageDraw.Draw(im)
+    for i, f in enumerate(files):
+        t = Image.open(f).convert("RGBA"); t.thumbnail((cell - 10, cell - 10)); x = (i % cols) * cell; y = (i // cols) * (cell + 20)
+        im.alpha_composite(t, (x + (cell - t.width) // 2, y + (cell - t.height) // 2)); d.text((x + 4, y + cell + 3), os.path.basename(f)[:28], fill=(235, 235, 245, 255))
+    im.convert("RGB").save(path)
+
+
+def build(cat, out_dir, template):
+    c = CATS[cat]; tmp = tempfile.mkdtemp(); base = os.path.join(tmp, cat)
+    os.makedirs(os.path.join(base, "samples")); os.makedirs(os.path.join(base, "references/style"))
+    for n, p in STYLE.items():
+        if os.path.exists(os.path.expanduser(p)):
+            shutil.copy(os.path.expanduser(p), os.path.join(base, "references/style", n))
+    samples = []; seen = set()
+    for f in c["samples"]():
+        sid = sid_of(f)
+        if sid in seen:
+            continue
+        seen.add(sid); dst = os.path.join(base, "samples", sid + ".png"); shutil.copy(f, dst); samples.append(dst)
+        if len(samples) == c.get("max_samples", 10):
+            break
+    contact(samples, os.path.join(base, "samples", "contact_sheet.png"))
+    size = c["size"]
+    if size is None and samples:
+        size = list(Image.open(samples[0]).size)
+    req = c["req"]()
+    sample_ids = {os.path.splitext(os.path.basename(s))[0] for s in samples}
+    for r in req:
+        r["output"] = f"{cat}/{r['id']}.png"; r["size"] = r.get("size", size)
+        k = r.pop("sample_id", r["id"]); r["sample"] = f"samples/{k}.png" if k in sample_ids else None
+    rework = [{"id": s, "output": f"{cat}/{s}.png", "sample": f"samples/{s}.png", "size": size, "task": "rework this approved sample in the unified quality"}
+              for s in sorted(sample_ids) if f"samples/{s}.png" not in {r["sample"] for r in req}]
+    manifest = {"project": "Rogue Stars", "category": c["title"], "notes": c["notes"], "canvas": size, "anchor": c["anchor"],
+                "outline_navy": "#1d1b33", "samples": sorted(os.path.basename(s) for s in samples),
+                "style_references": sorted(os.listdir(os.path.join(base, "references/style"))),
+                "rework_samples": rework, "requested": req, "counts": {"samples": len(samples), "requested": len(req)}}
+    json.dump(manifest, open(os.path.join(base, "manifest.json"), "w"), indent=2, ensure_ascii=False)
+    txt = (template.replace("{TITLE}", c["title"]).replace("{CATEGORY_NOTES}", c["notes"]).replace("{N_SAMPLES}", str(len(samples)))
+           .replace("{N_REQUESTED}", str(len(req))).replace("{CANVAS}", f"{size[0]} × {size[1]}" if size else "as the samples")
+           .replace("{ANCHOR}", c["anchor"]).replace("{CAT}", cat))
+    open(os.path.join(base, "Instructions.md"), "w").write(txt)
+    zp = os.path.join(out_dir, f"rogue-stars-{cat}.zip")
+    with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED) as z:
+        for r, _, fs in os.walk(base):
+            for n in fs:
+                z.write(os.path.join(r, n), os.path.relpath(os.path.join(r, n), tmp))
+    shutil.rmtree(tmp)
+    return zp, len(samples), len(req), len(rework)
+
+
+if __name__ == "__main__":
+    out = sys.argv[1]; os.makedirs(out, exist_ok=True)
+    template = open(os.path.join(ROOT, "gpt_packages_instructions.md")).read()
+    for cat in (sys.argv[2:] or list(CATS)):
+        zp, ns, nr, nw = build(cat, out, template)
+        print(f"{cat:20s} samples {ns:2d}  requested {nr:4d}  extra reworks {nw:2d}  {os.path.getsize(zp) // 1024} KB")
