@@ -403,21 +403,18 @@ namespace RogueStars.Client.Tests
                     var want = SpriteContact.Pivot01(plate, pw, ph);
                     var have = new Vector2(sprite.pivot.x / sprite.rect.width, sprite.pivot.y / sprite.rect.height);
                     Assert.That(Vector2.Distance(have, want), Is.LessThan(0.01f), def.Id + ": pivot " + have + " should be the plate centre " + want);
-                    Assert.That(plate.Width / pw, Is.GreaterThan(0.9f), def.Id + ": the trimmed sprite is as wide as its plate (FitBuilding scales by it)");
+                    Assert.That(plate.Width / pw, Is.GreaterThan(0.9f), def.Id + ": the trimmed sprite is about as wide as its plate");
                     Assert.That(have.y, Is.InRange(0.1f, 0.4f), def.Id + ": the plate centre sits in the lower part");
-                    // on its footprint (either rotation): the plate spans the footprint width unless the tower hits the height cap
+                    // on its footprint (either rotation): the measured plate (CityPlates) spans the footprint diamond's width
+                    // (CityAlignTests checks the corners and the centre)
+                    Assert.That(CityPlates.TryGet(sprite, out var measured), Is.True, def.Id);
                     foreach (bool rotated in new[] { false, true })
                     {
                         CityLayout.Footprint(def, rotated, out int fw, out int fh);
                         float top = CityWorld.FitBuilding(sr, sprite, true, fw, fh);
-                        float fpW = (fw + fh) * Iso.StepX;
+                        float fpW = CityIso.FootprintWidth(fw, fh);
                         var size = Vector2.Scale(sprite.bounds.size, sr.transform.localScale);
-                        Assert.That(size.x, Is.LessThanOrEqualTo(fpW * CityArt.PlateFill + 1e-3f), def.Id);
-                        Assert.That(size.y, Is.LessThanOrEqualTo(CityArt.BuildingMaxHeight(fw, fh) + 1e-3f), def.Id);
-                        Assert.That(Mathf.Abs(size.x - fpW * CityArt.PlateFill) < 1e-3f || Mathf.Abs(size.y - CityArt.BuildingMaxHeight(fw, fh)) < 1e-3f, Is.True,
-                            def.Id + ": the plate fills the footprint or the height is capped");
-                        Assert.That(size.x, Is.GreaterThan(fpW * 0.7f), def.Id + ": reads at its footprint");
-                        Assert.That(((Vector2)sr.transform.localPosition).magnitude, Is.LessThan(1e-3f), def.Id + ": the pivot is the contact: the plate centre on the footprint centre");
+                        Assert.That(size.x * measured.Width / measured.FileW, Is.EqualTo(fpW).Within(1e-3f), def.Id + ": the plate spans the footprint");
                         Assert.That(top, Is.GreaterThan(0.5f * size.y).And.LessThan(size.y), def.Id);
                     }
                     // icons: reward slots, the pull reveal
