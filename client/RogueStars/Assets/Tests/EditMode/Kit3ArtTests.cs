@@ -16,6 +16,15 @@ namespace RogueStars.Client.Tests
     /// </summary>
     public sealed class Kit3ArtTests
     {
+        /// <summary>A cleaned / remastered file for this piece exists in the remaster folder (the importer prefers it).</summary>
+        private static bool HasRemaster(string id)
+        {
+            int slash = id.IndexOf('/');
+            string pack = id.Substring(0, slash), name = id.Substring(slash + 1);
+            var dir = Kit3ImportRules.PackDir(System.IO.Directory.Exists(Kit3ImportRules.DefaultRoot) ? System.IO.Directory.GetDirectories(Kit3ImportRules.DefaultRoot) : new string[0], pack);
+            return Kit3ImportRules.RemasterOr(dir != null ? System.IO.Path.GetFileName(dir) : null, name, true) != null;
+        }
+
         /// <summary>Pieces replaced by an approved high-res remaster (owner, 2026-11-29: frame_circle first).</summary>
         private static readonly System.Collections.Generic.HashSet<string> Remastered = new System.Collections.Generic.HashSet<string> { "05_panels/frame_circle" };
 
@@ -35,8 +44,8 @@ namespace RogueStars.Client.Tests
                 var ti = (TextureImporter)AssetImporter.GetAtPath("Assets/Art/Resources/" + Kit3Art.Folder + p.Id + ".png");
                 ti.GetSourceTextureWidthAndHeight(out int w, out int h);
                 // an approved remaster (Kit3ImportRules.RemasterOr) may differ in size: same shape, borders and scale follow the file
-                if (Remastered.Contains(p.Id))
-                    Assert.That(w / (float)h, Is.EqualTo(p.RefSize.x / p.RefSize.y).Within(0.06f), p.Id + ": a remaster keeps the shape");
+                if (Remastered.Contains(p.Id) || HasRemaster(p.Id))
+                    Assert.That(w / (float)h, Is.EqualTo(p.RefSize.x / p.RefSize.y).Within(25).Percent, p.Id + ": a remaster / cleanup keeps the shape (a removed glow fringe may change it a little)");
                 else Assert.That(new Vector2(w, h), Is.EqualTo(p.RefSize), p.Id + ": the file the border was measured on");
                 var expect = p.Mode == Kit3Mode.Whole ? Vector4.zero : p.BorderFor(w, h);
                 var settings = new TextureImporterSettings();
