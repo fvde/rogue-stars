@@ -295,6 +295,7 @@ namespace RogueStars.Client.Screens
             orb.color = Color.white;
             orb.preserveAspect = true;
             Ui.Stretch(orb.rectTransform, size * 0.06f * s, size * 0.04f * s, size * 0.06f * s, size * 0.04f * s);
+            if (r.Kind == RewardKinds.Part) PartArt.CentreIn(orb, r.Id);
             if (Application.isPlaying) UiBob.On(orb.rectTransform, 5 * s, 2.2f);
             var a = SliceKit.Chunky(edge, "x" + Fmt.Num(r.Amount), (int)(42 * s * Mathf.Min(1, size / 190f)), Color.white, TextAnchor.MiddleCenter, "Amount");
             a.rectTransform.anchorMin = new Vector2(0, 0.1f); a.rectTransform.anchorMax = new Vector2(1, 0.34f);

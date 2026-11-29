@@ -164,7 +164,12 @@ namespace RogueStars.Client.Screens
                 {
                     var art = PartArt.Icon(r.Id);
                     if (art == null) return null; // a random part ("*"): placeholder glyph
-                    return box => Ui.Stretch(SummonKit.Img(box, art, "PartSprite").rectTransform, 10, 10, 10, 10);
+                    return box =>
+                    {
+                        var img = SummonKit.Img(box, art, "PartSprite");
+                        Ui.Stretch(img.rectTransform, 10, 10, 10, 10);
+                        PartArt.CentreIn(img, r.Id);
+                    };
                 }
                 default: return null; // runes: placeholder glyph
             }

@@ -123,6 +123,7 @@ namespace RogueStars.Client.Screens
             {
                 var icon = Img(inner.transform, SummonArt.RewardIcon(r), "Icon");
                 Ui.Stretch(icon.rectTransform, size * 0.1f, size * 0.08f, size * 0.1f, iconBottom);
+                if (r != null && r.Kind == RewardKinds.Part) PartArt.CentreIn(icon, r.Id);
             }
             if (amount.Length > 0)
             {

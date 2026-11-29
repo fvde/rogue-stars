@@ -21,6 +21,8 @@ namespace RogueStars.Client.Screens
     public static class PartTileView
     {
         public const float GridTile = 181, SlotTile = 171, StripHeight = 46;
+        /// <summary>A part icon's share of the tile's icon box (centred, it leaves the rank and level corners readable).</summary>
+        public const float IconFill = 0.92f;
 
         /// <summary>Everything a tile shows.</summary>
         public sealed class Data
@@ -97,7 +99,13 @@ namespace RogueStars.Client.Screens
 
             var icon = PartArt.Icon(d.Def);
             float ix = size * 0.177f, isz = size * 0.646f;
-            if (icon != null) KitV2.Icon(root, icon, ix, ix, isz, isz, "Icon");
+            if (icon != null)
+            {
+                // centred by its visible art, the same visual size for every part: the rect is the drawn art itself
+                // (PartArt.IconRect), so the top-left pivot of a board rect no longer pins a wide icon to the box's top
+                var f = PartArt.IconRect(icon, d.Def?.Id, ix, ix, isz, IconFill);
+                KitV2.Icon(root, icon, f.x, f.y, f.width, f.height, "Icon");
+            }
             else KitV2.Icon(root, PartArt.SlotGlyph(d.Kind), ix + isz * 0.08f, ix + isz * 0.06f, isz * 0.84f, isz * 0.84f, "Glyph", PartArt.GlyphColor(d.Def));
 
             // slot badge (kit slot_badge + the white slot glyph)

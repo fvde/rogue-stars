@@ -119,8 +119,13 @@ namespace RogueStars.Client.Tests
 
             // the screen: no levels, no Lv-up button, no genes line, the ability of the star
             _f.Service.State.Aliens.Owned["alien_pebblehorn"] = new OwnedAlien { TypeId = "alien_pebblehorn", Stars = 3, Level = 40 };
-            _f.App.Router.Push(new AliensScreen());
-            var texts = _f.App.Router.Current.Root.GetComponentsInChildren<TMP_Text>(true).Select(t => t.text).ToList();
+            var screen = new AliensScreen();
+            _f.App.Router.Push(screen);
+            Assert.That(screen.Root.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text.StartsWith("Breed") || t.text == "Squad" || t.text == "Bench"), Is.False,
+                "the screen itself has no detail buttons: the alien's sub-menu has them, the squad is set at the Launch Pod");
+            screen.ShowAlien("alien_pebblehorn");
+            Assert.That(screen.OpenAlien, Is.EqualTo("alien_pebblehorn"));
+            var texts = screen.Root.GetComponentsInChildren<TMP_Text>(true).Concat(_f.App.ModalLayer.GetComponentsInChildren<TMP_Text>(true)).Select(t => t.text).ToList();
             Assert.That(texts.Any(t => t.StartsWith("Lv ") || t.StartsWith("Lv up")), Is.False, string.Join(" | ", texts));
             Assert.That(texts.Any(t => t.StartsWith("Genes")), Is.False, "genes stay hidden until they exist (AL1)");
             Assert.That(texts.Any(t => t.Contains("hero_xp") || t.Contains("blueprint_tokens")), Is.False, "display names, never ids (AL1)");
@@ -128,6 +133,7 @@ namespace RogueStars.Client.Tests
             Assert.That(AliensScreen.TraitText(c.AlienTrait("trait_scholar")), Is.EqualTo("+15% Hero XP, Schematics and Signals production when working."));
             Assert.That(texts.Any(t => t.Contains("deals 25% less")), Is.True, "3★ Stone Guard");
             Assert.That(texts.Any(t => t.StartsWith("Breed")), Is.True, "a Breed shortcut (Grain's sink)");
+            Assert.That(texts.Any(t => t == "Squad" || t == "Bench"), Is.False, "no squad buttons: the squad is managed only at the Launch Pod");
         }
 
         [Test]

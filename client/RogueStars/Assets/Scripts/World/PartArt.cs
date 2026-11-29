@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace RogueStars.Client.World
 {
@@ -31,6 +32,75 @@ namespace RogueStars.Client.World
         /// <summary>The item icon of a part id (reveal cards, reward rows), or null while no art exists (or for a random part, "*").</summary>
         public static Sprite Icon(string partId) =>
             string.IsNullOrEmpty(partId) || partId == "*" ? null : ArtCatalog.Load(Folder + "/" + partId);
+
+        /// <summary>The visible share of its square every part icon is scaled towards (the median of the art), so slim and blocky icons read the same size.</summary>
+        public const float TargetCover = 0.52f;
+        /// <summary>How far an icon may grow / shrink from its fitted size to reach <see cref="TargetCover"/>.</summary>
+        public const float MinScale = 0.84f, MaxScale = 1.06f;
+        /// <summary>How much of the shift is towards the art's centre of mass (the rest: its bounding box centre, i.e. none: the art is trimmed).</summary>
+        public const float MassWeight = 0.75f;
+        /// <summary>The largest shift (share of the box) a centring may apply.</summary>
+        public const float MaxShift = 0.1f;
+
+        /// <summary>
+        /// Where a part icon sits in a square box (fractions of the box, y up): aspect-fitted, scaled towards
+        /// <see cref="TargetCover"/>, and shifted so its visible centre of mass (<see cref="PartIconMetrics"/>) lands on the box
+        /// centre (owner review 2026-11-29: "Part assets not correctly centered"). <paramref name="aspect"/> = width / height of
+        /// the art; no metric: the plain centred fit (pure).
+        /// </summary>
+        public static Rect IconFrame(float aspect, PartIconMetric? metric, float fill = 1f)
+        {
+            float s = fill;
+            float dx = 0, dy = 0;
+            if (metric.HasValue && aspect > 0)
+            {
+                var m = metric.Value;
+                s *= Mathf.Clamp(Mathf.Sqrt(TargetCover / Mathf.Max(0.05f, m.Cover)), MinScale, MaxScale);
+                float dw = aspect >= 1 ? s : s * aspect, dh = aspect >= 1 ? s / aspect : s;
+                dx = Mathf.Clamp(-(m.CentreX - 0.5f) * MassWeight * dw, -MaxShift, MaxShift);
+                dy = Mathf.Clamp(-(m.CentreY - 0.5f) * MassWeight * dh, -MaxShift, MaxShift);
+            }
+            return new Rect(0.5f + dx - s / 2, 0.5f + dy - s / 2, s, s);
+        }
+
+        /// <summary>The measured metric of a part icon (by part id), or null (no art / not measured).</summary>
+        public static PartIconMetric? Metric(string partId) =>
+            partId != null && PartIconMetrics.ById.TryGetValue(partId, out var m) ? m : (PartIconMetric?)null;
+
+        /// <summary>The frame of a part icon sprite (<see cref="IconFrame"/>) for the part <paramref name="partId"/>.</summary>
+        public static Rect IconFrame(Sprite sprite, string partId, float fill = 1f) =>
+            IconFrame(sprite != null && sprite.rect.height > 0 ? sprite.rect.width / sprite.rect.height : 1f, Metric(partId), fill);
+
+        /// <summary>
+        /// The drawn rect of a part icon in a square box at (<paramref name="x"/>, <paramref name="y"/>) of side
+        /// <paramref name="side"/>, board px (top-left origin, y down): <see cref="IconFrame"/> fitted to the art's aspect, so
+        /// the rect is exactly the art and its pivot does not matter (Unity's preserveAspect aligns the art to the pivot).
+        /// </summary>
+        public static Rect IconRect(Sprite sprite, string partId, float x, float y, float side, float fill = 1f)
+        {
+            float aspect = sprite != null && sprite.rect.height > 0 ? sprite.rect.width / sprite.rect.height : 1f;
+            var f = IconFrame(aspect, Metric(partId), fill);
+            float w = f.width * side, h = f.height * side;
+            float dw = aspect >= 1 ? w : w * aspect, dh = aspect >= 1 ? h / aspect : h;
+            float cx = x + f.center.x * side, cy = y + (1 - f.center.y) * side;
+            return new Rect(cx - dw / 2, cy - dh / 2, dw, dh);
+        }
+
+        /// <summary>
+        /// Centre a part icon image by its visible art inside the anchor box it was given (e.g. stretched over its slot): its
+        /// anchors become <see cref="IconFrame"/> of that box, the offsets (padding) stay.
+        /// </summary>
+        public static void CentreIn(Image img, string partId, float fill = 1f)
+        {
+            if (img == null || img.sprite == null) return;
+            var f = IconFrame(img.sprite, partId, fill);
+            var rt = img.rectTransform;
+            Vector2 a = rt.anchorMin, b = rt.anchorMax;
+            rt.anchorMin = new Vector2(Mathf.LerpUnclamped(a.x, b.x, f.xMin), Mathf.LerpUnclamped(a.y, b.y, f.yMin));
+            rt.anchorMax = new Vector2(Mathf.LerpUnclamped(a.x, b.x, f.xMax), Mathf.LerpUnclamped(a.y, b.y, f.yMax));
+            rt.pivot = new Vector2(0.5f, 0.5f); // preserveAspect aligns the art to the pivot: centre it
+            img.preserveAspect = true;
+        }
 
         /// <summary>Colour of the fallback glyph: the role colour (docs/art/parts-v2-icons.md) or a Mythic's synergy colour.</summary>
         public static Color GlyphColor(PartDef def)
