@@ -4,6 +4,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -561,13 +562,13 @@ namespace RogueStars.Client.Screens
             Object.DestroyImmediate(btn.GetComponent<LayoutElement>());
             Place(rt, r);
             _nodes[def.Id] = rt;
-            var text = btn.GetComponentInChildren<Text>();
+            var text = btn.GetComponentInChildren<TMP_Text>();
             text.color = state == LabNodeState.Locked ? Theme.TextDim : Theme.Text;
-            text.verticalOverflow = VerticalWrapMode.Truncate;
+            text.overflowMode = TextOverflowModes.Truncate;
             var trt = text.rectTransform;
             trt.anchorMin = new Vector2(0, 0); trt.anchorMax = new Vector2(1, 0); trt.pivot = new Vector2(0.5f, 0);
             trt.sizeDelta = new Vector2(0, r.height - HexSize - 6); trt.anchoredPosition = Vector2.zero;
-            text.alignment = TextAnchor.UpperCenter;
+            text.alignment = TextAlignmentOptions.Top;
             Ui.Rect(rt, "State:" + state).gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
 
             bool locked = state == LabNodeState.Locked, maxed = state == LabNodeState.Maxed;
@@ -638,7 +639,7 @@ namespace RogueStars.Client.Screens
             var dot = Ui.Dot(c, color, 44, "CheckDot");
             dot.rectTransform.anchoredPosition = Vector2.zero; dot.rectTransform.sizeDelta = new Vector2(44, 44);
             var t = Ui.Label(c, "✓", 30, Theme.OnAccent, TextAnchor.MiddleCenter, "Check");
-            t.fontStyle = FontStyle.Bold;
+            t.fontStyle = FontStyles.Bold;
             Ui.Stretch(t.rectTransform);
         }
 

@@ -6,6 +6,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -121,7 +122,7 @@ namespace RogueStars.Client.Screens
                 Part(design, "inv:empty", empty, d =>
                 {
                     var t = KitV2.Text(d, empty, 80, 220, 920, 160, 38, Theme.Hex(0xD8C8B0), TextAnchor.MiddleCenter, "EmptyNote", false);
-                    t.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    t.textWrappingMode = TextWrappingModes.Normal;
                 });
             }
         }
@@ -143,10 +144,10 @@ namespace RogueStars.Client.Screens
             return card;
         }
 
-        private static Text SheetLabel(Transform parent, string text, int size, Color color, string name = "Label", TextAnchor align = TextAnchor.MiddleLeft)
+        private static TMP_Text SheetLabel(Transform parent, string text, int size, Color color, string name = "Label", TextAnchor align = TextAnchor.MiddleLeft)
         {
             var t = Ui.Label(parent, text, size, color, align, name);
-            t.supportRichText = true;
+            t.richText = true;
             return t;
         }
 
@@ -247,7 +248,7 @@ namespace RogueStars.Client.Screens
             var col = Ui.Column(row, 6, 0, null, "Who");
             Ui.Size(col, -1, -1, 1);
             var name = Kit.Title(col, PartName(Content, p), 44, Color.white, TextAnchor.MiddleLeft, "PartName");
-            name.horizontalOverflow = HorizontalWrapMode.Wrap;
+            name.textWrappingMode = TextWrappingModes.Normal;
             Ui.Size(name, -1, 56, 1);
             KitFit.On(name, 26);
             string kind = def.Kind == PartKind.Arm ? "Arm (either arm)" : def.Kind.ToString();
@@ -553,7 +554,7 @@ namespace RogueStars.Client.Screens
             KitSheet("Picker", (box, m) =>
             {
                 var head = Kit.Title(box, title, 40, Color.white, TextAnchor.MiddleCenter, "Title");
-                head.horizontalOverflow = HorizontalWrapMode.Wrap;
+                head.textWrappingMode = TextWrappingModes.Normal;
                 var needs = SheetSection(box, _pickReplicate ? "3 spare Mythics make 1 copy" : "This step needs", "Needs");
                 int othersOwned = 0;
                 foreach (var c in PartPlanner.Candidates(State, Content, t))

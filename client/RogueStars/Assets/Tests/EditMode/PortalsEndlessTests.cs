@@ -5,6 +5,7 @@ using RogueStars.Client.Screens;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -37,7 +38,7 @@ namespace RogueStars.Client.Tests
         private static string ButtonText(Button b)
         {
             var parts = new System.Collections.Generic.List<string>();
-            foreach (var t in b.GetComponentsInChildren<Text>(true)) if (t.gameObject.activeSelf) parts.Add(t.text);
+            foreach (var t in b.GetComponentsInChildren<TMP_Text>(true)) if (t.gameObject.activeSelf) parts.Add(t.text);
             return string.Join(" | ", parts);
         }
 
@@ -140,7 +141,7 @@ namespace RogueStars.Client.Tests
             Assert.That(FindButton(screen.Root, "StartRun").interactable, Is.False, "locked level cannot be started");
             FindButton(screen.Root, "LevelDetails").onClick.Invoke();
             bool chest = false;
-            foreach (var t in _f.App.ModalLayer.GetComponentsInChildren<Text>(true)) if (t.text.StartsWith("Milestone chest (first clear)")) chest = true;
+            foreach (var t in _f.App.ModalLayer.GetComponentsInChildren<TMP_Text>(true)) if (t.text.StartsWith("Milestone chest (first clear)")) chest = true;
             Assert.That(chest, Is.True);
         }
 
@@ -170,7 +171,7 @@ namespace RogueStars.Client.Tests
             _f.App.Router.Current.Rebuild();
             var root = _f.App.Router.Current.Root;
             // the board's title: "1235. <name>" (no portal chip or kicker over START on the approved board)
-            var title = root.GetComponentsInChildren<Text>(true).First(t => t.name == "LevelTitle");
+            var title = root.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "LevelTitle");
             Assert.That(title.text, Is.EqualTo("1235. " + C.MainLevel(1235).Name), "every level is its own portal, named after its biome");
             Assert.That(FindButton(root, "PlayButton"), Is.Not.Null);
         }

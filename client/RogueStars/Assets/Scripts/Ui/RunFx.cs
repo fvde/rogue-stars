@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -187,7 +188,7 @@ namespace RogueStars.Client.UiKit
             rt.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
             var t = Ui.Display(rt, text, size, color, TextAnchor.MiddleCenter, "Text");
             t.raycastTarget = false;
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
             Ui.Outlined(t);
             var group = rt.gameObject.AddComponent<CanvasGroup>();
             group.blocksRaycasts = false;

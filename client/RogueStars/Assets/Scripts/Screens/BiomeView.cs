@@ -4,6 +4,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -194,7 +195,7 @@ namespace RogueStars.Client.Screens
         private static void Part(RectTransform chip, string text, int font, Color color, float height, string name)
         {
             var t = SliceKit.Chunky(chip, text, font, color, TextAnchor.MiddleCenter, name);
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
             var le = t.gameObject.AddComponent<LayoutElement>();
             le.preferredHeight = height;
             le.flexibleWidth = 0;

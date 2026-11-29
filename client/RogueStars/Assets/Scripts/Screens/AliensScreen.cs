@@ -7,6 +7,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -211,7 +212,7 @@ namespace RogueStars.Client.Screens
             Ui.Label(head, SynergyLine(def), Theme.FontSmall, Theme.Text, TextAnchor.MiddleRight, "Synergies");
             // its one ability at its star, what the next star changes, and how often it acts (Speed)
             var ability = Ui.Label(card, AbilityLine(Content, a), Theme.FontSmall, Color.Lerp(color, Color.white, 0.55f), TextAnchor.MiddleLeft, "Ability");
-            ability.horizontalOverflow = HorizontalWrapMode.Wrap;
+            ability.textWrappingMode = TextWrappingModes.Normal;
             string next = NextStarLine(Content, a);
             if (next != null) Note(card, next).name = "NextStar";
             Note(card, ActsText(AlienSystem.ActsEvery(Content, a)) + " · numbers are % of the worm's ATK / max HP").name = "Acts";

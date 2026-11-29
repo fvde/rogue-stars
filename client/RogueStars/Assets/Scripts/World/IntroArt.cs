@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using RogueStars.Client.UiKit;
+using TMPro;
 using UnityEngine;
 using static RogueStars.Client.World.IsoPaint;
 
@@ -115,7 +116,7 @@ namespace RogueStars.Client.World
         public RectTransform Art;
         /// <summary>Optional parts: the hand (tap), the "+N" label (count), the bar fill (fill), the glow (pulse).</summary>
         public RectTransform Hand;
-        public UnityEngine.UI.Text Counter;
+        public TMP_Text Counter;
         public RectTransform Fill;
         public UnityEngine.UI.Image Glow;
         public int CountTo = 100;

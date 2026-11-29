@@ -7,6 +7,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -31,7 +32,7 @@ namespace RogueStars.Client.Tests
         private static string Texts(Transform root)
         {
             var parts = new List<string>();
-            foreach (var t in root.GetComponentsInChildren<Text>(true)) if (t.gameObject.activeInHierarchy) parts.Add(t.text);
+            foreach (var t in root.GetComponentsInChildren<TMP_Text>(true)) if (t.gameObject.activeInHierarchy) parts.Add(t.text);
             return string.Join(" | ", parts);
         }
 
@@ -40,9 +41,10 @@ namespace RogueStars.Client.Tests
         [Test]
         public void Kit_RoundedButtonsWithLip_AndTheDisplayFont()
         {
-            Assert.That(Ui.DisplayFont, Is.Not.SameAs(Ui.Font), "the display font (Paytone One) is imported from Resources/Fonts");
+            Assert.That(Ui.DisplayFont, Is.Not.Null, "the display font (Paytone One SDF) is built from Resources/Fonts");
             Assert.That(Ui.FontFor("START RUN"), Is.SameAs(Ui.DisplayFont));
-            Assert.That(Ui.FontFor("★★☆"), Is.SameAs(Ui.Font), "glyphs missing in the display font fall back to the body font");
+            Assert.That(Ui.DisplayFont.fallbackFontAssetTable.Exists(f => f != null && f.name == KitLabel.SymbolFont),
+                "glyphs missing in the display font (★ ☆ ✓) come from the DejaVu Sans fallback");
             var b = Ui.Button(_f.Canvas, "START RUN", null, Theme.Accent);
             Assert.That(b.name, Is.EqualTo("Button:START RUN"));
             var face = (Image)b.targetGraphic;
@@ -50,10 +52,10 @@ namespace RogueStars.Client.Tests
             Assert.That(face.type, Is.EqualTo(Image.Type.Sliced));
             Assert.That(face.sprite, Is.SameAs(UiShapes.Fill));
             Assert.That(b.GetComponent<Image>().color, Is.EqualTo(Theme.AccentLip), "darker lip under the orange face");
-            Assert.That(b.GetComponentInChildren<Text>().color, Is.EqualTo(Theme.OnAccent), "dark caption on a bright face");
+            Assert.That(b.GetComponentInChildren<TMP_Text>().color, Is.EqualTo(Theme.OnAccent), "dark caption on a bright face");
             Assert.That(Theme.TextOn(Theme.Bad), Is.EqualTo(Theme.Text));
             Ui.SetButtonColor(b, Theme.Bad);
-            Assert.That(b.GetComponentInChildren<Text>().color, Is.EqualTo(Theme.Text));
+            Assert.That(b.GetComponentInChildren<TMP_Text>().color, Is.EqualTo(Theme.Text));
             var chip = Ui.Chip(_f.Canvas, "BURN 2", Theme.Accent, Theme.OnAccent);
             Assert.That(chip.GetComponent<Image>().sprite, Is.SameAs(UiShapes.Fill));
             Assert.That(UiShapes.Ring(4), Is.SameAs(UiShapes.Ring(4)), "ring sprites are cached per thickness");

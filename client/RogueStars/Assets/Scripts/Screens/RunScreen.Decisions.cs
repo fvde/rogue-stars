@@ -6,6 +6,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -419,7 +420,7 @@ namespace RogueStars.Client.Screens
             RunScenes.At(rib.rectTransform, s, 540, 430, 1010, 172);
             var title = SliceKit.Chunky(rib.transform, o.Title ?? "Result", (int)(76 * s), Color.white, TextAnchor.MiddleCenter, "ResultTitle");
             Ui.Stretch(title.rectTransform, 40 * s, 0, 40 * s, 14 * s);
-            title.horizontalOverflow = HorizontalWrapMode.Wrap; title.resizeTextForBestFit = true; title.resizeTextMaxSize = title.fontSize; title.resizeTextMinSize = (int)(44 * s);
+            title.textWrappingMode = TextWrappingModes.Normal; title.enableAutoSizing = true; title.fontSizeMax = title.fontSize; title.fontSizeMin = (int)(44 * s);
             if (!string.IsNullOrEmpty(o.Choice) && o.Source != "shop")
             {
                 var ch = SliceKit.Chunky(frame, (o.Source == "minigame" ? "Medal: " : "You chose: ") + o.Choice, (int)(46 * s), Color.white, TextAnchor.MiddleCenter, "Choice");
@@ -440,14 +441,14 @@ namespace RogueStars.Client.Screens
             col.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
 
             RectTransform meter = null, marker = null;
-            Text stamp = null;
+            TMP_Text stamp = null;
             float landing = 0.5f;
             if (o.Chance)
             {
                 float pct = Mathf.Clamp01((float)(o.SuccessChancePct / 100.0));
                 var panel = Ui.Column(col, 14 * s, 0, null, "ChanceMeter");
                 var cl = Ui.Label(panel, Fmt.Pct(Math.Round(o.SuccessChancePct)) + " chance", 50, RunScenes.ChanceInk, TextAnchor.MiddleCenter, "ChanceLabel");
-                cl.font = Ui.DisplayFont; cl.fontSize = (int)(56 * s);
+                KitLabel.SetFont(cl, true); cl.fontSize = (int)(56 * s);
                 Ui.Size(cl, -1, 76 * s);
                 var trackEdge = Ui.RoundPanel(panel, SliceKit.Ink, 26 * s, "TrackEdge");
                 Ui.Size(trackEdge, -1, 92 * s);
@@ -474,7 +475,7 @@ namespace RogueStars.Client.Screens
             if (!string.IsNullOrEmpty(o.Text))
             {
                 var ot = Ui.Label(details, o.Text, 40, RunScenes.Ink, TextAnchor.MiddleCenter, "OutcomeText");
-                ot.font = Ui.DisplayFont; ot.fontSize = (int)(46 * s);
+                KitLabel.SetFont(ot, true); ot.fontSize = (int)(46 * s);
             }
             foreach (var l in o.Lines)
             {
@@ -511,8 +512,8 @@ namespace RogueStars.Client.Screens
                     }
                 }
                 var t = Ui.Label(row, OutcomeLineText(l, Content), 40, l.Good ? RunScenes.Gain : RunScenes.Loss);
-                t.font = Ui.DisplayFont; t.fontSize = (int)(44 * s);
-                t.resizeTextForBestFit = true; t.resizeTextMaxSize = t.fontSize; t.resizeTextMinSize = (int)(28 * s);
+                KitLabel.SetFont(t, true); t.fontSize = (int)(44 * s);
+                t.enableAutoSizing = true; t.fontSizeMax = t.fontSize; t.fontSizeMin = (int)(28 * s);
                 Ui.Size(t, -1, -1, 1);
             }
             var cont = Ui.Button(frame, "", CloseOutcome, new Color32(0x3E, 0x3A, 0x78, 255), 430 * s, 180 * s, true, 20);
@@ -579,7 +580,7 @@ namespace RogueStars.Client.Screens
         /// <summary>The shop's price label: a coin and the price, the struck-through list price under SALE, or "Sold".</summary>
         private static void ShopPriceLabel(Button b, ShopOffer o)
         {
-            var label = b.transform.Find("Price")?.GetComponent<Text>();
+            var label = b.transform.Find("Price")?.GetComponent<TMP_Text>();
             if (label != null)
             {
                 label.text = o.Sold ? "Sold" : Fmt.Num(o.Price);
@@ -767,7 +768,7 @@ namespace RogueStars.Client.Screens
                 Ui.Stretch(icon.rectTransform, size * 0.16f * s, size * 0.08f * s, size * 0.16f * s, size * 0.3f * s);
                 var lt = SliceKit.Chunky(tileFace.transform, label, (int)(34 * s), Color.white, TextAnchor.LowerCenter, "Label");
                 Ui.Stretch(lt.rectTransform, 4 * s, 0, 4 * s, 10 * s);
-                lt.horizontalOverflow = HorizontalWrapMode.Wrap; lt.resizeTextForBestFit = true; lt.resizeTextMaxSize = lt.fontSize; lt.resizeTextMinSize = (int)(22 * s);
+                lt.textWrappingMode = TextWrappingModes.Normal; lt.enableAutoSizing = true; lt.fontSizeMax = lt.fontSize; lt.fontSizeMin = (int)(22 * s);
                 var slot = Ui.Rect(group, "OfferSlot:" + index);
                 Ui.Stretch(slot);
                 Button buy = null;
@@ -938,7 +939,7 @@ namespace RogueStars.Client.Screens
         /// <summary>"3 bought this run" under the counter (empty before the first purchase).</summary>
         private static string ShopBoughtLine(ActiveRun run) => run.ShopBuys > 0 ? run.ShopBuys + " bought this run" : "";
 
-        private Text _shopHudCoins;
+        private TMP_Text _shopHudCoins;
 
         /// <summary>The offer's name under its buy button (invisible; tests and the playthrough find the button by the name next to it).</summary>
         private static void AddOfferName(Button buy, string name)

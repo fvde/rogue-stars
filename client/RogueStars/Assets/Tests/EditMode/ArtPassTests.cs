@@ -9,6 +9,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -105,11 +106,11 @@ namespace RogueStars.Client.Tests
             Image SpriteOf(int i) => FindNamed(FindNamed(screen.Root, "Fighter:" + i), "Sprite").GetComponent<Image>();
             Assert.That(SpriteOf(1).sprite, Is.SameAs(Fake), "the alien companion is its sprite");
             Assert.That(SpriteOf(2).sprite, Is.SameAs(Fake), "the enemy is its sprite, not the E box");
-            Assert.That(SpriteOf(2).GetComponentInChildren<Text>(), Is.Null, "no role letter on a sprite");
+            Assert.That(SpriteOf(2).GetComponentInChildren<TMP_Text>(), Is.Null, "no role letter on a sprite");
             Assert.That(SpriteOf(3).sprite, Is.SameAs(Fake));
             Assert.That(FindNamed(FindNamed(screen.Root, "Fighter:3"), "RoleGlow"), Is.Null, "no coloured glow under the family sprite (playtest 0.1.325)");
             Assert.That(SpriteOf(3).rectTransform.sizeDelta.x, Is.GreaterThan(SpriteOf(2).rectTransform.sizeDelta.x), "scaled up");
-            Assert.That(SpriteOf(4).GetComponentInChildren<Text>().text, Is.EqualTo("E"), "no art: the old box");
+            Assert.That(SpriteOf(4).GetComponentInChildren<TMP_Text>().text, Is.EqualTo("E"), "no art: the old box");
         }
 
         [Test]

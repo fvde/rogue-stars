@@ -236,7 +236,7 @@ namespace RogueStars.Client.Screens
             var text = wide ? (Transform)Ui.Column(top, 4, 0, null, "Text") : card;
             if (wide) Ui.Size((Component)text, -1, -1, 1);
             var name = Ui.Display(text, OfferName(p), wide ? Theme.FontLarge : 30, Theme.Text, wide ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter, "OfferName");
-            name.supportRichText = true;
+            name.richText = true;
             var price = Ui.Chip(text, Fmt.Price(p.PriceUsdCents), new Color(0.04f, 0.02f, 0.05f, 0.7f), Theme.Premium, 28, 46, null, "Price");
             if (!wide) price.GetComponent<LayoutElement>().flexibleWidth = 1;
             var anchor = wide ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter;

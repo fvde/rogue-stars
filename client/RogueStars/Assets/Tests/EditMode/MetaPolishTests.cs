@@ -9,6 +9,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -89,7 +90,7 @@ namespace RogueStars.Client.Tests
             Assert.That(ShopScreen.SectionTitle(ProductKind.FlashOffer), Is.EqualTo("Flash Offers"));
             _f.Service.DevSetFlag(Features.DevUnlockAllFlag, true);
             _f.App.Open("shop");
-            var texts = _f.App.Router.Current.Root.GetComponentsInChildren<Text>(true).Select(t => t.text).ToList();
+            var texts = _f.App.Router.Current.Root.GetComponentsInChildren<TMP_Text>(true).Select(t => t.text).ToList();
             Assert.That(texts, Has.None.EqualTo("Starter pack").And.None.EqualTo("Flash offer").And.None.Contains("Offer not active"));
         }
 
@@ -112,9 +113,9 @@ namespace RogueStars.Client.Tests
             var root = _f.App.Router.Current.Root;
             var names = Names(root);
             Assert.That(names.Count(n => n.StartsWith("Chest:")), Is.GreaterThan(0));
-            Assert.That(root.GetComponentsInChildren<Text>(true).Any(t => t.text.EndsWith(" chest")), Is.False, "no \"20 chest\" text tiles");
+            Assert.That(root.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text.EndsWith(" chest")), Is.False, "no \"20 chest\" text tiles");
             var claim = root.GetComponentsInChildren<Button>(true).FirstOrDefault(b => b.name.StartsWith("Claim:") && !b.interactable);
-            if (claim != null) Assert.That(claim.transform.parent.GetComponentsInChildren<Text>(true).Any(t => t.name == "DisabledReason"), Is.True);
+            if (claim != null) Assert.That(claim.transform.parent.GetComponentsInChildren<TMP_Text>(true).Any(t => t.name == "DisabledReason"), Is.True);
         }
 
         [Test]
@@ -123,7 +124,7 @@ namespace RogueStars.Client.Tests
             _f.Service.DevSetFlag(Features.DevUnlockAllFlag, true);
             _f.App.Open("quests");
             Assert.That(_f.App.Router.Current.Title, Is.EqualTo("Daily Quests"));
-            var daily = _f.App.Router.Current.Root.GetComponentsInChildren<Text>(true).Where(t => t.name.StartsWith("Reward:d_")).ToList();
+            var daily = _f.App.Router.Current.Root.GetComponentsInChildren<TMP_Text>(true).Where(t => t.name.StartsWith("Reward:d_")).ToList();
             Assert.That(daily, Is.Not.Empty);
             foreach (var t in daily) Assert.That(t.text, Does.StartWith("+").And.EndWith(" pts"), t.name);
             // the weekly tab too, then the achievements: reward and the next milestone
@@ -131,9 +132,9 @@ namespace RogueStars.Client.Tests
             var chest = _f.Service.Content.PointChests.First(c => c.RandomTokens > 0);
             Assert.That(screen.ChestText(chest), Does.Contain("3 pull currencies").And.Contain("random Crate, Signal or Schematic"));
             var tabs = _f.App.Router.Current.Root.GetComponentsInChildren<Button>(true).ToList();
-            var ach = tabs.First(b => b.GetComponentInChildren<Text>()?.text == "Achieve");
+            var ach = tabs.First(b => b.GetComponentInChildren<TMP_Text>()?.text == "Achieve");
             ach.onClick.Invoke();
-            var texts = _f.App.Router.Current.Root.GetComponentsInChildren<Text>(true).Where(t => t.name.StartsWith("Reward:a_")).Select(t => t.text).ToList();
+            var texts = _f.App.Router.Current.Root.GetComponentsInChildren<TMP_Text>(true).Where(t => t.name.StartsWith("Reward:a_")).Select(t => t.text).ToList();
             Assert.That(texts, Is.Not.Empty);
             Assert.That(texts.All(t => t.Contains("next at")), Is.True, string.Join(" | ", texts));
         }
@@ -163,8 +164,8 @@ namespace RogueStars.Client.Tests
             var chests = root.GetComponentsInChildren<RectTransform>(true).Where(r => r.name.StartsWith("Chest:")).ToList();
             Assert.That(chests.Count, Is.EqualTo(5));
             foreach (var c in chests) Assert.That(c.anchorMin.x, Is.EqualTo(long.Parse(c.name.Substring(6)) / 100f).Within(1e-4f), c.name);
-            Assert.That(root.GetComponentsInChildren<Text>(true).First(t => t.name == "Points" && t.text.StartsWith("55")).text, Does.Contain("100"));
-            root.GetComponentsInChildren<Button>(true).First(b => b.GetComponentInChildren<Text>()?.text == "Weekly").onClick.Invoke();
+            Assert.That(root.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "Points" && t.text.StartsWith("55")).text, Does.Contain("100"));
+            root.GetComponentsInChildren<Button>(true).First(b => b.GetComponentInChildren<TMP_Text>()?.text == "Weekly").onClick.Invoke();
             chests = _f.App.Router.Current.Root.GetComponentsInChildren<RectTransform>(true).Where(r => r.name.StartsWith("Chest:")).ToList();
             Assert.That(chests.Count, Is.EqualTo(5));
             Assert.That(chests.Select(c => c.anchorMin.x).Max(), Is.EqualTo(1f).Within(1e-4f));

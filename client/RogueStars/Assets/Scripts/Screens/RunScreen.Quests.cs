@@ -6,6 +6,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -85,7 +86,7 @@ namespace RogueStars.Client.Screens
             UiShapes.Outline(brt, SliceKit.Ink, Theme.RadiusButton, 6);
             var label = SliceKit.Chunky(brt, v.Label, (int)(52 * s), Color.white, TextAnchor.UpperLeft, "OptionLabel");
             Ui.Stretch(label.rectTransform, 34 * s, 20 * s, 360 * s, h * 0.45f * s);
-            label.resizeTextForBestFit = true; label.resizeTextMaxSize = label.fontSize; label.resizeTextMinSize = (int)(34 * s);
+            label.enableAutoSizing = true; label.fontSizeMax = label.fontSize; label.fontSizeMin = (int)(34 * s);
             var detail = RunScenes.Text(brt, v.Detail ?? "", s, 32, RunScenes.OnTile, TextAnchor.UpperLeft, "OptionDetail", 22); // #17: the shared choice palette
             Ui.Stretch(detail.rectTransform, 34 * s, h * 0.5f * s, 360 * s, 12 * s);
             if (!string.IsNullOrEmpty(v.Chip))
@@ -98,7 +99,7 @@ namespace RogueStars.Client.Screens
                 UiShapes.Outline(crt, SliceKit.Ink, 28 * s, 4);
                 var ct = SliceKit.Chunky(chip.transform, v.Chip, (int)(34 * s), Color.white, TextAnchor.MiddleCenter, "ChipText");
                 Ui.Stretch(ct.rectTransform, 10 * s, 6 * s, 10 * s, 6 * s);
-                ct.horizontalOverflow = HorizontalWrapMode.Wrap; ct.resizeTextForBestFit = true; ct.resizeTextMaxSize = ct.fontSize; ct.resizeTextMinSize = (int)(22 * s);
+                ct.textWrappingMode = TextWrappingModes.Normal; ct.enableAutoSizing = true; ct.fontSizeMax = ct.fontSize; ct.fontSizeMin = (int)(22 * s);
             }
             return btn;
         }

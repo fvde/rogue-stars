@@ -12,6 +12,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -70,7 +71,7 @@ namespace RogueStars.Client.PlayTests
             city.Focus(t.FireX + 0.5f, t.FireY + 0.5f, CityWorld.OverviewWidth);
             yield return Wait(5f);
             yield return Shot("city_01_overview_day");
-            Debug.Log("[CityShowcase] dug " + S.City.DugPatches.Count + ", buildings " + S.City.Buildings.Count + ", Zz " + city.Root.GetComponentsInChildren<Text>(true).Count(x => x.name.StartsWith("Zz:")));
+            Debug.Log("[CityShowcase] dug " + S.City.DugPatches.Count + ", buildings " + S.City.Buildings.Count + ", Zz " + city.Root.GetComponentsInChildren<TMP_Text>(true).Count(x => x.name.StartsWith("Zz:")));
             Debug.Log("[CityShowcase] sprites " + city.World.ActiveSprites + ", walkers " + city.World.WalkersVisible + ", social " + city.World.SocialShown);
             Assert.That(city.World.ActiveSprites, Is.LessThanOrEqualTo(CityWorld.SpriteBudget));
 

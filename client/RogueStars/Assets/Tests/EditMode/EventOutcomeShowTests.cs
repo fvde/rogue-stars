@@ -6,6 +6,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -30,7 +31,7 @@ namespace RogueStars.Client.Tests
             root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == name);
 
         private static string Texts(Transform root) =>
-            string.Join(" | ", root.GetComponentsInChildren<Text>(true).Where(t => t.gameObject.activeInHierarchy).Select(t => t.text));
+            string.Join(" | ", root.GetComponentsInChildren<TMP_Text>(true).Where(t => t.gameObject.activeInHierarchy).Select(t => t.text));
 
         /// <summary>A run on a straight board with the event open on tile 1 (enemies ahead for the campfire's cost).</summary>
         private RunScreen EventOnScreen(string eventId, System.Action<ActiveRun> setup = null)

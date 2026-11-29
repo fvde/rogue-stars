@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -95,9 +96,9 @@ namespace RogueStars.Client.UiKit
         {
             var b = Ui.Button(parent, text, onClick, color, width, height, true, fontSize);
             Rounded((Image)b.targetGraphic);
-            var label = b.GetComponentInChildren<Text>();
+            var label = b.GetComponentInChildren<TMP_Text>();
             label.color = textColor;
-            label.fontStyle = FontStyle.Bold;
+            label.fontStyle = FontStyles.Bold;
             return b;
         }
 
@@ -131,12 +132,12 @@ namespace RogueStars.Client.UiKit
         }
 
         /// <summary>Small rounded pill with text.</summary>
-        public static Text Chip(Transform parent, string text, Color textColor, Color? background = null, float width = -1, float height = 58, string name = "Chip")
+        public static TMP_Text Chip(Transform parent, string text, Color textColor, Color? background = null, float width = -1, float height = 58, string name = "Chip")
         {
             var bg = RoundPanel(parent, background ?? Card, name);
             Ui.Size(bg, width < 0 ? Mathf.Max(120, text.Length * 17 + 48) : width, height, 0);
             var t = Ui.Label(bg.transform, text, Theme.FontSmall, textColor, TextAnchor.MiddleCenter, "Text");
-            t.fontStyle = FontStyle.Bold;
+            t.fontStyle = FontStyles.Bold;
             Ui.Stretch(t.rectTransform, 14, 0, 14, 0);
             return t;
         }
@@ -146,7 +147,7 @@ namespace RogueStars.Client.UiKit
         /// badge on the square's lower edge (timer, count; hidden while empty). Returns the button; <paramref name="sub"/>
         /// receives the badge text.
         /// </summary>
-        public static Button IconButton(Transform parent, string glyph, string label, Color background, Color border, Color textColor, Action onClick, string name, out Text sub)
+        public static Button IconButton(Transform parent, string glyph, string label, Color background, Color border, Color textColor, Action onClick, string name, out TMP_Text sub)
         {
             var col = Ui.Column(parent, 2, 0, null, name + "Cell");
             Ui.Size(col, 170, 166, 0);
@@ -161,7 +162,7 @@ namespace RogueStars.Client.UiKit
             inner.raycastTarget = false;
             Ui.Stretch(inner.rectTransform, 5, 5, 5, 5);
             var g = Ui.Label(inner.transform, glyph, 56, textColor, TextAnchor.MiddleCenter, "Glyph");
-            g.fontStyle = FontStyle.Bold;
+            g.fontStyle = FontStyles.Bold;
             Ui.Stretch(g.rectTransform);
             var badge = RoundPanel(frame.transform, Night, "Badge");
             badge.raycastTarget = false;
@@ -169,17 +170,17 @@ namespace RogueStars.Client.UiKit
             brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(0.5f, 0);
             brt.sizeDelta = new Vector2(150, 36); brt.anchoredPosition = new Vector2(0, -12);
             sub = Ui.Label(badge.transform, "", 22, textColor, TextAnchor.MiddleCenter, "Sub");
-            sub.fontStyle = FontStyle.Bold;
+            sub.fontStyle = FontStyles.Bold;
             Ui.Stretch(sub.rectTransform, 4, 0, 4, 0);
             badge.gameObject.AddComponent<HideWhenEmpty>().Text = sub;
             var l = Ui.Label(col, label, 26, textColor, TextAnchor.LowerCenter, "Label");
-            l.fontStyle = FontStyle.Bold;
+            l.fontStyle = FontStyles.Bold;
             Ui.Size(l, 170, 38, 0);
             return btn;
         }
 
         /// <summary>The big orange PLAY card: kicker (portal · level), title, right-hand pill (stamina cost).</summary>
-        public static Button PlayCard(Transform parent, string kicker, string title, string pill, Action onClick, string name, out Text kickerText)
+        public static Button PlayCard(Transform parent, string kicker, string title, string pill, Action onClick, string name, out TMP_Text kickerText)
         {
             var shadow = RoundPanel(parent, Theme.Hex(0xB85A0B), name + "Shadow");
             Ui.Size(shadow, -1, 200, 1);
@@ -198,15 +199,15 @@ namespace RogueStars.Client.UiKit
             Ui.Size(texts, -1, -1, 1);
             texts.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
             kickerText = Ui.Label(texts, kicker, 28, new Color(OrangeInk.r, OrangeInk.g, OrangeInk.b, 0.8f), TextAnchor.MiddleLeft, "Kicker");
-            kickerText.fontStyle = FontStyle.Bold;
+            kickerText.fontStyle = FontStyles.Bold;
             var t = Ui.Label(texts, title, 80, OrangeInk, TextAnchor.MiddleLeft, "Title");
-            t.fontStyle = FontStyle.Bold;
+            t.fontStyle = FontStyles.Bold;
             if (!string.IsNullOrEmpty(pill))
             {
                 var p = RoundPanel(row, new Color(OrangeInk.r, OrangeInk.g, OrangeInk.b, 0.14f), "Pill");
                 Ui.Size(p, 230, 140, 0);
                 var pt = Ui.Label(p.transform, pill, 32, OrangeInk, TextAnchor.MiddleCenter, "PillText");
-                pt.fontStyle = FontStyle.Bold;
+                pt.fontStyle = FontStyles.Bold;
                 Ui.Stretch(pt.rectTransform, 8, 0, 8, 0);
             }
             return btn;
@@ -239,7 +240,7 @@ namespace RogueStars.Client.UiKit
             else
             {
                 var ql = Ui.Label(qi.transform, "?", 48, InkDim, TextAnchor.MiddleCenter, "Q");
-                ql.fontStyle = FontStyle.Bold;
+                ql.fontStyle = FontStyles.Bold;
                 Ui.Stretch(ql.rectTransform);
             }
             var texts = Ui.Column(row, 2, 0, null, "Texts");
@@ -248,14 +249,14 @@ namespace RogueStars.Client.UiKit
             if (!string.IsNullOrEmpty(kicker))
             {
                 var k = Ui.Label(texts, kicker, 24, InkDim, TextAnchor.MiddleLeft, "Kicker");
-                k.fontStyle = FontStyle.Bold;
+                k.fontStyle = FontStyles.Bold;
             }
             var t = Ui.Label(texts, text, 32, Ink, TextAnchor.MiddleLeft, "TeaserText");
-            t.fontStyle = FontStyle.Bold;
+            t.fontStyle = FontStyles.Bold;
             if (!string.IsNullOrEmpty(figure))
             {
                 var f = Ui.Label(row, figure, 44, Gold, TextAnchor.MiddleRight, "Figure");
-                f.fontStyle = FontStyle.Bold;
+                f.fontStyle = FontStyles.Bold;
                 Ui.Size(f, 150, 120, 0);
             }
             return (RectTransform)bg.transform;
@@ -278,10 +279,10 @@ namespace RogueStars.Client.UiKit
             btn.targetGraphic = frame;
             if (onClick != null) btn.onClick.AddListener(() => onClick());
             var g = Ui.Label(face.transform, glyph, active ? 56 : 48, active ? Cyan : Ink, TextAnchor.MiddleCenter, "Glyph");
-            g.fontStyle = FontStyle.Bold;
+            g.fontStyle = FontStyles.Bold;
             Ui.Stretch(g.rectTransform, 0, 10, 0, h * 0.42f);
             var l = Ui.Label(face.transform, label, active ? 30 : 28, Ink, TextAnchor.MiddleCenter, "Label");
-            l.fontStyle = FontStyle.Bold;
+            l.fontStyle = FontStyles.Bold;
             Ui.Stretch(l.rectTransform, 0, h * 0.55f, 0, 8);
             if (!string.IsNullOrEmpty(badge))
             {
@@ -290,7 +291,7 @@ namespace RogueStars.Client.UiKit
                 brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(1, 1);
                 brt.sizeDelta = new Vector2(90, 40); brt.anchoredPosition = new Vector2(-10, -10);
                 var bt = Ui.Label(b.transform, badge, 22, OrangeInk, TextAnchor.MiddleCenter, "BadgeText");
-                bt.fontStyle = FontStyle.Bold;
+                bt.fontStyle = FontStyles.Bold;
                 Ui.Stretch(bt.rectTransform);
             }
             return btn;
@@ -300,7 +301,7 @@ namespace RogueStars.Client.UiKit
     /// <summary>Hides a badge background while its text is empty (live sub-labels fill in later).</summary>
     public sealed class HideWhenEmpty : MonoBehaviour
     {
-        public Text Text;
+        public TMP_Text Text;
         private Image _img;
 
         private void LateUpdate() => Apply();

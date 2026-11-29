@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using RogueStars.Rules.Core;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -204,7 +205,7 @@ namespace RogueStars.Client.UiKit
         }
 
         /// <summary>White display text with the one thin navy outline (<see cref="Ui.Outlined"/>, no drop shadow), placed at board coordinates.</summary>
-        public static Text Text(Transform parent, string text, float x, float y, float w, float h, float size, Color? color = null,
+        public static TMP_Text Text(Transform parent, string text, float x, float y, float w, float h, float size, Color? color = null,
             TextAnchor align = TextAnchor.MiddleCenter, string name = "Text", bool outline = true)
         {
             var t = Kit.Title(parent, text, Mathf.RoundToInt(size), color ?? Color.white, align, name);

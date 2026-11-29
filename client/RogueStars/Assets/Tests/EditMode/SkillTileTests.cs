@@ -6,6 +6,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -39,7 +40,7 @@ namespace RogueStars.Client.Tests
             return null;
         }
 
-        private static string Texts(Transform root) => string.Join("|", root.GetComponentsInChildren<Text>(true).Select(t => t.text));
+        private static string Texts(Transform root) => string.Join("|", root.GetComponentsInChildren<TMP_Text>(true).Select(t => t.text));
 
         private List<SkillDef> RunSkills(Rarity tier, int n)
         {
@@ -130,7 +131,7 @@ namespace RogueStars.Client.Tests
             Assert.That(SkillTooltip.IsOpen, Is.True);
             var tip = SkillTooltip.Current;
             Assert.That(Texts(tip), Does.Contain(sk[0].Name));
-            Assert.That(FindNamed(tip, "TipText").GetComponent<Text>().text, Does.Contain(SkillText.Full(C, sk[0], 1).Split(' ')[0]));
+            Assert.That(FindNamed(tip, "TipText").GetComponent<TMP_Text>().text, Does.Contain(SkillText.Full(C, sk[0], 1).Split(' ')[0]));
             tip.GetComponent<Button>().onClick.Invoke(); // the full-screen catcher: a tap anywhere
             Assert.That(SkillTooltip.IsOpen, Is.False);
         }
@@ -173,7 +174,7 @@ namespace RogueStars.Client.Tests
             Assert.That(SkillTooltip.IsOpen, Is.True);
             var upgrade = FindNamed(SkillTooltip.Current, "TipUpgrade");
             Assert.That(upgrade, Is.Not.Null, "the offered level-up's upgrade line");
-            Assert.That(SkillText.StripMarks(upgrade.GetComponent<Text>().text), Does.StartWith("Level "));
+            Assert.That(SkillText.StripMarks(upgrade.GetComponent<TMP_Text>().text), Does.StartWith("Level "));
             Assert.That(SkillTooltip.Lines(C, RunScreen.OfferTip(sk.Id, 1)), Has.Some.StartsWith("Level 1 → 2: "));
         }
 

@@ -6,6 +6,7 @@ using RogueStars.Client.Screens;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -68,7 +69,7 @@ namespace RogueStars.Client.Tests
             var shop = FindNamed(_f.App.ModalLayer, "Modal:Shop") ?? _f.App.ModalLayer;
             var chip = FindNamed(shop, "AtkChip");
             Assert.That(chip, Is.Not.Null, "the shop's run HUD shows ATK");
-            return chip.GetComponent<Text>().text;
+            return chip.GetComponent<TMP_Text>().text;
         }
 
         [Test]
@@ -118,7 +119,7 @@ namespace RogueStars.Client.Tests
             Assert.That(S.Run.Active.ShopBuys, Is.EqualTo(1));
             Assert.That(FindNamed(_f.App.ModalLayer, "Modal:Shop"), Is.SameAs(sheet), "the same sheet");
             Assert.That(ShopHudAtk(), Is.EqualTo(Fmt.Num(Math.Round(RunSystem.WormStats(C, S.Run.Active).Atk))));
-            Assert.That(FindNamed(sheet, "Coins").GetComponent<Text>().text, Is.EqualTo(Fmt.Num(coins - 10)));
+            Assert.That(FindNamed(sheet, "Coins").GetComponent<TMP_Text>().text, Is.EqualTo(Fmt.Num(coins - 10)));
             Assert.That(BuyButton(index).interactable, Is.False, "sold");
 
             // an online refresh that changed the run's stats
@@ -153,7 +154,7 @@ namespace RogueStars.Client.Tests
             var next = RerollButton();
             Assert.That(next, Is.Not.Null, "the new shop is open");
             Assert.That(next.name, Is.EqualTo("Button:Reroll (" + basePrice + ")"), "a new shop: the base price again");
-            Assert.That(next.transform.Find("RerollPrice").GetComponent<Text>().text, Is.EqualTo(basePrice.ToString()));
+            Assert.That(next.transform.Find("RerollPrice").GetComponent<TMP_Text>().text, Is.EqualTo(basePrice.ToString()));
         }
     }
 }

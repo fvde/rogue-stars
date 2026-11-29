@@ -7,6 +7,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -377,11 +378,11 @@ namespace RogueStars.Client.Screens
             if (!string.IsNullOrEmpty(it.Amount))
             {
                 var a = SummonKit.Chunky(front.transform, it.Amount, (int)(28 * s), Color.white, TextAnchor.MiddleCenter, "Amount");
-                a.resizeTextForBestFit = true; a.resizeTextMinSize = 12; a.resizeTextMaxSize = (int)(28 * s);
+                a.enableAutoSizing = true; a.fontSizeMin = 12; a.fontSizeMax = (int)(28 * s);
                 SummonKit.Place(a, new Vector2(0.5f, 1), new Vector2(0, -h * 0.1f - art + 4 * s), new Vector2(w - 16, 34 * s));
             }
             var name = SummonKit.Chunky(front.transform, it.Name ?? "", (int)(21 * s), Color.white, TextAnchor.MiddleCenter, "Name");
-            name.resizeTextForBestFit = true; name.resizeTextMinSize = 12; name.resizeTextMaxSize = (int)(21 * s);
+            name.enableAutoSizing = true; name.fontSizeMin = 12; name.fontSizeMax = (int)(21 * s);
             SummonKit.Place(name, new Vector2(0.5f, 0), new Vector2(0, (string.IsNullOrEmpty(it.Note) ? 8 : 26) * s), new Vector2(w - 14, 58 * s));
             if (!string.IsNullOrEmpty(it.Note))
             {
@@ -394,7 +395,7 @@ namespace RogueStars.Client.Screens
                 var b = Ui.RoundPanel(front.transform, it.Featured && string.IsNullOrEmpty(it.Badge) ? Theme.Hex(0x8A4CE0) : SummonKit.BadgeRed, 14, "Badge");
                 SummonKit.Place(b, new Vector2(0.5f, 1), new Vector2(0, 12 * s), new Vector2(w - 18, 34 * s));
                 var bt = SummonKit.Chunky(b.transform, badge, (int)((badge.Length > 12 ? 15 : 20) * s), Color.white, TextAnchor.MiddleCenter, "BadgeText");
-                bt.resizeTextForBestFit = true; bt.resizeTextMinSize = 10; bt.resizeTextMaxSize = (int)(20 * s);
+                bt.enableAutoSizing = true; bt.fontSizeMin = 10; bt.fontSizeMax = (int)(20 * s);
                 Ui.Stretch(bt.rectTransform, 4, 0, 4, 0);
             }
             if (it.IsNew) NewRibbon(front.transform, s);
@@ -672,7 +673,7 @@ namespace RogueStars.Client.Screens
             {
                 var act = a;
                 var b = SummonKit.ActionButton(row, act.Caption, act.Icon, act.Cost, () => { modal.Close(); act.OnClick?.Invoke(); }, act.Face, -1, 120, act.Can, act.Name);
-                if (!act.Can) foreach (var t in b.GetComponentsInChildren<Text>(true)) if (t.name == "Count") t.color = Theme.Bad;
+                if (!act.Can) foreach (var t in b.GetComponentsInChildren<TMP_Text>(true)) if (t.name == "Count") t.color = Theme.Bad;
             }
         }
     }

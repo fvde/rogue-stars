@@ -7,6 +7,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -34,7 +35,7 @@ namespace RogueStars.Client.Tests
 
         private static Button Btn(Transform root, string name) => root.GetComponentsInChildren<Button>(true).FirstOrDefault(b => b.name == name);
 
-        private static string Texts(Transform root) => string.Join(" | ", root.GetComponentsInChildren<Text>(true).Where(t => t.gameObject.activeInHierarchy).Select(t => t.text));
+        private static string Texts(Transform root) => string.Join(" | ", root.GetComponentsInChildren<TMP_Text>(true).Where(t => t.gameObject.activeInHierarchy).Select(t => t.text));
 
         /// <summary>The texts without rich-text colour tags.</summary>
         private static string Plain(Transform root) => System.Text.RegularExpressions.Regex.Replace(Texts(root), "<.*?>", "");
@@ -230,7 +231,7 @@ namespace RogueStars.Client.Tests
             _f.App.Router.Push(new RunScreen());
             var layer = _f.App.ModalLayer;
             Assert.That(FindNamed(layer, "Sale"), Is.Not.Null, "SALE!");
-            Assert.That(FindNamed(layer, "Was").GetComponent<Text>().text, Is.EqualTo("40"));
+            Assert.That(FindNamed(layer, "Was").GetComponent<TMP_Text>().text, Is.EqualTo("40"));
             Assert.That(FindNamed(layer, "Npc:shopkeeper"), Is.Not.Null);
             Assert.That(Btn(layer, "Button:Leave"), Is.Not.Null, "Exit");
             Btn(layer, "Button:20 coins").onClick.Invoke();
@@ -247,16 +248,16 @@ namespace RogueStars.Client.Tests
             _f.App.Router.Push(new RunResultScreen());
             var root = _f.App.Router.Current.Root;
             Assert.That(FindNamed(root, "Crest"), Is.Not.Null);
-            Assert.That(FindNamed(root, "Banner").GetComponent<Text>().text, Is.EqualTo("VICTORY!"));
-            Assert.That(FindNamed(root, "Rolls").GetComponent<Text>().text, Is.EqualTo("30 Rolls"));
-            Assert.That(FindNamed(root, "Longest").GetComponent<Text>().text, Does.Contain("34 Rolls"));
+            Assert.That(FindNamed(root, "Banner").GetComponent<TMP_Text>().text, Is.EqualTo("VICTORY!"));
+            Assert.That(FindNamed(root, "Rolls").GetComponent<TMP_Text>().text, Is.EqualTo("30 Rolls"));
+            Assert.That(FindNamed(root, "Longest").GetComponent<TMP_Text>().text, Does.Contain("34 Rolls"));
             Assert.That(FindNamed(root, "RewardStrip"), Is.Not.Null);
             Assert.That(FindNamed(root, "Reward"), Is.Not.Null);
             Assert.That(Btn(root, "Button:Portals"), Is.Not.Null, "Continue");
             S.Run.LastSummary.Won = false;
             _f.App.Router.Pop();
             _f.App.Router.Push(new RunResultScreen());
-            Assert.That(FindNamed(_f.App.Router.Current.Root, "Banner").GetComponent<Text>().text, Is.EqualTo("DEFEATED"));
+            Assert.That(FindNamed(_f.App.Router.Current.Root, "Banner").GetComponent<TMP_Text>().text, Is.EqualTo("DEFEATED"));
         }
 
         [Test]
@@ -272,7 +273,7 @@ namespace RogueStars.Client.Tests
             var root = _f.App.Router.Current.Root;
             Assert.That(FindNamed(root, "Planet"), Is.Not.Null);
             Assert.That(Texts(root), Does.Contain("START"));
-            Assert.That(FindNamed(root, "Longest").GetComponent<Text>().text, Does.Contain("23"));
+            Assert.That(FindNamed(root, "Longest").GetComponent<TMP_Text>().text, Does.Contain("23"));
         }
 
         [Test]

@@ -8,6 +8,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -388,21 +389,21 @@ namespace RogueStars.Client.Tests
             Assert.That(Named<Button>(city.Root, "Dock:Output"), Is.Not.Null);
             Assert.That(Named<Button>(city.Root, "CollectAll"), Is.Not.Null);
             Assert.That(Named<RectTransform>(city.Root, "Rail"), Is.Null, "phones: the rail only in edit mode");
-            Assert.That(Named<Text>(city.Root, "Zz:" + uid), Is.Not.Null, "nobody works there");
+            Assert.That(Named<TMP_Text>(city.Root, "Zz:" + uid), Is.Not.Null, "nobody works there");
             city.Select(uid);
             var card = Named<RectTransform>(city.Root, "BuildingCard");
             Assert.That(card, Is.Not.Null);
-            Assert.That(Named<Text>(card, "LevelLine").text, Does.StartWith("Lv 1/10"));
-            Assert.That(Named<Text>(card, "PlacementSkill").text, Does.Contain("Fields"));
+            Assert.That(Named<TMP_Text>(card, "LevelLine").text, Does.StartWith("Lv 1/10"));
+            Assert.That(Named<TMP_Text>(card, "PlacementSkill").text, Does.Contain("Fields"));
             Assert.That(Named<Button>(card, "EmptySlot"), Is.Not.Null);
-            Assert.That(Named<Text>(card, "CostType").text, Does.Contain("Biomass"));
-            Assert.That(card.GetComponentsInChildren<Text>(true).Any(t => t.text == "Upgrade"), Is.True);
+            Assert.That(Named<TMP_Text>(card, "CostType").text, Does.Contain("Biomass"));
+            Assert.That(card.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text == "Upgrade"), Is.True);
 
             var patch = C.CityPatches.First(p => CitySystem.DigBlockReason(S, C, p.Id) == null);
             city.OpenDig(patch.Id);
             var pop = Named<RectTransform>(city.Root, "DigPopup");
             Assert.That(pop, Is.Not.Null);
-            Assert.That(Named<Text>(pop, "DigNumber").text, Is.EqualTo("Dig #1"));
+            Assert.That(Named<TMP_Text>(pop, "DigNumber").text, Is.EqualTo("Dig #1"));
             Assert.That(city.World.MarkCount, Is.EqualTo(patch.Cells.Count), "the patch is framed");
             pop.GetComponentsInChildren<Button>(true).First(b => b.name == "Dig").onClick.Invoke();
             Assert.That(S.City.DigPatchId == patch.Id || S.City.DugPatches.Contains(patch.Id), Is.True);
@@ -442,7 +443,7 @@ namespace RogueStars.Client.Tests
             var city = OpenCity();
             city.EnterEdit();
             var card = Named<Image>(city.Root, "Tray:new:" + Mine);
-            Assert.That(card.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("3/3 placed")), Is.True);
+            Assert.That(card.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text.Contains("3/3 placed")), Is.True);
             Assert.That(card.GetComponent<CityDragSource>(), Is.Null, "over the cap: not draggable");
         }
 
@@ -542,7 +543,7 @@ namespace RogueStars.Client.Tests
             city.AssignAlien("alien_blorp", uid);
             Assert.That(CitySystem.IsActive(S, C, CitySystem.Building(S, uid)), Is.True);
             Assert.That(city.World.IsDim(uid), Is.False);
-            Assert.That(Named<Text>(city.Root, "Zz:" + uid), Is.Null);
+            Assert.That(Named<TMP_Text>(city.Root, "Zz:" + uid), Is.Null);
         }
 
         // ---- pop reveal ----------------------------------------------------------------------------------------------------
@@ -566,7 +567,7 @@ namespace RogueStars.Client.Tests
             var player = modal.Root.GetComponent<PullRevealPlayer>();
             player.Finish();
             Assert.That(player.BannerShown, Is.True);
-            Assert.That(modal.Root.GetComponentsInChildren<Text>(true).Any(t => t.text == "×3!"), Is.True);
+            Assert.That(modal.Root.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text == "×3!"), Is.True);
             Assert.That(player.Cards.Count, Is.EqualTo(3));
             modal.Close();
             var single = CityScreen.ShowPopReveal(_f.App.ModalLayer, results.Take(1).ToList(), C).Root.GetComponent<PullRevealPlayer>();

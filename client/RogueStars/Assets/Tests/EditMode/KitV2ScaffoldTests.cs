@@ -5,6 +5,7 @@ using RogueStars.Client.App;
 using RogueStars.Client.UiKit;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -67,7 +68,7 @@ namespace RogueStars.Client.Tests
             var back = Find(screen.Root, "BackButton");
             Assert.That(back, Is.Not.Null);
             Assert.That(SpriteOf(back), Is.EqualTo(KitV2.V3Icon("back") ?? KitArt.Get("round_button")), "kit v3: the back icon button (v2: the round kit button)");
-            Assert.That(Find(screen.Root, "Title").GetComponent<Text>().text, Is.EqualTo("Laboratory"));
+            Assert.That(Find(screen.Root, "Title").GetComponent<TMP_Text>().text, Is.EqualTo("Laboratory"));
             Assert.That(screen.HelpButton, Is.Not.Null);
             Assert.That(screen.HelpButton.name, Is.EqualTo("HelpButton"));
             Assert.That(screen.HelpButton.gameObject.activeSelf, Is.True, "Parts is unlocked: its intro can be replayed");
@@ -98,7 +99,7 @@ namespace RogueStars.Client.Tests
             Assert.That(root.name, Is.EqualTo("Modal:Sell part?"));
             Assert.That(SpriteOf(root.Find("Box")), Is.EqualTo(KitTheme.V3 ? KitArt.Get("dialog") : KitArt.Get("grid_panel")), "kit v3: modal_standard");
             Assert.That(SpriteOf(root.Find("Box/Header")), Is.EqualTo(KitArt.Get("grid_header")));
-            Assert.That(root.Find("Box/Header/Title").GetComponent<Text>().text, Is.EqualTo("Sell part?"));
+            Assert.That(root.Find("Box/Header/Title").GetComponent<TMP_Text>().text, Is.EqualTo("Sell part?"));
             var row = root.Find("Box/Buttons");
             Assert.That(row.GetChild(0).name, Is.EqualTo("Button:Cancel"), "cancel left");
             Assert.That(SpriteOf(row.GetChild(0)), Is.EqualTo(KitArt.Get("button_small_blue")));
@@ -154,7 +155,7 @@ namespace RogueStars.Client.Tests
                 Assert.That(off.spriteState.pressedSprite, Is.SameAs(KitV2.ButtonSpriteV3(KitButtonStyle.Secondary, "pressed")).And.Not.Null);
             }
             else Assert.That(off.targetGraphic.color, Is.EqualTo(KitButtonLook.DisabledFace), "disabled: grey face");
-            Assert.That(off.GetComponentInChildren<Text>().color.a, Is.EqualTo(UiButtonLook.DisabledTextAlpha).Within(0.001f));
+            Assert.That(off.GetComponentInChildren<TMP_Text>().color.a, Is.EqualTo(UiButtonLook.DisabledTextAlpha).Within(0.001f));
             var pair = KitV2.ButtonPair(Host, "Buy", null, "Cancel", null);
             Assert.That(pair.GetChild(0).name, Is.EqualTo("Button:Cancel"));
             Assert.That(pair.GetChild(1).name, Is.EqualTo("Button:Buy"));
@@ -172,7 +173,7 @@ namespace RogueStars.Client.Tests
             Assert.That(KitV2.RewardSlot(Host, null, null, 160, 0, "ready").Find("Glow"), Is.Not.Null);
             var old = Kit.RewardSlot(Host, null, "100", 140);
             Assert.That(SpriteOf(old.Find("Tile")), Is.EqualTo(KitTheme.V3 ? Kit3Art.Get(KitV2.RarityFrameV3(0)) : KitArt.Get("tile_common")));
-            Assert.That(old.Find("Amount").GetComponent<Text>().text, Is.EqualTo("100"));
+            Assert.That(old.Find("Amount").GetComponent<TMP_Text>().text, Is.EqualTo("100"));
         }
 
         [Test]
@@ -183,7 +184,7 @@ namespace RogueStars.Client.Tests
             {
                 var toast = RunFx.Toast(Host, new Vector2(540, -400), "Bought!");
                 Assert.That(SpriteOf(toast), Is.EqualTo(KitArt.Get("hud_pill")));
-                Assert.That(toast.Find("Text").GetComponent<Text>().text, Is.EqualTo("Bought!"));
+                Assert.That(toast.Find("Text").GetComponent<TMP_Text>().text, Is.EqualTo("Bought!"));
             }
             finally { RunFx.Instant = false; }
             Assert.That(SpriteOf(KitV2.StatusChip(Host, "Lv 12")), Is.EqualTo(KitArt.Get("timer_chip")));

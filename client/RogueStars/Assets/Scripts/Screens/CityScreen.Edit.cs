@@ -6,6 +6,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -28,7 +29,7 @@ namespace RogueStars.Client.Screens
         private CityGhost _ghost;
         private bool _ghostDragging;
         private StreetStroke _stroke;
-        private Text _chipText;
+        private TMP_Text _chipText;
         private Image _chipBg;
         private int _chipPin = -1;
         private RectTransform _dragIcon;
@@ -595,12 +596,12 @@ namespace RogueStars.Client.Screens
             if (def == null) art.color = new Color32(0xE6, 0xCC, 0x94, 255);
             var dark = active ? Color.white : new Color(0.16f, 0.1f, 0.2f);
             var tt = Ui.Label(card.transform, title, 22, dark, TextAnchor.MiddleCenter, "Title");
-            tt.fontStyle = FontStyle.Bold;
-            tt.horizontalOverflow = HorizontalWrapMode.Wrap;
+            tt.fontStyle = FontStyles.Bold;
+            tt.textWrappingMode = TextWrappingModes.Normal;
             SummonKit.Place(tt, new Vector2(0.5f, 0), new Vector2(0, 52), new Vector2(190, 54));
             string foot = def != null ? def.Width + "×" + def.Height + " · " : "";
             var st = Ui.Label(card.transform, foot + sub, 17, active ? Color.white : new Color(0.35f, 0.28f, 0.36f), TextAnchor.MiddleCenter, "Sub");
-            st.horizontalOverflow = HorizontalWrapMode.Wrap;
+            st.textWrappingMode = TextWrappingModes.Normal;
             SummonKit.Place(st, new Vector2(0.5f, 0), new Vector2(0, 6), new Vector2(194, 46));
             if (count != null)
             {

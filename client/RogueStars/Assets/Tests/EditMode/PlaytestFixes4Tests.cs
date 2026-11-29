@@ -8,6 +8,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -115,7 +116,7 @@ namespace RogueStars.Client.Tests
             for (int i = 0; i < 4; i++)
             {
                 var chip = Find(screen.Root, "SpeedChip");
-                Assert.That(Find(chip, "SpeedText").GetComponent<Text>().text, Is.EqualTo(PlaySpeed.Label(RunScreen.BoardSpeed)));
+                Assert.That(Find(chip, "SpeedText").GetComponent<TMP_Text>().text, Is.EqualTo(PlaySpeed.Label(RunScreen.BoardSpeed)));
                 seen.Add(PlaySpeed.Label(RunScreen.BoardSpeed));
                 chip.GetComponent<Button>().onClick.Invoke();
             }
@@ -233,10 +234,10 @@ namespace RogueStars.Client.Tests
             hub.Rebuild();
             var side = Find(hub.Root, "Side:pass");
             Assert.That(side, Is.Not.Null);
-            Assert.That(side.Find("Label").GetComponent<Text>().text, Is.EqualTo("Pass"));
+            Assert.That(side.Find("Label").GetComponent<TMP_Text>().text, Is.EqualTo("Pass"));
             // the season level shows on the season bar's hex (board "New · home"), not on the pass icon
-            Assert.That(Find(hub.Root, "Tier").GetComponentsInChildren<Text>(true).First(t => t.name == "TierText").text, Is.EqualTo(ShopSystem.SeasonLevel(S, C).ToString()));
-            Assert.That(string.Join("|", side.GetComponentsInChildren<Text>(true).Select(t => t.text)), Does.Not.Contain("T0"));
+            Assert.That(Find(hub.Root, "Tier").GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "TierText").text, Is.EqualTo(ShopSystem.SeasonLevel(S, C).ToString()));
+            Assert.That(string.Join("|", side.GetComponentsInChildren<TMP_Text>(true).Select(t => t.text)), Does.Not.Contain("T0"));
         }
 
         [Test]

@@ -4,6 +4,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -72,7 +73,7 @@ namespace RogueStars.Client.Screens
                 {
                     var b = Kit.LevelBadge(row, line, claimed ? Theme.TextDim : Theme.Gold, 56, "PointsBadge");
                     Ui.Size(b, 150, 56, 0, 0);
-                    b.GetComponentInChildren<Text>().name = "Reward:" + q.Id;
+                    b.GetComponentInChildren<TMP_Text>().name = "Reward:" + q.Id;
                 }
                 var mid = Ui.Column(row, 6, 0, null, "Mid");
                 Ui.Size(mid, -1, -1, 1);
@@ -117,7 +118,7 @@ namespace RogueStars.Client.Screens
             long top = chests.Count == 0 ? 0 : chests[chests.Count - 1].Points;
             var card = Kit.Card(body, KitTone.Raised, 24, 8, "PointsCard");
             var head = Ui.Display(card, points + "<size=30>  /  " + top + " " + track.ToString().ToLowerInvariant() + " points</size>", Theme.FontLarge, Theme.Gold, TextAnchor.MiddleLeft, "Points");
-            head.supportRichText = true;
+            head.richText = true;
             var region = Ui.Rect(card, "Chests");
             Ui.Size(region, height: 200, flexWidth: 1);
             var track_ = Ui.Rect(region, "Bar");

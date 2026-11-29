@@ -13,6 +13,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -618,8 +619,8 @@ namespace RogueStars.Client.PlayTests
         /// <summary>Flags truncated / overflowing / off-screen / overlapping visible texts of the current shot.</summary>
         private void Audit(string shot)
         {
-            var texts = new List<(Text t, Rect r)>();
-            var all = _app.Root.GetComponentsInChildren<Text>(false).Concat(_app.ModalLayer.GetComponentsInChildren<Text>(false));
+            var texts = new List<(TMP_Text t, Rect r)>();
+            var all = _app.Root.GetComponentsInChildren<TMP_Text>(false).Concat(_app.ModalLayer.GetComponentsInChildren<TMP_Text>(false));
             foreach (var t in all)
             {
                 if (!t.isActiveAndEnabled || string.IsNullOrEmpty(t.text) || t.color.a < 0.2f) continue;
@@ -629,17 +630,14 @@ namespace RogueStars.Client.PlayTests
                 if (r.width < 2 || r.height < 2) continue;
                 string plain = Tags.Replace(t.text, "");
                 int glyphs = plain.Count(ch => !char.IsWhiteSpace(ch));
-                var gen = t.cachedTextGenerator;
-                int visible = gen != null ? gen.characterCountVisible : glyphs;
-                // characterCountVisible counts spaces too: compare to the whitespace-free count only when clearly short
-                if (t.verticalOverflow == VerticalWrapMode.Truncate && visible < glyphs - 1)
-                    Note($"[audit] {_tag} {shot} TRUNCATED '{Short(plain)}' visible {visible}/{glyphs} size {t.fontSize}{(t.resizeTextForBestFit ? " bestfit min " + t.resizeTextMinSize : "")} at {Fmt(r)} {PathOf(t.transform)}");
-                if (!t.resizeTextForBestFit)
+                if (t.isTextTruncated)
+                    Note($"[audit] {_tag} {shot} TRUNCATED '{Short(plain)}' {glyphs} glyphs size {t.fontSize}{(t.enableAutoSizing ? " autosize min " + t.fontSizeMin : "")} at {Fmt(r)} {PathOf(t.transform)}");
+                if (!t.enableAutoSizing)
                 {
                     float sc = r.width / Mathf.Max(1, t.rectTransform.rect.width);
-                    if (t.horizontalOverflow == HorizontalWrapMode.Overflow && t.preferredWidth * sc > r.width + 6)
+                    if (t.textWrappingMode == TextWrappingModes.NoWrap && t.preferredWidth * sc > r.width + 6)
                         Note($"[audit] {_tag} {shot} H-OVERFLOW '{Short(plain)}' pref {t.preferredWidth * sc:F0} > {r.width:F0} at {Fmt(r)} {PathOf(t.transform)}");
-                    if (t.verticalOverflow == VerticalWrapMode.Overflow && t.preferredHeight * sc > r.height + 6)
+                    if (t.overflowMode == TextOverflowModes.Overflow && t.preferredHeight * sc > r.height + 6)
                         Note($"[audit] {_tag} {shot} V-OVERFLOW '{Short(plain)}' pref {t.preferredHeight * sc:F0} > {r.height:F0} at {Fmt(r)} {PathOf(t.transform)}");
                 }
                 if (r.xMin < -2 || r.xMax > W + 2 || r.yMin < -2 || r.yMax > H + 2)
@@ -666,25 +664,16 @@ namespace RogueStars.Client.PlayTests
                 }
         }
 
-        private static Rect GlyphBox(Text t, Rect r)
+        private static Rect GlyphBox(TMP_Text t, Rect r)
         {
-            var gen = t.cachedTextGenerator;
-            if (gen == null || gen.characterCount == 0) return r;
+            if (t.textInfo == null || t.textInfo.characterCount == 0) return r;
+            var bounds = t.textBounds; // local to the text's rect (pivot origin)
+            if (bounds.size.x <= 0 || bounds.size.y <= 0) return r;
             float sc = r.width / Mathf.Max(1, t.rectTransform.rect.width);
-            float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
-            var verts = gen.verts;
-            for (int i = 0; i < verts.Count; i++)
-            {
-                var p = verts[i].position;
-                minX = Mathf.Min(minX, p.x); maxX = Mathf.Max(maxX, p.x); minY = Mathf.Min(minY, p.y); maxY = Mathf.Max(maxY, p.y);
-            }
-            if (minX > maxX) return r;
-            // verts are local to the text's rect (pivot origin), in canvas units / pixelsPerUnit
-            float ppu = t.pixelsPerUnit > 0 ? t.pixelsPerUnit : 1;
             var rt = t.rectTransform;
             float px = rt.pivot.x * rt.rect.width, py = rt.pivot.y * rt.rect.height;
-            float x0 = r.xMin + (minX / ppu + px) * sc, x1 = r.xMin + (maxX / ppu + px) * sc;
-            float yTop = r.yMax - (maxY / ppu + py) * sc, yBot = r.yMax - (minY / ppu + py) * sc;
+            float x0 = r.xMin + (bounds.min.x + px) * sc, x1 = r.xMin + (bounds.max.x + px) * sc;
+            float yTop = r.yMax - (rt.rect.height - (bounds.max.y + py)) * sc, yBot = r.yMax - (rt.rect.height - (bounds.min.y + py)) * sc;
             return Rect.MinMaxRect(Mathf.Min(x0, x1), Mathf.Min(yTop, yBot), Mathf.Max(x0, x1), Mathf.Max(yTop, yBot));
         }
 

@@ -9,6 +9,7 @@ using RogueStars.Client.World.Anim;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -548,7 +549,7 @@ namespace RogueStars.Client.Tests
                 Assert.That(AnimSettings.Reduced, Is.True, "Auto on a weak phone");
                 _f.App.Router.Push(new SettingsScreen());
                 Button Toggle() { foreach (var b in _f.App.Router.Current.Root.GetComponentsInChildren<Button>(true)) if (b.name == "AnimLevel") return b; return null; }
-                string Text() { var tmp = Toggle().GetComponentInChildren<TMPro.TMP_Text>(); return tmp != null ? tmp.text : Toggle().GetComponentInChildren<Text>().text; } // TMP on the modular Settings trial
+                string Text() { var tmp = Toggle().GetComponentInChildren<TMPro.TMP_Text>(); return tmp != null ? tmp.text : Toggle().GetComponentInChildren<TMP_Text>().text; } // TMP on the modular Settings trial
                 Assert.That(Toggle(), Is.Not.Null, "Settings has the animation level control");
                 Assert.That(Text(), Does.Contain("Auto (Reduced)"));
                 Toggle().onClick.Invoke();

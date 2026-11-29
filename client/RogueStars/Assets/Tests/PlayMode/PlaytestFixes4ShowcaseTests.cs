@@ -11,6 +11,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -125,7 +126,7 @@ namespace RogueStars.Client.PlayTests
             {
                 for (int i = 0; i < 5; i++)
                 {
-                    if (Find(chip, "SpeedText").GetComponent<Text>().text == label) return true;
+                    if (Find(chip, "SpeedText").GetComponent<TMP_Text>().text == label) return true;
                     chip.GetComponent<Button>().onClick.Invoke();
                 }
                 return false;

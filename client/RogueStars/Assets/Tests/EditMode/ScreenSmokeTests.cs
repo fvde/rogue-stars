@@ -4,6 +4,7 @@ using RogueStars.Client.App;
 using RogueStars.Client.Screens;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -30,7 +31,7 @@ namespace RogueStars.Client.Tests
                 _f.App.Router.Push(screen);
                 Assert.That(screen.IsCreated, Is.True, entry.Id);
                 // Text or TMP (the modular controls trial: Settings labels are TMP)
-                Assert.That(screen.Root.GetComponentsInChildren<Text>(true).Length + screen.Root.GetComponentsInChildren<TMPro.TMP_Text>(true).Length,
+                Assert.That(screen.Root.GetComponentsInChildren<TMP_Text>(true).Length + screen.Root.GetComponentsInChildren<TMPro.TMP_Text>(true).Length,
                     Is.GreaterThan(1), entry.Id + " renders text");
                 screen.Rebuild();
                 screen.Tick();
@@ -99,7 +100,7 @@ namespace RogueStars.Client.Tests
             Assert.That(building, Is.Not.Null, "a placed building is drawn on the grid");
             building.onClick.Invoke();
             bool hasUpgrade = false;
-            foreach (var t in city.Root.GetComponentsInChildren<Text>(true)) if (t.text.StartsWith("Upgrade") || t.text.StartsWith("Max level") || t.text.StartsWith("Construction")) hasUpgrade = true;
+            foreach (var t in city.Root.GetComponentsInChildren<TMP_Text>(true)) if (t.text.StartsWith("Upgrade") || t.text.StartsWith("Max level") || t.text.StartsWith("Construction")) hasUpgrade = true;
             Assert.That(hasUpgrade, Is.True);
         }
 
@@ -109,7 +110,7 @@ namespace RogueStars.Client.Tests
             _f.Service.DevSetFlag(Features.DevUnlockAllFlag, true);
             _f.App.Open("guild");
             bool found = false;
-            foreach (var t in _f.App.Router.Current.Root.GetComponentsInChildren<Text>(true)) if (t.text.Contains("require online")) found = true;
+            foreach (var t in _f.App.Router.Current.Root.GetComponentsInChildren<TMP_Text>(true)) if (t.text.Contains("require online")) found = true;
             Assert.That(found, Is.True);
         }
 

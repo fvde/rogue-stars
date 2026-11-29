@@ -151,6 +151,13 @@ namespace RogueStars.Client.Editor
             Directory.CreateDirectory(TmpDir);
             var display = Font("Assets/Resources/Fonts/PaytoneOne-Regular.ttf", KitLabel.DisplayFont);
             var body = Font("Assets/Resources/Fonts/Fredoka-Regular.ttf", KitLabel.BodyFont);
+            // the glyphs Paytone One / Fredoka lack (★ ☆ ✓ ✕ → ⚒ …: the legacy Text took them from the OS font) come from DejaVu Sans
+            var symbols = Font("Assets/Resources/Fonts/DejaVuSans.ttf", KitLabel.SymbolFont, SymbolsPrebaked);
+            if (display != null && body != null && symbols != null)
+            {
+                Fallbacks(display, body, symbols);
+                Fallbacks(body, symbols);
+            }
             foreach (var (fa, isDisplay) in new[] { (display, true), (body, false) })
             {
                 if (fa == null) continue;
@@ -159,7 +166,19 @@ namespace RogueStars.Client.Editor
             }
         }
 
-        private static TMP_FontAsset Font(string ttfPath, string name)
+        /// <summary>The symbols the UI strings use that the kit fonts lack, baked into the fallback up front.</summary>
+        public const string SymbolsPrebaked = "★☆✓✕✗⚒☾☀◐↶⟳▦⌫✥▣○▲→←≥∞»›·×−…—–";
+
+        private static void Fallbacks(TMP_FontAsset fa, params TMP_FontAsset[] chain)
+        {
+            var list = chain.ToList();
+            if (fa.fallbackFontAssetTable != null && fa.fallbackFontAssetTable.SequenceEqual(list)) return;
+            fa.fallbackFontAssetTable = list;
+            EditorUtility.SetDirty(fa);
+            AssetDatabase.SaveAssets();
+        }
+
+        private static TMP_FontAsset Font(string ttfPath, string name, string prebaked = Prebaked)
         {
             var ttf = AssetDatabase.LoadAssetAtPath<Font>(ttfPath);
             if (ttf == null) { Debug.LogError("[modular] missing font " + ttfPath); return null; }
@@ -175,7 +194,7 @@ namespace RogueStars.Client.Editor
                 fa.material.name = name + " Material";
                 AssetDatabase.AddObjectToAsset(fa.material, fa);
             }
-            fa.TryAddCharacters(Prebaked, out _);
+            fa.TryAddCharacters(prebaked, out _);
             EditorUtility.SetDirty(fa);
             AssetDatabase.SaveAssets();
             return fa;

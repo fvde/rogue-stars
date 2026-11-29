@@ -5,6 +5,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -153,7 +154,7 @@ namespace RogueStars.Client.Tests
             for (int i = 0; i < 10; i++) screen.Frame(1f);
             Assert.That(S.Version, Is.EqualTo(version), "without auto the player starts the fight");
             screen.Rebuild();
-            Assert.That(FindNamed(screen.Root, "RollButton").GetComponentInChildren<Text>().text, Is.EqualTo("Fight!"));
+            Assert.That(FindNamed(screen.Root, "RollButton").GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Fight!"));
 
             // auto (owner: "actually start battle automatically"): the fight starts on its own, its playback opens
             screen.StartAuto();

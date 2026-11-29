@@ -1,6 +1,7 @@
 using System;
 using RogueStars.Client.UiKit;
 using RogueStars.Client.World;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -78,7 +79,7 @@ namespace RogueStars.Client.App
         public Image Logo { get; private set; }
         public RectTransform Title { get; private set; }
         public UiBar Bar { get; private set; }
-        public Text Tip { get; private set; }
+        public TMP_Text Tip { get; private set; }
         public int TipIndex { get; private set; }
         public float Elapsed { get; private set; }
         public float Progress { get; private set; }
@@ -180,8 +181,8 @@ namespace RogueStars.Client.App
             var fill = KitV2.Bar(holder, "hp_rage_yellow", KitV2.RageYellow, 24, 9, 9, 16);
             Bar = new UiBar(fill, null);
             Tip = KitV2.Text(low, "", 90, 120, 900, 150, 40, Color.white, TextAnchor.UpperCenter, "Tip");
-            Tip.horizontalOverflow = HorizontalWrapMode.Wrap;
-            Tip.lineSpacing = 1f;
+            Tip.textWrappingMode = TextWrappingModes.Normal;
+            Tip.lineSpacing = 0f;
             TipIndex = Mathf.Abs(Environment.TickCount) % Tips.Length;
             Tip.text = Tips[TipIndex];
             Progress = 0;

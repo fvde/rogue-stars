@@ -9,6 +9,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -344,15 +345,15 @@ namespace RogueStars.Client.Screens
         public static RectTransform At(RectTransform rt, float s, float x, float y, float w, float h) => SliceKit.Place(rt, s, x, y, w, h);
 
         /// <summary>Display text at an exact reference size (no Theme.Type scaling), optionally best-fit down to <paramref name="min"/>.</summary>
-        public static Text Text(Transform parent, string text, float s, int size, Color color, TextAnchor align, string name, int min = 0)
+        public static TMP_Text Text(Transform parent, string text, float s, int size, Color color, TextAnchor align, string name, int min = 0)
         {
             var t = Ui.Display(parent, text, size, color, align, name);
             t.fontSize = Mathf.Max(1, (int)(size * s));
             t.raycastTarget = false;
-            t.supportRichText = true;
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.verticalOverflow = VerticalWrapMode.Truncate;
-            if (min > 0) { t.resizeTextForBestFit = true; t.resizeTextMaxSize = t.fontSize; t.resizeTextMinSize = Mathf.Max(1, (int)(min * s)); }
+            t.richText = true;
+            t.textWrappingMode = TextWrappingModes.Normal;
+            t.overflowMode = TextOverflowModes.Truncate;
+            if (min > 0) { t.enableAutoSizing = true; t.fontSizeMax = t.fontSize; t.fontSizeMin = Mathf.Max(1, (int)(min * s)); }
             return t;
         }
 
@@ -468,8 +469,8 @@ namespace RogueStars.Client.Screens
             At(inner.rectTransform, s, RefW / 2, (BandBottom + 18 + innerBottom) / 2, RefW - 40, innerBottom - BandBottom - 18);
             var t = SliceKit.Chunky(frame, title, (int)(84 * s), Color.white, TextAnchor.MiddleCenter, "Title");
             At(t.rectTransform, s, RefW / 2, (SceneBottom + BandBottom) / 2 + 2, 1040, 120);
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.resizeTextForBestFit = true; t.resizeTextMaxSize = t.fontSize; t.resizeTextMinSize = (int)(52 * s);
+            t.textWrappingMode = TextWrappingModes.Normal;
+            t.enableAutoSizing = true; t.fontSizeMax = t.fontSize; t.fontSizeMin = (int)(52 * s);
             if (!string.IsNullOrEmpty(flavour))
             {
                 var f = Text(frame, flavour, s, flavourSize, Ink, TextAnchor.MiddleCenter, "Flavour", 36);
@@ -648,7 +649,7 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>A white speech bubble with a tail toward the speaker (tail at the bottom-right or bottom-left).</summary>
-        public static Text Bubble(RectTransform frame, float s, float x, float y, float w, float h, string text, bool tailRight)
+        public static TMP_Text Bubble(RectTransform frame, float s, float x, float y, float w, float h, string text, bool tailRight)
         {
             var edge = Ui.RoundPanel(frame, SliceKit.Ink, 30 * s, "Bubble");
             edge.raycastTarget = false;

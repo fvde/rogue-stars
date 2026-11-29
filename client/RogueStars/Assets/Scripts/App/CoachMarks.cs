@@ -4,6 +4,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -124,7 +125,7 @@ namespace RogueStars.Client.App
             var le = skip.GetComponent<LayoutElement>(); if (le != null) le.ignoreLayout = true;
             srt.anchorMin = srt.anchorMax = srt.pivot = new Vector2(1, 0);
             srt.anchoredPosition = new Vector2(-18, 6);
-            var st = skip.GetComponentInChildren<Text>();
+            var st = skip.GetComponentInChildren<TMP_Text>();
             if (st != null) st.color = new Color(0.36f, 0.3f, 0.42f, 1);
             UiTween.PopIn(brt);
             return root.gameObject;

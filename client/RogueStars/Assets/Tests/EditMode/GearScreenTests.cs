@@ -7,6 +7,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -123,9 +124,9 @@ namespace RogueStars.Client.Tests
                 var slot = Named(worm.Root, "Slot:" + kv.Key);
                 Assert.That(slot, Is.Not.Null, kv.Key.ToString());
                 var p = S.Parts.Items[kv.Value];
-                Assert.That(Child(slot.transform, "Level").GetComponent<Text>().text, Is.EqualTo("Lv." + p.Level));
+                Assert.That(Child(slot.transform, "Level").GetComponent<TMP_Text>().text, Is.EqualTo("Lv." + p.Level));
                 if (p.Rarity >= (int)PartRarity.Mythic)
-                    Assert.That(Child(slot.transform, "Rank").GetComponent<Text>().text, Does.StartWith(RogueStars.Client.World.PartArt.Rank(p.Rarity).Substring(0, 1)));
+                    Assert.That(Child(slot.transform, "Rank").GetComponent<TMP_Text>().text, Does.StartWith(RogueStars.Client.World.PartArt.Rank(p.Rarity).Substring(0, 1)));
                 else Assert.That(Child(slot.transform, "Rank"), Is.Null, "no rank letter below Mythic");
             }
             // By Rarity (Best): rarity descending
@@ -141,7 +142,7 @@ namespace RogueStars.Client.Tests
             foreach (var id in ids) Grant(id, (PartRarity)(ids.IndexOf(id) % 3), 1);
             var worm = OpenWorm();
             Assert.That(worm.Sort, Is.EqualTo(GearSort.Best));
-            Assert.That(Child(Named(worm.Root, "SortToggle").transform, "Label").GetComponent<Text>().text, Is.EqualTo("By Rarity"));
+            Assert.That(Child(Named(worm.Root, "SortToggle").transform, "Label").GetComponent<TMP_Text>().text, Is.EqualTo("By Rarity"));
             _f.Service.ExecuteNow(new PartLevelUp { Uid = worm.ShownParts.Last() });
             Named(worm.Root, "SortToggle").onClick.Invoke();
             Assert.That(worm.Sort, Is.EqualTo(GearSort.Level));
@@ -170,7 +171,7 @@ namespace RogueStars.Client.Tests
             // a worn slot opens its part's sheet
             Named(worm.Root, "Slot:Head").onClick.Invoke();
             Assert.That(Child(_f.App.ModalLayer, "Modal:PartDetail"), Is.Not.Null);
-            Assert.That(Child(_f.App.ModalLayer, "PartName").GetComponent<Text>().text, Is.EqualTo(Fmt.PartName(C, spare[0])));
+            Assert.That(Child(_f.App.ModalLayer, "PartName").GetComponent<TMP_Text>().text, Is.EqualTo(Fmt.PartName(C, spare[0])));
         }
 
         // ---- level up with Ore -------------------------------------------------------------------
@@ -187,7 +188,7 @@ namespace RogueStars.Client.Tests
             Assert.That(Child(modal, "Modal:PartDetail"), Is.Not.Null);
             long cost = C.PartsConfig.LevelOreCosts[1];
             var up = Named(modal, "PartLevelUp");
-            Assert.That(up.GetComponentInChildren<Text>().text, Does.Contain(Fmt.Num(cost) + " Ore"));
+            Assert.That(up.GetComponentInChildren<TMP_Text>().text, Does.Contain(Fmt.Num(cost) + " Ore"));
             Assert.That(Child(modal, "Skill:on"), Is.Null, "parts v2: a Common part has no skills"); // Epic+ list theirs (PartsLabArenaScreenTests)
             Assert.That(up.interactable, Is.True);
             long ore = S.Wallet.Get(Currencies.Ore);
@@ -195,7 +196,7 @@ namespace RogueStars.Client.Tests
             Assert.That(S.Parts.Items[uid].Level, Is.EqualTo(2));
             Assert.That(S.Wallet.Get(Currencies.Ore), Is.EqualTo(ore - cost));
             Assert.That(Child(_f.App.ModalLayer, "Modal:PartDetail"), Is.Not.Null, "the sheet reopens on the new level");
-            Assert.That(Child(_f.App.ModalLayer, "LevelText").GetComponent<Text>().text, Does.Contain("Lv 2"));
+            Assert.That(Child(_f.App.ModalLayer, "LevelText").GetComponent<TMP_Text>().text, Does.Contain("Lv 2"));
 
             // without Ore: disabled; the Ore button explains Ore
             SpendAllOre();
@@ -216,7 +217,7 @@ namespace RogueStars.Client.Tests
             _f.App.Router.Reset(hub);
             Assert.That(hub.TabBadge("worm"), Is.True);
             var tab = Child(hub.Root, "Tab:worm");
-            Assert.That(Child(Child(tab, "Badge").transform, "Text").GetComponent<Text>().text, Is.EqualTo(KitV2.BadgeGlyph), "the one red \"!\" (no \"▲ UP\")");
+            Assert.That(Child(Child(tab, "Badge").transform, "Text").GetComponent<TMP_Text>().text, Is.EqualTo(KitV2.BadgeGlyph), "the one red \"!\" (no \"▲ UP\")");
 
             var worm = OpenWorm();
             Assert.That(Child(Named(worm.Root, "Slot:Head").transform, "LevelUpBadge"), Is.Not.Null);
@@ -246,7 +247,7 @@ namespace RogueStars.Client.Tests
             chip.onClick.Invoke();
             var modal = Child(_f.App.ModalLayer, "Modal:Currency:" + Currencies.Ore);
             Assert.That(modal, Is.Not.Null);
-            var texts = modal.GetComponentsInChildren<Text>(true).Select(t => t.text).ToList();
+            var texts = modal.GetComponentsInChildren<TMP_Text>(true).Select(t => t.text).ToList();
             Assert.That(texts, Does.Contain(C.CurrencyUse(Currencies.Ore).Use));
             Assert.That(texts.Any(t => t.StartsWith("You can level up")), Is.True, "what Ore can do right now");
             var go = Named(modal, "Button:Go to Worm");
@@ -277,7 +278,7 @@ namespace RogueStars.Client.Tests
 
                 _f.App.Router.Reset(new HubScreen());
                 var modal = _f.App.Bar.ShowCurrency(id);
-                Assert.That(modal.Root.GetComponentsInChildren<Text>(true).Select(t => t.text), Does.Contain(use.Use), id);
+                Assert.That(modal.Root.GetComponentsInChildren<TMP_Text>(true).Select(t => t.text), Does.Contain(use.Use), id);
                 Named(modal.Root.transform, "Button:" + info.GoLabel).onClick.Invoke();
                 Assert.That(_f.App.Router.Current.GetType(), Is.EqualTo(entry.Create().GetType()), id + " → " + info.ScreenId);
             }
@@ -295,7 +296,7 @@ namespace RogueStars.Client.Tests
             {
                 var row = Child(_f.App.ModalLayer, "Currency:" + id);
                 Assert.That(row, Is.Not.Null, id);
-                Assert.That(row.GetComponentsInChildren<Text>(true).Select(t => t.text), Does.Contain(C.CurrencyUse(id).Use), id);
+                Assert.That(row.GetComponentsInChildren<TMP_Text>(true).Select(t => t.text), Does.Contain(C.CurrencyUse(id).Use), id);
             }
             Child(_f.App.ModalLayer, "Currency:" + Currencies.Data).GetComponent<Button>().onClick.Invoke();
             Assert.That(Child(_f.App.ModalLayer, "Modal:Currency:" + Currencies.Data), Is.Not.Null);

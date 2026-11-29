@@ -6,6 +6,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -418,7 +419,7 @@ namespace RogueStars.Client.Screens
             {
                 var story = SliceKit.Chunky(_centre, "Just you, a worm with no arms. A portal hums nearby…", (int)(38 * _s), Color.white, TextAnchor.MiddleCenter, "Story");
                 At(story.rectTransform, 540, cy + size / 2 + 20, 900, 60);
-                story.horizontalOverflow = HorizontalWrapMode.Wrap;
+                story.textWrappingMode = TextWrappingModes.Normal;
             }
         }
 
@@ -506,7 +507,7 @@ namespace RogueStars.Client.Screens
                 var row = Ui.Row(g.transform, -1, 16, null, 0, "Row");
                 Ui.Stretch(row, 30, 12, 16, 12);
                 var label = Ui.Label(row, (goal.StepId != null ? "GOAL  " : "") + goal.Text, 30, HubKit.Gold, TextAnchor.MiddleLeft, "GoalText");
-                label.fontStyle = FontStyle.Bold;
+                label.fontStyle = FontStyles.Bold;
                 HubKit.RoundButton(row, "Go", () => App.Open(goal.ScreenId), HubKit.EventGreen, HubKit.EventGreenBg, 150, 90).name = "GoalGo";
                 cards.Add(g.gameObject);
             }

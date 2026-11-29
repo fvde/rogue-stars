@@ -7,6 +7,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -45,8 +46,8 @@ namespace RogueStars.Client.Tests
         private static List<string> ButtonNames(Component root) =>
             root.GetComponentsInChildren<Button>(true).Select(b => b.name).ToList();
 
-        private static Text Named(Component root, string name) =>
-            root.GetComponentsInChildren<Text>(true).FirstOrDefault(t => t.name == name);
+        private static TMP_Text Named(Component root, string name) =>
+            root.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(t => t.name == name);
 
         private List<string> Tabs() => ButtonNames(Hub.Root).Where(n => n.StartsWith("Tab:")).ToList();
 
@@ -118,7 +119,7 @@ namespace RogueStars.Client.Tests
             Assert.That(Named(hub.Root, "Figure"), Is.Null);
 
             // Rewards follow use: a brand-new account holds stamina and Diamonds (stamina refills) only, and shows just those.
-            var chips = _f.Canvas.GetComponentsInChildren<Text>(true).Where(t => t.name.StartsWith("Chip:")).Select(t => t.name).ToList();
+            var chips = _f.Canvas.GetComponentsInChildren<TMP_Text>(true).Where(t => t.name.StartsWith("Chip:")).Select(t => t.name).ToList();
             Assert.That(chips, Is.EqualTo(new[] { "Chip:" + Currencies.Stamina, "Chip:" + Currencies.Diamonds }));
             var bar = _f.App.Bar;
             Assert.That(_f.Canvas.GetComponentsInChildren<Button>(true).Any(b => b.name == "ProfileChip"), Is.True);
@@ -154,10 +155,10 @@ namespace RogueStars.Client.Tests
             }
             Assert.That(moment.OnLastPage, Is.True);
             Assert.That(Named(moment.Root, "Description").text, Is.EqualTo(C.Feature(Features.Parts).Description));
-            Assert.That(moment.Root.GetComponentsInChildren<Text>(true).Any(t => t.text == "+20 Diamonds"), Is.True, "reward shown");
+            Assert.That(moment.Root.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text == "+20 Diamonds"), Is.True, "reward shown");
             var actions = moment.Root.GetComponentsInChildren<Button>(true);
             Assert.That(actions.Length, Is.EqualTo(1), "one guided action");
-            Assert.That(actions[0].GetComponentInChildren<Text>().text, Is.EqualTo("EQUIP YOUR PARTS"));
+            Assert.That(actions[0].GetComponentInChildren<TMP_Text>().text, Is.EqualTo("EQUIP YOUR PARTS"));
 
             long dia = S.Wallet.Get(Currencies.Diamonds);
             actions[0].onClick.Invoke();
@@ -170,7 +171,7 @@ namespace RogueStars.Client.Tests
             Assert.That(Tabs(), Is.EqualTo(AllTabs), "the board nav's order");
             Assert.That(LockedTabs(), Is.EqualTo(new[] { "Tab:city", "Tab:arena" }));
             var wormTab = Hub.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Tab:worm");
-            Assert.That(wormTab.transform.Find("Badge/Text").GetComponent<Text>().text, Is.EqualTo(KitV2.BadgeGlyph), "unlocked today: the red \"!\" (no \"NEW\")");
+            Assert.That(wormTab.transform.Find("Badge/Text").GetComponent<TMP_Text>().text, Is.EqualTo(KitV2.BadgeGlyph), "unlocked today: the red \"!\" (no \"NEW\")");
             Assert.That(Named(Hub.Root, "GoalText").text, Does.Contain("Equip your starter parts"));
             Assert.That(Hub.ShowPendingUnlock(), Is.False, "nothing pending any more");
         }
@@ -186,7 +187,7 @@ namespace RogueStars.Client.Tests
             var hub = Hub;
             Assert.That(ButtonNames(hub.Root), Does.Contain("Side:quests"));
             var side = hub.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Side:quests");
-            Assert.That(side.GetComponentsInChildren<Text>(true).Any(t => t.text == "Quests"), Is.True, "the hub button label (board: \"Quests\")");
+            Assert.That(side.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text == "Quests"), Is.True, "the hub button label (board: \"Quests\")");
             side.onClick.Invoke();
             Assert.That(_f.App.Router.Current, Is.InstanceOf<QuestsScreen>());
             Assert.That(_f.App.Router.Current.Title, Is.EqualTo("Daily Quests"), "the screen title");
@@ -319,7 +320,7 @@ namespace RogueStars.Client.Tests
             Assert.That(Named(moment.Root, "Kicker").text, Is.EqualTo("NEW UNLOCK"));
             Assert.That(moment.Action, Is.Null, "the guided action waits on the last panel");
             moment.ShowPage(moment.PageCount - 1);
-            Assert.That(moment.Action.GetComponentInChildren<Text>().text, Is.EqualTo("BUILD THE FARM"));
+            Assert.That(moment.Action.GetComponentInChildren<TMP_Text>().text, Is.EqualTo("BUILD THE FARM"));
             Assert.That(Named(moment.Root, "TeaserText").text, Is.EqualTo("3 more levels to the next feature"));
             moment.Claim();
             Assert.That(_f.App.Router.Current, Is.InstanceOf<CityScreen>());
@@ -346,7 +347,7 @@ namespace RogueStars.Client.Tests
             moment.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "IntroNext").onClick.Invoke();
             moment.ShowPage(moment.PageCount - 1);
             Assert.That(moment.OnLastPage, Is.True);
-            Assert.That(moment.Action.GetComponentInChildren<Text>().text, Is.EqualTo("PLAY"));
+            Assert.That(moment.Action.GetComponentInChildren<TMP_Text>().text, Is.EqualTo("PLAY"));
             moment.Claim();
             Assert.That(S.Onboarding.Celebrated, Does.Contain(Features.RunSignatures));
             Assert.That(_f.App.Router.Current, Is.InstanceOf<PortalsScreen>());
@@ -442,7 +443,7 @@ namespace RogueStars.Client.Tests
             Assert.That(WorldY(hub.MainNav).max, Is.LessThanOrEqualTo(frame.min + eps), "the nav starts where the frame ends");
             foreach (var t in tiles)
                 Assert.That(WorldY((RectTransform)t.transform).min, Is.GreaterThanOrEqualTo(screen.min - eps), t.name + " below the screen");
-            var label = tiles.First(t => t.name == "Tab:planet").GetComponentsInChildren<Text>(true).First(t => t.name == "Label");
+            var label = tiles.First(t => t.name == "Tab:planet").GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "Label");
             Assert.That(WorldY(label.rectTransform).min, Is.GreaterThanOrEqualTo(screen.min - eps), "the Planet label");
         }
     }

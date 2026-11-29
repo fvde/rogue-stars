@@ -5,6 +5,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -116,7 +117,7 @@ namespace RogueStars.Client.Screens
             UiShapes.Outline(tagPill.rectTransform, SliceKit.Ink, 34 * s, 5);
             var tt = SliceKit.Chunky(tagPill.transform, tag, (int)(44 * s), Color.white, TextAnchor.MiddleCenter, "LevelTagText");
             Ui.Stretch(tt.rectTransform, 10 * s, 0, 10 * s, 4 * s);
-            tt.resizeTextForBestFit = true; tt.resizeTextMaxSize = tt.fontSize; tt.resizeTextMinSize = (int)(24 * s); tt.horizontalOverflow = HorizontalWrapMode.Wrap;
+            tt.enableAutoSizing = true; tt.fontSizeMax = tt.fontSize; tt.fontSizeMin = (int)(24 * s); tt.textWrappingMode = TextWrappingModes.Normal;
             var survived = SliceKit.Chunky(frame, won ? "You Survived" : "You Lasted", (int)(52 * s), Color.white, TextAnchor.MiddleCenter, "Survived");
             RunScenes.At(survived.rectTransform, s, 540, 838, 560, 70);
             var rolls = SliceKit.Chunky(frame, sum.Rolls + " Rolls", (int)(124 * s), Color.white, TextAnchor.MiddleCenter, "Rolls");
@@ -200,7 +201,7 @@ namespace RogueStars.Client.Screens
                 if (chips[i].Key == null) { BiomeView.ResultPill(pill.rectTransform, s, Content, sum); continue; }
                 var t = SliceKit.Chunky(pill.transform, chips[i].Key, (int)(30 * s), Color.white, TextAnchor.MiddleCenter, "Text");
                 Ui.Stretch(t.rectTransform, 8 * s, 0, 8 * s, 2 * s);
-                t.horizontalOverflow = HorizontalWrapMode.Wrap; t.resizeTextForBestFit = true; t.resizeTextMaxSize = t.fontSize; t.resizeTextMinSize = (int)(18 * s);
+                t.textWrappingMode = TextWrappingModes.Normal; t.enableAutoSizing = true; t.fontSizeMax = t.fontSize; t.fontSizeMin = (int)(18 * s);
             }
             DoubleRewards(frame, s, sum);
 
@@ -283,9 +284,9 @@ namespace RogueStars.Client.Screens
             string caption = r.Kind == RewardKinds.Currency ? Fmt.CurrencyName(r.Id, Content) : Fmt.Reward(new Reward(r.Kind, r.Id, 1, r.Rarity), Content);
             var name = SliceKit.Chunky(frame, caption, (int)(26 * s), new Color(1, 1, 1, 0.85f), TextAnchor.UpperCenter, "RewardName");
             RunScenes.At(name.rectTransform, s, x, y + size / 2 + 40, size + 26, 66);
-            name.horizontalOverflow = HorizontalWrapMode.Wrap; name.verticalOverflow = VerticalWrapMode.Truncate;
-            name.resizeTextForBestFit = true; name.resizeTextMaxSize = name.fontSize; name.resizeTextMinSize = Mathf.Max(1, (int)(20 * s));
-            name.lineSpacing = 0.85f;
+            name.textWrappingMode = TextWrappingModes.Normal; name.overflowMode = TextOverflowModes.Truncate;
+            name.enableAutoSizing = true; name.fontSizeMax = name.fontSize; name.fontSizeMin = Mathf.Max(1, (int)(20 * s));
+            name.lineSpacing = -15f;
             if (mult <= 1.0001) return;
             // the multiplier badge on the tile's corner
             var badge = Ui.RoundPanel(edge.transform, new Color32(0xF2, 0x8A, 0x3A, 255), 22 * s, "MultBadge");

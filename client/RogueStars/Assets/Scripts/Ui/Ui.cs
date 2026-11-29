@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using RogueStars.UI;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -16,93 +18,39 @@ namespace RogueStars.Client.UiKit
         /// <summary>
         /// THE font switch (owner, 2026-11-28: Fredoka Bold read as too heavy): the display font for titles, buttons and numbers
         /// (Paytone One, SIL OFL, Resources/Fonts/PaytoneOne-OFL.txt) and the body font for descriptions (Fredoka Regular, SIL OFL).
-        /// Swapping a font = this resource path plus its <see cref="DisplayRanges"/> / <see cref="BodyRanges"/> cmap below.
+        /// Since rollout A (owner, 2026-11-29: "TMP everywhere") every text is TextMeshPro: the TTFs are the sources of the dynamic
+        /// SDF font assets (<see cref="KitLabel"/>, Resources/Fonts/TMP); glyphs the kit fonts lack (★ ☆ ✓ →) come from the
+        /// DejaVu Sans fallback asset in their fallback table.
         /// </summary>
         public const string DisplayFontResource = "Fonts/PaytoneOne-Regular", BodyFontResource = "Fonts/Fredoka-Regular";
 
-        private static Font _font;
-        private static Font _body;
-        private static bool _bodyTried;
-        private static Font _display;
-        private static bool _displayTried;
+        /// <summary>The body font (Fredoka SDF) — the default for all Ui text (G6).</summary>
+        public static TMP_FontAsset BodyFont => KitLabel.Font(false);
 
-        /// <summary>The built-in system font: only the fallback for glyphs the kit fonts lack (★ ☆ ✓ →).</summary>
-        public static Font Font => _font != null ? _font : (_font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
+        /// <summary>The body font for <paramref name="text"/> (missing glyphs come from the fallback table).</summary>
+        public static TMP_FontAsset BodyFontFor(string text) => BodyFont;
 
-        /// <summary>Rounded body font (<see cref="BodyFontResource"/>) — the default for all Ui text (G6); falls back to <see cref="Font"/>.</summary>
-        public static Font BodyFont
+        /// <summary>The display font (Paytone One SDF) for titles, buttons and numbers.</summary>
+        public static TMP_FontAsset DisplayFont => KitLabel.Font(true);
+
+        /// <summary>The display font for <paramref name="text"/> (missing glyphs come from the fallback table).</summary>
+        public static TMP_FontAsset FontFor(string text) => DisplayFont;
+
+        /// <summary>The TMP alignment of a legacy <see cref="TextAnchor"/> (middle rows centre on the glyphs' midline).</summary>
+        public static TextAlignmentOptions Align(TextAnchor a)
         {
-            get
+            switch (a)
             {
-                if (_body != null) return _body;
-                if (!_bodyTried) { _bodyTried = true; _body = Resources.Load<Font>(BodyFontResource); }
-                return _body != null ? _body : Font;
+                case TextAnchor.UpperLeft: return TextAlignmentOptions.TopLeft;
+                case TextAnchor.UpperCenter: return TextAlignmentOptions.Top;
+                case TextAnchor.UpperRight: return TextAlignmentOptions.TopRight;
+                case TextAnchor.MiddleLeft: return TextAlignmentOptions.MidlineLeft;
+                case TextAnchor.MiddleRight: return TextAlignmentOptions.MidlineRight;
+                case TextAnchor.LowerLeft: return TextAlignmentOptions.BottomLeft;
+                case TextAnchor.LowerCenter: return TextAlignmentOptions.Bottom;
+                case TextAnchor.LowerRight: return TextAlignmentOptions.BottomRight;
+                default: return TextAlignmentOptions.Midline;
             }
-        }
-
-        /// <summary>The body font when it has every glyph of <paramref name="text"/>, else the system font.</summary>
-        public static Font BodyFontFor(string text)
-        {
-            var b = BodyFont;
-            if (b == Font || string.IsNullOrEmpty(text)) return b;
-            foreach (char c in text)
-                if (c > 0x7E && !char.IsWhiteSpace(c) && !Has(BodyRanges, c)) return Font;
-            return b;
-        }
-
-        /// <summary>Display font for titles, buttons and numbers (<see cref="DisplayFontResource"/>; falls back to the system font).</summary>
-        public static Font DisplayFont
-        {
-            get
-            {
-                if (_display != null) return _display;
-                if (!_displayTried) { _displayTried = true; _display = Resources.Load<Font>(DisplayFontResource); }
-                return _display != null ? _display : Font;
-            }
-        }
-
-        /// <summary>The display font when it has every glyph of <paramref name="text"/> (★, ✓, → are not in it), else the system font.</summary>
-        public static Font FontFor(string text)
-        {
-            var d = DisplayFont;
-            if (d == Font || string.IsNullOrEmpty(text)) return d;
-            foreach (char c in text)
-                if (c > 0x7E && !char.IsWhiteSpace(c) && !Has(DisplayRanges, c)) return Font;
-            return d;
-        }
-
-        /// <summary>
-        /// Non-ASCII code point ranges of PaytoneOne-Regular.ttf (from its cmap). Font.HasCharacter is not used: dynamic fonts
-        /// report OS fallback glyphs that a device may not have.
-        /// </summary>
-        private static readonly int[] DisplayRanges =
-        {
-            0x00A0, 0x017F, 0x018F, 0x018F, 0x0192, 0x0192, 0x01A0, 0x01A1, 0x01AF, 0x01B0, 0x01C4, 0x01CC, 0x01E6, 0x01E7, 0x01EA, 0x01EB,
-            0x01FA, 0x021B, 0x022A, 0x022D, 0x0230, 0x0233, 0x0237, 0x0237, 0x0259, 0x0259, 0x02B9, 0x02BA, 0x02BC, 0x02BC, 0x02C6, 0x02C7,
-            0x02C9, 0x02C9, 0x02D8, 0x02DD, 0x0300, 0x0304, 0x0306, 0x030C, 0x030F, 0x030F, 0x0311, 0x0312, 0x031B, 0x031B, 0x0323, 0x0324,
-            0x0326, 0x0328, 0x032E, 0x032E, 0x0331, 0x0331, 0x0335, 0x0335, 0x0337, 0x0338, 0x03A9, 0x03A9, 0x03BC, 0x03BC, 0x03C0, 0x03C0,
-            0x1E80, 0x1E85, 0x1E9E, 0x1E9E, 0x1EA0, 0x1EF9, 0x2010, 0x2010, 0x2013, 0x2014, 0x2018, 0x201A, 0x201C, 0x201E, 0x2020, 0x2022,
-            0x2026, 0x2026, 0x2030, 0x2030, 0x2032, 0x2033, 0x2039, 0x203A, 0x2044, 0x2044, 0x2052, 0x2052, 0x2070, 0x2070, 0x2074, 0x2079,
-            0x2080, 0x2089, 0x20A1, 0x20A1, 0x20A3, 0x20A4, 0x20A6, 0x20A7, 0x20A9, 0x20A9, 0x20AB, 0x20AD, 0x20B1, 0x20B2, 0x20B5, 0x20B5,
-            0x20B9, 0x20BA, 0x20BC, 0x20BD, 0x2116, 0x2116, 0x2122, 0x2122, 0x2202, 0x2202, 0x2206, 0x2206, 0x2212, 0x2212, 0x2215, 0x2215,
-            0x2219, 0x221A, 0x221E, 0x221E, 0x222B, 0x222B, 0x2248, 0x2248, 0x2260, 0x2260, 0x2264, 0x2265, 0x25CA, 0x25CA, 0x27E8, 0x27E9,
-            0xFB01, 0xFB02,
-        };
-
-        /// <summary>Non-ASCII code point ranges of Fredoka-Regular.ttf (from its cmap).</summary>
-        private static readonly int[] BodyRanges =
-        {
-            0x00A0, 0x00AC, 0x00AE, 0x00FF, 0x0131, 0x0131, 0x0141, 0x0142, 0x0152, 0x0153, 0x0160, 0x0161, 0x0178, 0x0178,
-            0x017D, 0x017E, 0x0192, 0x0192, 0x02C6, 0x02C7, 0x02D8, 0x02DD, 0x2013, 0x2014, 0x2018, 0x201A, 0x201C, 0x201E,
-            0x2020, 0x2022, 0x2026, 0x2026, 0x2030, 0x2030, 0x2039, 0x203A, 0x2044, 0x2044, 0x20AC, 0x20AC, 0x2122, 0x2122,
-            0x2212, 0x2212,
-        };
-
-        private static bool Has(int[] ranges, char c)
-        {
-            for (int i = 0; i < ranges.Length; i += 2)
-                if (c >= ranges[i] && c <= ranges[i + 1]) return true;
-            return false;
         }
 
         // ---- the one text treatment ----------------------------------------------------------------------------
@@ -114,25 +62,20 @@ namespace RogueStars.Client.UiKit
         public static float OutlineWidth(float fontSize) => Mathf.Clamp(fontSize * 0.05f, 1.5f, 4f);
 
         /// <summary>
-        /// THE outlined-text look (owner, 2026-11-28: no heavy shadows): exactly one thin dark <see cref="Outline"/> and no drop
-        /// shadow. Removes any Shadow / Outline already on the text first, so calling it twice is harmless.
+        /// THE outlined-text look (owner, 2026-11-28: no heavy shadows): the TMP Outlined preset of the label's font (one thin navy
+        /// outline grown outward, no drop shadow; a shared material). Calling it twice is harmless. The outline is always the kit
+        /// navy (<see cref="TextInk"/>): <paramref name="ink"/> is kept for the callers and ignored.
         /// </summary>
-        public static Text Outlined(Text t, Color? ink = null)
+        public static TMP_Text Outlined(TMP_Text t, Color? ink = null)
         {
-            if (t == null) return null;
-            foreach (var sh in t.GetComponents<Shadow>()) Object.DestroyImmediate(sh);
-            var o = t.gameObject.AddComponent<Outline>();
-            float d = OutlineWidth(t.fontSize);
-            o.effectColor = ink ?? TextInk;
-            o.effectDistance = new Vector2(d, -d);
+            KitLabel.SetStyle(t, KitLabelStyle.Outlined);
             return t;
         }
 
         /// <summary>Removes the outline of a text (plain text on a light face).</summary>
-        public static Text Plain(Text t)
+        public static TMP_Text Plain(TMP_Text t)
         {
-            if (t == null) return null;
-            foreach (var sh in t.GetComponents<Shadow>()) Object.DestroyImmediate(sh);
+            KitLabel.SetStyle(t, KitLabelStyle.Plain);
             return t;
         }
 
@@ -245,37 +188,33 @@ namespace RogueStars.Client.UiKit
             return rt;
         }
 
-        public static Text Label(Transform parent, string text, int size = Theme.FontNormal, Color? color = null, TextAnchor align = TextAnchor.MiddleLeft, string name = "Label")
+        /// <summary>
+        /// THE text creator: a TMP label (<see cref="KitLabel"/>, body font, plain preset) in a layout (flexible width), wrapping,
+        /// rich text, no raycasts. <paramref name="align"/> is the legacy anchor (<see cref="Align"/>).
+        /// </summary>
+        public static TMP_Text Label(Transform parent, string text, int size = Theme.FontNormal, Color? color = null, TextAnchor align = TextAnchor.MiddleLeft, string name = "Label")
         {
             var rt = Rect(parent, name);
-            var t = rt.gameObject.AddComponent<Text>();
-            t.font = BodyFontFor(text);
-            t.fontSize = Theme.Type(size);
-            t.color = color ?? Theme.Text;
-            t.alignment = align;
-            t.text = text ?? "";
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
-            t.raycastTarget = false;
-            t.supportRichText = true;
+            var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
+            KitLabel.Setup(t, text, Theme.Type(size), color ?? Theme.Text, Align(align), false, KitLabelStyle.Plain, true);
             Size(t, flexWidth: 1);
             return t;
         }
 
         /// <summary>A label in the rounded display font (titles, big numbers, button captions).</summary>
-        public static Text Display(Transform parent, string text, int size = Theme.FontLarge, Color? color = null, TextAnchor align = TextAnchor.MiddleLeft, string name = "Label")
+        public static TMP_Text Display(Transform parent, string text, int size = Theme.FontLarge, Color? color = null, TextAnchor align = TextAnchor.MiddleLeft, string name = "Label")
         {
             var t = Label(parent, text, size, color, align, name);
-            t.font = FontFor(text);
-            t.lineSpacing = 0.9f;
+            KitLabel.SetFont(t, true);
+            t.lineSpacing = KitLabel.TightLines;
             return t;
         }
 
         /// <summary>Small caps label above a section ("LOOT SECURED").</summary>
-        public static Text Caption(Transform parent, string text, Color? color = null)
+        public static TMP_Text Caption(Transform parent, string text, Color? color = null)
         {
             var t = Label(parent, (text ?? "").ToUpperInvariant(), 24, color ?? Theme.TextDim, TextAnchor.MiddleLeft, "Caption");
-            t.fontStyle = FontStyle.Bold;
+            t.fontStyle = FontStyles.Bold;
             return t;
         }
 
@@ -296,8 +235,8 @@ namespace RogueStars.Client.UiKit
             h.childControlWidth = true; h.childControlHeight = true;
             h.childForceExpandWidth = false; h.childForceExpandHeight = false;
             var t = Label(rt, text, fontSize, textColor, TextAnchor.MiddleCenter);
-            t.fontStyle = FontStyle.Bold;
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.fontStyle = FontStyles.Bold;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
             Size(t, flexWidth: 0);
             Size(rt, -1, height, 0, 0);
             if (border.HasValue || !fill.HasValue) UiShapes.Outline(rt, border ?? textColor, height / 2, 3);
@@ -347,8 +286,8 @@ namespace RogueStars.Client.UiKit
             btn.onClick.AddListener(() => LastPressed = btn);
             if (onClick != null) btn.onClick.AddListener(() => onClick());
             var label = Label(face.transform, text, fontSize, Theme.TextOn(faceColor), TextAnchor.MiddleCenter);
-            label.font = FontFor(text);
-            label.lineSpacing = 0.9f;
+            KitLabel.SetFont(label, true);
+            label.lineSpacing = KitLabel.TightLines;
             Stretch(label.rectTransform, 10, 2, 10, 2);
             Size(btn, width, height, width < 0 ? 1 : 0);
             btn.interactable = interactable;
@@ -386,7 +325,7 @@ namespace RogueStars.Client.UiKit
         }
 
         /// <summary>The one-line reason under a disabled button (G4).</summary>
-        public static Text DisabledReason(Transform parent, string reason)
+        public static TMP_Text DisabledReason(Transform parent, string reason)
         {
             var t = Label(parent, reason, 20, Theme.TextDim, TextAnchor.MiddleCenter, "DisabledReason");
             Size(t, -1, 30, 1);
@@ -402,7 +341,7 @@ namespace RogueStars.Client.UiKit
             if (b.targetGraphic != null) b.targetGraphic.color = face;
             var lip = b.GetComponent<Image>();
             if (lip != null && lip != b.targetGraphic && lip.color.a > 0) lip.color = LipColor(face, b.interactable);
-            var label = b.GetComponentInChildren<Text>(true);
+            var label = b.GetComponentInChildren<TMP_Text>(true);
             if (label != null && b.interactable) label.color = Theme.TextOn(face);
         }
 
@@ -413,22 +352,35 @@ namespace RogueStars.Client.UiKit
             return interactable ? c : Theme.Shade(c, 0.6f);
         }
 
-        public static InputField Input(Transform parent, string value, string placeholder, float height = Theme.ButtonHeight, Action<string> onEndEdit = null)
+        /// <summary>
+        /// A text field: the modular <c>RSField</c> (field sprite, TMP_InputField, body font) named "Input"; without the modular
+        /// assets the rounded panel with a TMP_InputField.
+        /// </summary>
+        public static TMP_InputField Input(Transform parent, string value, string placeholder, float height = Theme.ButtonHeight, Action<string> onEndEdit = null)
         {
-            var img = RoundPanel(parent, Theme.PanelAlt, Theme.RadiusButton, "Input");
-            UiShapes.Outline(img.rectTransform, Theme.Border, Theme.RadiusButton, 3);
-            Size(img, height: height, flexWidth: 1);
-            var input = img.gameObject.AddComponent<InputField>();
-            var text = Label(img.transform, "", Theme.FontNormal);
-            text.supportRichText = false;
-            Stretch(text.rectTransform, 24, 4, 24, 4);
-            var ph = Label(img.transform, placeholder, Theme.FontNormal, Theme.TextFaint);
-            ph.fontStyle = FontStyle.Italic;
-            Stretch(ph.rectTransform, 24, 4, 24, 4);
-            input.textComponent = text;
-            input.placeholder = ph;
-            input.targetGraphic = img;
-            input.text = value ?? "";
+            TMP_InputField input;
+            if (RSControls.Available && RSControls.Theme.textField != null)
+                input = RSControls.Field(parent, value, placeholder, height);
+            else
+            {
+                var img = RoundPanel(parent, Theme.PanelAlt, Theme.RadiusButton, "Input");
+                UiShapes.Outline(img.rectTransform, Theme.Border, Theme.RadiusButton, 3);
+                Size(img, height: height, flexWidth: 1);
+                var area = Stretch(Rect(img.transform, "Text Area"), 24, 4, 24, 4);
+                area.gameObject.AddComponent<RectMask2D>();
+                input = img.gameObject.AddComponent<TMP_InputField>();
+                var text = Label(area, "", Theme.FontNormal);
+                text.richText = false;
+                Stretch(text.rectTransform);
+                var ph = Label(area, placeholder, Theme.FontNormal, Theme.TextFaint);
+                ph.fontStyle = FontStyles.Italic;
+                Stretch(ph.rectTransform);
+                input.textViewport = area;
+                input.textComponent = text;
+                input.placeholder = ph;
+                input.targetGraphic = img;
+                input.text = value ?? "";
+            }
             if (onEndEdit != null) input.onEndEdit.AddListener(v => onEndEdit(v));
             return input;
         }
@@ -508,11 +460,11 @@ namespace RogueStars.Client.UiKit
             var frt = fill.rectTransform;
             frt.anchorMin = Vector2.zero; frt.pivot = new Vector2(0, 0.5f);
             frt.offsetMin = Vector2.zero; frt.offsetMax = Vector2.zero;
-            Text text = null;
+            TMP_Text text = null;
             if (label != null)
             {
                 text = Label(bg.transform, label, height >= 34 ? Theme.FontSmall : 20, Theme.Text, TextAnchor.MiddleCenter);
-                text.fontStyle = FontStyle.Bold;
+                text.fontStyle = FontStyles.Bold;
                 Outlined(text);
                 Stretch(text.rectTransform);
             }
@@ -626,11 +578,11 @@ namespace RogueStars.Client.UiKit
     public sealed class UiBar
     {
         private readonly RectTransform _fill;
-        private readonly Text _label;
+        private readonly TMP_Text _label;
         public float Value { get; private set; }
-        public Text Label => _label;
+        public TMP_Text Label => _label;
         public RectTransform Fill => _fill;
-        public UiBar(RectTransform fill, Text label) { _fill = fill; _label = label; }
+        public UiBar(RectTransform fill, TMP_Text label) { _fill = fill; _label = label; }
         public void Set(float value, string label = null)
         {
             Value = Mathf.Clamp01(float.IsNaN(value) ? 0 : value);

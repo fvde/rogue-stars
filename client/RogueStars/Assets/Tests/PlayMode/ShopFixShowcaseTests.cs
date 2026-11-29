@@ -10,6 +10,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -116,7 +117,7 @@ namespace RogueStars.Client.PlayTests
 
         private string ShopAtk()
         {
-            foreach (var t in _app.ModalLayer.GetComponentsInChildren<Text>(true)) if (t.name == "AtkChip") return t.text;
+            foreach (var t in _app.ModalLayer.GetComponentsInChildren<TMP_Text>(true)) if (t.name == "AtkChip") return t.text;
             return null;
         }
 

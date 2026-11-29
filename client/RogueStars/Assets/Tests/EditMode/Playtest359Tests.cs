@@ -7,6 +7,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -117,7 +118,7 @@ namespace RogueStars.Client.Tests
             foreach (var kv in before) Assert.That(after[kv.Key], Is.EqualTo(kv.Value * 2), kv.Key);
 
             _f.App.Router.Current.Rebuild();
-            var amounts = _f.App.Router.Current.Root.GetComponentsInChildren<Text>(true).Where(t => t.name == "Amount").Select(t => t.text).ToList();
+            var amounts = _f.App.Router.Current.Root.GetComponentsInChildren<TMP_Text>(true).Where(t => t.name == "Amount").Select(t => t.text).ToList();
             foreach (var r in RunResultScreen.Aggregate(sum.Granted).Where(r => r.Kind == RewardKinds.Currency))
                 Assert.That(amounts, Does.Contain("x" + Fmt.Num(r.Amount)), r.Id);
         }

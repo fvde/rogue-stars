@@ -8,6 +8,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -40,8 +41,8 @@ namespace RogueStars.Client.Tests
         private Button Find(Transform root, string name) =>
             root.GetComponentsInChildren<Button>(true).FirstOrDefault(b => b.name == name);
 
-        private Text FindText(Transform root, string name) =>
-            root.GetComponentsInChildren<Text>(true).FirstOrDefault(t => t.name == name);
+        private TMP_Text FindText(Transform root, string name) =>
+            root.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(t => t.name == name);
 
         [Test]
         public void HubEntry_AppearsWithHeroes_InTheLeftColumn_NotUnderMore()
@@ -107,9 +108,9 @@ namespace RogueStars.Client.Tests
             result.Items.Add(new SummonPullItem { Kind = RewardKinds.Hero, Id = "hero_chef", Amount = 1, Tier = Rarity.Mythic, Featured = true, Note = "shards", Shards = 50, Stars = 4 });
             result.Items.Add(new SummonPullItem { Kind = RewardKinds.Currency, Id = Currencies.HeroXp, Amount = 300, Tier = Rarity.Common });
             var modal = screen.Reveal(result);
-            var badges = modal.Root.GetComponentsInChildren<Text>(true).Where(t => t.name == "BadgeText").Select(t => t.text).ToList();
+            var badges = modal.Root.GetComponentsInChildren<TMP_Text>(true).Where(t => t.name == "BadgeText").Select(t => t.text).ToList();
             Assert.That(badges, Does.Contain("+50 SHARDS"));
-            Assert.That(modal.Root.GetComponentsInChildren<Text>(true).Any(t => t.name == "Amount" && t.text == "×50"), Is.True);
+            Assert.That(modal.Root.GetComponentsInChildren<TMP_Text>(true).Any(t => t.name == "Amount" && t.text == "×50"), Is.True);
             Assert.That(FindText(modal.Root.transform, "LuckAfter").text, Does.Contain("guaranteed"));
             Assert.That(SummonView.CopyBadge(new SummonPullItem { Kind = RewardKinds.Hero, Note = "new" }, C), Is.EqualTo("NEW"));
             StringAssert.Contains("Star Sigils", SummonView.CopyBadge(new SummonPullItem { Kind = RewardKinds.Hero, Note = "overflow" }, C));

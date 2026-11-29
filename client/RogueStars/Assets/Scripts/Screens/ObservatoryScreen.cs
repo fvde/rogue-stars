@@ -5,6 +5,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 
 namespace RogueStars.Client.Screens
@@ -166,7 +167,7 @@ namespace RogueStars.Client.Screens
             var t = Ui.Display(head, name, Theme.FontNormal, Theme.Text, TextAnchor.MiddleLeft, "EventName");
             Ui.Size(t, -1, 100, 1);
             var chip = Ui.Chip(head, countdown(), Color.Lerp(accent, Theme.Background, 0.55f), Theme.Text, 22, 48, accent, "Countdown");
-            Live(chip.GetComponentInChildren<UnityEngine.UI.Text>(), countdown);
+            Live(chip.GetComponentInChildren<TMP_Text>(), countdown);
         }
 
         private void Modifiers(RectTransform body)

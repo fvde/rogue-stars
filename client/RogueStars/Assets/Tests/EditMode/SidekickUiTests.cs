@@ -6,6 +6,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine.UI;
 
 namespace RogueStars.Client.Tests
@@ -119,7 +120,7 @@ namespace RogueStars.Client.Tests
             // the screen: no levels, no Lv-up button, no genes line, the ability of the star
             _f.Service.State.Aliens.Owned["alien_pebblehorn"] = new OwnedAlien { TypeId = "alien_pebblehorn", Stars = 3, Level = 40 };
             _f.App.Router.Push(new AliensScreen());
-            var texts = _f.App.Router.Current.Root.GetComponentsInChildren<Text>(true).Select(t => t.text).ToList();
+            var texts = _f.App.Router.Current.Root.GetComponentsInChildren<TMP_Text>(true).Select(t => t.text).ToList();
             Assert.That(texts.Any(t => t.StartsWith("Lv ") || t.StartsWith("Lv up")), Is.False, string.Join(" | ", texts));
             Assert.That(texts.Any(t => t.StartsWith("Genes")), Is.False, "genes stay hidden until they exist (AL1)");
             Assert.That(texts.Any(t => t.Contains("hero_xp") || t.Contains("blueprint_tokens")), Is.False, "display names, never ids (AL1)");
@@ -139,7 +140,7 @@ namespace RogueStars.Client.Tests
             _f.Service.State.Aliens.Owned["alien_blorp"] = new OwnedAlien { TypeId = "alien_blorp" };
             _f.Service.State.Aliens.Owned["alien_zib"] = new OwnedAlien { TypeId = "alien_zib" };
             _f.App.Router.Push(new BreedingScreen("alien_blorp"));
-            var texts = _f.App.Router.Current.Root.GetComponentsInChildren<Text>(true).Select(t => t.text).ToList();
+            var texts = _f.App.Router.Current.Root.GetComponentsInChildren<TMP_Text>(true).Select(t => t.text).ToList();
             Assert.That(texts, Does.Contain(BreedingScreen.Intro));
             Assert.That(texts.Any(t => t.Contains("(power)")), Is.False, "no gene stats");
             if (BreedingSystem.Slots(_f.Service.State, c) == 0)

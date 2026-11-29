@@ -9,6 +9,7 @@ using RogueStars.Client.Services;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -398,7 +399,7 @@ namespace RogueStars.Client.Tests
         private static void AssertNoTotal(Transform root, BattleResult battle)
         {
             bool sawRound = false;
-            foreach (var t in root.GetComponentsInChildren<Text>(true))
+            foreach (var t in root.GetComponentsInChildren<TMP_Text>(true))
             {
                 if (t.name != "Round") continue;
                 sawRound = true;

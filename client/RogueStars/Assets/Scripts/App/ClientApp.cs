@@ -4,6 +4,7 @@ using RogueStars.Client.Screens;
 using RogueStars.Client.Services;
 using RogueStars.Client.UiKit;
 using RogueStars.Rules.Core;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -231,7 +232,7 @@ namespace RogueStars.Client.App
     {
         private readonly ClientApp _app;
         private readonly RectTransform _root;
-        private readonly List<KeyValuePair<Text, Func<string>>> _live = new List<KeyValuePair<Text, Func<string>>>();
+        private readonly List<KeyValuePair<TMP_Text, Func<string>>> _live = new List<KeyValuePair<TMP_Text, Func<string>>>();
 
         public ResourceBar(ClientApp app, RectTransform root) { _app = app; _root = root; }
 
@@ -340,7 +341,7 @@ namespace RogueStars.Client.App
             string who = s.State != null ? (s.State.DisplayName ?? s.State.PlayerId) : "…";
             var name = Screens.SliceKit.Chunky(profile.transform, who, 38, Color.white, TextAnchor.UpperLeft, "Name");
             Ui.Stretch(name.rectTransform, 150, 14, 6, 70);
-            name.horizontalOverflow = HorizontalWrapMode.Wrap;
+            name.textWrappingMode = TextWrappingModes.Normal;
             // the worm's power only (owner: no attack icon, no connection status; the mode is in Settings)
             var power = Screens.SliceKit.Chunky(profile.transform, s.State != null && s.Engine != null ? Fmt.Num(Power()) : "", 34, new Color32(0xFF, 0xD0, 0x48, 255), TextAnchor.LowerLeft, "Power");
             Ui.Stretch(power.rectTransform, 196, 70, 6, 16);
@@ -369,15 +370,15 @@ namespace RogueStars.Client.App
                 cb.onClick.AddListener(() => ShowCurrency(id));
                 KitV2.BarIcon(chip.rectTransform, KitV2.CurrencyIcon(id), "Icon", 56); // the one bar icon slot
                 var t = Screens.SliceKit.Chunky(chip.transform, "", 28, Color.white, TextAnchor.MiddleCenter, "Chip:" + id);
-                t.resizeTextForBestFit = true; t.resizeTextMinSize = 16; t.resizeTextMaxSize = t.fontSize;
+                t.enableAutoSizing = true; t.fontSizeMin = 16; t.fontSizeMax = t.fontSize;
                 Ui.Stretch(t.rectTransform, KitV2.BarTextLeft(56), 0, 6, 0);
-                _live.Add(new KeyValuePair<Text, Func<string>>(t, () => ChipText(id)));
+                _live.Add(new KeyValuePair<TMP_Text, Func<string>>(t, () => ChipText(id)));
                 if (s.Content.Regen(id) != null)
                 {
                     // the regen timer sits under its pill (it ran into the next chip)
                     var timer = Screens.SliceKit.Chunky(cell, "", 22, new Color32(0xC9, 0xCF, 0xF5, 255), TextAnchor.UpperCenter, "Timer:" + id);
                     Ui.Size(timer, ChipWidth, 28, 0);
-                    _live.Add(new KeyValuePair<Text, Func<string>>(timer, () => RegenTimer(id)));
+                    _live.Add(new KeyValuePair<TMP_Text, Func<string>>(timer, () => RegenTimer(id)));
                 }
             }
             if (HubLayout.VisibleCurrencies(s.State, s.Content).Count > 0)
@@ -452,13 +453,13 @@ namespace RogueStars.Client.App
                 var cell = KitV2.Place(host, "Cell:" + id, x, 123, w, 69 + 34);
                 Action plus = id == Currencies.Stamina ? (Action)(() => StaminaModal.Show(_app.Router.Current, _app)) : () => ShowCurrency(id);
                 var pill = KitV2.CurrencyPill(cell, 0, 0, w, KitCurrencyIcon(id), ChipText(id), plus, "ChipBg:" + id);
-                var amount = pill.Find("Amount").GetComponent<Text>();
+                var amount = pill.Find("Amount").GetComponent<TMP_Text>();
                 amount.name = "Chip:" + id;
-                _live.Add(new KeyValuePair<Text, Func<string>>(amount, () => ChipText(id)));
+                _live.Add(new KeyValuePair<TMP_Text, Func<string>>(amount, () => ChipText(id)));
                 if (s.Content.Regen(id) != null)
                 {
                     var timer = KitV2.Text(cell, "", 0, 71, w, 32, 26.7f, new Color32(0xC9, 0xCF, 0xF5, 255), TextAnchor.MiddleCenter, "Timer:" + id);
-                    _live.Add(new KeyValuePair<Text, Func<string>>(timer, () => RegenTimer(id)));
+                    _live.Add(new KeyValuePair<TMP_Text, Func<string>>(timer, () => RegenTimer(id)));
                 }
                 x += w + 16;
             }
@@ -492,8 +493,8 @@ namespace RogueStars.Client.App
             }
             KitV2.ScreenBarPills(host, pills, (t, key) =>
             {
-                if (key.StartsWith("timer:")) { string id = key.Substring(6); _live.Add(new KeyValuePair<Text, Func<string>>(t, () => RegenTimer(id))); }
-                else { string id = key; _live.Add(new KeyValuePair<Text, Func<string>>(t, () => ChipText(id))); }
+                if (key.StartsWith("timer:")) { string id = key.Substring(6); _live.Add(new KeyValuePair<TMP_Text, Func<string>>(t, () => RegenTimer(id))); }
+                else { string id = key; _live.Add(new KeyValuePair<TMP_Text, Func<string>>(t, () => ChipText(id))); }
             });
             Tick();
         }

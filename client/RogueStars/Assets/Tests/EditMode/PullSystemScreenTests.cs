@@ -6,6 +6,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -31,7 +32,7 @@ namespace RogueStars.Client.Tests
             _f.Service.Refresh(_ => { });
         }
 
-        private static Text FindText(Transform root, string name) => root.GetComponentsInChildren<Text>(true).FirstOrDefault(t => t.name == name);
+        private static TMP_Text FindText(Transform root, string name) => root.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(t => t.name == name);
         private static Button Find(Transform root, string name) => root.GetComponentsInChildren<Button>(true).FirstOrDefault(b => b.name == name);
 
         [Test]
@@ -72,7 +73,7 @@ namespace RogueStars.Client.Tests
             result.Items.Add(new GachaPullItem { Kind = RewardKinds.Alien, Id = "alien_blorp", Amount = 1, Tier = Rarity.Common, Shards = 50, Note = "new" });
             result.Items.Add(new GachaPullItem { Kind = RewardKinds.Alien, Id = "alien_nebulisk", Amount = 1, Tier = Rarity.Mythic, Shards = 50, Note = "shards" });
             var modal = screen.Reveal(result);
-            var texts = modal.Root.GetComponentsInChildren<Text>(true).Select(t => t.text).ToList();
+            var texts = modal.Root.GetComponentsInChildren<TMP_Text>(true).Select(t => t.text).ToList();
             Assert.That(texts.Any(t => t.Contains("NEW")), Is.True);
             Assert.That(texts.Any(t => t.Contains("+50 shards")), Is.True);
         }
@@ -134,7 +135,7 @@ namespace RogueStars.Client.Tests
             Assert.That(targets, Does.Contain("alien_nebulisk"));
             Find(screen.Root.transform, "Target:alien_nebulisk").onClick.Invoke();
             var quote = screen.Root.GetComponentsInChildren<Transform>(true).First(t => t.name == "Quote");
-            var lines = quote.GetComponentsInChildren<Text>(true).Select(t => t.text).ToList();
+            var lines = quote.GetComponentsInChildren<TMP_Text>(true).Select(t => t.text).ToList();
             Assert.That(lines.Any(t => t.Contains("2560") || t.Contains("2,560")), Is.True, string.Join(" | ", lines));
             Assert.That(lines.Any(t => t.Contains("Grain")), Is.True);
             Assert.That(lines.Any(t => t.Contains("10 Nebulisk shards")), Is.True);

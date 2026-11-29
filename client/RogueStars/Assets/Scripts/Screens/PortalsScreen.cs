@@ -4,6 +4,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -31,7 +32,7 @@ namespace RogueStars.Client.Screens
         private string _selected;
         /// <summary>Scroll the map to the focused node on the next build (opening, tab or page change).</summary>
         private bool _focus = true;
-        private Text _stamina;
+        private TMP_Text _stamina;
         public const int DarkSidePageSize = 25;
         /// <summary>Dark Side pages browsable past the one holding the next level.</summary>
         public const int DarkSidePagesAhead = 1;
@@ -71,7 +72,7 @@ namespace RogueStars.Client.Screens
         /// Daily Biomass surge: the first won portal runs of the day pay Biomass ×N. Null (nothing shown) until Biomass has a
         /// use (RunSystem.BiomassSurgeActive): no surge counter or text before the City / worm levels.
         /// </summary>
-        public static Text SurgeLabel(Transform parent, GameState s, ContentDb c, long now)
+        public static TMP_Text SurgeLabel(Transform parent, GameState s, ContentDb c, long now)
         {
             if (!RunSystem.BiomassSurgeActive(s, c, now)) return null;
             int left = RunSystem.BiomassBonusRunsLeft(s, c, now);
@@ -223,7 +224,7 @@ namespace RogueStars.Client.Screens
         protected override void BuildHeaderExtras(RectTransform header)
         {
             var chip = Ui.Chip(header, "", Theme.Panel, Theme.Text, 28, 64, null, "StaminaChip");
-            _stamina = chip.GetComponentInChildren<Text>();
+            _stamina = chip.GetComponentInChildren<TMP_Text>();
             var dot = Ui.Panel(chip, Color.white, "Icon");
             dot.sprite = World.SummonArt.CurrencyIcon(Currencies.Stamina); dot.preserveAspect = true; dot.raycastTarget = false;
             Ui.Size(dot, 40, 40, 0);
@@ -584,7 +585,7 @@ namespace RogueStars.Client.Screens
                 side.anchoredPosition = new Vector2(right ? 26 : -26, 0);
                 var align = right ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
                 float y = 0;
-                Text SideText(string text, int size, Color color, string name, float h)
+                TMP_Text SideText(string text, int size, Color color, string name, float h)
                 {
                     var t = SliceKit.Chunky(side, text, size, color, align, name);
                     var r = t.rectTransform;
@@ -708,7 +709,7 @@ namespace RogueStars.Client.Screens
             var prog = RunSystem.Progress(State, Content, level.Id);
             var head = Ui.Row(Footer, CardTitleH, 12);
             string name = LevelTitle(level);
-            Ui.Display(head, name, 44, Theme.Text, TextAnchor.MiddleLeft, "LevelName").horizontalOverflow = HorizontalWrapMode.Overflow;
+            Ui.Display(head, name, 44, Theme.Text, TextAnchor.MiddleLeft, "LevelName").textWrappingMode = TextWrappingModes.NoWrap;
             var threat = Ui.Label(head, "Threat " + level.Threat + (mode == RunMode.Overcharged && portal != null ? " + " + portal.OverchargedThreatBonus : ""), Theme.FontSmall, Theme.TextDim, TextAnchor.MiddleRight);
             Ui.Size(threat, 220, -1, 0);
             // biome identity: [NEW BIOME] [×2 Ore] [Heat +25%] [Chill −50%] (an empty row keeps the card's height elsewhere)
@@ -742,8 +743,8 @@ namespace RogueStars.Client.Screens
             var start = Ui.Button(row, unlocked ? (mode == RunMode.Burrow ? "DIVE" : "START RUN") : "LOCKED", () => Start(portal, level, mode, cost),
                 unlocked ? Theme.Accent : Theme.Button, -1, StartH, unlocked && gateOpen && portal != null, 52);
             start.name = "StartRun";
-            var label = start.GetComponentInChildren<Text>();
-            label.alignment = TextAnchor.MiddleLeft;
+            var label = start.GetComponentInChildren<TMP_Text>();
+            label.alignment = TextAlignmentOptions.MidlineLeft;
             label.rectTransform.offsetMin = new Vector2(40, label.rectTransform.offsetMin.y);
             bool afford = State.Wallet.CanAfford(cost.Currency, cost.Amount);
             var costChip = Ui.Chip(label.transform.parent, cost.Amount + " " + Fmt.CurrencyName(cost.Currency).ToLowerInvariant(),

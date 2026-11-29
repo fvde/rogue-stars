@@ -5,6 +5,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -47,7 +48,7 @@ namespace RogueStars.Client.Screens
             float s = (w > 100 ? w : 1080) / 1080f;
             var root = SliceCards.Overlay(layer, "Choose a signature", out var modal);
             SliceCards.Header(root, s, VioletRibbon, "CHOOSE YOUR SIGNATURE", "Title", "It gives this run its identity!");
-            var title = root.Find("Ribbon/Title")?.GetComponent<Text>();
+            var title = root.Find("Ribbon/Title")?.GetComponent<TMP_Text>();
             if (title != null) title.fontSize = (int)(62 * s);
             float step = Mathf.Min(300, 900f / Math.Max(1, offer.Count)), y = 1050;
             foreach (var id in offer)

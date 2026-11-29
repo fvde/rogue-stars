@@ -9,6 +9,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -82,10 +83,10 @@ namespace RogueStars.Client.Tests
             // the battle board's speed button (bottom left) cycles the same shared setting, never a battle-only speed
             var button = Find(battle.Root, "SpeedButton");
             Assert.That(button, Is.Not.Null);
-            Assert.That(Find(button, "SpeedText").GetComponent<Text>().text, Is.EqualTo("x0.5"));
+            Assert.That(Find(button, "SpeedText").GetComponent<TMP_Text>().text, Is.EqualTo("x0.5"));
             button.GetComponent<Button>().onClick.Invoke();
             Assert.That(PlaySpeed.Current, Is.EqualTo(battle.Speed), "one setting");
-            Assert.That(Find(button, "SpeedText").GetComponent<Text>().text, Is.EqualTo(battle.SpeedLabel));
+            Assert.That(Find(button, "SpeedText").GetComponent<TMP_Text>().text, Is.EqualTo(battle.SpeedLabel));
             while (!Mathf.Approximately(battle.Speed, 0.5f)) battle.CycleSpeed();
             float half = battle.StepSeconds;
             _f.App.Router.Pop();
@@ -263,8 +264,8 @@ namespace RogueStars.Client.Tests
             var pr = (RectTransform)plate; var or = (RectTransform)order;
             Assert.That(pr.rect.width, Is.GreaterThanOrEqualTo(or.rect.width));
             Assert.That(pr.rect.height, Is.GreaterThanOrEqualTo(or.rect.height));
-            var caption = order.GetComponentsInChildren<Text>(true).First(t => t.text == "NEXT");
-            Assert.That(caption.GetComponent<Outline>(), Is.Not.Null, "the NEXT label is outlined (Kit.Legible)");
+            var caption = order.GetComponentsInChildren<TMP_Text>(true).First(t => t.text == "NEXT");
+            Assert.That(KitLabel.IsOutlined(caption), Is.True, "the NEXT label is outlined (Kit.Legible)");
         }
     }
 }

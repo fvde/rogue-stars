@@ -4,6 +4,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -61,12 +62,12 @@ namespace RogueStars.Client.Screens
                 var tile = SummonKit.RewardTile(card.transform, reward, 160, null, soldOut, null);
                 SummonKit.Place(tile, new Vector2(0.5f, 1), new Vector2(0, -88), new Vector2(160, 160));
                 var limit = Ui.Label(card.transform, SummonView.LimitText(prog, item), 26, Theme.Hex(0xC9B8FF), TextAnchor.MiddleCenter, "Limit");
-                limit.fontStyle = FontStyle.Bold;
+                limit.fontStyle = FontStyles.Bold;
                 SummonKit.Place(limit, new Vector2(0.5f, 1), new Vector2(0, -256), new Vector2(cell - 10, 40));
                 var buy = SummonKit.ActionButton(card.transform, "", SummonArt.IconOfCurrency(def.TokenCurrency), Fmt.Num(item.Price),
                     () => Run(new SummonExchangeBuy { EventType = Type, ItemId = item.Id }), SummonKit.Lime, -1, 110, !soldOut && afford, "Buy:" + item.Id);
                 SummonKit.Place(buy, new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(cell - 36, 110));
-                if (soldOut) { var c = buy.GetComponentsInChildren<Text>(); if (c.Length > 0) c[c.Length - 1].text = "Sold out"; }
+                if (soldOut) { var c = buy.GetComponentsInChildren<TMP_Text>(); if (c.Length > 0) c[c.Length - 1].text = "Sold out"; }
             }
         }
 

@@ -1,5 +1,6 @@
 using System;
 using RogueStars.Client.UiKit;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -77,7 +78,7 @@ namespace RogueStars.Client.Screens
         /// The speed button (name <c>SpeedChip</c>): the &gt;&gt; icon and the current speed (<c>SpeedText</c>), one tap = the next
         /// speed. Placed on the 1080-wide reference grid from the bottom (same look on the board and in battle).
         /// </summary>
-        public static Text BuildChip(RectTransform parent, float s, float x, float y, float w, float h, Action onTap, float current)
+        public static TMP_Text BuildChip(RectTransform parent, float s, float x, float y, float w, float h, Action onTap, float current)
         {
             var chip = Ui.Button(parent, "", () => onTap(), new Color32(0x3A, 0x2E, 0x58, 245), w * s, h * s, true, 20);
             chip.name = "SpeedChip";
@@ -93,7 +94,7 @@ namespace RogueStars.Client.Screens
             var text = SliceKit.Chunky(chip.transform, Label(current), (int)(46 * s), Color.white, TextAnchor.MiddleCenter, "SpeedText");
             text.rectTransform.anchorMin = text.rectTransform.anchorMax = new Vector2(0.68f, 0.5f);
             text.rectTransform.sizeDelta = new Vector2(120 * s, 60 * s);
-            text.resizeTextForBestFit = true; text.resizeTextMinSize = 20; text.resizeTextMaxSize = (int)(46 * s);
+            text.enableAutoSizing = true; text.fontSizeMin = 20; text.fontSizeMax = (int)(46 * s);
             return text;
         }
     }

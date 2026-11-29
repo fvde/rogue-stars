@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -13,7 +14,7 @@ namespace RogueStars.Client.UiKit
 
         private Button _button;
         private Image _face, _lip, _shine;
-        private Text _label;
+        private TMP_Text _label;
         private Color _faceColor;
         private bool _hasLip;
         private bool _applied;
@@ -21,7 +22,7 @@ namespace RogueStars.Client.UiKit
 
         public Color FaceColor => _faceColor;
 
-        public void Init(Button button, Image face, Image lip, Image shine, Text label, Color faceColor, bool hasLip)
+        public void Init(Button button, Image face, Image lip, Image shine, TMP_Text label, Color faceColor, bool hasLip)
         {
             _button = button; _face = face; _lip = lip; _shine = shine; _label = label; _faceColor = faceColor; _hasLip = hasLip;
             Apply();

@@ -56,7 +56,7 @@ namespace RogueStars.Client.UiKit
             if (hit == null) return null;
             var h = ExecuteEvents.GetEventHandler<IPointerClickHandler>(hit);
             if (h == null) h = ExecuteEvents.GetEventHandler<IPointerDownHandler>(hit);
-            if (h == null || h.GetComponent<InputField>() != null) return null;
+            if (h == null || h.GetComponent<TMPro.TMP_InputField>() != null) return null;
             var sel = h.GetComponent<Selectable>();
             if (sel != null) return sel.IsInteractable() ? h.transform : null;
             return h.GetComponent<HoldButton>() != null ? h.transform : null;

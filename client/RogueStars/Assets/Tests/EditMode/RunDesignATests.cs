@@ -7,6 +7,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -49,7 +50,7 @@ namespace RogueStars.Client.Tests
         private static string Texts(Transform root)
         {
             var parts = new List<string>();
-            foreach (var t in root.GetComponentsInChildren<Text>(true)) if (t.gameObject.activeInHierarchy) parts.Add(t.text);
+            foreach (var t in root.GetComponentsInChildren<TMP_Text>(true)) if (t.gameObject.activeInHierarchy) parts.Add(t.text);
             return string.Join(" | ", parts);
         }
 
@@ -103,10 +104,10 @@ namespace RogueStars.Client.Tests
             var lv = RunSystem.LevelInfo(C, run);
             Assert.That(hud.Atk, Is.EqualTo(w.Atk));
             Assert.That(screen.HudText, Does.Contain("HP " + Fmt.Num(Math.Round(w.Hp)) + " / " + Fmt.Num(Math.Round(w.MaxHp))));
-            Assert.That(FindNamed(strip, "AtkChip").GetComponent<Text>().text, Is.EqualTo(Fmt.Num(Math.Round(w.Atk))));
-            Assert.That(FindNamed(strip, "DefChip").GetComponent<Text>().text, Is.EqualTo(Fmt.Num(Math.Round(w.Def))));
-            Assert.That(FindNamed(screen.Root, "SkillCount").GetComponent<Text>().text, Is.EqualTo(RunSystem.BuildSize(run).ToString()), "the skills book's count");
-            Assert.That(FindNamed(strip, "LvNumber").GetComponent<Text>().text, Is.EqualTo("Lv. " + lv.Level));
+            Assert.That(FindNamed(strip, "AtkChip").GetComponent<TMP_Text>().text, Is.EqualTo(Fmt.Num(Math.Round(w.Atk))));
+            Assert.That(FindNamed(strip, "DefChip").GetComponent<TMP_Text>().text, Is.EqualTo(Fmt.Num(Math.Round(w.Def))));
+            Assert.That(FindNamed(screen.Root, "SkillCount").GetComponent<TMP_Text>().text, Is.EqualTo(RunSystem.BuildSize(run).ToString()), "the skills book's count");
+            Assert.That(FindNamed(strip, "LvNumber").GetComponent<TMP_Text>().text, Is.EqualTo("Lv. " + lv.Level));
             var xp = FindNamed(strip, "XpFill").GetComponent<Image>();
             Assert.That(xp.type, Is.EqualTo(Image.Type.Filled));
             Assert.That(xp.fillMethod, Is.EqualTo(Image.FillMethod.Horizontal));
@@ -117,8 +118,8 @@ namespace RogueStars.Client.Tests
             screen.Tick();
             Assert.That(Texts(FindNamed(strip, "CoinsChip")), Does.Contain(Fmt.Num(418)));
             // display text: white with the one thin dark outline, no drop shadow (owner, 2026-11-28)
-            Assert.That(FindNamed(strip, "AtkChip").GetComponents<Shadow>().Length, Is.EqualTo(1));
-            Assert.That(FindNamed(strip, "AtkChip").GetComponent<Shadow>(), Is.InstanceOf<Outline>());
+            Assert.That(FindNamed(strip, "AtkChip").GetComponents<Shadow>(), Is.Empty, "no mesh effect (TMP)");
+            Assert.That(KitLabel.IsOutlined(FindNamed(strip, "AtkChip").GetComponent<TMP_Text>()), Is.True, "the Outlined preset");
 
             // the cog opens the pause modal naming the level and the pending loot
             FindNamed(strip, "PauseButton").GetComponent<Button>().onClick.Invoke();
@@ -151,7 +152,7 @@ namespace RogueStars.Client.Tests
             RunScreen.BoardSpeed = 1;
             FindNamed(screen.Root, "SpeedChip").GetComponent<Button>().onClick.Invoke();
             Assert.That(RunScreen.BoardSpeed, Is.EqualTo(2f));
-            Assert.That(FindNamed(FindNamed(screen.Root, "SpeedChip"), "SpeedText").GetComponent<Text>().text, Is.EqualTo("x2"));
+            Assert.That(FindNamed(FindNamed(screen.Root, "SpeedChip"), "SpeedText").GetComponent<TMP_Text>().text, Is.EqualTo("x2"));
             RunScreen.BoardSpeed = 1;
         }
 
@@ -216,7 +217,7 @@ namespace RogueStars.Client.Tests
 
             for (int i = 1; i < commons.Count; i++) run.Skills.Add(commons[i].Id);
             var screen = Open();
-            Assert.That(FindNamed(screen.Root, "SkillCount").GetComponent<Text>().text, Is.EqualTo(RunSystem.BuildSize(run).ToString()));
+            Assert.That(FindNamed(screen.Root, "SkillCount").GetComponent<TMP_Text>().text, Is.EqualTo(RunSystem.BuildSize(run).ToString()));
             FindNamed(screen.Root, "SkillsButton").GetComponent<Button>().onClick.Invoke();
             foreach (var id in RunSystem.ActiveSkillIds(run)) Assert.That(FindNamed(_f.App.ModalLayer, "Skill:" + id), Is.Not.Null, "the list shows every skill: " + id);
         }
@@ -416,8 +417,8 @@ namespace RogueStars.Client.Tests
             _f.App.Router.Push(screen);
             var lo = _f.App.Session.Engine.BuildLoadout(S, _f.App.Session.NowMs);
             var strip = FindNamed(screen.Root, "TopStrip");
-            Assert.That(FindNamed(strip, "AtkChip").GetComponent<Text>().text, Is.EqualTo(Fmt.Num(Math.Round(lo.WormStats.Value(StatId.Atk)))));
-            Assert.That(FindNamed(strip, "DefChip").GetComponent<Text>().text, Is.EqualTo(Fmt.Num(Math.Round(lo.WormStats.Value(StatId.Def)))));
+            Assert.That(FindNamed(strip, "AtkChip").GetComponent<TMP_Text>().text, Is.EqualTo(Fmt.Num(Math.Round(lo.WormStats.Value(StatId.Atk)))));
+            Assert.That(FindNamed(strip, "DefChip").GetComponent<TMP_Text>().text, Is.EqualTo(Fmt.Num(Math.Round(lo.WormStats.Value(StatId.Def)))));
             // Q2: no run behind the battle → no level badge, no XP bar at all; only account max HP, ATK and DEF
             Assert.That(FindNamed(strip, "RunLevel").gameObject.activeSelf, Is.False, "no level badge outside a run");
             Assert.That(FindNamed(strip, "ExpIcon").gameObject.activeSelf, Is.False, "no EXP hexagon outside a run");
@@ -425,7 +426,7 @@ namespace RogueStars.Client.Tests
             Assert.That(FindNamed(strip, "AtkPill").gameObject.activeSelf && FindNamed(strip, "DefPill").gameObject.activeSelf && FindNamed(strip, "HpBar").gameObject.activeSelf, Is.True);
             Assert.That(screen.HudText, Does.StartWith("HP ").And.Contain("ATK ").And.Contain("DEF "));
             Assert.That(screen.HudText, Does.Not.Contain("Lv ").And.Not.Contain("XP "));
-            foreach (var t in strip.GetComponentsInChildren<Text>(false)) Assert.That(t.text, Does.Not.Contain("–"), t.name);
+            foreach (var t in strip.GetComponentsInChildren<TMP_Text>(false)) Assert.That(t.text, Does.Not.Contain("–"), t.name);
             // a passed context without stats gets them too
             var ctx = new BattleHudContext { Coins = 5 };
             var screen2 = new BattlePlaybackScreen(HandBattle(sk[0].Id, sk[1].Id, sk[2].Id), ctx);

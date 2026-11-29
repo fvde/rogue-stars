@@ -7,6 +7,7 @@ using RogueStars.Client.World.Anim;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -63,16 +64,16 @@ namespace RogueStars.Client.Screens
         private readonly List<FighterView> _views = new List<FighterView>();
         private int _next;
         private float _timer;
-        private Text _round;
+        private TMP_Text _round;
         /// <summary>Hero and mount kits: the hero's Ability HUD ("Starfall 2/4", "Feast in 2") and the mount's ("Scan Pulse in 2").</summary>
-        private Text _kitHero, _kitMount;
+        private TMP_Text _kitHero, _kitMount;
         private string _mountShot;
         private int _mountNext = -1, _mountReload;
         /// <summary>What the kit HUD showed (tests, screenshots).</summary>
         public readonly List<string> KitHud = new List<string>();
         public int Volleys { get; private set; }
         public int Abilities { get; private set; }
-        private Text _banner;
+        private TMP_Text _banner;
         private RectTransform _endPanel;
         private RectTransform _stage;
         /// <summary>Damage numbers, words and ability banners: a layer over every fighter (BT5), cleared when the battle ends.</summary>
@@ -246,10 +247,10 @@ namespace RogueStars.Client.Screens
             _speed = PlaySpeed.Allowed(ShopSystem.HasBattleSpeed3(State, Content, Now));
             float rowY = H - BottomRowFromBottom;
             var speed = KitV2.SpeedButton(d, 27, rowY, HudArt.Icon("speed"), SpeedLabel, () => { CycleSpeed(); RefreshSpeed(); });
-            _speedText = speed.transform.Find("SpeedText")?.GetComponent<Text>();
+            _speedText = speed.transform.Find("SpeedText")?.GetComponent<TMP_Text>();
             _endPanel = KitV2.Place(d, "EndPanel", 370, rowY, 340, 112);
             var cont = KitV2.SmallButton(_endPanel, "button_small_yellow", 0, 0, 340, 112, KitV2.Yellow, "Continue", Close, "ContinueButton");
-            cont.GetComponentInChildren<Text>().fontSize = 48;
+            cont.GetComponentInChildren<TMP_Text>().fontSize = 48;
             _endPanel.gameObject.SetActive(false);
             // not speed_button: its art has the "»" glyph baked in (it showed through the label)
             var logImg = KitV2.Box(d, "log_button", 893, rowY, 160, 112, KitV2.Navy, 26.7f, 6.7f, KitV2.Ink, null, "Button:Battle log");
@@ -281,7 +282,7 @@ namespace RogueStars.Client.Screens
         public static float DimTop(float designHeight) => Mathf.Max(1330, designHeight - DimHeight);
 
         private RectTransform _skillGrid;
-        private Text _speedText;
+        private TMP_Text _speedText;
         private UiModal _menu;
 
         private void RefreshSpeed()
@@ -585,7 +586,7 @@ namespace RogueStars.Client.Screens
             // enemy's big HP number over its HP bar (its shield shows only while it has one; no rage bar on the board)
             float barW = worm ? BarWidth : EnemyBarWidth;
             var hpText = KitV2.Text(root, Fmt.Num(f.StartHp), 0, 0, ViewSize.x, 10, worm ? 30 : 48, Color.white, TextAnchor.MiddleCenter, "HpText");
-            hpText.supportRichText = true;
+            hpText.richText = true;
             PinBottom(hpText.rectTransform, worm ? 170 : 116, worm ? 32 : 56, 1f);
             var hpBg = Ui.Rect(root, "HpHolder");
             PinBottom(hpBg, worm ? 132 : 66, worm ? 35 : 40, barW);
@@ -1128,11 +1129,11 @@ namespace RogueStars.Client.Screens
             // band starts below the NEXT plate (it floated up under it)
             var start = new Vector2(Mathf.Clamp(v.Root.anchoredPosition.x - 60, -520, 120), PopupCeiling - 20 - (_abilityLane++ % 3) * 64);
             holder.anchoredPosition = start;
-            Text cap = null;
+            TMP_Text cap = null;
             if (extra)
             {
                 cap = Ui.Label(holder, "EXTRA", 20, Theme.Gold, TextAnchor.LowerLeft, "Extra");
-                cap.fontStyle = FontStyle.Bold;
+                cap.fontStyle = FontStyles.Bold;
                 cap.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
                 cap.rectTransform.anchorMin = new Vector2(0, 1); cap.rectTransform.anchorMax = new Vector2(1, 1); cap.rectTransform.pivot = new Vector2(0, 0);
                 cap.rectTransform.sizeDelta = new Vector2(0, 26); cap.rectTransform.anchoredPosition = new Vector2(14, 0);
@@ -1224,12 +1225,11 @@ namespace RogueStars.Client.Screens
             holder.anchoredPosition = start;
             var label = SliceKit.Chunky(holder, text, size, color, TextAnchor.MiddleCenter);
             Ui.Stretch(label.rectTransform, 0, caption != null ? 36 : 0, 0, 0);
-            var outline = label.GetComponent<Outline>();
-            Text cap = null;
+            TMP_Text cap = null;
             if (caption != null)
             {
                 cap = Ui.Label(holder, caption, 26, color, TextAnchor.UpperCenter);
-                cap.fontStyle = FontStyle.Bold;
+                cap.fontStyle = FontStyles.Bold;
                 cap.rectTransform.anchorMin = new Vector2(0, 1); cap.rectTransform.anchorMax = Vector2.one; cap.rectTransform.pivot = new Vector2(0.5f, 1);
                 cap.rectTransform.sizeDelta = new Vector2(0, 36); cap.rectTransform.anchoredPosition = Vector2.zero;
             }
@@ -1242,7 +1242,6 @@ namespace RogueStars.Client.Screens
                 float a = t < 0.7f ? 1 : 1 - (t - 0.7f) / 0.3f;
                 label.color = new Color(color.r, color.g, color.b, a);
                 if (cap != null) cap.color = new Color(color.r, color.g, color.b, a);
-                if (outline != null) outline.effectColor = new Color(SliceKit.Ink.r, SliceKit.Ink.g, SliceKit.Ink.b, a);
             }, () => { v.LivePopups = Math.Max(0, v.LivePopups - 1); Ui.DestroyGo(holder.gameObject); });
         }
 
@@ -1338,8 +1337,8 @@ namespace RogueStars.Client.Screens
             if (_orderPlate != null) _orderPlate.SetActive(any);
             if (!any) return;
             var caption = Kit.Legible(Ui.Label(_order, "NEXT", 24, Theme.Cream));
-            caption.fontStyle = FontStyle.Bold;
-            caption.horizontalOverflow = HorizontalWrapMode.Overflow;
+            caption.fontStyle = FontStyles.Bold;
+            caption.textWrappingMode = TextWrappingModes.NoWrap;
             Ui.Size(caption, 84, -1, 0);
             int last = -2, shown = 0;
             for (int i = _next; i < _battle.Log.Count && shown < 6; i++)

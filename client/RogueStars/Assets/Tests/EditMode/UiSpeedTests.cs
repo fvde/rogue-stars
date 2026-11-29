@@ -6,6 +6,7 @@ using RogueStars.Client.Screens;
 using RogueStars.Client.UiKit;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -27,7 +28,7 @@ namespace RogueStars.Client.Tests
             var press = _f.App.Press;
             Assert.That(press, Is.Not.Null, "the app's canvas carries the press feedback");
             var b = Ui.Button(_f.App.Root, "Go", () => { });
-            var target = UiPress.Target(b.GetComponentInChildren<Text>().gameObject);
+            var target = UiPress.Target(b.GetComponentInChildren<TMP_Text>().gameObject);
             Assert.That(target, Is.SameAs(b.transform), "a press on the caption presses its button");
             press.Press(target);
             Assert.That(b.transform.localScale.x, Is.EqualTo(UiPress.PressScale).Within(1e-4));
@@ -190,7 +191,7 @@ namespace RogueStars.Client.Tests
             Assert.That(Child(screen, "Item:c"), Is.SameAs(c));
             var b2 = Child(screen, "Item:b");
             Assert.That(b2, Is.Not.SameAs(b));
-            Assert.That(b2.GetComponent<Text>().text, Is.EqualTo("b=20"));
+            Assert.That(b2.GetComponent<TMP_Text>().text, Is.EqualTo("b=20"));
 
             screen.Items.Clear(); screen.Items.AddRange(new[] { "c", "d", "a" });
             screen.Refresh();
@@ -211,7 +212,7 @@ namespace RogueStars.Client.Tests
             screen.Total = 42;
             _f.App.Session.NotifyChanged();
             Assert.That(Child(screen, "Total"), Is.SameAs(total));
-            Assert.That(total.GetComponent<Text>().text, Is.EqualTo("total 42"));
+            Assert.That(total.GetComponent<TMP_Text>().text, Is.EqualTo("total 42"));
         }
 
         [Test]
@@ -220,11 +221,11 @@ namespace RogueStars.Client.Tests
             _f.Service.DevGrantStarterKit();
             var bar = _f.App.Bar;
             bar.Rebuild();
-            var chip = _f.App.Root.GetComponentsInChildren<Text>(true).First(t => t.name == "Chip:" + Currencies.Diamonds);
+            var chip = _f.App.Root.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "Chip:" + Currencies.Diamonds);
             int builds = bar.Builds;
             _f.Service.State.Wallet.Add(Currencies.Diamonds, 123);
             _f.App.Session.NotifyChanged();
-            var after = _f.App.Root.GetComponentsInChildren<Text>(true).First(t => t.name == "Chip:" + Currencies.Diamonds);
+            var after = _f.App.Root.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "Chip:" + Currencies.Diamonds);
             Assert.That(after, Is.SameAs(chip), "same chip, not a rebuilt bar");
             Assert.That(bar.Builds, Is.EqualTo(builds));
             Assert.That(after.text, Is.EqualTo(Fmt.Num(_f.Service.State.Wallet.Get(Currencies.Diamonds))));

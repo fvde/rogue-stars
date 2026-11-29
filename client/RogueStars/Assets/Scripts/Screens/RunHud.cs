@@ -3,6 +3,7 @@ using RogueStars.Client.App;
 using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -28,7 +29,7 @@ namespace RogueStars.Client.Screens
         public RectTransform Root;
         public Button LeftButton;
         public UiBar Hp;
-        public Text Atk, Def, Skills, Extra, Level, Coins;
+        public TMP_Text Atk, Def, Skills, Extra, Level, Coins;
         public Image XpFill;
         public RectTransform CoinsChip;
         /// <summary>"XP 3 / 8" of the shown level (the ring has no text; tapping it shows this).</summary>
@@ -52,7 +53,7 @@ namespace RogueStars.Client.Screens
             // left: pause (run) / skip (battle) — a square outlined button
             var left = Ui.Button(row, leftLabel, onLeft, new Color(1, 1, 1, 0.06f), 92, 92, true, 34);
             left.name = leftName;
-            left.GetComponentInChildren<Text>().color = Theme.Text;
+            left.GetComponentInChildren<TMP_Text>().color = Theme.Text;
             UiShapes.Outline((RectTransform)left.transform, new Color(1, 1, 1, 0.2f), 24, 3);
             s.LeftButton = left;
 
@@ -63,7 +64,7 @@ namespace RogueStars.Client.Screens
             s.Hp = Ui.Bar(mid, 1, Theme.Bad, "", 40);
             s.Hp.Fill.parent.name = "HpBar";
             s.Hp.Fill.parent.GetComponent<Image>().color = Theme.Hex(0x3A1C22);
-            s.Hp.Label.alignment = TextAnchor.MiddleLeft;
+            s.Hp.Label.alignment = TextAlignmentOptions.MidlineLeft;
             s.Hp.Label.rectTransform.offsetMin = new Vector2(18, 0);
             s.Hp.Label.fontSize = 26;
             var stats = Ui.Row(mid, 38, 18, null, 0, "StatLine");
@@ -105,17 +106,17 @@ namespace RogueStars.Client.Screens
                 var dot = Ui.Dot(chip, Theme.Hex(0xFFC23D), 28);
                 dot.transform.SetAsFirstSibling();
                 chip.GetComponent<HorizontalLayoutGroup>().spacing = 10;
-                s.Coins = chip.GetComponentInChildren<Text>();
+                s.Coins = chip.GetComponentInChildren<TMP_Text>();
                 s.CoinsChip = chip;
             }
             return s;
         }
 
-        private static Text StatText(RectTransform row, string name)
+        private static TMP_Text StatText(RectTransform row, string name)
         {
             var t = Ui.Display(row, "", 28, Theme.Hex(0xE8DCCB), TextAnchor.MiddleLeft, name);
-            t.supportRichText = true;
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.richText = true;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
             Ui.Size(t, -1, -1, 0);
             return t;
         }
@@ -141,7 +142,7 @@ namespace RogueStars.Client.Screens
         /// <summary>Plain-text view of the strip (tests): "HP a / b | ATK n | DEF n | Lv n | XP x / y | SKILLS n".</summary>
         public string Summary => string.Join(" | ", new[] { Hp?.Label?.text, Plain(Atk), Plain(Def), "Lv " + Level?.text, XpText, Plain(Skills) });
 
-        public static string Plain(Text t) => t == null ? null : System.Text.RegularExpressions.Regex.Replace(t.text, "<[^>]+>", "");
+        public static string Plain(TMP_Text t) => t == null ? null : System.Text.RegularExpressions.Regex.Replace(t.text, "<[^>]+>", "");
 
         // ---- boss clock -------------------------------------------------------------------------
 
@@ -154,7 +155,7 @@ namespace RogueStars.Client.Screens
             var row = Ui.Row(parent, ClockH, 16, null, 0, "BossClock");
             row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
             var roll = Ui.Display(row, info.RollText, 32, ClockGold, TextAnchor.MiddleLeft, "RollCounter");
-            roll.horizontalOverflow = HorizontalWrapMode.Overflow;
+            roll.textWrappingMode = TextWrappingModes.NoWrap;
             Ui.Size(roll, 190, 44, 0);
             var track = Ui.Rect(row, "ClockTrack");
             Ui.Size(track, -1, 26, 1);
@@ -180,7 +181,7 @@ namespace RogueStars.Client.Screens
                 rt.sizeDelta = new Vector2(10, 42);
             }
             var boss = Ui.Display(row, "BOSS", 30, BossPink, TextAnchor.MiddleRight, "BossLabel");
-            boss.horizontalOverflow = HorizontalWrapMode.Overflow;
+            boss.textWrappingMode = TextWrappingModes.NoWrap;
             Ui.Size(boss, 90, 44, 0);
             return row;
         }

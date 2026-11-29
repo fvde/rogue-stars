@@ -23,7 +23,7 @@ namespace RogueStars.Client.Screens
         public override string Title => "Settings";
         public override bool AutoRebuild => false; // keep text inputs intact
 
-        /// <summary>The modular controls V2 trial switch (off = the previous controls and UnityEngine.UI.Text labels).</summary>
+        /// <summary>The modular controls V2 trial switch (off = the previous controls and TMP_Text labels).</summary>
         public static bool Modular = true;
 
         /// <summary>The trial is on and its assets are built.</summary>

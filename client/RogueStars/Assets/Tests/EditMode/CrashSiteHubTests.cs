@@ -7,6 +7,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -184,7 +185,7 @@ namespace RogueStars.Client.Tests
             string uid = CitySystem.LaunchPod(S).Uid;
             city.Select(uid);
             var card = city.Root.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "BuildingCard");
-            Assert.That(card.GetComponentsInChildren<Text>(true).First(t => t.name == "Name").text, Is.EqualTo("Launch Pod"));
+            Assert.That(card.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "Name").text, Is.EqualTo("Launch Pod"));
             Assert.That(Btn(card, "Worker:alien_blorp"), Is.Not.Null);
             foreach (var n in new[] { "Upgrade", "StarUp", "Move", "Store", "UpgradeRow", "Actions", "LevelLine", "Output" })
                 Assert.That(Has(card, n), Is.False, n);
@@ -234,7 +235,7 @@ namespace RogueStars.Client.Tests
             Assert.That(moment.FeatureIds, Is.EqualTo(new[] { Features.Aliens, Features.AlienSquad }));
             Assert.That(moment.PageCount, Is.EqualTo(C.Feature(Features.Aliens).Intro.Count + C.Feature(Features.AlienSquad).Intro.Count));
             moment.ShowPage(moment.PageCount - 2);
-            Assert.That(moment.Root.GetComponentsInChildren<Text>(true).First(t => t.name == "StepText").text, Does.Contain("join your runs"));
+            Assert.That(moment.Root.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "StepText").text, Does.Contain("join your runs"));
             moment.ShowPage(moment.PageCount - 1);
             moment.Claim();
             Assert.That(S.Onboarding.Celebrated, Does.Contain(Features.AlienSquad));

@@ -5,6 +5,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -21,14 +22,14 @@ namespace RogueStars.Client.Screens
         public static readonly Color PillEdge = new Color32(0x0E, 0x0A, 0x14, 255);
 
         /// <summary>White display text with the one thin dark outline (<see cref="Ui.Outlined"/>: numbers, titles).</summary>
-        public static Text Chunky(Transform parent, string text, int size, Color? color = null, TextAnchor align = TextAnchor.MiddleCenter, string name = "Label")
+        public static TMP_Text Chunky(Transform parent, string text, int size, Color? color = null, TextAnchor align = TextAnchor.MiddleCenter, string name = "Label")
         {
             var t = Ui.Display(parent, text != null ? text.Replace("→", "»") : text, size, color ?? Color.white, align, name);
-            t.font = Ui.FontFor(t.text);
+            KitLabel.SetFont(t, true);
             t.fontSize = size; // exact: chunky text is sized against the references (no Theme.Type scaling)
             t.raycastTarget = false;
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.overflowMode = TextOverflowModes.Overflow;
             return Ui.Outlined(t, Ink);
         }
 
@@ -121,7 +122,7 @@ namespace RogueStars.Client.Screens
         public const float CogSize = 84, CogHubFraction = 0.46f;
         public static readonly Color CogTint = new Color32(0xD2, 0xD8, 0xEA, 255);
         public Image XpFill, HpFill;
-        public Text Level, HpText, Atk, Def, Coins, Skills;
+        public TMP_Text Level, HpText, Atk, Def, Coins, Skills;
         public RectTransform CoinsChip, AtkPill, DefPill;
         public string XpText = "";
         private string _hpLine = "", _atkLine = "", _defLine = "", _skillsLine = "";
@@ -163,8 +164,8 @@ namespace RogueStars.Client.Screens
             h.XpFill = xp;
             var lvText = SliceKit.Chunky(lvl.transform, "Lv. 1", (int)(42 * s), Color.white, TextAnchor.MiddleCenter, "LvNumber");
             Ui.Stretch(lvText.rectTransform, cap, 0, 8 * s, 2);
-            lvText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            lvText.resizeTextForBestFit = true; lvText.resizeTextMaxSize = lvText.fontSize; lvText.resizeTextMinSize = Mathf.Max(10, (int)(26 * s));
+            lvText.textWrappingMode = TextWrappingModes.Normal;
+            lvText.enableAutoSizing = true; lvText.fontSizeMax = lvText.fontSize; lvText.fontSizeMin = Mathf.Max(10, (int)(26 * s));
             h.Level = lvText;
             var lvBtn = lvl.gameObject.AddComponent<Button>();
             lvBtn.targetGraphic = lvl;
@@ -323,7 +324,7 @@ namespace RogueStars.Client.Screens
             {
                 // the boss approaches on the board: how many steps away it hovers (owner playtest 2026-11-28)
                 var near = SliceKit.Chunky(root, info.ApproachText, (int)(32 * s), new Color32(0xFF, 0xB4, 0xB0, 255), TextAnchor.MiddleLeft, "BossApproach");
-                near.horizontalOverflow = HorizontalWrapMode.Overflow;
+                near.textWrappingMode = TextWrappingModes.NoWrap;
                 SliceKit.Place(near.rectTransform, s, x + 150, top - 36, 200, 48);
             }
             SliceKit.Icon(root, "dice", s, x + 4, bottom + 40, 104, false, "RailDice");

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using RogueStars.Client.World;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -108,7 +109,7 @@ namespace RogueStars.Client.UiKit
         }
 
         /// <summary>Makes a text read on any background: the one thin dark outline (<see cref="Ui.Outlined"/>, HUD labels over art).</summary>
-        public static Text Legible(Text text) => text == null || text.GetComponent<Outline>() != null ? text : Ui.Outlined(text);
+        public static TMP_Text Legible(TMP_Text text) => text == null || KitLabel.IsOutlined(text) ? text : Ui.Outlined(text);
 
         /// <summary>
         /// A card: padded column on the tone's surface. Card and Raised are the kit v2 content panel (<c>grid_panel</c>,
@@ -167,13 +168,13 @@ namespace RogueStars.Client.UiKit
         // ---- text -----------------------------------------------------------------------------------------------
 
         /// <summary>Display text with the one thin dark outline (<see cref="Ui.Outlined"/>: titles, numbers on art); size is exact (no theme scaling).</summary>
-        public static Text Title(Transform parent, string text, int size, Color? color = null, TextAnchor align = TextAnchor.MiddleCenter, string name = "Label")
+        public static TMP_Text Title(Transform parent, string text, int size, Color? color = null, TextAnchor align = TextAnchor.MiddleCenter, string name = "Label")
         {
             var t = Ui.Display(parent, text, size, color ?? Color.white, align, name);
             t.fontSize = size;
             t.raycastTarget = false;
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.overflowMode = TextOverflowModes.Overflow;
             return Ui.Outlined(t, Ink);
         }
 
@@ -269,7 +270,7 @@ namespace RogueStars.Client.UiKit
         }
 
         /// <summary>The screen header's title in the kit's chunky outlined type.</summary>
-        public static Text HeaderTitle(Transform parent, string text, TextAnchor align) => Title(parent, text, Theme.FontTitle, Theme.Text, align, "Title");
+        public static TMP_Text HeaderTitle(Transform parent, string text, TextAnchor align) => Title(parent, text, Theme.FontTitle, Theme.Text, align, "Title");
 
         // ---- headers --------------------------------------------------------------------------------------------
 
@@ -335,7 +336,7 @@ namespace RogueStars.Client.UiKit
             rt.sizeDelta = new Vector2(size, size);
             rt.anchoredPosition = new Vector2(-8, -8);
             var t = Ui.Label(b.transform, text, 26, Theme.OnAccent, TextAnchor.MiddleCenter, "BadgeText");
-            t.fontStyle = FontStyle.Bold;
+            t.fontStyle = FontStyles.Bold;
             Ui.Stretch(t.rectTransform);
             UiShapes.Outline(rt, Theme.Shade(color, 0.55f), size / 2, 3);
             return rt;

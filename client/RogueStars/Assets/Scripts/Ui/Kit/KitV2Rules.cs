@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -35,7 +36,7 @@ namespace RogueStars.Client.UiKit
         /// is at most <paramref name="iconMax"/>, shrunk so the group keeps
         /// <paramref name="pad"/> above and below; the boxes never overlap. A one-line label shrinks to its width (<see cref="KitFit"/>).
         /// </summary>
-        public static (Image icon, Text label) IconLabel(Transform parent, Sprite icon, string label, float x, float y, float w, float h,
+        public static (Image icon, TMP_Text label) IconLabel(Transform parent, Sprite icon, string label, float x, float y, float w, float h,
             float iconMax, float fontSize, int minFont = 18, float pad = 0, int lines = 1, float iconDx = 0,
             string iconName = "Icon", string labelName = "Label", Color? labelColor = null, bool centreSolid = false)
         {
@@ -53,7 +54,7 @@ namespace RogueStars.Client.UiKit
             if (centreSolid) iconDx -= KitArt.SolidOffsetX(art) * iw;
             var img = Icon(parent, art, x + (w - iw) / 2 + iconDx, gy + side - ih, iw, ih, iconName);
             var t = Text(parent, label, x, gy + side + IconLabelGap, w, lh, fontSize, labelColor ?? Color.white, TextAnchor.MiddleCenter, labelName);
-            if (lines > 1) t.lineSpacing = 1f;
+            if (lines > 1) t.lineSpacing = 0f;
             else KitFit.On(t, minFont);
             return (img, t);
         }
@@ -187,7 +188,7 @@ namespace RogueStars.Client.UiKit
             float oh = owner.rect.height > 1 ? owner.rect.height : owner.sizeDelta.y;
             float bw = badge.sizeDelta.x, bh = badge.sizeDelta.y, inset = -badge.anchoredPosition.x;
             float keep = bw + inset + 2; // px kept free at the owner's right edge
-            foreach (var t in owner.GetComponentsInChildren<Text>(true))
+            foreach (var t in owner.GetComponentsInChildren<TMP_Text>(true))
             {
                 if (t.transform.IsChildOf(badge)) continue;
                 var rt = t.rectTransform;

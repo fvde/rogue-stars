@@ -10,6 +10,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -140,14 +141,14 @@ namespace RogueStars.Client.PlayTests
             Assert.That(_svc.State.Reactor.Jobs.Count, Is.EqualTo(1));
         }
 
-        private static string TextOf(Transform root, string name) => root.GetComponentsInChildren<Text>(true).First(t => t.name == name).text;
+        private static string TextOf(Transform root, string name) => root.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == name).text;
 
         private static void Click(Transform root, string name) => root.GetComponentsInChildren<Button>(true).First(b => b.name == name).onClick.Invoke();
 
         private static void ClickTab(Transform root, string label)
         {
             foreach (var b in root.GetComponentsInChildren<Button>(true))
-                if (b.GetComponentsInChildren<Text>(true).Any(t => t.text == label)) { b.onClick.Invoke(); return; }
+                if (b.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text == label)) { b.onClick.Invoke(); return; }
         }
 
         private void SetupCapture()

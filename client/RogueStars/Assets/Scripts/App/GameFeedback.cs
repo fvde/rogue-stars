@@ -3,6 +3,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -252,7 +253,7 @@ namespace RogueStars.Client.App
             {
                 // a thin strip high over the board, one line, no subtitle; the layer never takes input
                 var rt = RevealBanner.Show(_layer, text + (string.IsNullOrEmpty(sub) ? "" : " · " + sub), color, null, 0.8f, 84);
-                var t = rt.Find("BannerText")?.GetComponent<Text>();
+                var t = rt.Find("BannerText")?.GetComponent<TMP_Text>();
                 if (t != null) t.fontSize = 46;
                 _banner = rt.gameObject;
                 _bannerLeft = CompactBannerLifetime;
@@ -304,7 +305,7 @@ namespace RogueStars.Client.App
         {
             LastFloat = text;
             var t = Screens.SliceKit.Chunky(_layer, text, 64, color, TextAnchor.MiddleCenter, "FloatNumber");
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
             var rt = t.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = new Vector2(400, 90);
@@ -338,7 +339,7 @@ namespace RogueStars.Client.App
             fit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize; fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             var label = Ui.Label(bubble.transform, text, Theme.FontSmall, Color.Lerp(accent, Color.white, 0.75f), TextAnchor.MiddleCenter, "Text");
             bool longText = text.Length > 48;
-            label.horizontalOverflow = longText ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
+            label.textWrappingMode = longText ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
             if (longText) { Ui.Size(label, 760, -1, 0); fit.horizontalFit = ContentSizeFitter.FitMode.Unconstrained; bubble.rectTransform.sizeDelta = new Vector2(804, 0); }
             else Ui.Size(label, -1, -1, 0);
             var rt = bubble.rectTransform;

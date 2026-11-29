@@ -8,6 +8,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -138,7 +139,7 @@ namespace RogueStars.Client.Tests
             Assert.That(S.Run.Active.Minigame.Started, Is.True, "the host started it (rules picked game, seed, reward)");
             Assert.That(host.GameId, Is.EqualTo(S.Run.Active.Minigame.GameId));
             var def = C.Minigame(host.GameId);
-            string texts = string.Join(" | ", host.GetComponentsInChildren<Text>(true).Select(t => t.text));
+            string texts = string.Join(" | ", host.GetComponentsInChildren<TMP_Text>(true).Select(t => t.text));
             StringAssert.Contains(def.Name, texts);
             StringAssert.Contains(def.Instruction, texts);
             StringAssert.Contains("RUN COINS", texts);

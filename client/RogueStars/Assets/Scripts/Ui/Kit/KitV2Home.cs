@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -327,7 +328,7 @@ namespace RogueStars.Client.UiKit
         /// chip. Returns the rail; every entry is a button named <see cref="RailEntry.Name"/>; <paramref name="live"/> registers
         /// the timer texts (recomputed every tick).
         /// </summary>
-        public static RectTransform SideRail(Transform parent, string name, float x, float y, IList<RailEntry> entries, Action<Text, Func<string>> live)
+        public static RectTransform SideRail(Transform parent, string name, float x, float y, IList<RailEntry> entries, Action<TMP_Text, Func<string>> live)
         {
             float h = RailHeight(entries);
             var rail = Place(parent, name, x, y, RailWidth, h);

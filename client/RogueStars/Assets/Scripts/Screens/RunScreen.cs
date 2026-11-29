@@ -6,6 +6,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using Random = UnityEngine.Random;
@@ -39,7 +40,7 @@ namespace RogueStars.Client.Screens
         private UiSequence _anim;
         private bool _toResult;
         private bool _summaryBattleShown;
-        private Text _coins;
+        private TMP_Text _coins;
         private int _outcomeSeen;
         private UiModal _outcome;
         private bool _outcomeRevealing;
@@ -1187,7 +1188,7 @@ namespace RogueStars.Client.Screens
             // the caption is engraved into the cap's front wall (dark red, a light lip under it)
             var caption = Ui.Display(face.transform, DiceCaption(run, _auto, AutoPaused, Session.IsUnlocked(Features.AutoRoll)), (int)(Mathf.Min(50, DiceStand.FrontWallHeight * 0.62f) * k * s), live ? (Color)new Color32(0x9A, 0x1C, 0x26, 255) : (Color)new Color32(0x4E, 0x48, 0x5A, 255), TextAnchor.MiddleCenter, "Label");
             caption.raycastTarget = false;
-            caption.horizontalOverflow = HorizontalWrapMode.Overflow;
+            caption.textWrappingMode = TextWrappingModes.NoWrap;
             var lip = caption.gameObject.AddComponent<Shadow>();
             lip.effectColor = new Color(1, 0.72f, 0.66f, 0.75f);
             lip.effectDistance = new Vector2(1.5f, -3f);
@@ -1246,7 +1247,7 @@ namespace RogueStars.Client.Screens
             SliceKit.Place(bl.rectTransform, s, 980, 2240 + 70 + KitV2.IconLabelGap + labelH / 2, 200, labelH, true);
             // the build size is information, not "something to do": a neutral count chip (the red "!" is the one to-do marker)
             var badge = KitV2.CountChip((RectTransform)book.transform, _skillCount.ToString(), "SkillBadge", 46 * s);
-            var count = badge.Find("Text").GetComponent<Text>();
+            var count = badge.Find("Text").GetComponent<TMP_Text>();
             count.name = "SkillCount";
             if (_hud != null) _hud.Skills = count;
             _boardBook = new[] { book.gameObject, bl.gameObject };
@@ -1476,7 +1477,7 @@ namespace RogueStars.Client.Screens
         public static string LevelUpText(ContentDb c) => RogueStars.Rules.Core.SkillText.LevelUpRule(c);
 
         private readonly List<KeyValuePair<Button, int>> _shopButtons = new List<KeyValuePair<Button, int>>();
-        private Text _shopCoins;
+        private TMP_Text _shopCoins;
 
         /// <summary>
         /// Updates the open shop after a purchase or a reroll: sold offers, affordability, coins, the reroll price; a reroll
@@ -1492,7 +1493,7 @@ namespace RogueStars.Client.Screens
                 long price = ShopRerollPrice(run);
                 _shopReroll.name = "Button:Reroll (" + price + ")";
                 _shopReroll.interactable = run.Coins >= price;
-                var label = _shopReroll.transform.Find("RerollPrice")?.GetComponent<Text>();
+                var label = _shopReroll.transform.Find("RerollPrice")?.GetComponent<TMP_Text>();
                 if (label != null) label.text = price > 0 ? Fmt.Num(price) : "FREE";
             }
             if (_shopCoins != null) _shopCoins.text = ShopBoughtLine(run);
@@ -1826,7 +1827,7 @@ namespace RogueStars.Client.Screens
             var lay = SliceCards.Layout(SliceCards.RefHeight(root, s), n, SliceCards.RerollReserve - 170);
             float ribbonY = 470;
             SliceCards.Header(root, s, SignaturePick.VioletRibbon, "CHOOSE YOUR SIGNATURE", "Title", "It gives this run its identity!", 0, ribbonY);
-            var title = root.Find("Ribbon/Title")?.GetComponent<Text>();
+            var title = root.Find("Ribbon/Title")?.GetComponent<TMP_Text>();
             if (title != null) title.fontSize = (int)(62 * s);
             float h = Mathf.Min(300, lay.CardH + 20), step = h + 18, y = ribbonY + 160 + h / 2;
             // the level-start weather banner (biome design): shown before the pick so the player can lean in or hedge
@@ -2068,8 +2069,8 @@ namespace RogueStars.Client.Screens
                 name.rectTransform.pivot = new Vector2(0.5f, 0);
                 name.rectTransform.sizeDelta = new Vector2(0, cellH - tileSize - 6);
                 name.rectTransform.anchoredPosition = Vector2.zero;
-                name.horizontalOverflow = HorizontalWrapMode.Wrap;
-                name.resizeTextForBestFit = true; name.resizeTextMinSize = 14; name.resizeTextMaxSize = name.fontSize;
+                name.textWrappingMode = TextWrappingModes.Normal;
+                name.enableAutoSizing = true; name.fontSizeMin = 14; name.fontSizeMax = name.fontSize;
                 var tip = SkillTip.Of(id, lv);
                 SkillTileView.Tappable(tile, Content, () => tip);
             }

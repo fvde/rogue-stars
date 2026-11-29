@@ -6,6 +6,7 @@ using RogueStars.Client.Screens;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -91,7 +92,7 @@ namespace RogueStars.Client.Tests
             var claim = Button("Claim:monthly_pass");
             Assert.That(claim, Is.Not.Null);
             Assert.That(claim.interactable, Is.True);
-            var time = _f.App.Router.Current.Root.GetComponentsInChildren<Text>(true).First(t => t.name == "TimeLeft" && t.transform.parent.parent.parent.name == "PassCard:monthly_pass");
+            var time = _f.App.Router.Current.Root.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "TimeLeft" && t.transform.parent.parent.parent.name == "PassCard:monthly_pass");
             Assert.That(time.text, Does.StartWith("Ends in"));
             long dia = S.Wallet.Get(Currencies.Diamonds);
             claim.onClick.Invoke();
@@ -111,7 +112,7 @@ namespace RogueStars.Client.Tests
             Buy("perm_daily_diamonds");
             var all = Button("ClaimAll");
             Assert.That(all.interactable, Is.True);
-            Assert.That(all.GetComponentInChildren<Text>().text, Is.EqualTo("Claim all (2)"));
+            Assert.That(all.GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Claim all (2)"));
             long dia = S.Wallet.Get(Currencies.Diamonds);
             all.onClick.Invoke();
             Assert.That(S.Wallet.Get(Currencies.Diamonds), Is.EqualTo(dia + 10 + 50));
@@ -155,7 +156,7 @@ namespace RogueStars.Client.Tests
             Assert.That(_f.App.Router.Current, Is.SameAs(shop));
             // the free daily gift lives on the Passes page only
             shop.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Tab:Items").onClick.Invoke();
-            Assert.That(shop.Root.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("Daily Free Gift")), Is.False);
+            Assert.That(shop.Root.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text.Contains("Daily Free Gift")), Is.False);
         }
 
         [Test]

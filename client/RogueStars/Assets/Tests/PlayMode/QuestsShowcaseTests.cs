@@ -12,6 +12,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -150,7 +151,7 @@ namespace RogueStars.Client.PlayTests
 
         private IEnumerator OpenTab(string name)
         {
-            var b = _app.Router.Current.Root.GetComponentsInChildren<Button>(true).First(x => x.GetComponentInChildren<Text>() != null && x.GetComponentInChildren<Text>().text == name);
+            var b = _app.Router.Current.Root.GetComponentsInChildren<Button>(true).First(x => x.GetComponentInChildren<TMP_Text>() != null && x.GetComponentInChildren<TMP_Text>().text == name);
             b.onClick.Invoke();
             yield return Wait(0.6f);
         }

@@ -6,6 +6,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -44,15 +45,15 @@ namespace RogueStars.Client.Tests
             S.Wallet.Balances[Currencies.Ore] = 0;
             _f.App.Router.Reset(new HubScreen());
             _f.App.Bar.Rebuild();
-            var chips = _f.Canvas.GetComponentsInChildren<Text>(true).Where(t => t.name.StartsWith("Chip:")).ToList();
+            var chips = _f.Canvas.GetComponentsInChildren<TMP_Text>(true).Where(t => t.name.StartsWith("Chip:")).ToList();
             Assert.That(chips.Count, Is.InRange(1, ResourceBar.MaxChips));
             Assert.That(chips.Select(t => t.name), Does.Not.Contain("Chip:" + Currencies.Ore), "a zero balance is hidden");
             foreach (var t in chips) Assert.That(t.text, Does.Match(@"^[0-9./KMB]+$"), "numbers only: " + t.text);
             Assert.That(_f.Canvas.GetComponentsInChildren<Image>(true).Any(i => i.name == "Icon" && i.transform.parent.name.StartsWith("ChipBg:")), Is.True, "currency icons");
             // the board's top bar has no wallet button: the profile opens every balance
             _f.Canvas.GetComponentsInChildren<Button>(true).First(b => b.name == "ProfileChip").onClick.Invoke();
-            Assert.That(_f.App.ModalLayer.GetComponentsInChildren<Text>(true).Any(t => t.text == "Resources"), Is.True, "the wallet opens every balance");
-            Assert.That(_f.Canvas.GetComponentsInChildren<Text>(true).Any(t => t.text.StartsWith("All")), Is.False, "no \"All\" button");
+            Assert.That(_f.App.ModalLayer.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text == "Resources"), Is.True, "the wallet opens every balance");
+            Assert.That(_f.Canvas.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text.StartsWith("All")), Is.False, "no \"All\" button");
         }
 
         [Test]
@@ -60,10 +61,10 @@ namespace RogueStars.Client.Tests
         {
             S.Wallet.Balances[Currencies.Stamina] = 1;
             _f.App.Bar.Rebuild();
-            var timer = _f.Canvas.GetComponentsInChildren<Text>(true).FirstOrDefault(t => t.name == "Timer:" + Currencies.Stamina);
+            var timer = _f.Canvas.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(t => t.name == "Timer:" + Currencies.Stamina);
             Assert.That(timer, Is.Not.Null);
             Assert.That(timer.transform.parent.name, Is.EqualTo("Cell:" + Currencies.Stamina), "in the stamina cell, below the pill");
-            Assert.That(_f.Canvas.GetComponentsInChildren<Text>(true).First(t => t.name == "Chip:" + Currencies.Stamina).text, Does.Not.Contain("m"), "the pill is just the number");
+            Assert.That(_f.Canvas.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "Chip:" + Currencies.Stamina).text, Does.Not.Contain("m"), "the pill is just the number");
         }
 
         [Test]
@@ -75,7 +76,7 @@ namespace RogueStars.Client.Tests
             foreach (var tab in hub.Root.GetComponentsInChildren<Button>(true).Where(b => b.name.StartsWith("Tab:")))
                 Assert.That(tab.GetComponentsInChildren<Image>(true).Any(i => i.name == "Icon" && i.sprite != null), Is.True, tab.name);
             var planet = hub.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Tab:planet");
-            Assert.That(planet.GetComponentsInChildren<Text>(true).Any(t => t.name == "Label" && t.text == "Planet"), Is.True);
+            Assert.That(planet.GetComponentsInChildren<TMP_Text>(true).Any(t => t.name == "Label" && t.text == "Planet"), Is.True);
         }
 
         [Test]
@@ -104,8 +105,8 @@ namespace RogueStars.Client.Tests
             var teaser = hub.Root.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "Teaser");
             // owner picked banner A (2026-11-28): the feature's icon shows dimmed and locked, but never its name
             var next = Features.Next(S, C, _f.Clock.NowMs);
-            Assert.That(teaser.GetComponentsInChildren<Text>(true).Any(t => !string.IsNullOrEmpty(next.Name) && t.text.Contains(next.Name)), Is.False, "the name stays a surprise");
-            Assert.That(teaser.GetComponentsInChildren<Text>(true).Any(t => t.name == "TeaserText" && t.text == KitV2.BannerLine(HubScreen.TeaserStyle, Features.Next(S, C, _f.Clock.NowMs).LevelsToGo, Features.Next(S, C, _f.Clock.NowMs).Level)), Is.True);
+            Assert.That(teaser.GetComponentsInChildren<TMP_Text>(true).Any(t => !string.IsNullOrEmpty(next.Name) && t.text.Contains(next.Name)), Is.False, "the name stays a surprise");
+            Assert.That(teaser.GetComponentsInChildren<TMP_Text>(true).Any(t => t.name == "TeaserText" && t.text == KitV2.BannerLine(HubScreen.TeaserStyle, Features.Next(S, C, _f.Clock.NowMs).LevelsToGo, Features.Next(S, C, _f.Clock.NowMs).Level)), Is.True);
         }
 
         [Test]
@@ -115,7 +116,7 @@ namespace RogueStars.Client.Tests
             var screen = (PortalsScreen)_f.App.Router.Current;
             var level = C.MainLevel(3);
             screen.LevelModal(C.Portal(level.PortalId), level, RunMode.Normal);
-            var texts = _f.App.ModalLayer.GetComponentsInChildren<Text>(true).Select(t => t.text).ToList();
+            var texts = _f.App.ModalLayer.GetComponentsInChildren<TMP_Text>(true).Select(t => t.text).ToList();
             Assert.That(texts, Does.Contain("3. " + level.Name));
             Assert.That(texts.Any(t => t.Contains("d6")), Is.False, "\"2 dice\", not \"2d6\"");
             Assert.That(texts.Any(t => t.StartsWith("Completion")), Is.False, "hidden until played");

@@ -5,6 +5,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -56,11 +57,11 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>A text with the display font and a dark outline (titles on art).</summary>
-        public static Text Chunky(Transform parent, string text, int size, Color color, TextAnchor align, string name = "Label")
+        public static TMP_Text Chunky(Transform parent, string text, int size, Color color, TextAnchor align, string name = "Label")
         {
             var t = Ui.Display(parent, text, size, color, align, name);
             Ui.Outlined(t);
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.textWrappingMode = TextWrappingModes.Normal;
             return t;
         }
 
@@ -72,8 +73,8 @@ namespace RogueStars.Client.Screens
             hl.childForceExpandHeight = false; hl.childAlignment = TextAnchor.MiddleLeft;
             if (onBack != null) Ui.Button(bar, "<", onBack, PlumLight, 88, 84, true, Theme.FontTitle).name = "BackButton";
             var t = Chunky(bar, title, 46, Color.white, TextAnchor.MiddleLeft, "Title");
-            t.verticalOverflow = VerticalWrapMode.Truncate;
-            t.resizeTextForBestFit = true; t.resizeTextMinSize = 26; t.resizeTextMaxSize = 46;
+            t.overflowMode = TextOverflowModes.Truncate;
+            t.enableAutoSizing = true; t.fontSizeMin = 26; t.fontSizeMax = 46;
             Ui.Size(t, -1, 84, 1);
             foreach (var (icon, amount, name) in chips) Chip(bar, icon, amount, name);
             return bar;
@@ -127,8 +128,8 @@ namespace RogueStars.Client.Screens
             {
                 // the amount sits in its own strip under the icon and shrinks to fit the frame
                 var a = Chunky(box.transform, amount, Mathf.RoundToInt(size * 0.24f), Color.white, TextAnchor.MiddleCenter, "Amount");
-                a.horizontalOverflow = HorizontalWrapMode.Wrap; a.verticalOverflow = VerticalWrapMode.Truncate;
-                a.resizeTextForBestFit = true; a.resizeTextMinSize = 10; a.resizeTextMaxSize = Mathf.RoundToInt(size * 0.24f);
+                a.textWrappingMode = TextWrappingModes.Normal; a.overflowMode = TextOverflowModes.Truncate;
+                a.enableAutoSizing = true; a.fontSizeMin = 10; a.fontSizeMax = Mathf.RoundToInt(size * 0.24f);
                 var art = a.rectTransform;
                 art.anchorMin = new Vector2(0, 0); art.anchorMax = new Vector2(1, 0); art.pivot = new Vector2(0.5f, 0);
                 art.offsetMin = new Vector2(size * 0.06f, 4); art.offsetMax = new Vector2(-size * 0.06f, size * 0.3f);
@@ -197,7 +198,7 @@ namespace RogueStars.Client.Screens
             if (!string.IsNullOrEmpty(caption))
             {
                 var t = Ui.Display(col, caption, icon != null || count != null ? 40 : 38, ink, TextAnchor.MiddleCenter, "Caption");
-                t.horizontalOverflow = HorizontalWrapMode.Overflow;
+                t.textWrappingMode = TextWrappingModes.NoWrap;
             }
             if (icon != null || count != null)
             {
@@ -205,7 +206,7 @@ namespace RogueStars.Client.Screens
                 var hl = row.GetComponent<HorizontalLayoutGroup>();
                 hl.childAlignment = TextAnchor.MiddleCenter; hl.childForceExpandWidth = false;
                 if (icon != null) Ui.Size(Img(row, SummonArt.Icon(icon), "Icon"), 52, 52, 0);
-                if (count != null) { var c = Ui.Display(row, count, 38, ink, TextAnchor.MiddleLeft, "Count"); c.horizontalOverflow = HorizontalWrapMode.Overflow; Ui.Size(c, -1, 52, 0); }
+                if (count != null) { var c = Ui.Display(row, count, 38, ink, TextAnchor.MiddleLeft, "Count"); c.textWrappingMode = TextWrappingModes.NoWrap; Ui.Size(c, -1, 52, 0); }
             }
             return b;
         }
@@ -277,7 +278,7 @@ namespace RogueStars.Client.Screens
             var card = Ui.Column(parent, 0, 0, CreamDeep, "Card:" + title);
             var head = Ui.Row(card, 64, 0, null, 0, "Head");
             var tt = Ui.Display(head, title, 36, Brown, TextAnchor.MiddleLeft, "Title");
-            tt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            tt.textWrappingMode = TextWrappingModes.NoWrap;
             head.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(24, 24, 0, 0);
             body = Ui.Column(card, 10, 18, Theme.Hex(0xFFF7E6), "Body");
             return card;

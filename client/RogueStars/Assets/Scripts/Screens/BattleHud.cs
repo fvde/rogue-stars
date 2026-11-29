@@ -2,6 +2,7 @@ using System;
 using RogueStars.Client.App;
 using RogueStars.Client.UiKit;
 using RogueStars.Client.World;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -19,7 +20,7 @@ namespace RogueStars.Client.Screens
     {
         public RectTransform Root;
         public Image XpFill, HpFill;
-        public Text Level, HpText, Atk, Def, Coins, Round;
+        public TMP_Text Level, HpText, Atk, Def, Coins, Round;
         public RectTransform CoinsChip, SkipButton, SettingsButton;
         public string XpText = "";
         private string _hpLine = "", _atkLine = "", _defLine = "", _skillsLine = "", _level = "";

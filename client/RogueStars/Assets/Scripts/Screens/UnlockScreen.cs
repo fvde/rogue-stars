@@ -5,6 +5,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -81,7 +82,7 @@ namespace RogueStars.Client.Screens
             bool run = def != null && def.RunContent;
             string kicker = _replay ? "HOW IT WORKS" : run ? "NEW IN YOUR RUNS" : "NEW UNLOCK";
             var k = Ui.Label(body, kicker, 30, HubKit.Cyan, TextAnchor.MiddleCenter, "Kicker");
-            k.fontStyle = FontStyle.Bold;
+            k.fontStyle = FontStyles.Bold;
             Ui.Size(k, -1, 90);
 
             // the title ribbon
@@ -90,14 +91,14 @@ namespace RogueStars.Client.Screens
             Ui.Stretch(ribbon.rectTransform);
             var name = Ui.Label(ribbon.transform, string.Join(" + ", names), names.Count > 1 || string.Join(" + ", names).Length > 20 ? 54 : 66,
                 run ? HubKit.OrangeInk : HubKit.CyanInk, TextAnchor.MiddleCenter, "FeatureName");
-            name.fontStyle = FontStyle.Bold;
+            name.fontStyle = FontStyles.Bold;
             Ui.Stretch(name.rectTransform, 20, 0, 20, 0);
 
             var page = _pages.Count > 0 ? _pages[_page].Value : null;
             BuildArt(body, page);
 
             var text = Ui.Label(body, page?.Text ?? "", 44, HubKit.Ink, TextAnchor.MiddleCenter, "StepText");
-            text.font = Ui.FontFor(text.text); // the chunky display font (U2)
+            KitLabel.SetFont(text, true); // the chunky display font (U2)
             Ui.Size(text, -1, 150);
 
             // page dots

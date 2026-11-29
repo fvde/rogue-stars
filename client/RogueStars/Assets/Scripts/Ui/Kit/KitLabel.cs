@@ -12,14 +12,16 @@ namespace RogueStars.Client.UiKit
     public enum KitLabelStyle { Plain, Outlined, Dim }
 
     /// <summary>
-    /// TextMeshPro labels (owner, 2026-11-29: TMP on the modular controls and the Settings trial screen; other screens keep
-    /// UnityEngine.UI.Text for now). Dynamic SDF font assets of Paytone One (display) and Fredoka (body) in
+    /// TextMeshPro labels (owner, 2026-11-29: "apply the modular assets and the TMP everywhere": every text of the client, made
+    /// by <see cref="Ui.Label"/> and the kit helpers on top of it). Dynamic SDF font assets of Paytone One (display) and Fredoka (body) in
     /// <c>Resources/Fonts/TMP</c>, built by <c>ModularControlsSetup</c>; one helper for every TMP label.
     /// </summary>
     public static class KitLabel
     {
         public const string Folder = "Fonts/TMP/";
         public const string DisplayFont = "PaytoneOne SDF", BodyFont = "Fredoka SDF";
+        /// <summary>The symbol fallback (DejaVu Sans SDF) in both fonts' fallback tables: ★ ☆ ✓ ✕ → ⚒ … the kit fonts lack.</summary>
+        public const string SymbolFont = "DejaVuSans SDF";
 
         private static TMP_FontAsset _display, _body;
         private static readonly Material[] _presets = new Material[6];
@@ -84,6 +86,33 @@ namespace RogueStars.Client.UiKit
             var m = Preset(display, style);
             if (m != null && t.fontSharedMaterial != m) t.fontSharedMaterial = m;
         }
+
+        /// <summary>The preset a label wears (by its shared material).</summary>
+        public static KitLabelStyle StyleOf(TMP_Text t)
+        {
+            if (t == null) return KitLabelStyle.Plain;
+            bool display = t.font == Font(true);
+            var m = t.fontSharedMaterial;
+            if (m != null && m == Preset(display, KitLabelStyle.Outlined)) return KitLabelStyle.Outlined;
+            if (m != null && m == Preset(display, KitLabelStyle.Dim)) return KitLabelStyle.Dim;
+            return KitLabelStyle.Plain;
+        }
+
+        /// <summary>The label wears the outlined preset (<see cref="Ui.Outlined"/>).</summary>
+        public static bool IsOutlined(TMP_Text t) => StyleOf(t) == KitLabelStyle.Outlined;
+
+        /// <summary>Switch a label to the display (Paytone One) or body (Fredoka) font, keeping its preset.</summary>
+        public static void SetFont(TMP_Text t, bool display)
+        {
+            if (t == null) return;
+            var style = StyleOf(t);
+            var font = Font(display);
+            if (font != null && t.font != font) t.font = font;
+            SetStyle(t, style);
+        }
+
+        /// <summary>TMP line spacing of the display font's tight lines (the legacy 0.9 line height).</summary>
+        public const float TightLines = -10f;
 
         /// <summary>Shrink a one-line label to fit its rect between <paramref name="min"/> and its size (TMP auto size).</summary>
         public static void Fit(TMP_Text t, float min)

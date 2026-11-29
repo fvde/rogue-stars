@@ -3,6 +3,7 @@ using RogueStars.Client.App;
 using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -42,7 +43,7 @@ namespace RogueStars.Client.Minigames
 
         private GameSession _session;
         private RectTransform _root, _arena, _overlay, _hint;
-        private Text _title, _instruction, _status, _big;
+        private TMP_Text _title, _instruction, _status, _big;
         private UiBar _timer;
         private Button _play, _skip;
         private float _t, _acc;
@@ -89,7 +90,7 @@ namespace RogueStars.Client.Minigames
             Game = MinigameCatalog.Create(m.GameId, m.Seed);
             var def = Content.Minigame(m.GameId);
             _title.text = def != null ? def.Name : m.GameId;
-            _title.font = Ui.FontFor(_title.text);
+            KitLabel.SetFont(_title, true);
             _instruction.text = def != null ? def.Instruction : "";
             _status.text = Reward == MinigameReward.SkillRoll ? "Prize: a SKILL ROLL — better medal, rarer skills" : "Prize: RUN COINS — better medal, more coins";
             Renderer = new MinigameRenderer(_arena);
@@ -123,7 +124,7 @@ namespace RogueStars.Client.Minigames
             _title = Ui.Display(col, "Mini-game", 64, Theme.Cream, TextAnchor.MiddleCenter, "Title");
             Ui.Size(_title, height: 76, flexHeight: 0);
             _instruction = Ui.Label(col, "", 34, Theme.Text, TextAnchor.MiddleCenter, "Instruction");
-            _instruction.fontStyle = FontStyle.Bold;
+            _instruction.fontStyle = FontStyles.Bold;
             Ui.Size(_instruction, height: 84, flexHeight: 0);
             _timer = Ui.Bar(col, 1, Theme.Good, null, 22);
             Ui.Size(_timer.Fill.parent.GetComponent<Image>(), flexHeight: 0);

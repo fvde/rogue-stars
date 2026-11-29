@@ -8,6 +8,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -87,17 +88,17 @@ namespace RogueStars.Client.Tests
                 if (expected.TryGetValue(slot, out var rank))
                 {
                     // the rank letter shows only from Mythic up (M, M+1 … S, SS); below that the tile colour says it
-                    if (rank.StartsWith("M") || rank.StartsWith("S")) Assert.That(Child(tile.transform, "Rank").GetComponent<Text>().text, Is.EqualTo(rank), slot.ToString());
+                    if (rank.StartsWith("M") || rank.StartsWith("S")) Assert.That(Child(tile.transform, "Rank").GetComponent<TMP_Text>().text, Is.EqualTo(rank), slot.ToString());
                     else Assert.That(Child(tile.transform, "Rank"), Is.Null, slot + ": no rank letter below Mythic");
                 }
                 else if (!S.Parts.Equipped.ContainsKey(slot))
                     Assert.That(Child(tile.transform, "Caption"), Is.Not.Null, slot + ": empty socket");
             }
-            Assert.That(Child(Named(worm.Root, "Slot:LeftArm").transform, "Level").GetComponent<Text>().text, Is.EqualTo("Lv.1"));
+            Assert.That(Child(Named(worm.Root, "Slot:LeftArm").transform, "Level").GetComponent<TMP_Text>().text, Is.EqualTo("Lv.1"));
             // board pieces: top bar with three currencies, power plate, three stat bars, four features, three tabs, the panel header
             foreach (var c in worm.TopCurrencies) Assert.That(Child(worm.Root, "Currency:" + c), Is.Not.Null, c);
             Assert.That(worm.TopCurrencies, Is.EqualTo(new[] { Currencies.Ore, Currencies.Metal, Currencies.Diamonds }));
-            Assert.That(Child(worm.Root, "Power").GetComponent<Text>().text, Is.EqualTo(Fmt.Num(_f.App.Session.Engine.BuildLoadout(S, _f.App.Session.NowMs).Power)));
+            Assert.That(Child(worm.Root, "Power").GetComponent<TMP_Text>().text, Is.EqualTo(Fmt.Num(_f.App.Session.Engine.BuildLoadout(S, _f.App.Session.NowMs).Power)));
             foreach (var st in new[] { StatId.Hp, StatId.Atk, StatId.Def }) Assert.That(Child(worm.Root, "StatBar:" + st), Is.Not.Null);
             foreach (var f in new[] { "talents", "runes", "mounts", "laboratory" }) Assert.That(Named(worm.Root, "Feature:" + f), Is.Not.Null, f);
             foreach (var t in new[] { "Parts", "Levels", "Stats" }) Assert.That(Named(worm.Root, "Tab:" + t), Is.Not.Null, t);
@@ -151,12 +152,12 @@ namespace RogueStars.Client.Tests
             Assert.That(Named(Modal, "OpenClimb"), Is.Null);
             Assert.That(Named(Modal, "OpenAwaken"), Is.Null);
             Assert.That(Child(Modal, "Ladder"), Is.Null, "no ladder on a standard part");
-            Assert.That(Child(Modal, "LevelText").GetComponent<Text>().text, Is.EqualTo("Lv 1 / 10"));
-            Assert.That(Child(Modal, "CapHead").GetComponent<Text>().text, Does.Contain("Lv 10"), "stats now and at cap");
+            Assert.That(Child(Modal, "LevelText").GetComponent<TMP_Text>().text, Is.EqualTo("Lv 1 / 10"));
+            Assert.That(Child(Modal, "CapHead").GetComponent<TMP_Text>().text, Does.Contain("Lv 10"), "stats now and at cap");
             // lock: the rules' lock and the sheet's state
             Named(Modal, "PartLock").onClick.Invoke();
             Assert.That(S.Parts.Items[uid].Locked, Is.True);
-            Assert.That(Named(Modal, "PartLock").GetComponentInChildren<Text>().text, Does.StartWith("Unlock"));
+            Assert.That(Named(Modal, "PartLock").GetComponentInChildren<TMP_Text>().text, Does.StartWith("Unlock"));
             Assert.That(Named(Modal, "Feed").interactable, Is.False, "a locked part is never fed");
         }
 
@@ -185,25 +186,25 @@ namespace RogueStars.Client.Tests
             worm.Detail(uid);
             Assert.That(Child(Modal, "Ladder"), Is.Not.Null);
             foreach (var r in new[] { "M", "M+1", "M+2", "S", "S+1", "S+2", "SS" }) Assert.That(Child(Modal, "Step:" + r), Is.Not.Null, r);
-            Assert.That(Child(Child(Modal, "Step:S"), "Cap").GetComponent<Text>().text, Is.EqualTo("Lv 85"));
-            Assert.That(Child(Child(Modal, "Step:SS"), "Adds").GetComponent<Text>().text, Is.EqualTo("+skill 5"));
+            Assert.That(Child(Child(Modal, "Step:S"), "Cap").GetComponent<TMP_Text>().text, Is.EqualTo("Lv 85"));
+            Assert.That(Child(Child(Modal, "Step:SS"), "Adds").GetComponent<TMP_Text>().text, Is.EqualTo("+skill 5"));
             var off = Modal.GetComponentsInChildren<Transform>(true).Where(t => t.name == "Skill:off").ToList();
             Assert.That(Modal.GetComponentsInChildren<Transform>(true).Count(t => t.name == "Skill:on"), Is.EqualTo(4));
             Assert.That(off.Count, Is.EqualTo(1));
-            Assert.That(Child(off[0], "SkillLock").GetComponentInChildren<Text>().text, Is.EqualTo("AT SS"));
+            Assert.That(Child(off[0], "SkillLock").GetComponentInChildren<TMP_Text>().text, Is.EqualTo("AT SS"));
             var skill5 = C.Skill(C.PartsConfig.Defs[Blaster].SkillIds[4]);
-            Assert.That(Child(off[0], "SkillText").GetComponent<Text>().text, Is.EqualTo(Fmt.SkillFull(skill5)), "the approved text");
+            Assert.That(Child(off[0], "SkillText").GetComponent<TMP_Text>().text, Is.EqualTo(Fmt.SkillFull(skill5)), "the approved text");
             Assert.That(Named(Modal, "OpenClimb"), Is.Not.Null);
             Assert.That(Named(Modal, "OpenAwaken"), Is.Null, "no cores: awaken only when eligible");
             // the awakened texts preview
             Named(Modal, "ToggleAwakened").onClick.Invoke();
             var aw = C.Skill(C.PartsConfig.Defs[Blaster].AwakenedSkillIds[0]);
-            Assert.That(Modal.GetComponentsInChildren<Text>(true).Any(t => t.name == "SkillText" && t.text == Fmt.SkillFull(aw)), Is.True);
+            Assert.That(Modal.GetComponentsInChildren<TMP_Text>(true).Any(t => t.name == "SkillText" && t.text == Fmt.SkillFull(aw)), Is.True);
             GrantCurrency(ProgressionCurrencies.PartAwakenCores, C.PartsConfig.AwakenCost);
             worm.Detail(uid);
             Assert.That(Named(Modal, "OpenAwaken"), Is.Not.Null);
             Named(Modal, "OpenAwaken").onClick.Invoke();
-            Assert.That(Modal.GetComponentsInChildren<Text>(true).Any(t => t.name == "AwakenNames"), Is.True);
+            Assert.That(Modal.GetComponentsInChildren<TMP_Text>(true).Any(t => t.name == "AwakenNames"), Is.True);
         }
 
         // ---- climb picker -------------------------------------------------------------------------------
@@ -221,10 +222,10 @@ namespace RogueStars.Client.Tests
             Named(Modal, "OpenClimb").onClick.Invoke();
             Assert.That(Child(Modal, "Modal:Picker"), Is.Not.Null);
             var step = C.PartsConfig.Rarities[(int)PartRarity.MythicS1].Climb;
-            Assert.That(Child(Child(Modal, "NeedCopies"), "Have").GetComponent<Text>().text, Is.EqualTo("2 / " + step.Copies));
-            Assert.That(Child(Child(Modal, "NeedOthers"), "Have").GetComponent<Text>().text, Is.EqualTo("2 / " + step.Others));
-            Assert.That(Child(Child(Modal, "NeedMetal"), "Have").GetComponent<Text>().text, Is.EqualTo(Fmt.Num(step.Metal)));
-            Assert.That(Child(Child(Modal, "NeedCopies"), "What").GetComponent<Text>().text, Does.Contain("you have 2"));
+            Assert.That(Child(Child(Modal, "NeedCopies"), "Have").GetComponent<TMP_Text>().text, Is.EqualTo("2 / " + step.Copies));
+            Assert.That(Child(Child(Modal, "NeedOthers"), "Have").GetComponent<TMP_Text>().text, Is.EqualTo("2 / " + step.Others));
+            Assert.That(Child(Child(Modal, "NeedMetal"), "Have").GetComponent<TMP_Text>().text, Is.EqualTo(Fmt.Num(step.Metal)));
+            Assert.That(Child(Child(Modal, "NeedCopies"), "What").GetComponent<TMP_Text>().text, Does.Contain("you have 2"));
             foreach (var uid in copies.Concat(others)) Assert.That(Named(Modal, "Pick:" + uid), Is.Not.Null, "material tiles");
             Assert.That(Named(Modal, "PickConfirm").interactable, Is.True);
 
@@ -234,7 +235,7 @@ namespace RogueStars.Client.Tests
             Assert.That(plan.Valid, Is.False);
             Assert.Throws<RuleException>(() => PartsSystem.ValidateClimb(S, C, target, plan.Materials));
             Assert.That(Named(Modal, "PickConfirm").interactable, Is.False);
-            Assert.That(Child(Modal, "PickerStatus").GetComponent<Text>().text, Does.Contain("other Mythics"));
+            Assert.That(Child(Modal, "PickerStatus").GetComponent<TMP_Text>().text, Does.Contain("other Mythics"));
             Named(Modal, "PickAuto").onClick.Invoke();
             Assert.That(worm.PickerPlan.Valid, Is.True, worm.PickerPlan.Error);
             Assert.DoesNotThrow(() => PartsSystem.ValidateClimb(S, C, target, worm.PickerPlan.Materials));
@@ -280,7 +281,7 @@ namespace RogueStars.Client.Tests
             Assert.That(worm.FeedSelection, Does.Contain(leg).And.Contain(epic));
             Assert.That(worm.FeedPreviewMetal, Is.EqualTo(Sum()));
             Assert.That(worm.FeedPreviewMetal, Is.EqualTo(expected.Count(u => S.Parts.Items[u].Rarity == 0) + 2 + 6 + 20));
-            Assert.That(Child(Modal, "FeedMetal").GetComponent<Text>().text, Is.EqualTo("+" + Fmt.Num(worm.FeedPreviewMetal) + " Metal"));
+            Assert.That(Child(Modal, "FeedMetal").GetComponent<TMP_Text>().text, Is.EqualTo("+" + Fmt.Num(worm.FeedPreviewMetal) + " Metal"));
             long metal = S.Wallet.Get(Currencies.Metal);
             long preview = worm.FeedPreviewMetal;
             Named(Modal, "FeedConfirm").onClick.Invoke();
@@ -386,7 +387,7 @@ namespace RogueStars.Client.Tests
             // climb ready and the wallet pays a level: ONE red "!" (owner: one marker, no green ▲)
             Assert.That(Child(tile, "Alert"), Is.Not.Null, "climb ready");
             Assert.That(Child(tile, "LevelUpBadge"), Is.Null, "one marker, not two (the wallet pays a level too)");
-            Assert.That(Child(Child(tile, "Alert").transform, "Text").GetComponent<Text>().text, Is.EqualTo(KitV2.BadgeGlyph));
+            Assert.That(Child(Child(tile, "Alert").transform, "Text").GetComponent<TMP_Text>().text, Is.EqualTo(KitV2.BadgeGlyph));
             var badge = CentreIn(tile, "SlotBadge");
             var alert = CentreIn(tile, "Alert");
             var level = CentreIn(tile, "Level");
@@ -395,7 +396,7 @@ namespace RogueStars.Client.Tests
             Assert.That(alert.x > size - 40 && alert.y < 40, Is.True, "! top-right " + alert);
             Assert.That(level.x > h && level.y > size - 40, Is.True, "level bottom-right " + level);
             Assert.That(rank.x < h && rank.y > h, Is.True, "rank bottom-left " + rank);
-            Assert.That(Child(tile, "Level").GetComponent<Text>().text, Is.EqualTo("Lv.1"));
+            Assert.That(Child(tile, "Level").GetComponent<TMP_Text>().text, Is.EqualTo("Lv.1"));
         }
 
         [Test]
@@ -408,7 +409,7 @@ namespace RogueStars.Client.Tests
             var spares = S.Parts.Items.Keys.Where(u => !PartsSystem.IsEquipped(S, u)).ToList();
             Assert.That(worm.ShownParts, Is.EquivalentTo(spares), "every owned copy is listed, not one per part");
             foreach (var uid in guards.Concat(commons)) Assert.That(Named(worm.Root, "Part:" + uid), Is.Not.Null, uid);
-            Assert.That(Child(worm.Root, "InventoryTitle").GetComponent<Text>().text, Is.EqualTo("Parts · " + spares.Count));
+            Assert.That(Child(worm.Root, "InventoryTitle").GetComponent<TMP_Text>().text, Is.EqualTo("Parts · " + spares.Count));
             Assert.That(worm.Root.GetComponentsInChildren<Transform>(true).Any(t => t.name == "Copies"), Is.False, "no xN anywhere");
             Assert.That(worm.ShownParts.Select(u => S.Parts.Items[u].Rarity), Is.Ordered.Descending, "By Rarity");
             Assert.That(worm.ShownParts[0], Is.EqualTo(leg));
@@ -423,7 +424,7 @@ namespace RogueStars.Client.Tests
             worm.Refresh();
             Assert.That(worm.ShownParts, Is.EquivalentTo(spares.Except(fed)));
             Assert.That(worm.ShownParts, Is.SupersetOf(guards));
-            Assert.That(Child(worm.Root, "InventoryTitle").GetComponent<Text>().text, Is.EqualTo("Parts · " + (spares.Count - fed.Count)));
+            Assert.That(Child(worm.Root, "InventoryTitle").GetComponent<TMP_Text>().text, Is.EqualTo("Parts · " + (spares.Count - fed.Count)));
         }
 
         [Test]

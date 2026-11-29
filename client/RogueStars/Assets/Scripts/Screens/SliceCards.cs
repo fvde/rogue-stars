@@ -4,6 +4,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using static RogueStars.Client.World.IsoPaint;
@@ -200,10 +201,10 @@ namespace RogueStars.Client.Screens
             // the description with coloured keywords
             var body = Ui.Display(c, Keywords(spec.Body), (int)(BodySize * s * Mathf.Lerp(0.78f, 1, k)), BodyInk, TextAnchor.UpperLeft, "SkillText");
             body.fontSize = (int)(BodySize * s * Mathf.Lerp(0.78f, 1, k)); // exact, measured against reference 2
-            body.supportRichText = true;
+            body.richText = true;
             body.raycastTarget = false;
-            body.resizeTextForBestFit = true; body.resizeTextMinSize = (int)(22 * s); body.resizeTextMaxSize = body.fontSize;
-            body.verticalOverflow = VerticalWrapMode.Truncate; // best fit shrinks long texts into the panel instead of spilling out
+            body.enableAutoSizing = true; body.fontSizeMin = (int)(22 * s); body.fontSizeMax = body.fontSize;
+            body.overflowMode = TextOverflowModes.Truncate; // best fit shrinks long texts into the panel instead of spilling out
             body.rectTransform.anchorMin = Vector2.zero; body.rectTransform.anchorMax = Vector2.one;
             // #23: a clear bottom margin (three-line texts ended 2–4 px over the card's edge at 720); the card keeps its size,
             // best fit shrinks the text instead

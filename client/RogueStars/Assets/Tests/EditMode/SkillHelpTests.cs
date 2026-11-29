@@ -6,6 +6,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -40,7 +41,7 @@ namespace RogueStars.Client.Tests
 
         private static Button Btn(Transform root, string name) => root.GetComponentsInChildren<Button>(true).FirstOrDefault(b => b.name == name);
 
-        private static string Texts(Transform root) => string.Join("|", root.GetComponentsInChildren<Text>(true).Select(t => t.text));
+        private static string Texts(Transform root) => string.Join("|", root.GetComponentsInChildren<TMP_Text>(true).Select(t => t.text));
 
         private ActiveRun StartRun()
         {
@@ -87,20 +88,20 @@ namespace RogueStars.Client.Tests
             var tile = SkillTileView.Build(_f.Canvas, C, id, 200);
             var panel = SkillTooltip.Show(tile, C, SkillTip.Of(id, 1));
             Assert.That(panel, Is.Not.Null);
-            Assert.That(FindNamed(panel, "TipTitle").GetComponent<Text>().text, Is.EqualTo(SkillText.Title(C, sk, 1)));
-            Assert.That(SkillText.StripMarks(FindNamed(panel, "TipText").GetComponent<Text>().text), Does.Contain(SkillText.Full(C, sk, 1).Split(' ')[0]));
+            Assert.That(FindNamed(panel, "TipTitle").GetComponent<TMP_Text>().text, Is.EqualTo(SkillText.Title(C, sk, 1)));
+            Assert.That(SkillText.StripMarks(FindNamed(panel, "TipText").GetComponent<TMP_Text>().text), Does.Contain(SkillText.Full(C, sk, 1).Split(' ')[0]));
             Assert.That(FindNamed(panel, "TipUpgrade"), Is.Not.Null, "the next level");
             foreach (var m in mechanics)
             {
                 var block = FindNamed(panel, "TipMechanic:" + m);
                 Assert.That(block, Is.Not.Null, id + " explains " + m);
-                Assert.That(block.GetComponent<Text>().text, Does.Contain(SkillGlossary.Entry(C, m).Text));
+                Assert.That(block.GetComponent<TMP_Text>().text, Does.Contain(SkillGlossary.Entry(C, m).Text));
             }
-            Assert.That(FindNamed(panel, "TipSynergy").GetComponent<Text>().text, Does.Contain(synergy));
+            Assert.That(FindNamed(panel, "TipSynergy").GetComponent<TMP_Text>().text, Does.Contain(synergy));
             Assert.That(Texts(panel), Does.Not.Contain("SYNERGY"), "no synergy tag chip");
             // the bleed block has the content's real numbers
             if (id == "bleed_frenzy")
-                Assert.That(FindNamed(panel, "TipMechanic:bleed").GetComponent<Text>().text, Does.Contain("up to " + C.Combat.Statuses[StatusId.Bleed].MaxStacks));
+                Assert.That(FindNamed(panel, "TipMechanic:bleed").GetComponent<TMP_Text>().text, Does.Contain("up to " + C.Combat.Statuses[StatusId.Bleed].MaxStacks));
         }
 
         [Test]
@@ -253,7 +254,7 @@ namespace RogueStars.Client.Tests
             Assert.That(revive, Is.Not.Null);
             Assert.That(FindNamed(revive, "SkillsBook"), Is.Null);
             Assert.That(FindNamed(revive, "Tombstone").GetComponent<Image>().sprite, Is.SameAs(RunScreen.TombstoneSprite()));
-            Assert.That(FindNamed(revive, "ReviveTitle").GetComponent<Text>().text, Is.EqualTo("DEFEATED!"));
+            Assert.That(FindNamed(revive, "ReviveTitle").GetComponent<TMP_Text>().text, Is.EqualTo("DEFEATED!"));
             Assert.That(Btn(revive, "Button:Give up"), Is.Not.Null);
             Assert.That(Btn(revive, "Button:" + C.RunTuning.ReviveDiamondCost + " Diamonds"), Is.Not.Null);
         }

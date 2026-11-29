@@ -7,6 +7,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -104,8 +105,8 @@ namespace RogueStars.Client.Tests
                     var heart = (RectTransform)bar.Find("HeartIcon");
                     Assert.That(heart, Is.Not.Null, "the heart sits inside the HP bar (its left end cap), never over the level pill");
                     var lv = hud.Level;
-                    Assert.That(lv.horizontalOverflow, Is.EqualTo(HorizontalWrapMode.Wrap), "the level text stays inside its pill");
-                    Assert.That(lv.resizeTextForBestFit, Is.True);
+                    Assert.That(lv.textWrappingMode, Is.EqualTo(TextWrappingModes.Normal), "the level text stays inside its pill");
+                    Assert.That(lv.enableAutoSizing, Is.True);
                 }
                 finally { Object.DestroyImmediate(go); }
             }

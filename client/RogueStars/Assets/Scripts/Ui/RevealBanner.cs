@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -40,7 +41,7 @@ namespace RogueStars.Client.UiKit
             ert.sizeDelta = new Vector2(0, 6); ert.anchoredPosition = Vector2.zero;
 
             var t = Ui.Display(root, text, 96, Color.white, TextAnchor.MiddleCenter, "BannerText");
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
             Ui.Outlined(t, Theme.Shade(color, 0.35f));
             var trt = t.rectTransform;
             trt.anchorMin = new Vector2(0, string.IsNullOrEmpty(subtitle) ? 0 : 0.3f); trt.anchorMax = Vector2.one;

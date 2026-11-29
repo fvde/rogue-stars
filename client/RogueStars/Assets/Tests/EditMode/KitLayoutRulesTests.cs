@@ -6,6 +6,7 @@ using RogueStars.Client.Screens;
 using RogueStars.Client.UiKit;
 using RogueStars.Client.World;
 using RogueStars.Rules.Core;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -71,7 +72,7 @@ namespace RogueStars.Client.Tests
                     Assert.That(top, Is.EqualTo(bottom).Within(0.05f), what + " " + icon.parent.name + ": padding above the icon " + top + " = under the label " + bottom);
                     Assert.That(lr.center.x, Is.EqualTo(cell.center.x).Within(0.05f), what + " " + icon.parent.name + ": the label is centred (left = right)");
                 }
-                var t = label.GetComponent<Text>();
+                var t = label.GetComponent<TMP_Text>();
                 Assert.That(t.fontSize * KitV2.LabelLine, Is.LessThanOrEqualTo(lr.height / Mathf.Max(1, t.text.Split('\n').Length) + 1), what + ": the label box holds its glyphs");
                 n++;
             }
@@ -230,7 +231,7 @@ namespace RogueStars.Client.Tests
             var button = Ui.Button(Host, "Passes", null, Theme.Accent, 200, 80);
             ((RectTransform)button.transform).sizeDelta = new Vector2(200, 80); // as its layout sizes it
             var dot = Kit.NotifyDot(button.transform);
-            var caption = button.GetComponentsInChildren<Text>(true).First(t => !t.transform.IsChildOf(dot));
+            var caption = button.GetComponentsInChildren<TMP_Text>(true).First(t => !t.transform.IsChildOf(dot));
             Assert.That(caption.rectTransform.offsetMax.x, Is.LessThanOrEqualTo(-(dot.sizeDelta.x + KitV2.BadgeInset)), "the button caption ends left of the dot");
             Assert.That(Inside(World(dot), World((RectTransform)button.transform)), Is.True, "the dot stays inside the button");
         }
@@ -259,7 +260,7 @@ namespace RogueStars.Client.Tests
             var art = KitArt.Get("badge_red");
             foreach (var b in badges)
             {
-                Assert.That(b.Find("Text").GetComponent<Text>().text, Is.EqualTo("!"), b.parent.name + ": the red \"!\", never a word or a count");
+                Assert.That(b.Find("Text").GetComponent<TMP_Text>().text, Is.EqualTo("!"), b.parent.name + ": the red \"!\", never a word or a count");
                 Assert.That(b.sizeDelta, Is.EqualTo(new Vector2(KitV2.BadgeSize, KitV2.BadgeSize)), b.parent.name + ": one size");
                 if (art != null) Assert.That(b.GetComponent<Image>().sprite, Is.SameAs(art), b.parent.name + ": badge_red");
             }
@@ -383,11 +384,11 @@ namespace RogueStars.Client.Tests
                     for (int i = 0; i < pieces.Count; i++)
                         for (int j = i + 1; j < pieces.Count; j++)
                             Assert.That(World(pieces[i]).Overlaps(World(pieces[j])), Is.False, what + ": " + pieces[i].name + " overlaps " + pieces[j].name);
-                    var line = banner.GetComponentsInChildren<Text>(true).First(t => t.name == "TeaserText");
+                    var line = banner.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "TeaserText");
                     Assert.That(line.text, Is.EqualTo(KitV2.BannerLine(style, toGo, 30)), what);
                     Assert.That(line.font, Is.SameAs(Ui.DisplayFont), what + ": Paytone One");
                     Assert.That(banner.GetComponentsInChildren<RectTransform>(true).Any(t => t.name == "Badge" || t.name == "NotifyDot"), Is.False, what + ": no marker (one-marker rule)");
-                    var texts = banner.GetComponentsInChildren<Text>(true).Select(t => t.text).ToList();
+                    var texts = banner.GetComponentsInChildren<TMP_Text>(true).Select(t => t.text).ToList();
                     Assert.That(texts.Any(t => t.Contains(".")), Is.False, what + ": round numbers");
                     if (style == KitV2.UnlockBanner.Tile) Assert.That(texts, Does.Contain("Arena"), what + ": C names the feature");
                     else Assert.That(texts.Any(t => t.Contains("Arena")), Is.False, what + ": A and B keep the surprise");
@@ -407,16 +408,19 @@ namespace RogueStars.Client.Tests
                 f.App.Router.Reset(new HubScreen());
                 f.App.Bar.Rebuild();
                 var all = f.Canvas.GetComponentsInChildren<RectTransform>(true);
-                var name = all.First(t => t.name == "Name").GetComponent<Text>();
+                var name = all.First(t => t.name == "Name").GetComponent<TMP_Text>();
                 var power = all.First(t => t.name == "Power" && t.parent.name == "ProfileChip");
                 var pills = all.Where(t => t.name.StartsWith("ChipBg:")).ToList();
                 Assert.That(pills.Count, Is.GreaterThanOrEqualTo(2));
                 float firstPill = pills.Min(p => World(p).xMin);
                 foreach (var rt in new[] { name.rectTransform, power, all.First(t => t.name == "PowerIcon") })
                     Assert.That(World(rt).xMax, Is.LessThanOrEqualTo(firstPill + 0.01f), rt.name + " ends left of the first pill");
-                Assert.That(name.text, Does.EndWith("…"), "the long name is cut");
-                Assert.That(name.text.Length, Is.LessThan(f.Service.State.DisplayName.Length));
-                Assert.That(power.GetComponent<Text>().text, Does.Not.Contain("·").And.Not.Contain("ONLINE").And.Not.Contain("OFFLINE"), "the worm's power only");
+                // TMP ellipsis overflow (rollout A): the full name stays in text, the drawn line is cut and ends in "…"
+                name.ForceMeshUpdate();
+                Assert.That(name.overflowMode, Is.EqualTo(TextOverflowModes.Ellipsis));
+                Assert.That(name.isTextTruncated, Is.True, "the long name is cut");
+                Assert.That(name.firstOverflowCharacterIndex, Is.GreaterThan(0).And.LessThan(f.Service.State.DisplayName.Length));
+                Assert.That(power.GetComponent<TMP_Text>().text, Does.Not.Contain("·").And.Not.Contain("ONLINE").And.Not.Contain("OFFLINE"), "the worm's power only");
                 var icon = all.First(t => t.name == "PowerIcon");
                 Assert.That(icon.GetComponentsInChildren<Image>(true).Any(i => i.sprite == HudArt.Icon("sword")), Is.False, "the power icon, never the attack sword");
                 Assert.That(icon.GetComponentsInChildren<Image>(true).Any(i => i.sprite == KitV2.PowerGlyph()) || KitArt.Get("power_icon") != null, Is.True);
@@ -426,8 +430,8 @@ namespace RogueStars.Client.Tests
         [Test]
         public void Text_OneThinOutline_NoDropShadow_PaytoneOne()
         {
-            Assert.That(Ui.DisplayFont.name, Is.EqualTo("PaytoneOne-Regular"), "the display font (Ui.DisplayFontResource)");
-            Assert.That(Ui.BodyFont.name, Is.EqualTo("Fredoka-Regular"));
+            Assert.That(Ui.DisplayFont.name, Is.EqualTo(KitLabel.DisplayFont), "the display font (Paytone One SDF)");
+            Assert.That(Ui.BodyFont.name, Is.EqualTo(KitLabel.BodyFont));
             var texts = new[]
             {
                 KitV2.Text(Host, "START", 0, 0, 500, 100, 101.3f),
@@ -438,13 +442,14 @@ namespace RogueStars.Client.Tests
             };
             foreach (var t in texts)
             {
-                var fx = t.GetComponents<Shadow>();
-                Assert.That(fx.Length, Is.EqualTo(1), t.text + ": exactly one effect");
-                Assert.That(fx[0], Is.InstanceOf<Outline>(), t.text + ": an outline, no drop shadow");
-                Assert.That(Mathf.Abs(fx[0].effectDistance.x), Is.LessThanOrEqualTo(4f), t.text + ": thin");
-                Assert.That(fx[0].effectDistance.x, Is.EqualTo(-fx[0].effectDistance.y), t.text + ": symmetric (no downward drop)");
+                // TMP (rollout A): the Outlined preset = one thin navy SDF outline, no underlay (drop shadow), no mesh effects
+                Assert.That(t.GetComponents<Shadow>(), Is.Empty, t.text + ": no mesh effect");
+                Assert.That(KitLabel.IsOutlined(t), Is.True, t.text + ": the Outlined preset");
+                var m = t.fontSharedMaterial;
+                Assert.That(m.IsKeywordEnabled("UNDERLAY_ON"), Is.False, t.text + ": no drop shadow");
+                Assert.That(m.GetFloat(TMPro.ShaderUtilities.ID_OutlineWidth), Is.LessThanOrEqualTo(0.25f), t.text + ": thin");
             }
-            Assert.That(KitV2.Text(Host, "plain", 0, 0, 100, 40, 30, outline: false).GetComponents<Shadow>(), Is.Empty);
+            Assert.That(KitLabel.StyleOf(KitV2.Text(Host, "plain", 0, 0, 100, 40, 30, outline: false)), Is.EqualTo(KitLabelStyle.Plain));
         }
 
         [Test]

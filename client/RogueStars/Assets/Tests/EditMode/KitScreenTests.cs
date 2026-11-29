@@ -4,6 +4,7 @@ using RogueStars.Client.Screens;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -27,7 +28,7 @@ namespace RogueStars.Client.Tests
             return _f.App.ModalLayer.GetComponentsInChildren<Transform>(true).First(t => t.name.StartsWith("Modal:Kit:"));
         }
 
-        private static Text Text(Transform root, string name) => root.GetComponentsInChildren<Text>(true).FirstOrDefault(t => t.name == name);
+        private static TMP_Text Text(Transform root, string name) => root.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(t => t.name == name);
 
         [Test]
         public void HeroesScreen_ShowsTheKitAtItsStars_AndTheNextChange()
@@ -62,7 +63,7 @@ namespace RogueStars.Client.Tests
             var screen = new MountsScreen();
             _f.App.Router.Push(screen);
             var mountCard = screen.Root.GetComponentsInChildren<Transform>(true).First(t => t.name == "Mount:mount_star_lancer");
-            Assert.That(mountCard.GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("Reload 3") && t.text.Contains("+30% dmg")), Is.True); // 2★ 4★ 6★ 7★ + 10 levels
+            Assert.That(mountCard.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text.Contains("Reload 3") && t.text.Contains("+30% dmg")), Is.True); // 2★ 4★ 6★ 7★ + 10 levels
             var card = OpenDetails(mountCard);
             Assert.That(Text(card, "Kit:Passive:8★").text, Does.Contain("+30%")); // Lance Sight 8★ (kit tuning)
             Assert.That(Text(card, "Kit:Active:8★").text, Does.Contain("Every 3 rounds: 140% ATK"));

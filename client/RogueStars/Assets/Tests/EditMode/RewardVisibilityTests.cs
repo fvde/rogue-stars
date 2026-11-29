@@ -6,6 +6,7 @@ using RogueStars.Client.Screens;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -30,7 +31,7 @@ namespace RogueStars.Client.Tests
             foreach (var id in ids) S.Onboarding.Unlocked[id] = _f.Service.NowMs;
         }
 
-        private static List<string> Texts(Component root) => root.GetComponentsInChildren<Text>(true).Select(t => t.text).ToList();
+        private static List<string> Texts(Component root) => root.GetComponentsInChildren<TMP_Text>(true).Select(t => t.text).ToList();
 
         /// <summary>Texts of every tab of the current screen (tab buttons found by their labels).</summary>
         private List<string> AllTabTexts(params string[] labels)
@@ -38,7 +39,7 @@ namespace RogueStars.Client.Tests
             var all = new List<string>();
             foreach (var label in labels)
             {
-                var b = _f.App.Router.Current.Root.GetComponentsInChildren<Button>(true).FirstOrDefault(x => x.GetComponentInChildren<Text>()?.text == label);
+                var b = _f.App.Router.Current.Root.GetComponentsInChildren<Button>(true).FirstOrDefault(x => x.GetComponentInChildren<TMP_Text>()?.text == label);
                 Assert.That(b, Is.Not.Null, "tab " + label);
                 b.onClick.Invoke();
                 all.AddRange(Texts(_f.App.Router.Current.Root));
@@ -90,7 +91,7 @@ namespace RogueStars.Client.Tests
         {
             ClearLevel1(); // Parts unlock: Ore arrives with it; Biomass from the run waits in the stash
             _f.App.Bar.Rebuild();
-            var chips = _f.Canvas.GetComponentsInChildren<Text>(true).Where(t => t.name.StartsWith("Chip:")).Select(t => t.name.Substring(5)).ToList();
+            var chips = _f.Canvas.GetComponentsInChildren<TMP_Text>(true).Where(t => t.name.StartsWith("Chip:")).Select(t => t.name.Substring(5)).ToList();
             Assert.That(chips, Does.Contain(Currencies.Ore).And.Not.Contain(Currencies.Biomass).And.Not.Contain(Currencies.Grain));
             _f.App.Bar.ShowDetails();
             var rows = _f.App.ModalLayer.GetComponentsInChildren<RectTransform>(true).Where(t => t.name.StartsWith("Currency:")).Select(t => t.name.Substring(9)).ToList();
@@ -115,7 +116,7 @@ namespace RogueStars.Client.Tests
             Assert.That(hub.ShowPendingUnlock(), Is.True);
             var moment = (UnlockScreen)_f.App.Router.Current;
             moment.ShowPage(moment.PageCount - 1); // the reward is on the last intro panel
-            var chips = moment.Root.GetComponentsInChildren<Text>(true).Where(t => t.transform.parent != null && t.transform.parent.name == "Reward").Select(t => t.text).ToList();
+            var chips = moment.Root.GetComponentsInChildren<TMP_Text>(true).Where(t => t.transform.parent != null && t.transform.parent.name == "Reward").Select(t => t.text).ToList();
             Assert.That(chips, Does.Contain("+20 Diamonds"));
             // the starter parts (3) and any part the first run dropped were kept for the Parts unlock
             Assert.That(chips.Any(t => t.EndsWith(" Parts") && int.TryParse(t.Split(' ')[0], out var n) && n >= 3), Is.True, "the starter parts were kept for the Parts unlock: " + string.Join(" | ", chips));

@@ -7,6 +7,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -81,7 +82,7 @@ namespace RogueStars.Client.Tests
             Assert.That(player.FlipLog.Select(i => items[i].Id), Is.EqualTo(new[] { "c1", "c2", "r", "e", "l", "m" }));
             Assert.That(player.BannerShown, Is.True);
             var banner = modal.Root.transform.Find(RevealBanner.Name);
-            Assert.That(banner.GetComponentsInChildren<Text>(true).First(t => t.name == "BannerText").text, Is.EqualTo("MYTHIC!"));
+            Assert.That(banner.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "BannerText").text, Is.EqualTo("MYTHIC!"));
         }
 
         [Test]
@@ -135,19 +136,19 @@ namespace RogueStars.Client.Tests
             var blorp = cards[0];
             Assert.That(blorp.Find("Front/NewRibbon"), Is.Not.Null, "NEW is a ribbon");
             Assert.That(cards[1].Find("Front/NewRibbon"), Is.Null);
-            Assert.That(cards[1].GetComponentsInChildren<Text>(true).Any(t => t.name == "BadgeText" && t.text == "+50 shards"), Is.True);
+            Assert.That(cards[1].GetComponentsInChildren<TMP_Text>(true).Any(t => t.name == "BadgeText" && t.text == "+50 shards"), Is.True);
 
             // the name once, without the rarity word
-            var partName = cards[2].GetComponentsInChildren<Text>(true).First(t => t.name == "Name").text;
+            var partName = cards[2].GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "Name").text;
             Assert.That(partName, Is.EqualTo(part.Name));
-            var all = cards[2].GetComponentsInChildren<Text>(true).Select(t => t.text).ToList();
+            var all = cards[2].GetComponentsInChildren<TMP_Text>(true).Select(t => t.text).ToList();
             Assert.That(all.Count(t => t.Contains(part.Name)), Is.EqualTo(1));
             Assert.That(all.Any(t => t.Contains("Common")), Is.False);
             Assert.That(cards[2].Find("Front/ArtBox/Glyph"), Is.Not.Null, "parts have no art yet: a rarity glyph");
 
             Assert.That(modal.Root.GetComponentsInChildren<Button>(true).Any(b => b.name == "Again:1"), Is.True);
             Assert.That(modal.Root.GetComponentsInChildren<Button>(true).Any(b => b.name == "Again:10"), Is.True);
-            Assert.That(modal.Root.GetComponentsInChildren<Text>(true).Any(t => t.name == "BannerText" && t.text == "MYTHIC!"), Is.True);
+            Assert.That(modal.Root.GetComponentsInChildren<TMP_Text>(true).Any(t => t.name == "BannerText" && t.text == "MYTHIC!"), Is.True);
         }
 
         [Test]
@@ -161,7 +162,7 @@ namespace RogueStars.Client.Tests
             var modal = screen.Reveal(result);
             Assert.That(modal.Root.GetComponent<PullRevealPlayer>(), Is.Not.Null);
             Assert.That(modal.Root.transform.Find("Cards").GetChild(0).Find("Front/NewRibbon"), Is.Not.Null);
-            Assert.That(modal.Root.GetComponentsInChildren<Text>(true).Any(t => t.name == "BannerText" && t.text == "LEGENDARY!"), Is.True);
+            Assert.That(modal.Root.GetComponentsInChildren<TMP_Text>(true).Any(t => t.name == "BannerText" && t.text == "LEGENDARY!"), Is.True);
             Assert.That(modal.Root.GetComponentsInChildren<Button>(true).Count(b => b.name.StartsWith("Again:")), Is.EqualTo(2));
         }
 

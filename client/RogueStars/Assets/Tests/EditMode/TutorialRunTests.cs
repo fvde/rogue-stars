@@ -6,6 +6,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -53,7 +54,7 @@ namespace RogueStars.Client.Tests
             var coach = FindNamed(_f.App.CoachLayer, "Coach:" + CoachMarks.Roll);
             Assert.That(coach, Is.Not.Null);
             Assert.That(FindNamed(coach, "Hand").gameObject.activeSelf, Is.True, "the hand points at the dice");
-            Assert.That(FindNamed(coach, "CoachText").GetComponent<Text>().text, Is.EqualTo("Tap the dice to roll!"));
+            Assert.That(FindNamed(coach, "CoachText").GetComponent<TMP_Text>().text, Is.EqualTo("Tap the dice to roll!"));
             Assert.That(coach.GetComponentsInChildren<Graphic>(true).Where(g => g.raycastTarget).All(g => g.GetComponentInParent<Button>() != null), Is.True,
                 "the coach layer never blocks the board");
 
@@ -65,14 +66,14 @@ namespace RogueStars.Client.Tests
             screen.Frame(0.1f);
             Assert.That(FindNamed(_f.App.ModalLayer, "Button:Pick"), Is.Not.Null, "the draft is open");
             Assert.That(screen.CoachMark, Is.EqualTo(CoachMarks.Pick));
-            Assert.That(FindNamed(_f.App.CoachLayer, "CoachText").GetComponent<Text>().text, Is.EqualTo("Level up! Pick a skill."));
+            Assert.That(FindNamed(_f.App.CoachLayer, "CoachText").GetComponent<TMP_Text>().text, Is.EqualTo("Level up! Pick a skill."));
 
             // the boss
             _f.App.Router.Pop();
             run.Phase = RunPhase.Encounter; run.EncounterKind = "boss";
             screen = Open();
             Assert.That(screen.CoachMark, Is.EqualTo(CoachMarks.Boss));
-            Assert.That(FindNamed(_f.App.CoachLayer, "CoachText").GetComponent<Text>().text, Is.EqualTo("The boss is here. Tap to fight!"));
+            Assert.That(FindNamed(_f.App.CoachLayer, "CoachText").GetComponent<TMP_Text>().text, Is.EqualTo("The boss is here. Tap to fight!"));
 
             // only one mark at a time, and none once the screen is left
             Assert.That(_f.App.CoachLayer.childCount, Is.EqualTo(1));
@@ -159,7 +160,7 @@ namespace RogueStars.Client.Tests
             Assert.That(RunSystem.Signatures(S.Run.Active), Is.Empty);
             var screen = Open();
             var roll = FindNamed(screen.Root, "RollButton");
-            Assert.That(roll.GetComponentInChildren<Text>().text, Is.EqualTo("Tap to roll"));
+            Assert.That(roll.GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Tap to roll"));
             roll.GetComponent<HoldButton>().OnHold();
             Assert.That(screen.Auto, Is.False, "Auto Roll is a level unlock");
             Assert.That(_f.App.Feedback.LastTip, Is.EqualTo("Auto Roll unlocks at level 7"), "owner playtest 0.1.224: a hold before the unlock explains it");
@@ -167,7 +168,7 @@ namespace RogueStars.Client.Tests
             S.Onboarding.Unlocked[Features.AutoRoll] = _f.Service.NowMs;
             screen.Rebuild();
             roll = FindNamed(screen.Root, "RollButton");
-            Assert.That(roll.GetComponentInChildren<Text>().text, Is.EqualTo("Hold for Auto"));
+            Assert.That(roll.GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Hold for Auto"));
             roll.GetComponent<HoldButton>().OnHold();
             Assert.That(screen.Auto, Is.True);
         }

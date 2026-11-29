@@ -14,6 +14,7 @@ using RogueStars.Client.Services;
 using RogueStars.Client.UiKit;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -89,7 +90,7 @@ namespace RogueStars.Client.PlayTests
         {
             var root = _canvas;
             Line(string.Format("{0,-44} GOs {1} | Text {2} | Image {3} | LayoutGroup {4} | ContentSizeFitter {5} | Button {6} | Shadow {7} | KitGradient {8} | raycastTargets {9}",
-                name, GoCount(), root.GetComponentsInChildren<Text>(true).Length, root.GetComponentsInChildren<Image>(true).Length,
+                name, GoCount(), root.GetComponentsInChildren<TMP_Text>(true).Length, root.GetComponentsInChildren<Image>(true).Length,
                 root.GetComponentsInChildren<LayoutGroup>(true).Length, root.GetComponentsInChildren<ContentSizeFitter>(true).Length,
                 root.GetComponentsInChildren<Button>(true).Length, root.GetComponentsInChildren<Shadow>(true).Length,
                 root.GetComponentsInChildren<KitGradient>(true).Length,

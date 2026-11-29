@@ -108,7 +108,7 @@ namespace RogueStars.Client.Screens
             if (d.Rarity >= (int)PartRarity.Mythic)
             {
                 var rank = KitV2.Text(root, PartArt.RankRich(d.Rarity, 59), 8, size - 61, 120, 67, 58.7f, KitV2.RankColor(d.Rarity), TextAnchor.MiddleLeft, "Rank");
-                rank.supportRichText = true;
+                rank.richText = true;
             }
             // level bottom-right (owner 2026-11-28: where the "xN" copies sat)
             // a "+N" rank (M+1 … S+2) is wider: the level goes smaller and further right so they never touch

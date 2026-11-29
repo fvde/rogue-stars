@@ -7,6 +7,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -171,7 +172,7 @@ namespace RogueStars.Client.Tests
             var buy = ModalButton(b =>
             {
                 if (b.name != "Button:" + active.Shop[offer].Price + " coins") return false;
-                foreach (var t in b.transform.parent.GetComponentsInChildren<Text>(true)) if (t.text == skillName) return true;
+                foreach (var t in b.transform.parent.GetComponentsInChildren<TMP_Text>(true)) if (t.text == skillName) return true;
                 return false;
             });
             Assert.That(buy, Is.Not.Null);
@@ -238,7 +239,7 @@ namespace RogueStars.Client.Tests
                 else if (active.Phase == RunPhase.Encounter && _f.App.Router.Current is RunScreen enc)
                 {
                     // an encounter is answered on the ROLL button (FIGHT! / ENTER ARENA), not in a modal
-                    var label = FindNamedButton(enc.Root, "RollButton").GetComponentInChildren<Text>().text;
+                    var label = FindNamedButton(enc.Root, "RollButton").GetComponentInChildren<TMP_Text>().text;
                     Assert.That(label, Does.Contain("Fight"));
                 }
                 else if (active.Phase != RunPhase.AwaitRoll && _f.App.Router.Current is RunScreen)
@@ -386,11 +387,11 @@ namespace RogueStars.Client.Tests
             Assert.That(screen.Finished, Is.True);
             string expected = battle.PlayerWon() ? "VICTORY" : battle.EndReason == BattleEndReason.RoundCap ? "TIME UP" : "DEFEAT";
             bool bannerOk = false;
-            foreach (var t in screen.Root.GetComponentsInChildren<Text>(true)) if (t.text == expected) bannerOk = true;
+            foreach (var t in screen.Root.GetComponentsInChildren<TMP_Text>(true)) if (t.text == expected) bannerOk = true;
             Assert.That(bannerOk, Is.True);
             var fighter = battle.Fighters[0];
             bool hpOk = false;
-            foreach (var t in screen.Root.GetComponentsInChildren<Text>(true)) if (t.name == "HpText" && t.text.StartsWith(Fmt.Num(System.Math.Max(0, fighter.EndHp)))) hpOk = true;
+            foreach (var t in screen.Root.GetComponentsInChildren<TMP_Text>(true)) if (t.name == "HpText" && t.text.StartsWith(Fmt.Num(System.Math.Max(0, fighter.EndHp)))) hpOk = true;
             Assert.That(hpOk || !fighter.Alive, Is.True, "first fighter shows its end HP");
         }
 

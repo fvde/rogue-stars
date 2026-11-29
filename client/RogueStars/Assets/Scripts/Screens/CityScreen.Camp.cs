@@ -6,6 +6,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -21,7 +22,7 @@ namespace RogueStars.Client.Screens
         private void CampSeats(RectTransform card, CityBuilding b, BlueprintDef def)
         {
             var about = Ui.Label(card, "Aliens in its seats join your runs.", 24, Theme.TextDim, TextAnchor.MiddleLeft, "About");
-            about.horizontalOverflow = HorizontalWrapMode.Wrap;
+            about.textWrappingMode = TextWrappingModes.Normal;
             int slots = CitySystem.WorkerSlots(State, Content, b);
             var squad = CitySystem.Workers(State, b.Uid);
             var seats = Ui.Row(card, 96, 10, null, 0, "Seats");

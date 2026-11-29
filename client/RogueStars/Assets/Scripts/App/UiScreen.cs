@@ -5,6 +5,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -19,7 +20,7 @@ namespace RogueStars.Client.App
     {
         private sealed class LiveText
         {
-            public Text Text;
+            public TMP_Text Text;
             public Func<string> Value;
             public PartState Part;
         }
@@ -27,8 +28,8 @@ namespace RogueStars.Client.App
         private readonly List<LiveText> _live = new List<LiveText>();
         private RectTransform _body;
         private ScrollRect _scroll;
-        private Text _title;
-        private Text _subtitle;
+        private TMP_Text _title;
+        private TMP_Text _subtitle;
         private RectTransform _scrollTarget;
         private bool _builtOnce;
         private long _builtVersion = long.MinValue;
@@ -151,7 +152,7 @@ namespace RogueStars.Client.App
                 Ui.Size(titles, -1, -1, 1);
                 _title = Kit.HeaderTitle(titles, Title, ShowBack ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
                 _subtitle = Ui.Label(titles, "", Theme.FontSmall, Theme.TextDim, ShowBack ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter, "Subtitle");
-                _subtitle.horizontalOverflow = HorizontalWrapMode.Overflow;
+                _subtitle.textWrappingMode = TextWrappingModes.NoWrap;
                 BuildHeaderExtras(header);
             }
             float bottom = 0;
@@ -260,7 +261,7 @@ namespace RogueStars.Client.App
             _parts.Clear();
             _cursor.Clear();
             _building = null;
-            if (_title != null) { _title.text = Title; _title.font = Ui.FontFor(Title); }
+            if (_title != null) { _title.text = Title; KitLabel.SetFont(_title, true); }
             if (_subtitle != null)
             {
                 string sub = App.Session.State == null ? null : Subtitle;
@@ -429,7 +430,7 @@ namespace RogueStars.Client.App
         }
 
         /// <summary>Register a text that is recomputed every tick (countdowns).</summary>
-        protected Text Live(Text text, Func<string> value)
+        protected TMP_Text Live(TMP_Text text, Func<string> value)
         {
             _live.Add(new LiveText { Text = text, Value = value, Part = _building });
             return text;
@@ -498,7 +499,7 @@ namespace RogueStars.Client.App
             _live.RemoveAll(l => l.Part == null); // re-registered by Build
             foreach (var p in _parts.Values) p.Seen = false;
             _cursor.Clear();
-            if (_title != null && _title.text != Title) { _title.text = Title; _title.font = Ui.FontFor(Title); }
+            if (_title != null && _title.text != Title) { _title.text = Title; KitLabel.SetFont(_title, true); }
             if (_subtitle != null)
             {
                 string sub = Subtitle ?? "";
@@ -608,7 +609,7 @@ namespace RogueStars.Client.App
         {
             var chip = Kit.CurrencyChip(parent, currency, Fmt.Num(State.Wallet.Get(currency)), onTap, name, height);
             var amount = chip.Find("Amount");
-            var t = amount != null ? amount.GetComponent<Text>() : null;
+            var t = amount != null ? amount.GetComponent<TMP_Text>() : null;
             if (t != null) Live(t, () => State != null ? Fmt.Num(State.Wallet.Get(currency)) : "");
             return chip;
         }
@@ -631,10 +632,10 @@ namespace RogueStars.Client.App
         protected static RectTransform Card(Transform parent, Color? color = null, float spacing = 8) =>
             Ui.Card(parent, color ?? Theme.Panel, null, Theme.RadiusCard, 24, spacing);
 
-        protected static Text Section(Transform parent, string text) =>
+        protected static TMP_Text Section(Transform parent, string text) =>
             Ui.Display(parent, text, Theme.FontLarge, Theme.Gold, TextAnchor.MiddleLeft, "Section");
 
-        protected static Text Note(Transform parent, string text) =>
+        protected static TMP_Text Note(Transform parent, string text) =>
             Ui.Label(parent, text, Theme.FontSmall, Theme.TextDim, TextAnchor.MiddleLeft, "Note");
 
         /// <summary>Countdown bar plus speed-up buttons (Diamonds, ad −15%, daily free) for any rules timer.</summary>
@@ -655,7 +656,7 @@ namespace RogueStars.Client.App
             });
             var row = Ui.Row(parent, Theme.ButtonHeight, 10);
             var dia = Ui.Button(row, "", () => Run(new TimerSpeedUp { TimerId = timerId, Method = SpeedUpMethod.Diamonds }), Theme.Premium);
-            Live(dia.GetComponentInChildren<Text>(), () =>
+            Live(dia.GetComponentInChildren<TMP_Text>(), () =>
             {
                 var cur = TimerSystem.Get(State, timerId);
                 return "Finish " + Fmt.Num(cur == null ? 0 : TimerSystem.DiamondCost(Content, TimerSystem.Remaining(cur, Now))) + " DIA";
@@ -676,7 +677,7 @@ namespace RogueStars.Client.App
         }
 
         /// <summary>One "label: value" line.</summary>
-        protected static Text KeyValue(Transform parent, string key, string value, Color? valueColor = null)
+        protected static TMP_Text KeyValue(Transform parent, string key, string value, Color? valueColor = null)
         {
             var row = Ui.Row(parent, 48, 10);
             var k = Ui.Label(row, key, Theme.FontSmall, Theme.TextDim);

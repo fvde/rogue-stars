@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -174,8 +175,8 @@ namespace RogueStars.Client.UiKit
             v.childForceExpandWidth = true; v.childForceExpandHeight = false;
             box.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             var header = SectionHeader(box, title ?? "", null, "Header");
-            var tt = header.Find("Text").GetComponent<Text>();
-            tt.name = "Title"; tt.alignment = TextAnchor.MiddleCenter; tt.fontSize = 50;
+            var tt = header.Find("Text").GetComponent<TMP_Text>();
+            tt.name = "Title"; tt.alignment = TextAlignmentOptions.Midline; tt.fontSize = 50;
             KitFit.On(tt, 28);
             Ui.Stretch(tt.rectTransform, onClose != null ? 110 : 32, 0, onClose != null ? 110 : 32, 0);
             if (onClose != null)
@@ -214,7 +215,7 @@ namespace RogueStars.Client.UiKit
             return Dialog(layer, title, b =>
             {
                 var t = Ui.Label(b, message, Theme.FontNormal, Theme.Text, TextAnchor.MiddleCenter, "Message");
-                t.horizontalOverflow = HorizontalWrapMode.Wrap;
+                t.textWrappingMode = TextWrappingModes.Normal;
             }, new[] { new ModalButton(cancel, onCancel), new ModalButton(confirm, onConfirm, Theme.Accent) });
         }
 
@@ -244,7 +245,7 @@ namespace RogueStars.Client.UiKit
             csf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
             csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             var t = Kit.Title(rt, text, Mathf.RoundToInt(fontSize), Color.white, TextAnchor.MiddleCenter, "Text");
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.textWrappingMode = TextWrappingModes.Normal;
             var le = t.gameObject.AddComponent<LayoutElement>();
             le.preferredWidth = Mathf.Min(maxWidth - 88, Mathf.Max(200, t.preferredWidth));
             if (icon != null) BarIcon(rt, icon, "Icon", h);
@@ -293,12 +294,12 @@ namespace RogueStars.Client.UiKit
             if (!string.IsNullOrEmpty(title))
             {
                 var t = Kit.Title(rt, title, 42, accent ?? Color.white, TextAnchor.MiddleLeft, "TipTitle");
-                t.horizontalOverflow = HorizontalWrapMode.Wrap;
+                t.textWrappingMode = TextWrappingModes.Normal;
             }
             if (!string.IsNullOrEmpty(body))
             {
                 var b = Ui.Label(rt, body, 28, new Color(0.93f, 0.92f, 0.98f), TextAnchor.UpperLeft, "TipText");
-                b.horizontalOverflow = HorizontalWrapMode.Wrap;
+                b.textWrappingMode = TextWrappingModes.Normal;
             }
             return rt;
         }
@@ -408,10 +409,10 @@ namespace RogueStars.Client.UiKit
         public static readonly Color DisabledFace = new Color(0.55f, 0.55f, 0.6f, 1);
         private Button _button;
         private Image _face;
-        private Text _label;
+        private TMP_Text _label;
         private bool _applied, _shown;
 
-        public void Init(Button b, Image face, Text label) { _button = b; _face = face; _label = label; Apply(); }
+        public void Init(Button b, Image face, TMP_Text label) { _button = b; _face = face; _label = label; Apply(); }
 
         public void Apply()
         {

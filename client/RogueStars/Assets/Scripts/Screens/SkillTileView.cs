@@ -4,6 +4,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -212,17 +213,17 @@ namespace RogueStars.Client.Screens
             prt.sizeDelta = new Vector2(w, 0);
             for (int i = 0; i < lines.Count; i++)
             {
-                Text t;
+                TMP_Text t;
                 if (i == 0) t = SliceKit.Chunky(prt, lines[i], 46, Color.white, TextAnchor.MiddleLeft, "TipTitle");
                 else if (i == 1) t = Ui.Label(prt, lines[i], 26, Color.Lerp(tierCol, Color.white, 0.45f), TextAnchor.MiddleLeft, "TipCaption");
                 else
                 {
                     t = Ui.Label(prt, SliceCards.Keywords(lines[i]).Replace(ColorUtility.ToHtmlStringRGB(SliceCards.KeyBlue), "7FB2FF").Replace(ColorUtility.ToHtmlStringRGB(SliceCards.KeyGreen), "8CEB7A"), 30,
                         i == 2 ? new Color(0.95f, 0.93f, 0.98f) : new Color32(0x9C, 0xF0, 0xB5, 255), TextAnchor.UpperLeft, i == 2 ? "TipText" : "TipUpgrade");
-                    t.supportRichText = true;
+                    t.richText = true;
                 }
-                t.horizontalOverflow = HorizontalWrapMode.Wrap;
-                t.verticalOverflow = VerticalWrapMode.Overflow;
+                t.textWrappingMode = TextWrappingModes.Normal;
+                t.overflowMode = TextOverflowModes.Overflow;
                 t.raycastTarget = false;
             }
             // one short block per mechanic the skill touches, then its synergy
@@ -236,17 +237,17 @@ namespace RogueStars.Client.Screens
             foreach (var m in mechanics)
             {
                 var t = Ui.Label(prt, "<color=#" + nameHex + ">" + m.Name + "</color>  " + m.Text, 27, new Color(0.86f, 0.84f, 0.92f), TextAnchor.UpperLeft, "TipMechanic:" + m.Id);
-                t.supportRichText = true;
-                t.horizontalOverflow = HorizontalWrapMode.Wrap;
-                t.verticalOverflow = VerticalWrapMode.Overflow;
+                t.richText = true;
+                t.textWrappingMode = TextWrappingModes.Normal;
+                t.overflowMode = TextOverflowModes.Overflow;
                 t.raycastTarget = false;
             }
             if (synergy.Count > 0)
             {
                 var famCol = s != null && s.Family != SkillFamily.None ? Color.Lerp(Theme.FamilyColor(s.Family), Color.white, 0.5f) : Color.Lerp(tierCol, Color.white, 0.5f);
                 var t = Ui.Label(prt, string.Join("\n", synergy), 26, famCol, TextAnchor.UpperLeft, "TipSynergy");
-                t.horizontalOverflow = HorizontalWrapMode.Wrap;
-                t.verticalOverflow = VerticalWrapMode.Overflow;
+                t.textWrappingMode = TextWrappingModes.Normal;
+                t.overflowMode = TextOverflowModes.Overflow;
                 t.raycastTarget = false;
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate(prt);

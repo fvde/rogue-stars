@@ -7,6 +7,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -31,8 +32,8 @@ namespace RogueStars.Client.Tests
         private static Button Btn(Component root, string name) =>
             root.GetComponentsInChildren<Button>(true).FirstOrDefault(b => b.name == name);
 
-        private static Text Named(Component root, string name) =>
-            root.GetComponentsInChildren<Text>(true).FirstOrDefault(t => t.name == name);
+        private static TMP_Text Named(Component root, string name) =>
+            root.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(t => t.name == name);
 
         [Test]
         public void EveryIntroArtKey_HasADrawnFallback()
@@ -75,7 +76,7 @@ namespace RogueStars.Client.Tests
                 }
                 Assert.That(screen.OnLastPage, Is.True);
                 Assert.That(screen.Action, Is.Not.Null, f.Id + ": the guided action");
-                Assert.That(screen.Action.GetComponentInChildren<Text>().text, Is.EqualTo(HubLayout.UnlockAction(f.Id).Label));
+                Assert.That(screen.Action.GetComponentInChildren<TMP_Text>().text, Is.EqualTo(HubLayout.UnlockAction(f.Id).Label));
                 Assert.That(ScreenCatalog.Find(HubLayout.UnlockAction(f.Id).ScreenId), Is.Not.Null, f.Id + ": the action opens a screen");
                 _f.App.Router.Pop();
             }

@@ -7,6 +7,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -625,7 +626,7 @@ namespace RogueStars.Client.Screens
             Ui.Size(art, 84, 84, 0);
             var name = SliceKit.Chunky(head, def.Name, 38, Color.white, TextAnchor.MiddleLeft, "Name");
             Ui.Size(name, -1, 64, 1);
-            name.horizontalOverflow = HorizontalWrapMode.Wrap; name.resizeTextForBestFit = true; name.resizeTextMinSize = 24; name.resizeTextMaxSize = 38;
+            name.textWrappingMode = TextWrappingModes.Normal; name.enableAutoSizing = true; name.fontSizeMin = 24; name.fontSizeMax = 38;
             var tag = Ui.Chip(head, CampMode ? "Camp" : def.Rarity + " · " + CitySystem.CopiesBuilt(State, def.Id) + "/" + def.Copies, Theme.RarityColor(def.Rarity), Color.white, 22, 44);
             tag.name = "RarityTag";
             Ui.Button(head, "✕", () => { _selected = null; Refresh(); }, new Color(0.25f, 0.2f, 0.4f, 1), 56, 56, true, 28).name = "CloseCard";
@@ -656,7 +657,7 @@ namespace RogueStars.Client.Screens
             if (placement != null)
             {
                 var pl = Ui.Label(card, placement, 24, met ? Theme.Good : Theme.TextDim, TextAnchor.MiddleLeft, "PlacementSkill");
-                pl.horizontalOverflow = HorizontalWrapMode.Wrap;
+                pl.textWrappingMode = TextWrappingModes.Normal;
             }
 
             // workers: one slot per worker seat (the Launch Pod: the squad); empty slots pulse, a tap on an alien sends it home
@@ -712,7 +713,7 @@ namespace RogueStars.Client.Screens
                 Ui.Size(pi, 48, 48, 0);
                 var pt = Ui.Label(prow, def.Pull.ChanceName + "s " + ready + "/" + cap + " · " + Fmt.OneDecimal(CitySystem.ChancesPerDay(State, Content, b)) + " a day · up to "
                     + CitySystem.MaxPullsPerPop(Content, stars) + " pulls", 22, Theme.Text, TextAnchor.MiddleLeft, "ChanceText");
-                pt.horizontalOverflow = HorizontalWrapMode.Wrap;
+                pt.textWrappingMode = TextWrappingModes.Normal;
                 Ui.Size(pt, -1, 64, 1);
                 var pops = Ui.Row(card, 70, 10, null, 0, "PopRow");
                 Ui.Button(pops, "Pop", () => PopChances(b.Uid, false), Theme.Purple, -1, 70, ready >= 1, 28).name = "PopOne";
@@ -1038,7 +1039,7 @@ namespace RogueStars.Client.Screens
                 string where = string.IsNullOrEmpty(a.WorkBuildingId) ? "idle" : Content.Blueprint(CitySystem.Building(State, a.WorkBuildingId)?.BlueprintId)?.Name ?? "";
                 var t = Ui.Label(chip.transform, (Content.AlienType(a.TypeId)?.Name ?? a.TypeId) + "\n<size=18>" + where + "</size>", 20, Color.white, TextAnchor.MiddleCenter, "Name");
                 SummonKit.Place(t, new Vector2(0.5f, 0), new Vector2(0, 4), new Vector2(146, 56));
-                t.horizontalOverflow = HorizontalWrapMode.Wrap;
+                t.textWrappingMode = TextWrappingModes.Normal;
                 var drag = chip.gameObject.AddComponent<CityDragSource>();
                 drag.Screen = this; drag.AlienId = a.TypeId; drag.Scroll = sr; drag.Horizontal = true;
             }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -31,7 +32,7 @@ namespace RogueStars.Client.UiKit
         public sealed class ScreenBarParts
         {
             public Button Back, Help;
-            public Text Title, Subtitle;
+            public TMP_Text Title, Subtitle;
             /// <summary>The row the currency pills go in (1080 × 95 at the bar's second row, right-aligned pills).</summary>
             public RectTransform Pills;
         }
@@ -89,7 +90,7 @@ namespace RogueStars.Client.UiKit
         /// the right margin: <see cref="CurrencyPill"/> named "ChipBg:" + id with its amount "Chip:" + id (the app bar's names,
         /// fly-to targets) and a regen timer "Timer:" + id under a timed one. Returns the pills' left edge (board px).
         /// </summary>
-        public static float ScreenBarPills(RectTransform row, IList<PillSpec> pills, Action<Text, string> live = null)
+        public static float ScreenBarPills(RectTransform row, IList<PillSpec> pills, Action<TMP_Text, string> live = null)
         {
             float x = DesignWidth - ScreenBarMargin + 16;
             foreach (var p in pills) x -= PillWidth(p.Timer) + 16;
@@ -99,7 +100,7 @@ namespace RogueStars.Client.UiKit
                 float w = PillWidth(p.Timer);
                 var cell = Place(row, "Cell:" + p.Id, x, 0, w, ScreenBarPillHeight + 26);
                 var pill = CurrencyPill(cell, 0, 0, w, p.Icon, p.Amount ?? "", p.OnPlus, "ChipBg:" + p.Id);
-                var amount = pill.Find("Amount").GetComponent<Text>();
+                var amount = pill.Find("Amount").GetComponent<TMP_Text>();
                 amount.name = "Chip:" + p.Id;
                 live?.Invoke(amount, p.Id);
                 if (p.Timer)
@@ -316,7 +317,7 @@ namespace RogueStars.Client.UiKit
             if (!string.IsNullOrEmpty(detail))
             {
                 var d = Ui.Label(texts, detail, 26, BodyInk, TextAnchor.UpperLeft, "Detail");
-                d.horizontalOverflow = HorizontalWrapMode.Wrap;
+                d.textWrappingMode = TextWrappingModes.Normal;
             }
             right = Ui.Rect(rt, "Right");
             var rl = right.gameObject.AddComponent<HorizontalLayoutGroup>();
@@ -407,7 +408,7 @@ namespace RogueStars.Client.UiKit
                 Color top = on ? Orange.top : TabInactive, bottom = on ? Orange.bottom : Theme.Shade(TabInactive, 0.8f);
                 Fallback(img, top, 24, 0, null, bottom);
             }
-            var label = b.GetComponentInChildren<Text>(true);
+            var label = b.GetComponentInChildren<TMP_Text>(true);
             if (label != null) label.color = on ? Color.white : new Color(1, 1, 1, 0.82f);
         }
 
@@ -432,7 +433,7 @@ namespace RogueStars.Client.UiKit
                 var track = (RectTransform)fill.parent;
                 track.offsetMin = new Vector2(BarTextLeft(height) - 4, track.offsetMin.y);
             }
-            Text text = null;
+            TMP_Text text = null;
             if (label != null)
             {
                 text = Kit.Title(holder, label, Mathf.RoundToInt(height * 0.56f), Color.white, TextAnchor.MiddleCenter, "Label");

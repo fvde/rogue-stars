@@ -11,6 +11,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -94,7 +95,7 @@ namespace RogueStars.Client.PlayTests
             // every tab label ends above the bottom edge of the (safe) screen
             var hub = (HubScreen)_app.Router.Current;
             var labels = hub.Root.GetComponentsInChildren<Button>(true).Where(b => b.name.StartsWith("Tab:"))
-                .Select(b => b.GetComponentsInChildren<Text>(true).First(t => t.name == "Label")).ToList();
+                .Select(b => b.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "Label")).ToList();
             Assert.That(labels, Is.Not.Empty);
             var c = new Vector3[4];
             foreach (var l in labels)

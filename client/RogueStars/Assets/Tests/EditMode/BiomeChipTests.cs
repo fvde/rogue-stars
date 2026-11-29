@@ -6,6 +6,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -150,7 +151,7 @@ namespace RogueStars.Client.Tests
             }, () => { }, () => { });
             Layout();
             var badge = card.GetComponentsInChildren<RectTransform>(true).Single(t => t.name == "WeatherBadge");
-            Assert.That(badge.GetComponentsInChildren<Text>(true).Select(t => t.text), Is.EqualTo(new[] { "+25%" }));
+            Assert.That(badge.GetComponentsInChildren<TMP_Text>(true).Select(t => t.text), Is.EqualTo(new[] { "+25%" }));
             Assert.That(badge.Find("Icon/IconArt"), Is.Not.Null);
             var b = World(badge);
             var text = World(card.GetComponentsInChildren<RectTransform>(true).Single(t => t.name == "SkillText"));
@@ -172,7 +173,7 @@ namespace RogueStars.Client.Tests
             sum.Rewards.Add(new RunRewardLine { Reward = Reward.Cur(Currencies.Ore, 340), Biome = true });
             Assert.That(BiomeView.ResultPill(pill, 1, C, sum), Is.True);
             Layout();
-            var texts = pill.GetComponentsInChildren<Text>(true).Select(t => t.text).ToList();
+            var texts = pill.GetComponentsInChildren<TMP_Text>(true).Select(t => t.text).ToList();
             CollectionAssert.AreEquivalent(new[] { "340", "2×" }, texts);
             Assert.That(pill.Find("BiomeReward/Icon").GetComponent<Image>().sprite, Is.Not.Null);
             Assert.That(BiomeView.ResultPill(pill, 1, C, new RunSummary()), Is.False);

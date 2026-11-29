@@ -3,6 +3,7 @@ using NUnit.Framework;
 using RogueStars.Client.App;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -16,7 +17,7 @@ namespace RogueStars.Client.Tests
         [SetUp] public void SetUp() => _f = new AppFixture();
         [TearDown] public void TearDown() => _f.Dispose();
 
-        private string Text(string name) => _f.Canvas.GetComponentsInChildren<Text>(true).First(t => t.name == name).text;
+        private string Text(string name) => _f.Canvas.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == name).text;
         private string Chip => Text("Chip:" + Currencies.Stamina);
         private string Timer => Text("Timer:" + Currencies.Stamina);
 

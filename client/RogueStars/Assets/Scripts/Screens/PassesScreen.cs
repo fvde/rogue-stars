@@ -5,6 +5,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -164,10 +165,10 @@ namespace RogueStars.Client.Screens
             pill.anchoredPosition = new Vector2(-18, -18);
         }
 
-        private static Text CardTitleText(Transform row, string richTitle)
+        private static TMP_Text CardTitleText(Transform row, string richTitle)
         {
             var t = Kit.Title(row, richTitle, 46, Color.white, TextAnchor.MiddleLeft, "CardTitle");
-            t.supportRichText = true;
+            t.richText = true;
             Ui.Size(t, -1, 64, 1);
             return t;
         }

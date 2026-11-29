@@ -5,6 +5,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -81,7 +82,7 @@ namespace RogueStars.Client.Screens
                 var row = Ui.Column(parent, 2, 0, null, "Entry:" + e.Chapter);
                 Ui.Label(row, "Chapter " + e.Chapter + " · " + title, Theme.FontSmall, Theme.Gold, TextAnchor.MiddleLeft, "EntryTitle");
                 var line = Ui.Label(row, e.Line, Theme.FontSmall, Theme.Text, TextAnchor.UpperLeft, "EntryLine");
-                line.horizontalOverflow = HorizontalWrapMode.Wrap;
+                line.textWrappingMode = TextWrappingModes.Normal;
             }
         }
     }

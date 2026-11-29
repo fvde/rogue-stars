@@ -7,6 +7,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 
 namespace RogueStars.Client.Screens
@@ -54,7 +55,7 @@ namespace RogueStars.Client.Screens
                 var th = banner.Theme;
                 Ui.Display(card, th.Name, Theme.FontLarge, Theme.Text, TextAnchor.MiddleCenter, "BannerName");
                 FeaturedArt(card, th.FeaturedKind, th.FeaturedId);
-                Ui.Display(card, "Featured: " + FeaturedLine(th), Theme.FontNormal, Theme.Cream, TextAnchor.MiddleCenter, "Featured").horizontalOverflow = HorizontalWrapMode.Wrap;
+                Ui.Display(card, "Featured: " + FeaturedLine(th), Theme.FontNormal, Theme.Cream, TextAnchor.MiddleCenter, "Featured").textWrappingMode = TextWrappingModes.Normal;
                 Ui.Label(card, Fmt.Whole(th.FeaturedShare * 100) + "% of each featured tier's results are featured", Theme.FontSmall, Theme.Cream, TextAnchor.MiddleCenter, "FeaturedShare");
                 Live(Ui.Label(card, "", Theme.FontSmall, Theme.Cream, TextAnchor.MiddleCenter, "EndsIn"), () => "Ends in " + Fmt.Duration(banner.EndMs - Now));
             }
@@ -101,7 +102,7 @@ namespace RogueStars.Client.Screens
             if (!can)
             {
                 // the cost turns red when the balance is short (SM2/SG2: show the price, not have/need)
-                foreach (var t in b.GetComponentsInChildren<UnityEngine.UI.Text>(true)) if (t.name == "Count") t.color = Theme.Bad;
+                foreach (var t in b.GetComponentsInChildren<TMP_Text>(true)) if (t.name == "Count") t.color = Theme.Bad;
             }
         }
 

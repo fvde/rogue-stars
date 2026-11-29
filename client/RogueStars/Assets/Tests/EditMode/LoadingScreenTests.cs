@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using NUnit.Framework;
 using RogueStars.Client.App;
 using RogueStars.Client.Editor;
+using TMPro;
 using UnityEditor;
 using UnityEditor.Android;
 using UnityEditor.Build;
@@ -43,7 +44,7 @@ namespace RogueStars.Client.Tests
             return s;
         }
 
-        private static string Texts(Transform t) => string.Join("|", t.GetComponentsInChildren<Text>(true).Select(x => x.text));
+        private static string Texts(Transform t) => string.Join("|", t.GetComponentsInChildren<TMP_Text>(true).Select(x => x.text));
 
         [Test]
         public void BuildsWithPlaceholdersWithoutArt()

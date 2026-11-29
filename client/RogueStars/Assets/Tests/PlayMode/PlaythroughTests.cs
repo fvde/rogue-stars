@@ -10,6 +10,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -411,7 +412,7 @@ namespace RogueStars.Client.PlayTests
         private static bool RowHasText(Button b, string text)
         {
             if (text == null) return false;
-            foreach (var t in b.transform.parent.GetComponentsInChildren<Text>(true)) if (t.text == text) return true;
+            foreach (var t in b.transform.parent.GetComponentsInChildren<TMP_Text>(true)) if (t.text == text) return true;
             return false;
         }
 

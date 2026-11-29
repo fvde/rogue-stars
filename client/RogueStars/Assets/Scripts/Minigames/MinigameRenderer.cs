@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using RogueStars.Client.UiKit;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -16,7 +17,7 @@ namespace RogueStars.Client.Minigames
         {
             public RectTransform Rt;
             public Image Img;
-            public Text Txt;
+            public TMP_Text Txt;
             public ShapeKind Kind = (ShapeKind)(-1);
             public float Radius = -1, W = -1;
         }
@@ -57,9 +58,9 @@ namespace RogueStars.Client.Minigames
                 var img = rt.gameObject.AddComponent<Image>();
                 img.raycastTarget = false;
                 var t = Ui.Label(rt, "", 32, Color.white, TextAnchor.MiddleCenter, "T");
-                t.font = Ui.DisplayFont;
-                t.horizontalOverflow = HorizontalWrapMode.Overflow;
-                t.verticalOverflow = VerticalWrapMode.Overflow;
+                KitLabel.SetFont(t, true);
+                t.textWrappingMode = TextWrappingModes.NoWrap;
+                t.overflowMode = TextOverflowModes.Overflow;
                 Ui.Stretch(t.rectTransform);
                 _nodes.Add(new Node { Rt = rt, Img = img, Txt = t });
             }
@@ -114,7 +115,7 @@ namespace RogueStars.Client.Minigames
             {
                 n.Rt.sizeDelta = new Vector2(10, 10);
                 if (n.Kind != ShapeKind.Text) { n.Img.enabled = false; n.Txt.enabled = true; n.Kind = ShapeKind.Text; }
-                if (n.Txt.text != s.Text) { n.Txt.text = s.Text; n.Txt.font = Ui.FontFor(s.Text); }
+                if (n.Txt.text != s.Text) { n.Txt.text = s.Text; KitLabel.SetFont(n.Txt, true); }
                 n.Txt.fontSize = s.FontSize;
                 n.Txt.color = color;
                 return;

@@ -37,11 +37,11 @@ namespace RogueStars.Client.Tests
         private static bool HasCard(UiScreen screen) =>
             screen.Root.GetComponentsInChildren<RectTransform>(true).Any(t => t.name == "DeveloperCard");
 
-        /// <summary>The text of the label <paramref name="name"/>: TMP on the modular Settings trial, else UnityEngine.UI.Text.</summary>
+        /// <summary>The text of the label <paramref name="name"/>: TMP on the modular Settings trial, else TMP_Text.</summary>
         private static string TextOf(Transform root, string name)
         {
             var tmp = root.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(t => t.name == name);
-            return tmp != null ? tmp.text : root.GetComponentsInChildren<Text>(true).First(t => t.name == name).text;
+            return tmp != null ? tmp.text : root.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == name).text;
         }
 
         private Transform TopModal => _f.App.ModalLayer.childCount > 0 ? _f.App.ModalLayer.GetChild(_f.App.ModalLayer.childCount - 1) : null;

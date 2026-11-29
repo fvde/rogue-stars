@@ -9,6 +9,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -601,7 +602,7 @@ namespace RogueStars.Client.Tests
             Assert.That(Image(chip, "Portrait").sprite, Is.SameAs(RogueStars.Client.App.ResourceBar.ProfileSprite(_f.Service.State)), "the worm as the worm screen shows it (owner)");
             var badge = Image(chip, "LevelBadge");
             Assert.That(badge.sprite, Is.SameAs(ArtCatalog.HubIcon("profile_level")));
-            Assert.That(badge.GetComponentInChildren<Text>().text, Is.EqualTo(_f.Service.State.Worm.Level.ToString()));
+            Assert.That(badge.GetComponentInChildren<TMP_Text>().text, Is.EqualTo(_f.Service.State.Worm.Level.ToString()));
         }
 
         private static Transform Named(Transform root, string name) =>

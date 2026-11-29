@@ -7,6 +7,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -127,8 +128,8 @@ namespace RogueStars.Client.Screens
             Ui.Button(luckRow, "?", LuckInfo, Theme.Hex(0xD8D2F0), 60, 60, true, 36).name = "LuckInfo";
             int luck = SummonEventSystem.Luck(State, Type), max = SummonEventSystem.LuckMax(Content, Type);
             var luckText = SummonKit.Chunky(luckRow, "Luck <color=#FFD24A>" + luck + "</color>/" + max, 50, Color.white, TextAnchor.MiddleLeft, "Luck");
-            luckText.supportRichText = true;
-            luckText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            luckText.richText = true;
+            luckText.textWrappingMode = TextWrappingModes.NoWrap;
             Ui.Size(luckText, -1, 64, 0);
             var rule = SummonKit.Chunky(stage.transform, SummonView.LuckRule(Type), 30, Color.white, TextAnchor.MiddleCenter, "LuckRule");
             SummonKit.Place(rule, new Vector2(0.5f, 0), new Vector2(0, luckY - 50), new Vector2(width - 60, 96));
@@ -189,7 +190,7 @@ namespace RogueStars.Client.Screens
             UiShapes.Outline((RectTransform)box.targetGraphic.transform, Theme.Hex(0xF4F0FF), 14, 4);
             if (SkipAnimation) SummonKit.Place(SummonKit.Img(box.targetGraphic.transform, SummonArt.Icon("check"), "Check"), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(50, 50));
             var st = SummonKit.Chunky(skip, "Skip Animation", 40, Color.white, TextAnchor.MiddleLeft, "SkipLabel");
-            st.horizontalOverflow = HorizontalWrapMode.Overflow;
+            st.textWrappingMode = TextWrappingModes.NoWrap;
             Ui.Size(st, -1, 60, 0);
 
             var draws = Ui.Row(Footer, 150, 30, null, 0, "Draws");
@@ -231,7 +232,7 @@ namespace RogueStars.Client.Screens
 
         private static void MarkShort(Button b)
         {
-            foreach (var t in b.GetComponentsInChildren<Text>(true)) if (t.name == "Count") t.color = Theme.Bad;
+            foreach (var t in b.GetComponentsInChildren<TMP_Text>(true)) if (t.name == "Count") t.color = Theme.Bad;
         }
 
         public void Pull(int count, SummonPayment pay, string eventId)

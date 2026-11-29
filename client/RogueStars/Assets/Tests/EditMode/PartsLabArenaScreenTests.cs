@@ -5,6 +5,7 @@ using RogueStars.Client.Screens;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -229,8 +230,8 @@ namespace RogueStars.Client.Tests
             GrantCurrency(ProgressionCurrencies.PartAwakenCores, C.PartsConfig.AwakenCost);
             var screen = OpenParts();
             screen.AwakenModal(uid);
-            Text names = null;
-            foreach (var t in _f.App.ModalLayer.GetComponentsInChildren<Text>(true)) if (t.name == "AwakenNames") names = t;
+            TMP_Text names = null;
+            foreach (var t in _f.App.ModalLayer.GetComponentsInChildren<TMP_Text>(true)) if (t.name == "AwakenNames") names = t;
             Assert.That(names, Is.Not.Null);
             Assert.That(names.text, Does.Contain(def.Name).And.Contain(def.AwakenedName));
             Button awaken = null;
@@ -308,7 +309,7 @@ namespace RogueStars.Client.Tests
             Assert.That(screen.TreeScroll.horizontal && screen.TreeScroll.vertical, Is.True, "the tree pans both ways");
             Assert.That(screen.Layout.Width, Is.GreaterThan(1000), "wider than the screen: panning needed");
             // no text lists dependencies on the tree, no raw ids anywhere on the screen
-            foreach (var t in screen.Root.GetComponentsInChildren<Text>(true))
+            foreach (var t in screen.Root.GetComponentsInChildren<TMP_Text>(true))
             {
                 Assert.That(t.text, Does.Not.Contain("Requires"), t.name);
                 Assert.That(t.text, Does.Not.Contain("ANY ").And.Not.Contain("ALL "), t.name);
@@ -328,8 +329,8 @@ namespace RogueStars.Client.Tests
             _f.App.Open("laboratory");
             var screen = (LaboratoryScreen)_f.App.Router.Current;
             screen.NodeModal("lab_boss_damage");
-            Text next = null; int reqs = 0; Text reason = null;
-            foreach (var t in _f.App.ModalLayer.GetComponentsInChildren<Text>(true))
+            TMP_Text next = null; int reqs = 0; TMP_Text reason = null;
+            foreach (var t in _f.App.ModalLayer.GetComponentsInChildren<TMP_Text>(true))
             {
                 if (t.name == "EffectNext") next = t;
                 if (t.name == "Requirement") reqs++;
@@ -385,8 +386,8 @@ namespace RogueStars.Client.Tests
             screen.ShowBranch("offense");
             Assert.That(screen.Layout.Nodes.Count, Is.GreaterThan(5));
             Assert.That(FindButton(screen.Root, "LabNode:lab_atk_1"), Is.Not.Null, "stat node drawn in the offense lane");
-            Text lab = null;
-            foreach (var t in screen.Root.GetComponentsInChildren<Text>(true)) if (t.name == "LabBuilding") lab = t;
+            TMP_Text lab = null;
+            foreach (var t in screen.Root.GetComponentsInChildren<TMP_Text>(true)) if (t.name == "LabBuilding") lab = t;
             Assert.That(lab.text, Does.Contain("research slot"));
 
             long cost = LaboratorySystem.NextDataCost(S, C);
@@ -425,7 +426,7 @@ namespace RogueStars.Client.Tests
             var screen = (LaboratoryScreen)_f.App.Router.Current;
             screen.NodeModal("res_frost_nova");
             bool needs = false;
-            foreach (var t in _f.App.ModalLayer.GetComponentsInChildren<Text>(true))
+            foreach (var t in _f.App.ModalLayer.GetComponentsInChildren<TMP_Text>(true))
                 if (t.name == "Requirement" && t.text.Contains(C.Feature(Features.SignatureIce).Name)) needs = true;
             Assert.That(needs, Is.True, "Frost Nova waits for the Ice signature's level unlock");
         }
@@ -449,14 +450,14 @@ namespace RogueStars.Client.Tests
             RogueStars.Client.UiKit.Ui.Clear(_f.App.ModalLayer);
             screen.NodeModal("lab_atk_1");
             Assert.That(FindButton(_f.App.ModalLayer, "Toggle"), Is.Null);
-            Text prereq = null;
+            TMP_Text prereq = null;
             RogueStars.Client.UiKit.Ui.Clear(_f.App.ModalLayer);
             screen.NodeModal("lab_boss_damage");
-            foreach (var t in _f.App.ModalLayer.GetComponentsInChildren<Text>(true)) if (t.name == "Prereqs") prereq = t;
+            foreach (var t in _f.App.ModalLayer.GetComponentsInChildren<TMP_Text>(true)) if (t.name == "Prereqs") prereq = t;
             Assert.That(prereq.text, Does.Contain("ALL"));
             RogueStars.Client.UiKit.Ui.Clear(_f.App.ModalLayer);
             screen.NodeModal("lab_crit_chance");
-            foreach (var t in _f.App.ModalLayer.GetComponentsInChildren<Text>(true)) if (t.name == "Prereqs") prereq = t;
+            foreach (var t in _f.App.ModalLayer.GetComponentsInChildren<TMP_Text>(true)) if (t.name == "Prereqs") prereq = t;
             Assert.That(prereq.text, Does.Contain("ANY"));
         }
 
@@ -495,7 +496,7 @@ namespace RogueStars.Client.Tests
             Assert.That(ArenaScreen.BoughtThisPeriod(S, C, item, _f.Service.NowMs), Is.EqualTo(item.Limit));
             var sold = FindButton(screen.Root, "Buy:arena_awaken_core");
             Assert.That(sold.interactable, Is.False, "weekly limit reached");
-            Assert.That(sold.GetComponentInChildren<Text>().text, Is.EqualTo("Sold out"));
+            Assert.That(sold.GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Sold out"));
         }
 
         [Test]
@@ -507,14 +508,14 @@ namespace RogueStars.Client.Tests
             GrantCurrency(ProgressionCurrencies.PartAwakenCores, 7);
             _f.App.Bar.Rebuild();
             var texts = new Dictionary<string, string>();
-            foreach (var t in _f.Canvas.GetComponentsInChildren<Text>(true)) if (t.name.StartsWith("Chip:")) texts[t.name] = t.text;
+            foreach (var t in _f.Canvas.GetComponentsInChildren<TMP_Text>(true)) if (t.name.StartsWith("Chip:")) texts[t.name] = t.text;
             Assert.That(texts.Count, Is.LessThanOrEqualTo(ResourceBar.MaxChips), "at most four chips, the rest in the wallet");
             Assert.That(texts.ContainsKey("Chip:" + Currencies.Stamina), Is.True, "the hub shows stamina");
             Assert.That(texts.ContainsKey("Chip:" + Currencies.Data), Is.False, "Data belongs to the Laboratory's bar");
             _f.App.Open("laboratory");
             _f.App.Bar.Tick(); // another screen: the bar rebuilds with its currencies
             texts.Clear();
-            foreach (var t in _f.Canvas.GetComponentsInChildren<Text>(true)) if (t.name.StartsWith("Chip:")) texts[t.name] = t.text;
+            foreach (var t in _f.Canvas.GetComponentsInChildren<TMP_Text>(true)) if (t.name.StartsWith("Chip:")) texts[t.name] = t.text;
             Assert.That(texts["Chip:" + Currencies.Data], Is.EqualTo(Fmt.Num(S.Wallet.Get(Currencies.Data))), "icon + number only");
             Assert.That(ResourceBar.ChipsFor(S, C, "HubScreen"), Does.Not.Contain(Currencies.Fuel), "zero / irrelevant balances are hidden");
             var visible = HubLayout.VisibleCurrencies(S, C);
@@ -522,7 +523,7 @@ namespace RogueStars.Client.Tests
             Assert.That(S.Wallet.Get(Currencies.Data), Is.GreaterThanOrEqualTo(1234));
             _f.App.Bar.ShowDetails();
             var names = new HashSet<string>();
-            foreach (var t in _f.App.ModalLayer.GetComponentsInChildren<Text>(true)) names.Add(t.text);
+            foreach (var t in _f.App.ModalLayer.GetComponentsInChildren<TMP_Text>(true)) names.Add(t.text);
             Assert.That(names, Does.Contain("Data").And.Contain("Arena Medals").And.Contain("Awaken Cores"));
             Assert.That(Fmt.CurrencyName(ProgressionCurrencies.PartAwakenCores), Is.EqualTo("Awaken Cores"));
             Assert.That(Fmt.CurrencyName(Currencies.ArenaMedals), Is.EqualTo("Arena Medals"));
@@ -534,8 +535,8 @@ namespace RogueStars.Client.Tests
             _f.Service.DevSetFlag(Features.DevUnlockAllFlag, true);
             _f.App.Open("portals");
             var screen = _f.App.Router.Current;
-            Text surge = null;
-            foreach (var t in screen.Root.GetComponentsInChildren<Text>(true)) if (t.name == "BiomassSurge") surge = t;
+            TMP_Text surge = null;
+            foreach (var t in screen.Root.GetComponentsInChildren<TMP_Text>(true)) if (t.name == "BiomassSurge") surge = t;
             Assert.That(surge, Is.Not.Null);
             Assert.That(surge.text, Does.Contain(C.RunTuning.DailyBiomassBonusRuns + "/" + C.RunTuning.DailyBiomassBonusRuns));
             FindButton(screen.Root, "Button:Dark Side").onClick.Invoke();
