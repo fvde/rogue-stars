@@ -54,7 +54,7 @@ def approved(title_prefix, filt=lambda f: True):
 
 def sid_of(f):
     s = re.sub(r"_\d$", "", os.path.splitext(os.path.basename(f))[0]) if "/Art/Resources/" in f else os.path.basename(os.path.dirname(f))
-    return re.sub(r"(_v\d+|__alt)$", "", s)
+    return re.sub(r"(_v\d+|__alt|_ribbon|_fists)$", "", s)
 
 
 def uniq(files, n):
@@ -179,13 +179,36 @@ def req_parts():
     return [{"id": i, "name": d.split(":")[0], "visual": d, "kind": "part item icon"} for i, d in vis.items()]
 
 
-def req_skills_missing():
+def skill_db():
     src = open(os.path.join(CONTENT, "ContentDb.Skills.cs")).read()
-    have = {os.path.basename(os.path.dirname(f)) for f in approved("Skill icons")}
+    out = {}
+    for chunk in src.split("RunSkill(")[1:]:
+        m = re.match(r'"([a-z0-9_]+)",\s*"([^"]+)",\s*SkillFamily\.(\w+),\s*Rarity\.(\w+)\)', chunk)
+        if not m:
+            continue
+        body = chunk.split(";")[0]; d = re.search(r'\.Desc\("([^"]*)"\)', body); t = re.search(r'\.Text\("([^"]*)"\)', body)
+        out[m.group(1)] = {"id": m.group(1), "name": m.group(2), "family": "General" if m.group(3) == "None" else m.group(3), "rarity": m.group(4),
+                           "effect": d.group(1) if d else "", "rules_text": t.group(1) if t else "", "kind": "skill icon"}
+    return out
+
+
+def req_skills():
+    have = {sid_of(f) for f in approved("Skill icons")}
+    return [dict(v, has_current_icon=k in have) for k, v in skill_db().items()]
+
+
+def skill_samples():
+    """10 approved skill icons, one family at a time (round robin), so every family's colour is shown."""
+    S = skill_db(); by_fam = {}
+    for f in approved("Skill icons"):
+        i = sid_of(f)
+        if i in S:
+            by_fam.setdefault(S[i]["family"], []).append(f)
     out = []
-    for m in re.finditer(r'RunSkill\("([a-z0-9_]+)",\s*"([^"]+)",\s*SkillFamily\.(\w+),\s*Rarity\.(\w+)\)(?:\.Desc\("([^"]*)"\))?', src):
-        if m.group(1) not in have:
-            out.append({"id": m.group(1), "name": m.group(2), "family": m.group(3), "rarity": m.group(4), "effect": m.group(5) or "", "kind": "skill icon"})
+    while len(out) < 10 and any(by_fam.values()):
+        for fam in sorted(by_fam):
+            if by_fam[fam] and len(out) < 10:
+                out.append(by_fam[fam].pop(0))
     return out
 
 
@@ -248,8 +271,8 @@ CATS = {
         notes="The player's home planet at its 4 growth stages (shown in the middle of the home screen), plus small eye-candy ships around it."),
     "parts": dict(title="Part items (worm equipment)", samples=lambda: [], req=req_parts, size=[512, 512], anchor="center",
         notes="Equipment parts for the worm (helm, body, arm, legs, tail slots). Tiers must read Scrap -> Alloy -> Plasma -> Quantum (crude to high-tech), the role colour holds within a role, Mythics show their element. No samples exist yet: use the style references."),
-    "skills_missing": dict(title="Skill icons without art", samples=lambda: approved("Skill icons")[:10], req=req_skills_missing, size=[512, 512], anchor="center",
-        notes="Skill icons for every skill that has none yet. One bold subject per icon, readable at 48 px, family colour dominant. The game draws the frame; no frame or background."),
+    "skills": dict(title="Skill icons (all skills)", samples=skill_samples, req=req_skills, size=[512, 512], anchor="center",
+        notes="One icon for EVERY skill in the game: rework the ones that have a current icon (has_current_icon), design the rest new. One bold subject per icon, same slight three-quarter view, subject about 440 px long, readable at 48 px. The family colour dominates, so one family reads as one family at a glance. The game draws the rarity frame; no frame or background."),
     "menu_icons": dict(title="Home and menu icons", samples=lambda: approved("Home tab and side icons")[:10], req=req_menu_icons, size=[512, 512], anchor="center",
         notes="Navigation and menu icons for the home screen, bottom nav and menus. Readable at 64-140 px, one bold object each, no text."),
     "status_run_icons": dict(title="Status, reward and HUD icons (rework)", samples=lambda: approved("Status icons") + approved("Reward icons") + approved("HUD icons"), max_samples=40, req=req_status_run, size=[512, 512], anchor="center",
