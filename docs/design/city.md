@@ -6,15 +6,62 @@ Implements the owner-approved City design (section 6 "Every building" is authori
 
 ## Buildings
 
-24 blueprints, footprint and copies by rarity (rotation swaps width and height):
+24 blueprints; copies and worker slots by rarity, the footprint from the building's art (below; rotation swaps width and height):
 
-| Rarity | Footprint | Copies | Production worker slots |
+| Rarity | Default footprint | Copies | Production worker slots |
 |---|---|---|---|
 | Common | 1×1 | 3 (Launch Pod 1) | 1 (+1 at 5★) |
 | Rare | 2×1 | 3 | 2 (+1 at 5★) |
 | Epic | 2×2 | 2 | 2 (+1 at 5★) |
 | Legendary | 3×2 | 2 | 2 (+1 at 5★) |
 | Mythic | 3×3 | 1 | – |
+
+**Footprints from the art** (owner, 2026-11-29: "fix the building shapes to the shapes of the artwork";
+`ContentDb.ArtFootprints`, falling back to the rarity default). Each clean building PNG (`~/AI/assets-incoming/buildings-clean/`)
+stands on an iso foundation plate; its two lower diamond edges were measured with a PIL script (the same plate walk as
+`SpriteContact.FindPlate`): **W** = the lower-left edge (grid x), **H** = the lower-right edge (grid y), W/H = their
+horizontal lengths. The files are scaled to a common 1024 px, so the art gives the plate's *shape*, not its absolute size: the
+shape is rounded to whole tiles at the building's rarity size — a plate within ~0.78 of square is square (keeping the rarity's
+long side), about 2:3 is 2×3 (Legendary) or 1×2 (Common, Rare, which have no 2:3 at their size), about 1:2 is 1×2. The City
+draws the art mirrored when the footprint is rotated, so the plate's long edge always lies on the footprint's long side.
+
+| Building | Rarity | Left edge / right edge (px) | W/H | Footprint W×H | Rarity default |
+|---|---|---|---|---|---|
+| Biomass Farm | Common | 451 / 501 | 0.90 | 1×1 | 1×1 |
+| Grain Farm | Common | 437 / 510 | 0.86 | 1×1 | 1×1 |
+| **Ore Mine** | Common | 380 / 568 | 0.67 | **1×2** | 1×1 |
+| Launch Pod | Common | 409 / 420 | 0.97 | 1×1 | 1×1 |
+| Supply Depot | Common | 402 / 430 | 0.93 | 1×1 | 1×1 |
+| **Fuel Refinery** | Rare | 342 / 610 | 0.56 | **1×2** | 2×1 |
+| **Gear Works** | Rare | 379 / 571 | 0.66 | **1×2** | 2×1 |
+| **Training Grounds** | Rare | 384 / 566 | 0.68 | **1×2** | 2×1 |
+| **Observatory** | Rare | 372 / 544 | 0.68 | **1×2** | 2×1 |
+| **Breeding Pen** | Rare | 424 / 524 | 0.81 | **2×2** | 2×1 |
+| **Stamina Well** | Rare | 416 / 497 | 0.84 | **2×2** | 2×1 |
+| Diamond Mine | Epic | 450 / 502 | 0.90 | 2×2 | 2×2 |
+| Gene Lab | Epic | 422 / 524 | 0.81 | 2×2 | 2×2 |
+| Regen Spire | Epic | 348 / 360 | 0.96 | 2×2 | 2×2 |
+| **Blueprint Relay** | Legendary | 373 / 579 | 0.64 | **2×3** | 3×2 |
+| **Part Fabricator** | Legendary | 330 / 623 | 0.53 | **2×3** | 3×2 |
+| **Barracks Dome** | Legendary | 455 / 494 | 0.92 | **3×3** | 3×2 |
+| **Scout Post** | Legendary | 414 / 510 | 0.81 | **3×3** | 3×2 |
+| **War Academy** | Legendary | 468 / 480 | 0.98 | **3×3** | 3×2 |
+| **Alien Signal Beacon** | Legendary | 420 / 530 | 0.79 | **3×3** | 3×2 |
+| Command Spire | Mythic | 444 / 453 | 0.98 | 3×3 | 3×3 |
+| Laboratory | Mythic | 490 / 462 | 1.06 | 3×3 | 3×3 |
+| Shard Reactor | Mythic | 464 / 450 | 1.03 | 3×3 | 3×3 |
+| Stasis Beacon | Mythic | 470 / 480 | 0.98 | 3×3 | 3×3 |
+| City plaza | – | 480 / 478 | 1.00 | 3×3 (fixed) | – |
+
+Every non-square plate is longer on its lower-right edge, so the unrotated footprints are W < H (1×2, 2×3); the old 2×1 / 3×2
+defaults had the long side the other way. Rendering (`CityWorld.FitBuilding`): the plate is scaled to the footprint's width
+(never wider; the art's 2:1 plate is flatter than the 1.45:1 tiles, so it never covers a neighbouring tile), its pivot is the
+plate's bottom-face centre, and buildings are depth-sorted by footprint (a building behind another on either grid axis draws
+first, `CityWorld.SortOrders`).
+
+Six Legendaries / Mythics are now 3×3 (was four). Under the sim bot's street spine (a street every 4th column) the land has few
+3×3 spots, so the bot's `MakeRoom` for a key building (Laboratory, pull buildings, Command Spire) may now also lift side streets
+inside the spot (never spine streets; only if every building keeps its street). Progression guard tests unchanged.
 
 Other buildings have 1 worker slot; Shard Reactor and Launch Pod (= squad slots) +1 at 5★ and 10★.
 
@@ -157,3 +204,7 @@ Blueprint banners (see pull-system.md "Banner schedule"): a weekly rotation from
 Pre-release, no layout migration: on the first settle of a save with `CityState.Version` 0 every built building goes to
 storage with its level (capped at 10) and stars, the Housing Pod becomes the Launch Pod, removed blueprints are dropped, aliens
 go idle, streets and digs are cleared and the player gets one free dig per old area unlocked beyond the first.
+
+Footprints from the art (2026-11-29, `CityState.Version` 1 → 2): saves keep their layout; on the first settle any placed
+building that now overlaps another, leaves the land or no longer touches a street or the plaza goes to storage (level, stars
+kept, its aliens go idle). Nothing else changes.

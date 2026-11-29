@@ -57,11 +57,11 @@ public class CityLayoutTests
         Assert.Equal("space taken", Fail(e, ref s, new CityPlace { BlueprintId = Farm, X = 11, Y = 7 }, T0));
         Assert.Equal("space taken", Fail(e, ref s, new CityPlace { BlueprintId = Farm, X = 11, Y = 8 }, T0)); // on the street
         Assert.Equal("blueprint not owned", Fail(e, ref s, new CityPlace { BlueprintId = "bp_gene_lab", X = 7, Y = 9 }, T0));
-        // Rotation swaps the footprint: a 2×1 Breeding Pen fits (7,8)-(7,9) only rotated... and (6,9)-(7,9) unrotated.
-        GrantBlueprint(e, s, "bp_breeding_pen");
-        Assert.True(CityLayout.Validate(s, e.Content, CityEdit.Place("bp_breeding_pen", 6, 9, false)).Ok);
-        Assert.True(CityLayout.Validate(s, e.Content, CityEdit.Place("bp_breeding_pen", 7, 9, true)).Ok);
-        Assert.Equal("not dug land", CityLayout.Validate(s, e.Content, CityEdit.Place("bp_breeding_pen", 11, 9, false)).Error);
+        // Rotation swaps the footprint: a 1×2 Gear Works fits (7,8)-(7,9) unrotated and (6,9)-(7,9) rotated.
+        GrantBlueprint(e, s, "bp_gear_works");
+        Assert.True(CityLayout.Validate(s, e.Content, CityEdit.Place("bp_gear_works", 7, 8, false)).Ok);
+        Assert.True(CityLayout.Validate(s, e.Content, CityEdit.Place("bp_gear_works", 6, 9, true)).Ok);
+        Assert.Equal("not dug land", CityLayout.Validate(s, e.Content, CityEdit.Place("bp_gear_works", 11, 9, true)).Error);
     }
 
     [Fact]
@@ -106,9 +106,11 @@ public class CityLayoutTests
     {
         var (e, s) = Fresh();
         GrantBlueprint(e, s, "bp_stamina_well");
-        var check = CityLayout.Preview(s, e.Content, CityEdit.Place("bp_stamina_well", 11, 9, false), out double pct, out double flat);
-        Assert.Equal("not dug land", check.Error); // unrotated (11,9)-(12,9): (12,9) is undug; rotated (11,9)-(11,10) fits
-        Assert.True(CityLayout.Validate(s, e.Content, CityEdit.Place("bp_stamina_well", 11, 9, true)).Ok);
+        GrantBlueprint(e, s, "bp_gear_works");
+        var check = CityLayout.Preview(s, e.Content, CityEdit.Place("bp_gear_works", 11, 9, true), out double pct, out double flat);
+        Assert.Equal("not dug land", check.Error); // rotated (11,9)-(12,9): (12,9) is undug; unrotated (11,9)-(11,10) fits
+        Assert.True(CityLayout.Validate(s, e.Content, CityEdit.Place("bp_gear_works", 11, 9, false)).Ok);
+        Assert.Equal("not dug land", CityLayout.Validate(s, e.Content, CityEdit.Place("bp_stamina_well", 11, 9, false)).Error); // 2×2
         check = CityLayout.Preview(s, e.Content, CityEdit.Place("bp_stamina_well", 6, 9, false), out pct, out flat);
         Assert.True(check.Ok);
         Assert.Equal(20, pct); // Hearth: (7,9) is 2 tiles from the fire
@@ -193,16 +195,16 @@ public class CityLayoutTests
     {
         var (e, s) = Fresh();
         UnlockAll(e, s);
-        string tg = Put(e, s, "bp_training_grounds", 11, 7);   // (11..12, 7)
+        string tg = Put(e, s, "bp_training_grounds", 11, 7, rotated: true);   // 1×2 rotated: (11..12, 7)
         PutStreet(e, s, 11, 8); PutStreet(e, s, 12, 8);
-        string wa = Put(e, s, "bp_war_academy", 11, 9);        // (11..13, 9..10)
+        string wa = Put(e, s, "bp_war_academy", 11, 9);        // 3×3: (11..13, 9..11)
         Assert.Equal(20, Pct(e, s, tg));
         Assert.Equal(1, CityLayout.PlacementFlat(s, e.Content, wa));
         Assert.Equal(0, Pct(e, s, wa));
         // Not across a street: touching directly does not count.
         var (e2, s2) = Fresh();
         UnlockAll(e2, s2);
-        string tg2 = Put(e2, s2, "bp_training_grounds", 11, 8);
+        string tg2 = Put(e2, s2, "bp_training_grounds", 11, 8, rotated: true);
         Put(e2, s2, "bp_war_academy", 11, 9);
         Assert.Equal(0, Pct(e2, s2, tg2));
     }

@@ -181,8 +181,10 @@ namespace RogueStars.Sim
         }
 
         /// <summary>
-        /// Makes room for a key building: finds the footprint next to the street network that only covers free land or lesser
-        /// (lower-ranked, idle) buildings, the cheapest to clear (fewest and least important), stores those and places it there.
+        /// Makes room for a key building: finds the footprint next to the street network that only covers free land, lesser
+        /// (lower-ranked, idle) buildings or side streets (not the spine), the cheapest to clear (fewest and least important), stores
+        /// those, lifts the streets (only if every building keeps its street) and places it there. Side streets count since the
+        /// footprints from the art (2026-11-29): 2×3 / 3×3 buildings leave a street every 3–4 tiles, no 3×3 block in between.
         /// </summary>
         private bool MakeRoom(string blueprintId, string storedUid)
         {
@@ -190,7 +192,7 @@ namespace RogueStars.Sim
             int rank = Rank(blueprintId);
             var g = CityLayout.Grid(S, C);
             var linked = CityLayout.LinkedStreets(g);
-            List<CityGridItem> best = null; int bx = 0, by = 0; bool brot = false; double bestCost = double.MaxValue;
+            List<CityGridItem> best = null; List<int> bestStreets = null; int bx = 0, by = 0; bool brot = false; double bestCost = double.MaxValue;
             for (int rot = 0; rot < (def.Width == def.Height ? 1 : 2); rot++)
             {
                 CityLayout.Footprint(def, rot == 1, out int w, out int h);
@@ -198,12 +200,14 @@ namespace RogueStars.Sim
                     for (int x = 0; x + w <= g.W; x++)
                     {
                         var victims = new List<CityGridItem>();
+                        var streets = new List<int>();
                         bool ok = true, touches = false;
                         for (int yy = y; yy < y + h && ok; yy++)
                             for (int xx = x; xx < x + w && ok; xx++)
                             {
                                 int cell = g.Cell(xx, yy);
-                                if (!g.Land[cell] || g.Plaza[cell] || g.Feature[cell] || g.Street[cell] || _spine.Contains(cell)) { ok = false; break; }
+                                if (!g.Land[cell] || g.Plaza[cell] || g.Feature[cell] || _spine.Contains(cell)) { ok = false; break; }
+                                if (g.Street[cell]) { streets.Add(cell); continue; }
                                 if (g.Owner[cell] >= 0)
                                 {
                                     var it = g.Items[g.Owner[cell]];
@@ -217,15 +221,17 @@ namespace RogueStars.Sim
                                     if (g.In(nx, ny) && linked[g.Cell(nx, ny)]) touches = true;
                                 }
                             }
-                        if (!ok || !touches || victims.Count == 0) continue;
-                        double cost = victims.Sum(v => 100 - Rank(v.Def.Id) + v.Building.Level);
-                        if (cost < bestCost) { bestCost = cost; best = victims; bx = x; by = y; brot = rot == 1; }
+                        if (!ok || !touches || victims.Count + streets.Count == 0) continue;
+                        double cost = victims.Sum(v => 100 - Rank(v.Def.Id) + v.Building.Level) + 20 * streets.Count;
+                        if (cost < bestCost) { bestCost = cost; best = victims; bestStreets = streets; bx = x; by = y; brot = rot == 1; }
                     }
             }
             if (best == null) return false;
             var undo = new List<CityGridItem>();
             foreach (var v in best) { if (!Ok(new CityStore { Uid = v.Uid })) break; undo.Add(v); }
-            if (undo.Count == best.Count && Ok(new CityPlace { BlueprintId = blueprintId, Uid = storedUid, X = bx, Y = by, Rotated = brot })) return true;
+            bool lifted = bestStreets.Count == 0 || (undo.Count == best.Count && Ok(new CityStreets { Removes = new List<int>(bestStreets) }));
+            if (undo.Count == best.Count && lifted && Ok(new CityPlace { BlueprintId = blueprintId, Uid = storedUid, X = bx, Y = by, Rotated = brot })) return true;
+            if (lifted && bestStreets.Count > 0) Exec(new CityStreets { Adds = new List<int>(bestStreets) });
             foreach (var v in undo) Exec(new CityPlace { BlueprintId = v.Def.Id, Uid = v.Uid, X = v.X, Y = v.Y, Rotated = v.Building.Rotated });
             return false;
         }

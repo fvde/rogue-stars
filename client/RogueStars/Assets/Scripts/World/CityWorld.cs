@@ -379,6 +379,7 @@ namespace RogueStars.Client.World
         private void SyncBuildings(GameState s, ContentDb c, CityGrid g)
         {
             var seen = new HashSet<string>();
+            var orders = SortOrders(g.Items, Order);
             foreach (var it in g.Items)
             {
                 var b = it.Building;
@@ -392,11 +393,12 @@ namespace RogueStars.Client.World
                     _buildings[it.Uid] = v;
                 }
                 var foot = FootprintCentre(it.X, it.Y, it.W, it.H);
-                int order = Order(it.X + it.W - 1, it.Y + it.H - 1) + 5;
+                int order = orders[it.Uid];
+                bool flip = Mirrored(it.Def, it.W, it.H);
                 var sprite = CityArt.Building(it.Def);
                 float height = CityArt.BuildingHeight(it.W, it.H); // the stand-in's height and the scaffold's
                 float fpW = (it.W + it.H) * Iso.StepX;
-                bool refit = v.Sprite != sprite || v.Order != order || v.Foot != foot || v.Body == null || v.Rect.width != it.W || v.Rect.height != it.H;
+                bool refit = v.Sprite != sprite || v.Order != order || v.Foot != foot || v.Body == null || v.Rect.width != it.W || v.Rect.height != it.H || v.Body.flipX != flip;
                 bool spriteChanged = v.Sprite != sprite;
                 if (refit)
                 {
@@ -407,7 +409,7 @@ namespace RogueStars.Client.World
                         bodyGo.transform.SetParent(v.Go.transform, false);
                         v.Body = bodyGo.AddComponent<SpriteRenderer>();
                     }
-                    v.Height = FitBuilding(v.Body, sprite, CityArt.HasOwnArt(it.Def), it.W, it.H);
+                    v.Height = FitBuilding(v.Body, sprite, CityArt.HasOwnArt(it.Def), it.W, it.H, flip);
                     v.Body.sortingOrder = order;
                     v.Sprite = sprite;
                     v.Foot = foot;
@@ -994,7 +996,7 @@ namespace RogueStars.Client.World
             var holder = _ghostBody.transform.parent;
             holder.gameObject.SetActive(true);
             holder.localPosition = foot;
-            FitBuilding(_ghostBody, CityArt.Building(def), CityArt.HasOwnArt(def), w, h);
+            FitBuilding(_ghostBody, CityArt.Building(def), CityArt.HasOwnArt(def), w, h, Mirrored(def, w, h));
             _ghostBody.sortingOrder = 31500;
             _ghostBody.color = ok ? new Color(1, 1, 1, 0.82f) : new Color(1, 0.7f, 0.7f, 0.7f);
         }
@@ -1232,25 +1234,63 @@ namespace RogueStars.Client.World
         /// wide whatever the rotation), capped at <see cref="CityArt.BuildingMaxHeight"/>; the plate's centre (the import pivot)
         /// sits on the footprint centre. Stand-ins: fitted into the footprint width × <see cref="CityArt.BuildingHeight"/>.
         /// </summary>
-        public static float FitBuilding(SpriteRenderer sr, Sprite sprite, bool own, int w, int h)
+        public static float FitBuilding(SpriteRenderer sr, Sprite sprite, bool own, int w, int h, bool flip = false)
         {
             float fpW = (w + h) * Iso.StepX;
             if (!own || sprite == null)
             {
-                FitStanding(sr, sprite, fpW * 0.92f, CityArt.BuildingHeight(w, h));
+                FitStanding(sr, sprite, fpW * 0.92f, CityArt.BuildingHeight(w, h), flip);
                 return CityArt.BuildingHeight(w, h);
             }
             var b = sprite.bounds;
             float k = Mathf.Min(fpW * CityArt.PlateFill / Mathf.Max(0.01f, b.size.x), CityArt.BuildingMaxHeight(w, h) / Mathf.Max(0.01f, b.size.y));
-            FitStanding(sr, sprite, b.size.x * k, b.size.y * k);
+            FitStanding(sr, sprite, b.size.x * k, b.size.y * k, flip);
             var c = SpriteContact.Of(sprite);
             return (sprite.rect.height - c.Y) / sprite.pixelsPerUnit * k;
         }
 
-        /// <summary>Fits a sprite into maxW × maxH with its ground contact (<see cref="SpriteContact"/>) on the parent's origin.</summary>
-        public static void FitStanding(SpriteRenderer sr, Sprite sprite, float maxW, float maxH)
+        /// <summary>
+        /// The art of a non-square building is drawn for its unrotated footprint (the plate's long edge on the footprint's long side,
+        /// <see cref="BlueprintDef.Width"/> × <see cref="BlueprintDef.Height"/> from the art): on a rotated (swapped) footprint it is mirrored.
+        /// </summary>
+        public static bool Mirrored(BlueprintDef def, int w, int h) => def != null && def.Width != def.Height && w == def.Height && h == def.Width;
+
+        /// <summary>
+        /// Painter's order of every building on the grid: by its front tile (<see cref="Order"/> + 5), then lowered so a building
+        /// behind another on either grid axis (all of it at smaller x with overlapping y, or at smaller y with overlapping x) is
+        /// always drawn first — a long footprint's front tile alone would put a small building beside it behind it.
+        /// </summary>
+        public static Dictionary<string, int> SortOrders(IList<CityGridItem> items, Func<float, float, int> order)
+        {
+            int n = items.Count;
+            var ord = new int[n];
+            for (int i = 0; i < n; i++) ord[i] = order(items[i].X + items[i].W - 1, items[i].Y + items[i].H - 1) + 5;
+            for (int pass = 0; pass <= n; pass++)
+            {
+                bool changed = false;
+                for (int i = 0; i < n; i++)
+                    for (int j = 0; j < n; j++)
+                        if (i != j && Behind(items[i], items[j]) && ord[i] >= ord[j]) { ord[i] = ord[j] - 1; changed = true; }
+                if (!changed) break;
+            }
+            var res = new Dictionary<string, int>(n);
+            for (int i = 0; i < n; i++) res[items[i].Uid] = ord[i];
+            return res;
+        }
+
+        /// <summary>True if footprint a lies behind b (further up the screen along a grid axis) where their screen shapes can overlap.</summary>
+        public static bool Behind(CityGridItem a, CityGridItem b)
+        {
+            bool xBefore = a.X + a.W <= b.X, yBefore = a.Y + a.H <= b.Y;
+            bool xOverlap = a.X < b.X + b.W && b.X < a.X + a.W, yOverlap = a.Y < b.Y + b.H && b.Y < a.Y + a.H;
+            return (xBefore && (yOverlap || yBefore)) || (yBefore && xOverlap);
+        }
+
+        /// <summary>Fits a sprite into maxW × maxH with its ground contact (<see cref="SpriteContact"/>) on the parent's origin (mirrored on <paramref name="flip"/>).</summary>
+        public static void FitStanding(SpriteRenderer sr, Sprite sprite, float maxW, float maxH, bool flip = false)
         {
             sr.sprite = sprite;
+            sr.flipX = flip;
             if (sprite == null) return;
             var b = sprite.bounds;
             float k = Mathf.Min(maxW / Mathf.Max(0.01f, b.size.x), maxH / Mathf.Max(0.01f, b.size.y));
@@ -1258,7 +1298,7 @@ namespace RogueStars.Client.World
             var c = SpriteContact.Of(sprite);
             float ppu = sprite.pixelsPerUnit;
             float cx = (c.X - sprite.pivot.x) / ppu, cy = (c.Y - sprite.pivot.y) / ppu;
-            sr.transform.localPosition = new Vector3(-cx * k, -cy * k, 0);
+            sr.transform.localPosition = new Vector3((flip ? cx : -cx) * k, -cy * k, 0);
         }
 
         private static void Destroy(GameObject go)

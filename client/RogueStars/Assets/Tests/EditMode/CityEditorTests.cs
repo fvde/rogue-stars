@@ -111,9 +111,9 @@ namespace RogueStars.Client.Tests
         {
             Grant("bp_fuel_refinery");
             var g = CityGhost.ForPlace(S, C, "bp_fuel_refinery", null, 11, 8, false);
-            Assert.That(g.W, Is.EqualTo(2)); Assert.That(g.H, Is.EqualTo(1));
+            Assert.That(g.W, Is.EqualTo(1)); Assert.That(g.H, Is.EqualTo(2)); // 1×2 from the art
             Assert.That(g.Rotate(S, C), Is.True);
-            Assert.That(g.W, Is.EqualTo(1)); Assert.That(g.H, Is.EqualTo(2));
+            Assert.That(g.W, Is.EqualTo(2)); Assert.That(g.H, Is.EqualTo(1));
             Assert.That(CityGhost.ForPlace(S, C, Farm, null, 7, 9, false).Rotate(S, C), Is.False, "square footprints don't rotate");
         }
 

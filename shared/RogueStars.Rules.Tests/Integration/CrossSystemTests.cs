@@ -270,7 +270,7 @@ public class CrossSystemTests
         Assert.Equal(MetaTime.DayIndex(e.Content, T0), EconomySystem.DayIndex(e.Content, T0));
 
         Grant(e, s, new Reward(RewardKinds.Blueprint, "bp_fuel_refinery", 1));
-        string refinery = (string)Ok(e, ref s, new CityPlace { BlueprintId = "bp_fuel_refinery", X = 6, Y = 9 }, T0).Payload;
+        string refinery = (string)Ok(e, ref s, new CityPlace { BlueprintId = "bp_fuel_refinery", X = 6, Y = 9, Rotated = true }, T0).Payload; // 1×2 rotated: (6..7, 9) beside the plaza
         string timerId = CitySystem.Building(s, refinery).TimerId;
         Ok(e, ref s, new BuyStamina { Method = StaminaRefillMethod.DailyFree }, T0);
         Ok(e, ref s, new GachaPull { PullType = GachaType.Part, Payment = GachaPayment.Ad }, T0);
