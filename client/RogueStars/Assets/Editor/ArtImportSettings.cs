@@ -84,6 +84,8 @@ namespace RogueStars.Client.Editor
                 s.mipmapEnabled = true;
             }
             ti.SetTextureSettings(s);
+            // parts v2 item icons (PartsImportRules; ~450 px trimmed crops drawn at ≤ ~200 px in tiles): capped at 256 like the small kit icons
+            if (assetPath.Contains("/Art/Parts/")) ti.maxTextureSize = 256;
             // trimmed props / NPCs / markers / buildings (≤ 768 px sources): capped at 1024, compressed (ASTC on Android) like the rest
             if ((assetPath.Contains("/Art/Run/") || assetPath.Contains("/Art/Slice/Markers/") || assetPath.Contains("/Art/Slice/SetPieces/") || IsBuilding(assetPath)))
             {

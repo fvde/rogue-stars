@@ -135,7 +135,7 @@ namespace RogueStars.Client.Screens
             }
         }
 
-        /// <summary>The art of a reward: alien sprite (named "AlienSprite"), building sprite of a blueprint ("BuildingSprite"), hero / mount art, currency icon; parts and runes have none yet.</summary>
+        /// <summary>The art of a reward: alien sprite (named "AlienSprite"), building sprite of a blueprint ("BuildingSprite"), hero / mount art, currency icon, part icon ("PartSprite"); runes and a random part have none yet.</summary>
         public static Action<RectTransform> ArtFor(Reward r)
         {
             if (r == null) return null;
@@ -160,7 +160,13 @@ namespace RogueStars.Client.Screens
                     return box => Ui.Stretch(SummonKit.FeaturedArt(box, SummonEventType.Mount, r.Id, "Icon"));
                 case RewardKinds.Currency:
                     return box => Ui.Stretch(SummonKit.Img(box, SummonArt.CurrencyIcon(r.Id), "Icon").rectTransform, 14, 14, 14, 14);
-                default: return null; // parts (W2 on hold), runes: placeholder glyph
+                case RewardKinds.Part:
+                {
+                    var art = PartArt.Icon(r.Id);
+                    if (art == null) return null; // a random part ("*"): placeholder glyph
+                    return box => Ui.Stretch(SummonKit.Img(box, art, "PartSprite").rectTransform, 10, 10, 10, 10);
+                }
+                default: return null; // runes: placeholder glyph
             }
         }
 

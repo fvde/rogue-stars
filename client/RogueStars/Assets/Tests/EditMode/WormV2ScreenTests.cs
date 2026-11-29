@@ -360,7 +360,8 @@ namespace RogueStars.Client.Tests
             var worm = OpenWorm();
             var tile = Named(worm.Root, "Part:" + uid).transform;
             Assert.That(Child(tile, "Copies"), Is.Null, "no xN counter: each copy is its own tile");
-            Assert.That(Child(tile, "Glyph"), Is.Not.Null, "no icon art yet: the slot glyph");
+            Assert.That(tile.Find("Icon")?.GetComponent<UnityEngine.UI.Image>().sprite, Is.SameAs(PartArt.Icon(C.PartsConfig.Defs["e_head_guard"])), "the part's icon art");
+            Assert.That(tile.Find("Glyph"), Is.Null, "no slot-glyph fallback once the icon exists");
             Assert.That(Child(tile, "Pips"), Is.Not.Null);
         }
 
