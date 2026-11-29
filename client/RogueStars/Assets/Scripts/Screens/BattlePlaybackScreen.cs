@@ -246,8 +246,13 @@ namespace RogueStars.Client.Screens
             // the bottom row: speed (left), Continue (centre, after a lost fight), battle log (right)
             _speed = PlaySpeed.Allowed(ShopSystem.HasBattleSpeed3(State, Content, Now));
             float rowY = H - BottomRowFromBottom;
-            var speed = KitV2.SpeedButton(d, 27, rowY, HudArt.Icon("speed"), SpeedLabel, () => { CycleSpeed(); RefreshSpeed(); });
-            _speedText = speed.transform.Find("SpeedText")?.GetComponent<TMP_Text>();
+            // the same speed chip as the run board (owner, 2026-11-29: "use same button as on the run map")
+            var speedHolder = KitV2.Place(d, "SpeedHolder", 27, rowY, 214, 112);
+            _speedText = PlaySpeed.BuildChip(speedHolder, 1f, 0, 0, 214, 112, () => { CycleSpeed(); RefreshSpeed(); }, _speed);
+            var chipRt = (RectTransform)_speedText.transform.parent;
+            chipRt.anchorMin = Vector2.zero; chipRt.anchorMax = Vector2.one; chipRt.pivot = new Vector2(0.5f, 0.5f);
+            chipRt.offsetMin = chipRt.offsetMax = Vector2.zero; chipRt.anchoredPosition = Vector2.zero;
+            chipRt.name = "SpeedButton";
             _endPanel = KitV2.Place(d, "EndPanel", 370, rowY, 340, 112);
             var cont = KitV2.SmallButton(_endPanel, "button_small_yellow", 0, 0, 340, 112, KitV2.Yellow, "Continue", Close, "ContinueButton");
             cont.GetComponentInChildren<TMP_Text>().fontSize = 48;
