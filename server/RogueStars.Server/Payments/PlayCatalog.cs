@@ -18,7 +18,7 @@ public enum StoreProductType { Consumable, NonConsumable }
 /// stack repeat purchases (<c>ShopSystem.GrantProduct</c>), there is no auto-renewal state in the rules, and a
 /// subscription would need RTDN/renewal handling the rules do not model.</item>
 /// </list>
-/// Free rolling steps (price 0) have no store product.
+/// Free rolling steps and Diamond-priced bundles (ProductDef.PriceDiamonds) have no store product.
 /// </summary>
 public static class PlayCatalog
 {
@@ -26,10 +26,11 @@ public static class PlayCatalog
 
     /// <summary>
     /// The first products created in Play Console for verification (docs/play-console-products-initial.csv): one consumable
-    /// Diamond pack, the Daily Diamonds non-consumable, the monthly pass (30-day consumable) and a starter pack. Must equal
+    /// Diamond pack, the Daily Diamonds non-consumable and the monthly pass (30-day consumable); starter packs are priced in
+    /// Diamonds since 2026-11-29 (no store product). Must equal
     /// the client's <c>StoreCatalog.InitialProductIds</c>.
     /// </summary>
-    public static readonly IReadOnlyList<string> InitialProductIds = new[] { "diamonds_60", "starter_worm", "monthly_pass", "perm_daily_diamonds" };
+    public static readonly IReadOnlyList<string> InitialProductIds = new[] { "diamonds_60", "monthly_pass", "perm_daily_diamonds" };
 
     public static StoreProductType TypeOf(ProductDef p) => p.Limit == 1 ? StoreProductType.NonConsumable : StoreProductType.Consumable;
 

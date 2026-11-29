@@ -8,7 +8,9 @@ namespace RogueStars.Rules.Content
     public enum ProductKind { DiamondPack, StarterPack, RollingOffer, FlashOffer, GiftPack, Permanent, MonthlyPass, SeasonPass, Fund, SummonPack, SummonPass }
 
     /// <summary>
-    /// A real-money product (or a free step of a rolling chain when <see cref="PriceUsdCents"/> is 0).
+    /// A product: real money (<see cref="PriceUsdCents"/> &gt; 0), Diamonds (<see cref="PriceDiamonds"/> &gt; 0, bought with
+    /// ShopBuyOffer) or free (both 0: a free step of a rolling chain). Owner rule (2026-11-29): real money buys only Diamond packs
+    /// and passes; bundles with anything besides Diamonds are priced in Diamonds (docs/design/economy-model.md).
     /// Fixed catalogue: every player sees the same products and prices (no A/B, no spend-based offers).
     /// </summary>
     [Serializable]
@@ -20,6 +22,8 @@ namespace RogueStars.Rules.Content
         /// <summary>Store SKU (Google Play / App Store).</summary>
         public string StoreProductId;
         public int PriceUsdCents;
+        /// <summary>Price in Diamonds (ShopBuyOffer); 0 = not sold for Diamonds. Never set together with <see cref="PriceUsdCents"/>.</summary>
+        public long PriceDiamonds;
         /// <summary>Granted once per purchase.</summary>
         public List<Reward> Contents = new List<Reward>();
         /// <summary>Extra on the very first purchase of this product (Diamond packs: "double first purchase").</summary>
@@ -182,6 +186,13 @@ namespace RogueStars.Rules.Content
                 Products[id] = p;
                 return p;
             }
+            // a bundle priced in Diamonds (no store product): only Diamonds are sold for real money
+            ProductDef DP(string id, string name, ProductKind kind, long diamonds, params Reward[] contents)
+            {
+                var p = P(id, name, kind, 0, contents);
+                p.PriceDiamonds = diamonds;
+                return p;
+            }
 
             // Diamond packs: fixed ladder, first purchase of each pack doubles the Diamonds.
             void Pack(string id, int cents, long dia) { var p = P(id, dia + " Diamonds", ProductKind.DiamondPack, cents, Dia(dia)); p.FirstPurchaseBonus.Add(Dia(dia)); }
@@ -192,36 +203,36 @@ namespace RogueStars.Rules.Content
             Pack("diamonds_3800", 4999, 3800);
             Pack("diamonds_8000", 9999, 8000);
 
-            // Starter packs (one-time).
-            P("starter_worm", "Wriggle Starter", ProductKind.StarterPack, 99, Dia(300), Reward.Cur(Currencies.PartTokens, 10), Reward.Cur(Currencies.Stamina, 60)).Limit = 1;
-            var st2 = P("starter_explorer", "Explorer Starter", ProductKind.StarterPack, 499, Dia(900), Reward.Cur(Currencies.BlueprintTokens, 10), Reward.Cur(Currencies.AlienTokens, 10), Reward.Cur(Currencies.Ore, 5000));
+            // Starter packs (one-time), priced in Diamonds: the Diamonds inside are a rebate, the rest is about half its shop value.
+            DP("starter_worm", "Wriggle Starter", ProductKind.StarterPack, 1000, Dia(300), Reward.Cur(Currencies.PartTokens, 10), Reward.Cur(Currencies.Stamina, 60)).Limit = 1;
+            var st2 = DP("starter_explorer", "Explorer Starter", ProductKind.StarterPack, 2500, Dia(900), Reward.Cur(Currencies.BlueprintTokens, 10), Reward.Cur(Currencies.AlienTokens, 10), Reward.Cur(Currencies.Ore, 5000));
             st2.Limit = 1; st2.Requires = RequirementSet.All(ReqFeature(Features.Blueprints));
 
-            // Rolling offer chain: free and paid steps alternate; looping.
+            // Rolling offer chain: free and Diamond-priced steps alternate; looping.
             var chain = new RollingChainDef { Id = "rolling_main" };
-            void Roll(int step, int cents, params Reward[] contents)
+            void Roll(int step, long diamonds, params Reward[] contents)
             {
-                var p = P("rolling_main_" + step, "Rolling Offer " + (step + 1), ProductKind.RollingOffer, cents, contents);
+                var p = DP("rolling_main_" + step, "Rolling Offer " + (step + 1), ProductKind.RollingOffer, diamonds, contents);
                 p.ChainId = chain.Id; p.ChainStep = step; chain.Steps.Add(p.Id);
             }
             Roll(0, 0, Dia(20));
-            Roll(1, 199, Dia(250), Reward.Cur(Currencies.PartTokens, 5));
+            Roll(1, 600, Dia(250), Reward.Cur(Currencies.PartTokens, 5));
             Roll(2, 0, Reward.Cur(Currencies.Stamina, 20));
-            Roll(3, 499, Dia(650), Reward.Cur(Currencies.BlueprintTokens, 8));
+            Roll(3, 1200, Dia(650), Reward.Cur(Currencies.BlueprintTokens, 8));
             Roll(4, 0, Reward.Cur(Currencies.GearCores, 50));
-            Roll(5, 999, Dia(1400), Reward.Cur(Currencies.AlienTokens, 15));
+            Roll(5, 2500, Dia(1400), Reward.Cur(Currencies.AlienTokens, 15));
             RollingChains[chain.Id] = chain;
 
-            // Flash offers by schedule (same for everyone).
-            var fl1 = P("flash_weekend_fuel", "Weekend Fuel Flash", ProductKind.FlashOffer, 299, Reward.Cur(Currencies.Fuel, 3000), Dia(150));
+            // Flash offers by schedule (same for everyone), priced in Diamonds.
+            var fl1 = DP("flash_weekend_fuel", "Weekend Fuel Flash", ProductKind.FlashOffer, 300, Reward.Cur(Currencies.Fuel, 3000), Dia(150));
             fl1.Schedule = new ScheduleDef { StartMs = LiveOps.EpochMs + 5 * D, DurationMs = 2 * D, RecurrenceMs = 7 * D }; fl1.LimitPerOccurrence = 1;
-            var fl2 = P("flash_midweek_ore", "Midweek Ore Flash", ProductKind.FlashOffer, 199, Reward.Cur(Currencies.Ore, 8000), Reward.Cur(Currencies.GearCores, 80));
+            var fl2 = DP("flash_midweek_ore", "Midweek Ore Flash", ProductKind.FlashOffer, 150, Reward.Cur(Currencies.Ore, 8000), Reward.Cur(Currencies.GearCores, 80));
             fl2.Schedule = new ScheduleDef { StartMs = LiveOps.EpochMs + 2 * D, DurationMs = 1 * D, RecurrenceMs = 7 * D }; fl2.LimitPerOccurrence = 1;
 
-            // Periodic gift packs: instant part + daily part for N days.
+            // Periodic gift packs: instant part + daily part for N days (the pure Diamond one for real money, the Crate one for Diamonds).
             var g1 = P("gift_diamond_week", "Diamond Gift Week", ProductKind.GiftPack, 499, Dia(100));
             g1.DailyRewards.Add(Dia(120)); g1.DailyDays = 7;
-            var g2 = P("gift_token_week", "Crate Gift Week", ProductKind.GiftPack, 999, Reward.Cur(Currencies.PartTokens, 5));
+            var g2 = DP("gift_token_week", "Crate Gift Week", ProductKind.GiftPack, 3500, Reward.Cur(Currencies.PartTokens, 5));
             g2.DailyRewards.Add(Reward.Cur(Currencies.PartTokens, 3)); g2.DailyRewards.Add(Reward.Cur(Currencies.BlueprintTokens, 3)); g2.DailyDays = 7;
 
             // Permanent one-time purchases.

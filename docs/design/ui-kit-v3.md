@@ -62,6 +62,18 @@ rarity to the kit tier by colour (`TierOfRarity`): Common → common, Rare (gree
 Used by the run chest (treasure pod: the rarest loot inside; Mythic chest; signal chest) and the run result (rewards on pedestals,
 `banner_victory` / `banner_defeat`, score in `modal_reward` / `modal_standard`, stars as `medal_gold`, ×N on `02 burst_red`).
 
+## Shop (`KitShop`)
+
+The shop pieces (`Scripts/Ui/Kit/KitShop.cs`, batch 2): the Diamond ladder (`Ladder` = `diamond_single` → `small_pile` →
+`large_pile` → `capsule` → `cargo` → `rift` in `LadderFrames` = `product_frame_gray` → `green` → `blue` → `purple` → `gold` → `gold`),
+`PriceButton` (`price_button_green` real money, `blue` Diamonds with the Diamond icon, `gold` other currencies / free, `gray` Soon /
+PENDING), `Corner` badges (`badge_plus` = first-purchase bonus still open, `badge_crown` = most Diamonds per dollar), `Sticker`
+(`burst_*` with a short text), `Tag` (text on `ribbon_<colour>`'s face) and `PurchaseDialog` (`purchase_dialog` at its native aspect;
+title band, message bar, cancel / confirm labels on the baked faces). Shop use: Diamonds tab header `offer_banner_planet` +
+`mascot_worm` + `burst_gold` "x2" (shown while a pack still doubles), `divider_star`, then the ladder three to a row; offers on
+`premium_panel` with 04 key art (starter `diamond_chest`, rolling `cargo_blue`, flash `cargo_orange`, gift `diamond_capsule` / a
+crate) and ribbon tags (once, days, time left); items in `product_frame` by price; the Monthly Pass card on `premium_panel`.
+
 ## Draw modes (`Kit3Mode`, applied by `Kit3Art.Apply` + `Kit3Fit`)
 
 - **Whole**: drawn simple with its aspect (icons, markers, medals, emblems, crates, banners, round buttons, toggles).

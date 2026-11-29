@@ -18,6 +18,10 @@ namespace RogueStars.Rules.Systems
     [Serializable]
     public sealed class ShopClaimFree : GameCommand { public string ProductId; }
 
+    /// <summary>Buy a Diamond-priced product (ProductDef.PriceDiamonds: starter, rolling, flash and gift bundles).</summary>
+    [Serializable]
+    public sealed class ShopBuyOffer : GameCommand { public string ProductId; }
+
     /// <summary>Claim today's reward of a daily entitlement (gift pack, monthly pass, Daily Diamonds).</summary>
     [Serializable]
     public sealed class ShopClaimDaily : GameCommand { public string ProductId; }

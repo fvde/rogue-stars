@@ -200,6 +200,29 @@ Main level (median): Casual 3 / 8 / 11 (before 3 / 10 / 14), Active 8 / 13 / 23 
 did not gate `CityBuild`, so the bot used the City days before the client shows it; the farm blueprint now arrives with
 the City unlock (`--variant open_blueprint,open_biomass,open_ore` restores 14).
 
+## Real money buys only Diamonds (owner, 2026-11-29)
+
+Real money buys Diamond packs (`diamonds_60` … `diamonds_8000`), the pure-Diamond gift week and the passes / funds / No Ads.
+Every bundle with anything besides Diamonds (Crates, Signals, Schematics, Stamina, Ore, Fuel, Gear Cores) is priced in Diamonds
+(`ProductDef.PriceDiamonds`, bought with `ShopBuyOffer`, no store product; the shop shows it on the blue Diamond price button).
+Contents are unchanged. Price = the Diamonds inside (a rebate) + about half the shop value of the rest (Crate / Signal /
+Schematic 150, Stamina 30 per 50, Fuel 0.1, Ore 0.02, Gear Core 1.5 Diamonds), rounded to a multiple of 50. A bundle never pays
+back as many Diamonds as it costs (tested), so the looping rolling chain cannot mint Diamonds.
+
+| Offer | Contents | Was | Now |
+|---|---|---|---|
+| Wriggle Starter (`starter_worm`, once) | 300 Diamonds, 10 Crates, 60 Stamina | $0.99 | 1 000 Diamonds |
+| Explorer Starter (`starter_explorer`, once) | 900 Diamonds, 10 Schematics, 10 Signals, 5 000 Ore | $4.99 | 2 500 Diamonds |
+| Rolling Offer 2 (`rolling_main_1`) | 250 Diamonds, 5 Crates | $1.99 | 600 Diamonds |
+| Rolling Offer 4 (`rolling_main_3`) | 650 Diamonds, 8 Schematics | $4.99 | 1 200 Diamonds |
+| Rolling Offer 6 (`rolling_main_5`) | 1 400 Diamonds, 15 Signals | $9.99 | 2 500 Diamonds |
+| Weekend Fuel Flash | 3 000 Fuel, 150 Diamonds | $2.99 | 300 Diamonds |
+| Midweek Ore Flash | 8 000 Ore, 80 Gear Cores | $1.99 | 150 Diamonds |
+| Crate Gift Week | 5 Crates, then 3 Crates + 3 Schematics a day for 7 days | $9.99 | 3 500 Diamonds |
+
+Still real money and open for an owner call: the summon event packs (Crests / Saddles + Diamonds) and passes, Monthly / Season
+Pass, funds, No Ads. `starter_worm` left the initial Play Console set (`PlayCatalog.InitialProductIds`).
+
 ## Levers
 - Mythic frequency: tokens per day, the Mythic weight (1.2%) and `MythicPity` (mean pulls per Mythic ≈ (1−0.988^100)/0.012 ≈ 58).
 - Hero / mount pacing: summon event Luck max and Mythic weight, featured shard amounts, exchange limits, task targets and pass

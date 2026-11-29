@@ -138,7 +138,7 @@ namespace RogueStars.Sim
                     or FeatureCelebrate or TutorialAdvance or SummonTaskClaimAll or SummonMilestoneClaim or SummonPassClaimAll: return 4;
                 case ArenaFightResult or RogueStars.Rules.Systems.ArenaWeekEnd: return 5;
                 case LiveOpsApplyOutcome or InvasionRecordDamage: return 6;
-                case ShopBuyItem or GuildShopBuy or ShopClaimDaily or ShopClaimFree or PurchaseComplete or AdWatched: return 7;
+                case ShopBuyItem or ShopBuyOffer or GuildShopBuy or ShopClaimDaily or ShopClaimFree or PurchaseComplete or AdWatched: return 7;
                 default: return 8;
             }
         }
@@ -289,6 +289,8 @@ namespace RogueStars.Sim
                 foreach (var p in avail.Where(x => x.Kind == kind).OrderBy(x => x.PriceUsdCents).ThenBy(x => x.Id, StringComparer.Ordinal))
                 {
                     if (kind == ProductKind.GiftPack && ShopSystem.DailyGrantActive(S, C, p.Id, Now)) continue;
+                    // bundles priced in Diamonds (owner rule: real money buys only Diamonds) come out of the Diamond balance
+                    if (ShopSystem.IsDiamondPriced(p)) { if (Spendable(p.PriceDiamonds)) Exec(new ShopBuyOffer { ProductId = p.Id }); continue; }
                     TryBuy(p);
                 }
             var packs = C.Products.Values.Where(p => p.Kind == ProductKind.DiamondPack).OrderByDescending(p => p.PriceUsdCents).ToList();
@@ -313,7 +315,7 @@ namespace RogueStars.Sim
             foreach (var chain in C.RollingChains.Values)
             {
                 var step = ShopSystem.CurrentRollingStep(S, C, chain.Id);
-                if (step != null && C.Product(step)?.PriceUsdCents == 0) Exec(new ShopClaimFree { ProductId = step });
+                if (step != null && ShopSystem.IsFree(C.Product(step))) Exec(new ShopClaimFree { ProductId = step });
             }
             // Direct-reward ads (Diamond snack, Token snack).
             foreach (var ad in new[] { "daily_diamonds_ad", "shop_tokens_ad" })
