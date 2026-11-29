@@ -21,6 +21,8 @@ namespace RogueStars.Client.UiKit
         public const float NavPitch = 211.5f;
 
         public static readonly Color RailFill = new Color32(0x1D, 0x1B, 0x33, 0x8C);
+        /// <summary>The home side rails: one calm translucent navy panel and its single thin rim (no inner highlight).</summary>
+        public static readonly Color RailCalm = new Color32(0x16, 0x18, 0x34, 0xB4), RailRim = new Color32(0x6E, 0x7C, 0xC8, 0x70);
         public static readonly Color QuickBandFill = new Color32(0x1D, 0x1B, 0x33, 0x73);
         public static readonly (Color top, Color bottom) Gold = (Theme.Hex(0xFFD46B), Theme.Hex(0xE8902A));
         public static readonly (Color top, Color bottom) HexGold = (Theme.Hex(0xF7B52A), Theme.Hex(0xD8862A));
@@ -237,7 +239,7 @@ namespace RogueStars.Client.UiKit
         /// <paramref name="y"/> = the bar's top-left: a navy-rimmed track, the gold fill to <paramref name="progress"/>, the
         /// level hex with <paramref name="level"/>, the centred text and the chest. Returns the bar rect.
         /// </summary>
-        public static RectTransform SeasonBar(Transform parent, float x, float y, float progress, string level, string text, Sprite chest, string name = "SeasonBar")
+        public static RectTransform SeasonBar(Transform parent, float x, float y, float progress, string level, string text, Sprite chest, string name = "SeasonBar", Sprite tierBadge = null)
         {
             const float w = 643, h = 101;
             var holder = Place(parent, name, x, y, w, h);
@@ -250,7 +252,7 @@ namespace RogueStars.Client.UiKit
                 var st = Text(holder, text, 105, 28, 420, 45, 40, Color.white, TextAnchor.MiddleCenter, "SeasonProgress");
                 KitFit.On(st, 24);
                 if (chest != null) Icon(holder, chest, 530, -1, 101, 102, "Reward");
-                LevelHex(holder, -32, -11, 112, level, "Tier");
+                SeasonTier(holder, tierBadge, level);
                 return holder;
             }
             Box(holder, "season_bar_track", 7, 7, w - 14, h - 14, BarFill, 16, 0, null, null, "Track");
@@ -260,8 +262,26 @@ namespace RogueStars.Client.UiKit
             var t = Text(holder, text, 105, 28, 420, 45, 40, Color.white, TextAnchor.MiddleCenter, "SeasonProgress");
             KitFit.On(t, 24);
             if (chest != null) Icon(holder, chest, 530, -1, 101, 102, "Reward");
-            LevelHex(holder, -32, -11, 112, level, "Tier");
+            SeasonTier(holder, tierBadge, level);
             return holder;
+        }
+
+        /// <summary>Height (board px) of the season tier badge over the bar's left end; its centre sits where the level hex's did (x 24).</summary>
+        public const float SeasonTierHeight = 132, SeasonTierCx = 24;
+
+        /// <summary>
+        /// The season tier over the bar's left end: the kit v3 rank badge (<c>01 rank_&lt;tier&gt;</c>) with the tier number on its star,
+        /// else the level hex.
+        /// </summary>
+        private static void SeasonTier(RectTransform holder, Sprite badge, string level)
+        {
+            if (badge == null || badge.rect.height <= 0) { LevelHex(holder, -32, -11, 112, level, "Tier"); return; }
+            float bh = SeasonTierHeight, bw = bh * badge.rect.width / badge.rect.height;
+            var tier = Place(holder, "Tier", SeasonTierCx - bw / 2, (101 - bh) / 2, bw, bh);
+            var img = tier.gameObject.AddComponent<Image>();
+            img.sprite = badge; img.preserveAspect = true; img.raycastTarget = false;
+            var t = Text(tier, level, 0, bh * 0.3f, bw, bh * 0.36f, 40, Color.white, TextAnchor.MiddleCenter, "TierText");
+            KitFit.On(t, 22);
         }
 
         /// <summary>The level hexagon (flat top, gold gradient, navy rim) with its number.</summary>
@@ -345,9 +365,11 @@ namespace RogueStars.Client.UiKit
         {
             float h = RailHeight(entries);
             var rail = Place(parent, name, x, y, RailWidth, h);
-            var railBg = Box(rail, Kit3Art.For("side_rail") != null ? "side_rail" : "nav_tile", 0, 0, RailWidth, h, RailFill, 32, 0, null, null, "Rail");
-            if (Kit3Art.IsV3(railBg.sprite)) railBg.color = new Color(1, 1, 1, 0.85f); // kit v3: the hologram panel, the sky faintly through it
-            if (railBg.sprite == KitArt.Get("nav_tile") && railBg.sprite != null) railBg.color = new Color(1, 1, 1, 0.75f); // owner: the rail is the nav tile, stretched, 75%
+            // owner 2026-11-29 ("a sidebar with the additional highlight inside? It's too much"): one calm background, no inner
+            // highlight or double frame: a translucent navy rounded panel with a single thin rim
+            var railBg = Place(rail, "Rail", 0, 0, RailWidth, h).gameObject.AddComponent<Image>();
+            railBg.raycastTarget = false;
+            Fallback(railBg, RailCalm, 32, 3, RailRim);
             float cy = RailPad;
             foreach (var e in entries)
             {

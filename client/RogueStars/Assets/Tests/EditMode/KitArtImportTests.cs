@@ -27,6 +27,7 @@ namespace RogueStars.Client.Tests
         public void PicksFile_RoutesEveryKitId_ToTheKitFolder()
         {
             var plan = ArtImportRules.PlanSlice("/assets", ArtImportRules.ReadPicks(File.ReadAllText(PicksPath)));
+            plan.AddRange(IconsImportRules.Plan("/incoming")); // the owner's four icons: power_icon, icon_power and the quick-band shortcuts
             Assert.That(plan.Select(i => i.Dest), Is.Unique);
             foreach (var id in KitImportRules.All)
             {
@@ -35,9 +36,9 @@ namespace RogueStars.Client.Tests
                 Assert.That(item.Trim, Is.EqualTo(KitImportRules.IsTrimmed(id)), id + ": pieces and the normalised bar icons stay full-frame, reused game icons are trimmed");
             }
             Assert.That(plan.Any(i => i.Dest == "Art/Ui/Kit/copy_diamond.png"), Is.False, "tiles show the copies as xN");
-            // 44 pieces (+ feature_band, hud_pill), 3 icons (the cog, power_icon, icon_growth_fund), 15 normalised bar icons
+            // 44 pieces (+ feature_band, hud_pill), 6 icons (the cog, power_icon, icon_growth_fund, the three quick-band shortcuts), 15 normalised bar icons
             // (icon_stamina: the approved blue bolt; icon_power), 5 kit bits (4 slot glyphs, pip_lock), map_node_next
-            Assert.That(KitImportRules.All.Count(), Is.EqualTo(44 + 3 + 15 + 5 + 1));
+            Assert.That(KitImportRules.All.Count(), Is.EqualTo(44 + 6 + 15 + 5 + 1));
             var stamina = plan.Find(i => i.Dest == "Art/Ui/Kit/" + KitArt.StaminaIcon + ".png");
             Assert.That(stamina.Source, Does.EndWith("bar-icons/icon_stamina/N_s9100.png"), "the rebuilt blue bolt, not the old teal ring");
         }
@@ -56,8 +57,9 @@ namespace RogueStars.Client.Tests
             Assert.That(At("Art/Hero/hero_worm.png").Source, Does.EndWith("hero/hero_worm/O_s1.png"));
             foreach (var id in new[] { "loading_bg", "keyart_battle_landscape", "keyart_battle_portrait" })
                 Assert.That(At("Art/Ui/Loading/" + id + ".png").Trim, Is.False, id + ": full frame");
-            Assert.That(At("Art/Ui/Kit/power_icon.png").Source, Does.EndWith("power-icon-redo/power_fist/N_s7531.png"), "the fist is THE power icon");
-            Assert.That(plan.Any(i => i.Dest.EndsWith("/power_fist.png")), Is.False);
+            Assert.That(At("Art/Ui/Kit/power_icon.png"), Is.Null, "THE power icon comes from the owner's four icons (IconsImportRules), not a pick");
+            var power = IconsImportRules.Plan("/incoming").FindAll(i => i.Source == "/incoming/icon_power.png");
+            Assert.That(power.ConvertAll(i => i.Dest + (i.BarIcon ? " bar" : i.Trim ? " trim" : "")), Is.EquivalentTo(new[] { "Art/Ui/Kit/power_icon.png trim", "Art/Ui/Kit/icon_power.png bar" }));
             Assert.That(KitArt.Get("power_icon"), Is.Not.Null);
             Assert.That(KitArt.Get("icon_growth_fund"), Is.Not.Null);
             Assert.That(KitArt.Get("map_node_next"), Is.Not.Null);
@@ -109,12 +111,14 @@ namespace RogueStars.Client.Tests
         public void BarIcons_ImportWhole_OnTheirSharedCanvas()
         {
             var plan = ArtImportRules.PlanSlice("/assets", ArtImportRules.ReadPicks(File.ReadAllText(PicksPath)));
+            plan.AddRange(IconsImportRules.Plan("/incoming")); // icon_power: the owner's power icon under the bar-icon rule
             foreach (var id in KitImportRules.BarIcons)
             {
                 var item = plan.Find(i => i.Dest == "Art/Ui/Kit/" + id + ".png");
                 Assert.That(item, Is.Not.Null, id);
                 Assert.That(item.Trim, Is.False, id + ": never trimmed (the centring by visual mass is in the canvas)");
-                Assert.That(item.Source, Does.EndWith("bar-icons/" + id + "/N_s9100.png"), id);
+                if (id == "icon_power") Assert.That(item.BarIcon && item.Source == "/incoming/icon_power.png", Is.True, id);
+                else Assert.That(item.Source, Does.EndWith("bar-icons/" + id + "/N_s9100.png"), id);
                 var s = KitArt.Get(id);
                 Assert.That(s, Is.Not.Null, id);
                 Assert.That(s.rect.width, Is.EqualTo(128).And.EqualTo(s.rect.height), id + ": the shared 128 px canvas");

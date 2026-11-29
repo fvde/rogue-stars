@@ -28,6 +28,8 @@ namespace RogueStars.Client.Editor
         public Kit3KeyOut KeyOut;
         /// <summary>Drop the cut-off bits of neighbouring sheet cells before trimming (parts icons: <see cref="PartsImportRules.FragmentMask"/>).</summary>
         public bool DropCellFragments;
+        /// <summary>The bar-icon rule instead of the trim (one 128 px canvas, centred by visual mass: <see cref="IconsImportRules.NormalizeBarIcon"/>).</summary>
+        public bool BarIcon;
 
         public override string ToString() => Kind + " " + Id + ": " + Source + " → " + Dest;
     }
@@ -370,7 +372,7 @@ namespace RogueStars.Client.Editor
         };
 
         /// <summary>Approved game icons reused as kit icons, trimmed to their opaque pixels (the HUD cog: the settings glyph on <c>round_button</c>).</summary>
-        public static readonly string[] Icons = { "icon_settings", "power_icon", "icon_growth_fund" };
+        public static readonly string[] Icons = { "icon_settings", "power_icon", "icon_growth_fund", "icon_portal_map", "icon_gather", "icon_dark_side" };
 
         /// <summary>
         /// Trimmed kit pieces drawn large (no downscale, no mips): <c>map_node_next</c>, the portal map's NEXT node (a purple ring
@@ -484,6 +486,12 @@ namespace RogueStars.Client.Editor
             foreach (var item in PartsImportRules.Plan(PartsImportRules.DefaultRoot, Files)) plan.Add(item);
             // the owner's clean City buildings and the plaza (replace the old "buildings/*" slice picks): trimmed, plate pivots on import
             foreach (var item in CityImportRules.Plan(CityImportRules.DefaultRoot, Files)) plan.Add(item);
+            // the owner's four approved icons: THE power icon (power_icon + the bar icon icon_power) and the quick-band shortcuts
+            foreach (var item in IconsImportRules.Plan(IconsImportRules.DefaultRoot))
+            {
+                if (File.Exists(item.Source)) plan.Add(item);
+                else log.Add("missing   " + item.Source);
+            }
             try
             {
                 AssetDatabase.StartAssetEditing();
@@ -495,6 +503,7 @@ namespace RogueStars.Client.Editor
                     if (item.Isolate) bytes = Kit3ImportRules.Isolate(bytes) ?? bytes;
                     if (item.DropCellFragments) bytes = PartsImportRules.DropCellFragments(bytes) ?? bytes;
                     if (item.Trim) bytes = TrimToOpaque(bytes) ?? bytes;
+                    if (item.BarIcon) bytes = IconsImportRules.NormalizeBarIcon(bytes) ?? bytes;
                     // after the trim: the opaque box (and so the measured RefSize) stays the source's
                     if (item.KeyOut != Kit3KeyOut.None) bytes = Kit3ImportRules.KeyOutChecker(bytes, item.KeyOut) ?? bytes;
                     if (File.Exists(dest) && File.ReadAllBytes(dest).SequenceEqual(bytes)) { log.Add("unchanged " + item.Dest); continue; }

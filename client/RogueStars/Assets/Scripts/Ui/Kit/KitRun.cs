@@ -37,7 +37,8 @@ namespace RogueStars.Client.UiKit
         /// <summary>The title banner of each run moment (01 banners).</summary>
         public const string LevelUp = Kit3Art.Banners + "banner_worm", Mythic = Kit3Art.Banners + "banner_premium",
             Signature = Kit3Art.Banners + "banner_chapter", Event = Kit3Art.Banners + "banner_chapter", Story = Kit3Art.Banners + "banner_transmission",
-            Success = Kit3Art.Banners + "banner_victory", NoLuck = Kit3Art.Banners + "banner_defeat";
+            Success = Kit3Art.Banners + "banner_victory", NoLuck = Kit3Art.Banners + "banner_defeat",
+            Planet = Kit3Art.Banners + "banner_planet";
 
         /// <summary>
         /// The text face of a banner as anchors in the piece (x0, y0, x1, y1; y from the bottom), measured on the source art: the
@@ -53,6 +54,7 @@ namespace RogueStars.Client.UiKit
                 case Story: return Rect.MinMaxRect(0.31f, 0.18f, 0.93f, 0.74f);
                 case Success: return Rect.MinMaxRect(0.18f, 0.33f, 0.82f, 0.885f);
                 case NoLuck: return Rect.MinMaxRect(0.18f, 0.29f, 0.82f, 0.875f);
+                case Planet: return Rect.MinMaxRect(0.2f, 0.13f, 0.8f, 0.54f); // the navy band under the planet ornament
                 default: return Rect.MinMaxRect(0.1f, 0.15f, 0.9f, 0.85f);
             }
         }

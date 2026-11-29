@@ -159,8 +159,8 @@ header, explainers, `SummonArt.CurrencyIcon`); the code bolt (`ScreenArt.Icon("s
   `Kit.NotifyDot` and `SummonKit.Badge` are this badge. A number that is information, not a to-do (the run's skills book: the
   build size), uses the neutral purple `KitV2.CountChip` in the same corner.
 - **Locked entries** (`KitV2.LockedIcon`): menus keep every slot (owner 2026-11-28: "always the same, with future elements
-  locked"). The bottom nav always has Shop, Worm, Planet, City, Arena and the home quick band always Portal Map, Chapter,
-  Patrol, Dark Side; a not yet unlocked one shows its icon dimmed with the game's lock on it, and a tap shows "X unlocks at
+  locked"). The bottom nav always has Shop, Worm, Planet, City, Arena and the home quick band always Portal Map, Gather,
+  Dark Side (2026-11-29: Chapter merged into the portal map, Patrol renamed Gather); a not yet unlocked one shows its icon dimmed with the game's lock on it, and a tap shows "X unlocks at
   level N" (`HubLayout.LockedHint`). The side rails stay dynamic (timed offers and live events come and go).
 - **Bottom nav** (`KitV2.Nav`; owner 2026-11-28: "try a version of the buttons where they fully touch"): one switch,
   `KitV2.NavStyle`. `Touching` (default): the five tiles edge to edge over the full 1080 (adjacent tiles share their edge), the

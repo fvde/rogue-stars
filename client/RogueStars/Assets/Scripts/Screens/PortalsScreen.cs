@@ -51,6 +51,8 @@ namespace RogueStars.Client.Screens
         public const float NextRingW = 904, NextRingCx = 454, NextRingCy = 388, NextRingHole = 270, NextRibbonY = 628, NextRibbonW = 600, NextHoleShare = 0.8f;
         /// <summary>Bottom level card rows.</summary>
         public const float CardTitleH = 60, GoalH = 46, StartH = 124, BiomeChipsH = 46, SideChipH = 40;
+        /// <summary>The chapter rewards strip on top of the level card (Main tab).</summary>
+        public const float ChapterH = 112;
 
         /// <summary>Visual state of a level node on the map.</summary>
         public enum MapNode { Locked, Open, Next, Cleared }
@@ -219,7 +221,8 @@ namespace RogueStars.Client.Screens
             }
         }
 
-        public override float FooterHeight => FooterPadTop + FooterPadBottom + CardTitleH + FooterSpacing + BiomeChipsH + FooterSpacing + 3 * GoalH + 8 + FooterSpacing + StartH;
+        public override float FooterHeight => FooterPadTop + FooterPadBottom + CardTitleH + FooterSpacing + BiomeChipsH + FooterSpacing + 3 * GoalH + 8 + FooterSpacing + StartH
+                                              + (State != null && Mode == RunMode.Normal ? ChapterH + FooterSpacing : 0);
 
         protected override void BuildHeaderExtras(RectTransform header)
         {
@@ -292,9 +295,74 @@ namespace RogueStars.Client.Screens
                 map.Draw(body);
             }
             else MainPortals(body, map);
+            if (mode == RunMode.Normal) ChapterRewards();
             LevelCard(SelectedLevel, mode);
             if (_focus && map.Focus != null) ScrollToAfterBuild(map.Focus);
             _focus = false;
+        }
+
+        // ---- chapter rewards (owner 2026-11-29: "portal map and chapters are the same?" → the chapter rewards live here) ----
+
+        /// <summary>
+        /// The chapter of the next main level: chapters are the runs of <c>MilestoneEveryLevels</c> levels that end on a milestone
+        /// chest (every 50th a bonus chest). Returns the chapter number, its first and last level and the levels cleared in it (pure).
+        /// </summary>
+        public static (int chapter, int first, int last, int cleared) Chapter(ContentDb c, long clearedLevels)
+        {
+            int m = System.Math.Max(1, c.Campaign.MilestoneEveryLevels);
+            long cleared = System.Math.Max(0, clearedLevels);
+            int chapter = (int)(cleared / m) + 1;
+            int first = (chapter - 1) * m + 1, last = chapter * m;
+            return (chapter, first, last, (int)(cleared - (first - 1)));
+        }
+
+        /// <summary>The crate art of a chapter chest: the bonus chest legendary, the milestone chest epic (<c>04 crate_*</c>).</summary>
+        public static string ChestCrate(bool bonus, bool open) => KitReveal.CrateId(bonus ? 3 : 2, open);
+
+        /// <summary>
+        /// The chapter rewards strip, fixed on top of the level card while the Main tab shows (always in view; the map scrolls under
+        /// it): the chapter chest's crate, "Chapter N rewards", what the chest at the chapter's last level pays on its first clear and
+        /// the chapter's progress. A tap shows that level in the level card and scrolls the map to it.
+        /// </summary>
+        private void ChapterRewards()
+        {
+            if (Footer == null) return;
+            var (chapter, first, last, cleared) = Chapter(Content, State.Counter(Requirements.MainLevelCounter));
+            var chest = Content.MainLevel(last);
+            if (chest == null) return;
+            bool bonus = MilestoneMarker(Content, last) == "BONUS";
+            int size = last - first + 1;
+            string rewards = chest.FirstClearRewards.Count > 0 ? Fmt.Rewards(chest.FirstClearRewards, Content, State, Now) : "";
+            Part(Footer, "chapter", K(chapter, cleared, bonus, rewards), f =>
+            {
+                var strip = Ui.RoundPanel(f, Theme.Hex(0x2A1D48), 26, "ChapterRewards");
+                Ui.Size(strip, -1, ChapterH);
+                UiShapes.Outline(strip.rectTransform, Theme.Gold, 26, 3);
+                // placed by hand (no layout): the crate on the left, title / chest line / progress stacked right of it
+                const float textX = 168, padR = 24;
+                var crate = Ui.Panel(strip.transform, Color.white, "Crate");
+                crate.sprite = Kit3Art.Get(ChestCrate(bonus, false)) ?? World.ScreenArt.Prop("chest_mythic");
+                crate.preserveAspect = true; crate.raycastTarget = false;
+                var crt = crate.rectTransform;
+                crt.anchorMin = Vector2.zero; crt.anchorMax = new Vector2(0, 1); crt.pivot = new Vector2(0, 0.5f);
+                crt.offsetMin = new Vector2(16, 8); crt.offsetMax = new Vector2(152, -8);
+                var title = Ui.Display(strip.transform, "Chapter " + chapter + " rewards", 30, Theme.Cream, TextAnchor.MiddleLeft, "ChapterTitle");
+                title.textWrappingMode = TextWrappingModes.NoWrap;
+                Ui.Stretch(title.rectTransform, textX, 4, padR, ChapterH - 4 - 36);
+                var what = Ui.Label(strip.transform, (bonus ? "Bonus chest" : "Chapter chest") + " at level " + LevelNum(last) + (rewards.Length > 0 ? ": " + rewards : ""),
+                    22, Theme.Premium, TextAnchor.MiddleLeft, "ChapterChest");
+                what.textWrappingMode = TextWrappingModes.NoWrap;
+                what.overflowMode = TextOverflowModes.Ellipsis;
+                Ui.Stretch(what.rectTransform, textX, 38, padR, ChapterH - 38 - 36);
+                what.enableAutoSizing = true; what.fontSizeMin = 16; what.fontSizeMax = what.fontSize;
+                int before = strip.transform.childCount;
+                Ui.Bar(strip.transform, cleared / (float)size, Theme.Gold, cleared + " / " + size + " levels", 26);
+                for (int i = before; i < strip.transform.childCount; i++) Ui.Stretch((RectTransform)strip.transform.GetChild(i), textX, ChapterH - 8 - 26, padR, 8);
+                var tap = strip.gameObject.AddComponent<Button>();
+                tap.targetGraphic = strip;
+                string id = chest.Id;
+                tap.onClick.AddListener(() => { _selected = id; _mainStart = -1; _focus = true; Refresh(); });
+            });
         }
 
         /// <summary>Main / Overcharged: a page of the portal chain around the next level, with paging back to cleared ones.</summary>
@@ -641,6 +709,16 @@ namespace RogueStars.Client.Screens
                     bool bonus = marker == "BONUS";
                     var chip = Ui.Chip(side, marker + (prog.Cleared ? " ✓" : ""), prog.Cleared ? Theme.PanelAlt : Theme.Hex(0x3B2A10),
                         prog.Cleared ? Theme.TextFaint : bonus ? Theme.Hex(0xFF9F43) : Theme.Cream, 22, 46, prog.Cleared ? Theme.Border : bonus ? Theme.Hex(0xFF9F43) : Theme.Gold, "Marker");
+                    // the chapter chest's crate (open once taken) in front of the marker
+                    var crateArt = Kit3Art.Get(ChestCrate(bonus, prog.Cleared));
+                    if (crateArt != null)
+                    {
+                        var crate = Ui.Panel(chip, Color.white, "Crate");
+                        crate.sprite = crateArt; crate.preserveAspect = true; crate.raycastTarget = false;
+                        Ui.Size(crate, 58, 42, 0);
+                        crate.transform.SetAsFirstSibling();
+                        chip.GetComponent<HorizontalLayoutGroup>().spacing = 6;
+                    }
                     chip.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
                     chip.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
                     chip.anchorMin = chip.anchorMax = new Vector2(right ? 0 : 1, 1);

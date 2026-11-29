@@ -408,7 +408,6 @@ namespace RogueStars.Client.UiKit
             { "currency_pill", Panels + "frame_blue" },
             { "timer_chip", Panels + "frame_blue" },
             { "quick_band", Panels + "frame_blue" },
-            { "side_rail", Panels + "panel_hologram" },
             { "dialog", Panels + "modal_standard" },
             { "nav_tile", Panels + "frame_octagonal" },
             { "nav_tile_active", Panels + "slot_purple" },

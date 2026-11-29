@@ -18,8 +18,8 @@ namespace RogueStars.Client.Screens
     /// name, power, stamina / Diamonds / Ore pills), the season bar (level hex, progress or "Completed!", chest), the
     /// translucent side rails (left: offer, pass, live events, Growth Fund; right: quests, summon event, mail, invasions,
     /// More) with badges and timer chips, the next level's title and "Longest survived: N rolls", the worm on the home planet
-    /// (art by growth stage) with the crash site and the squad, the guide card, the quick band (Portal Map, Chapter rewards,
-    /// Patrol, Dark Side; always all four, locked ones dimmed), the Guild edge tab, the big START (starts the next level directly, <see cref="StartNextLevel"/>)
+    /// (art by growth stage) with the crash site and the squad, the guide card (the mascot's tip in <c>05 speech_worm</c>), the quick band
+    /// (Portal Map, Gather, Dark Side; always all three, locked ones dimmed; the chapter rewards live on the portal map), the Guild edge tab, the big START (starts the next level directly, <see cref="StartNextLevel"/>)
     /// with its stamina cost, the Modes edge tab and the board nav. The sky by state gets the calm treatment
     /// (<see cref="HubBackdrop"/>). Rail entries and edge tabs appear as features unlock (HubLayout, Features); the
     /// quick band and the nav keep every slot and show the locked ones locked. Pending unlock celebrations open the full-screen <see cref="UnlockScreen"/>. Updates in place.
@@ -86,8 +86,15 @@ namespace RogueStars.Client.Screens
 
         // ---- board layout (px at 1080 wide; body y = board y − the 237 px top bar) ----------------------------------
 
-        /// <summary>Season label and bar (board y 267 / 323), the rails (448), the title (496) and "Longest survived" (579).</summary>
-        public const float SeasonLabelY = 30, SeasonBarY = 86, RailY = 211, TitleY = 259, LongestY = 342;
+        /// <summary>Season label and bar (board y 267 / 323), the rails (448), the title (496) and "Longest survived" (under the title banner).</summary>
+        public const float SeasonLabelY = 30, SeasonBarY = 86, RailY = 211, TitleY = 259, LongestY = 360;
+        /// <summary>
+        /// The season bar's x: the bar (643 wide) with the tier badge over its left end (from −32) centred on 540 as one group
+        /// (owner 2026-11-29: "not centred").
+        /// </summary>
+        public const float SeasonBarX = 234.5f;
+        /// <summary>The level title on <c>01 banner_planet</c>: its width and the centre y of its text face (body px).</summary>
+        public const float TitleBannerWidth = 560, TitleFaceY = 300;
         /// <summary>Everything above the planet moves up by this while the season pass is locked (no season bar).</summary>
         public const float NoSeasonShift = 170;
         /// <summary>Distance from the body's bottom edge (the nav's top, board y 2163) of the quick band (1659) and the START row (1867).</summary>
@@ -190,9 +197,19 @@ namespace RogueStars.Client.Screens
             long per = System.Math.Max(1, Content.SeasonPass.XpPerLevel);
             bool done = tier >= Content.SeasonPass.Levels.Count;
             KitV2.Text(_design, "Season " + (ShopSystem.SeasonIndex(Content, Now) + 1), 340, SeasonLabelY, 400, 51, 42.7f, Color.white, TextAnchor.MiddleCenter, "SeasonLabel");
-            var bar = KitV2.SeasonBar(_design, 219, SeasonBarY, done ? 1 : (xp % per) / (float)per, tier.ToString(), done ? "Completed!" : (xp % per) + " / " + per,
-                KitArt.Get("icon_season_chest") ?? ScreenArt.Prop("chest_mythic"));
+            var bar = KitV2.SeasonBar(_design, SeasonBarX, SeasonBarY, done ? 1 : (xp % per) / (float)per, tier.ToString(), done ? "Completed!" : (xp % per) + " / " + per,
+                KitArt.Get("icon_season_chest") ?? ScreenArt.Prop("chest_mythic"), "SeasonBar", Kit3Art.Get(Kit3Art.Banners + SeasonRank(tier, Content.SeasonPass.Levels.Count)));
             KitV2.Tap(bar, () => App.Open("passes"));
+        }
+
+        /// <summary>The season tier badges, lowest first (<c>01 rank_*</c>).</summary>
+        public static readonly string[] SeasonRanks = { "rank_bronze", "rank_silver", "rank_gold", "rank_blue", "rank_purple", "rank_cosmic" };
+
+        /// <summary>The rank badge of season tier <paramref name="tier"/> of <paramref name="levels"/>: the tiers split evenly over the six badges (pure).</summary>
+        public static string SeasonRank(int tier, int levels)
+        {
+            int i = levels <= 0 ? 0 : (int)((long)System.Math.Max(0, tier) * SeasonRanks.Length / levels);
+            return SeasonRanks[System.Math.Min(SeasonRanks.Length - 1, i)];
         }
 
         // ---- the side rails ------------------------------------------------------------------------------------------
@@ -360,15 +377,33 @@ namespace RogueStars.Client.Screens
 
         // ---- title ---------------------------------------------------------------------------------------------------
 
+        /// <summary>
+        /// The next level's title on <c>01 banner_planet</c> (the screen's anchor; the planet ornament above the text face), else
+        /// plain text; "Longest survived" under it. A new player sees "AN EMPTY PLANET" under the title.
+        /// </summary>
         private void BuildTitle()
         {
             float top = TitleY - Shift;
             var next = RunSystem.NextMainLevel(State, Content);
             if (!Session.IsUnlocked(Features.Parts))
-                KitV2.Text(_design, "AN EMPTY PLANET", 207, top - 56, 666, 50, 40, new Color(1, 1, 1, 0.7f), TextAnchor.MiddleCenter, "Kicker");
+                KitV2.Text(_design, "AN EMPTY PLANET", 207, LongestY - Shift, 666, 50, 40, new Color(1, 1, 1, 0.7f), TextAnchor.MiddleCenter, "Kicker");
             if (next == null) return;
-            var title = KitV2.Text(_design, PortalsScreen.LevelNum(next.Number) + ". " + next.Name, 207, top, 666, 83, 72, Color.white, TextAnchor.MiddleCenter, "LevelTitle");
-            KitFit.On(title, 40);
+            string name = PortalsScreen.LevelNum(next.Number) + ". " + next.Name;
+            if (Kit3Art.Get(KitRun.Planet) != null)
+            {
+                float bw = TitleBannerWidth, bh = KitRun.Height(KitRun.Planet, bw);
+                float faceY = 1 - KitRun.Face(KitRun.Planet).center.y; // from the top
+                var banner = KitV2.Place(_design, "TitleBanner", 540 - bw / 2, TitleFaceY - Shift - faceY * bh, bw, bh);
+                var art = banner.gameObject.AddComponent<Image>();
+                art.raycastTarget = false;
+                var label = KitV2.Text(banner, name, 0, 0, bw, bh, 64, Color.white, TextAnchor.MiddleCenter, "LevelTitle");
+                KitRun.Banner(art, KitRun.Planet, label, 34);
+            }
+            else
+            {
+                var title = KitV2.Text(_design, name, 207, top, 666, 83, 72, Color.white, TextAnchor.MiddleCenter, "LevelTitle");
+                KitFit.On(title, 40);
+            }
             int longest = RunSystem.LongestRolls(State, next.Id);
             if (longest > 0)
                 KitV2.Text(_design, "Longest survived: <color=#FFE14D>" + longest + "</color> rolls", 207, LongestY - Shift, 666, 51, 42.7f, Color.white, TextAnchor.MiddleCenter, "Longest");
@@ -397,6 +432,19 @@ namespace RogueStars.Client.Screens
             return (k, top);
         }
 
+        private static readonly Dictionary<Sprite, float> OpaqueCentres = new Dictionary<Sprite, float>();
+
+        /// <summary>The horizontal centre of a sprite's opaque pixels (0..1 of its width; 0.5 when unknown), cached per sprite.</summary>
+        public static float OpaqueCentreX(Sprite s)
+        {
+            if (s == null) return 0.5f;
+            if (OpaqueCentres.TryGetValue(s, out float c)) return c;
+            var r = KitArt.OpaqueRect(s);
+            c = r.width > 0 && s.textureRect.width > 0 ? r.center.x / s.textureRect.width : 0.5f;
+            OpaqueCentres[s] = c;
+            return c;
+        }
+
         private void BuildCentre()
         {
             bool parts = Session.IsUnlocked(Features.Parts);
@@ -405,7 +453,9 @@ namespace RogueStars.Client.Screens
             float cy = top + (WormDrop + PlanetSize / 2) * k;
             var planet = Ui.Panel(_centre, Color.white, "Planet");
             planet.sprite = ScreenArt.Planet(PlanetStage(State)); planet.preserveAspect = true; planet.raycastTarget = false;
-            At(planet.rectTransform, 540, cy, size, size);
+            // owner 2026-11-29 ("not centred"): the planet art's opaque centre (not its canvas) sits on 540
+            At(planet.rectTransform, 540 - (OpaqueCentreX(planet.sprite) - 0.5f) * size, cy, size, size);
+            if (parts) PlanetAmbient(cy, size);
             BuildCrashSite(cy, size * 0.33f); // the fireplace, the saucer and the Launch Pod (from the Aliens unlock)
             var worm = Ui.Panel(_centre, Color.white, "Worm");
             worm.sprite = ArtCatalog.Hero(State?.Heroes?.Equipped) ?? HudArt.AlienCritter(HubKit.Pink); worm.preserveAspect = true; worm.raycastTarget = false;
@@ -423,20 +473,37 @@ namespace RogueStars.Client.Screens
             }
         }
 
+        /// <summary>
+        /// The live planet (mockup 3, kit v3 <c>02 satellite</c>): the satellite floating by the planet's upper right (slow bob).
+        /// Ambient only (no taps). No <c>flag_planet</c>: every level is its own biome, so a "biome cleared" flag would always stand
+        /// and only crowd the crash site on the planet's top.
+        /// </summary>
+        private void PlanetAmbient(float cy, float size)
+        {
+            var sat = Kit3Art.Get(Kit3Art.Shop + "satellite");
+            if (sat != null)
+            {
+                var img = Ui.Panel(_centre, Color.white, "Satellite");
+                img.sprite = sat; img.preserveAspect = true; img.raycastTarget = false;
+                At(img.rectTransform, 540 + size * 0.47f, cy - size * 0.37f, size * 0.2f, size * 0.2f);
+                UiBob.On(img.rectTransform, 7 * _s, 3.4f);
+            }
+        }
+
         // ---- quick band ------------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// The quick band (board: Portal Map, Chapter rewards, Patrol, Dark Side) as ours exist: the Portal Map opens the
-        /// level / portal selection, chapter rewards the map's milestone chests, patrol the City's production, Dark Side the
-        /// portals' other modes. Always all four in the same places (owner, 2026-11-28: menus stay the same, future entries
-        /// locked): a slot whose feature is not unlocked yet is dimmed with the lock and tells when it unlocks.
+        /// The quick band: Portal Map · Gather · Dark Side (owner 2026-11-29: the chapter rewards are part of the portal map, so
+        /// no separate Chapter shortcut; "Patrol" is the City's gather, so it is called Gather). The Portal Map opens the level /
+        /// portal selection with its chapter rewards, Gather the City's production, Dark Side the portals' other modes. Always
+        /// all three in the same places (owner, 2026-11-28: menus stay the same, future entries locked): a slot whose feature is
+        /// not unlocked yet is dimmed with the lock and tells when it unlocks.
         /// </summary>
         private List<KitV2.QuickEntry> QuickEntries()
         {
             var list = new List<KitV2.QuickEntry>();
             Quick(list, "map", "Portal Map", KitArt.Get("icon_portal_map") ?? ScreenArt.HubIcon("map"), Features.Parts, "portals");
-            Quick(list, "chapter_rewards", "Chapter", KitArt.Get("icon_chapter_rewards") ?? ScreenArt.HubIcon("chapter_rewards"), Features.Parts, "portals");
-            Quick(list, "patrol", "Patrol", KitArt.Get("icon_patrol") ?? ScreenArt.HubIcon("patrol"), Features.BiomassFarm, "city");
+            Quick(list, "gather", "Gather", KitArt.Get("icon_gather") ?? ScreenArt.HubIcon("patrol"), Features.BiomassFarm, "city");
             Quick(list, "challenges", "Dark Side", KitArt.Get("icon_dark_side") ?? ArtCatalog.HubIcon("challenges") ?? HudArt.Icon("skull"), Features.DarkSide, "portals");
             return list;
         }
@@ -468,18 +535,37 @@ namespace RogueStars.Client.Screens
 
         private int GuideItems() => GuideExpanded ? GuideCount() : System.Math.Min(1, GuideCount());
 
-        /// <summary>Height (board px) of the guide stack above the quick band (0 without cards).</summary>
-        private float GuideHeight() => GuideItems() == 0 ? 0 : GuideItems() * 132;
+        /// <summary>The goal card's height: the mascot's speech bubble (<c>05 speech_worm</c>), else the plain card.</summary>
+        public const float GoalBubbleHeight = 150, GoalCardHeight = 120, GuideGap = 12;
+
+        private static Sprite GoalBubble() => Kit3Art.Get(Kit3Art.Panels + "speech_worm");
+
+        private bool GoalShown()
+        {
+            var goal = Tutorial.Next(State, Content, Now);
+            return goal != null && goal.ScreenId != "portals" && goal.ScreenId != null;
+        }
+
+        /// <summary>Height (board px) of the guide stack above the quick band, gaps included (0 without cards).</summary>
+        private float GuideHeight()
+        {
+            int left = GuideItems();
+            float h = 0;
+            if (left > 0 && GoalShown()) { h += (GoalBubble() != null ? GoalBubbleHeight : GoalCardHeight) + GuideGap; left--; }
+            if (left > 0 && Features.Next(State, Content, Now) != null) h += KitV2.BannerHeight + GuideGap;
+            return h;
+        }
 
         /// <summary>Guide cards available (goal, next unlock); only the first shows unless expanded (H3).</summary>
         private int GuideCount()
         {
-            int n = 0;
-            var goal = Tutorial.Next(State, Content, Now);
-            if (goal != null && goal.ScreenId != "portals" && goal.ScreenId != null) n++;
+            int n = GoalShown() ? 1 : 0;
             if (Features.Next(State, Content, Now) != null) n++;
             return n;
         }
+
+        /// <summary>The goal text's colour on the light speech bubble (deep navy).</summary>
+        public static readonly Color GoalInk = Theme.Hex(0x1E2452);
 
         /// <summary>The guide shows all its cards (the "+N" chip was tapped; tap "–" to collapse).</summary>
         public bool GuideExpanded;
@@ -494,13 +580,37 @@ namespace RogueStars.Client.Screens
             col.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             col.anchorMin = col.anchorMax = new Vector2(0, 1);
             col.pivot = new Vector2(0.5f, 0);
-            col.sizeDelta = new Vector2(GuideWidth, GuideItems() * 132 - 12);
+            col.sizeDelta = new Vector2(GuideWidth, GuideHeight() - GuideGap);
             col.anchoredPosition = new Vector2(540, -bottom);
             var vl = col.GetComponent<VerticalLayoutGroup>();
             vl.childAlignment = TextAnchor.LowerCenter; vl.childForceExpandHeight = false;
             var cards = new List<GameObject>();
             var goal = Tutorial.Next(State, Content, Now);
-            if (goal != null && goal.ScreenId != "portals" && goal.ScreenId != null)
+            var bubble = GoalBubble();
+            if (GoalShown() && bubble != null)
+            {
+                // the mascot says the next step (mockup 3: guidance, not an ad): the text in the bubble right of the worm's
+                // portrait, the green Go at the bubble's right end
+                var g = Ui.Rect(col, "Goal");
+                Ui.Size(g, -1, GoalBubbleHeight);
+                var art = Ui.Panel(g, Color.white, "Art");
+                art.raycastTarget = false;
+                Ui.Stretch(art.rectTransform);
+                Kit3Art.Apply(art, bubble);
+                var label = Ui.Label(g, goal.Text, 28, GoalInk, TextAnchor.MiddleLeft, "GoalText");
+                label.fontStyle = FontStyles.Bold;
+                label.textWrappingMode = TextWrappingModes.Normal;
+                label.enableAutoSizing = true; label.fontSizeMin = 20; label.fontSizeMax = 28;
+                Ui.Stretch(label.rectTransform, 178, 36, 160, 30);
+                var go = HubKit.RoundButton(g, "Go", () => App.Open(goal.ScreenId), HubKit.EventGreen, HubKit.EventGreenBg, 118, 72);
+                go.name = "GoalGo";
+                var grt = (RectTransform)go.transform;
+                grt.anchorMin = grt.anchorMax = grt.pivot = new Vector2(1, 0.5f);
+                grt.sizeDelta = new Vector2(118, 72);
+                grt.anchoredPosition = new Vector2(-28, -2);
+                cards.Add(g.gameObject);
+            }
+            else if (GoalShown())
             {
                 var g = HubKit.RoundPanel(col, new Color(0.11f, 0.1f, 0.2f, 0.88f), "Goal");
                 Ui.Size(g, -1, 120);
