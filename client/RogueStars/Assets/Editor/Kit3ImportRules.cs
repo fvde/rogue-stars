@@ -36,19 +36,37 @@ namespace RogueStars.Client.Editor
         {
             var items = new List<ArtImportItem>();
             var packDirs = dirs(root).ToList();
+            // approved high-res remasters (owner's raster remaster pipeline) replace the atlas-derived file 1:1 under the same name:
+            // <RemasterRoot>/<pack dir>/<name>.png, or a flat <RemasterRoot>/<name>.png when the name is unique across the packs
+            var names = Kit3Art.Pieces.Select(x => x.Id.Substring(x.Id.IndexOf('/') + 1)).ToList();
             foreach (var p in Kit3Art.Pieces)
             {
                 int slash = p.Id.IndexOf('/');
                 string pack = p.Id.Substring(0, slash), name = p.Id.Substring(slash + 1);
                 var dir = PackDir(packDirs, pack);
                 if (dir == null) continue;
+                var remaster = RemasterOr(Path.GetFileName(dir), name, names.Count(n => n == name) == 1);
                 items.Add(new ArtImportItem
                 {
-                    Kind = ArtKind.Slice, Id = "kit3/" + p.Id, Source = Path.Combine(dir, "sprites", name + ".png"),
-                    Dest = "Art/Ui/Kit3/" + p.Id + ".png", Trim = true, Isolate = p.Isolate,
+                    Kind = ArtKind.Slice, Id = "kit3/" + p.Id, Source = remaster ?? Path.Combine(dir, "sprites", name + ".png"),
+                    // a remaster is a clean standalone render: no neighbouring atlas bits to isolate away
+                    Dest = "Art/Ui/Kit3/" + p.Id + ".png", Trim = true, Isolate = remaster == null && p.Isolate,
                 });
             }
             return items;
+        }
+
+        /// <summary>Where approved remasters land (env <c>ROGUESTARS_UIKIT3_REMASTER</c> overrides).</summary>
+        public static string RemasterRoot => Environment.GetEnvironmentVariable("ROGUESTARS_UIKIT3_REMASTER")
+                                             ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AI/assets-incoming/improved/Raster/Runtime/sprites");
+
+        /// <summary>The approved remaster of <paramref name="name"/> if one exists, else null (the atlas-derived original is used).</summary>
+        public static string RemasterOr(string packDir, string name, bool uniqueName)
+        {
+            var perPack = Path.Combine(RemasterRoot, packDir ?? "", name + ".png");
+            if (File.Exists(perPack)) return perPack;
+            var flat = Path.Combine(RemasterRoot, name + ".png");
+            return uniqueName && File.Exists(flat) ? flat : null;
         }
 
         /// <summary>The kit v3 id ("05_panels/frame_plain") of an asset path under <c>…/Art/Ui/Kit3/</c>, else null.</summary>

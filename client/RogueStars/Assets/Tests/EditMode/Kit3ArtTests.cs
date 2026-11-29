@@ -16,6 +16,9 @@ namespace RogueStars.Client.Tests
     /// </summary>
     public sealed class Kit3ArtTests
     {
+        /// <summary>Pieces replaced by an approved high-res remaster (owner, 2026-11-29: frame_circle first).</summary>
+        private static readonly System.Collections.Generic.HashSet<string> Remastered = new System.Collections.Generic.HashSet<string> { "05_panels/frame_circle" };
+
         private bool _v3;
         [SetUp] public void SetUp() { _v3 = KitTheme.V3; KitTheme.V3 = true; KitArt.ClearCache(); }
         [TearDown] public void TearDown() { KitTheme.V3 = _v3; KitArt.ClearCache(); }
@@ -31,7 +34,10 @@ namespace RogueStars.Client.Tests
                 Assert.That(s, Is.Not.Null, p.Id);
                 var ti = (TextureImporter)AssetImporter.GetAtPath("Assets/Art/Resources/" + Kit3Art.Folder + p.Id + ".png");
                 ti.GetSourceTextureWidthAndHeight(out int w, out int h);
-                Assert.That(new Vector2(w, h), Is.EqualTo(p.RefSize), p.Id + ": the file the border was measured on");
+                // an approved remaster (Kit3ImportRules.RemasterOr) may differ in size: same shape, borders and scale follow the file
+                if (Remastered.Contains(p.Id))
+                    Assert.That(w / (float)h, Is.EqualTo(p.RefSize.x / p.RefSize.y).Within(0.06f), p.Id + ": a remaster keeps the shape");
+                else Assert.That(new Vector2(w, h), Is.EqualTo(p.RefSize), p.Id + ": the file the border was measured on");
                 var expect = p.Mode == Kit3Mode.Whole ? Vector4.zero : p.BorderFor(w, h);
                 var settings = new TextureImporterSettings();
                 ti.ReadTextureSettings(settings);
