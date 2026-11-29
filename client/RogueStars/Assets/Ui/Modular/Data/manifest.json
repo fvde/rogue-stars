@@ -1,0 +1,689 @@
+{
+  "selection_rect": {
+    "path": "Runtime/Sprites/selection_rect.png",
+    "size": [
+      512,
+      192
+    ],
+    "border_lbrt": [
+      39,
+      39,
+      39,
+      39
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "selection_round": {
+    "path": "Runtime/Sprites/selection_round.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_play": {
+    "path": "Runtime/Sprites/symbol_play.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_pause": {
+    "path": "Runtime/Sprites/symbol_pause.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_stop": {
+    "path": "Runtime/Sprites/symbol_stop.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_speed": {
+    "path": "Runtime/Sprites/symbol_speed.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_settings": {
+    "path": "Runtime/Sprites/symbol_settings.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_home": {
+    "path": "Runtime/Sprites/symbol_home.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_shop": {
+    "path": "Runtime/Sprites/symbol_shop.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_inventory": {
+    "path": "Runtime/Sprites/symbol_inventory.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_mail": {
+    "path": "Runtime/Sprites/symbol_mail.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_trophy": {
+    "path": "Runtime/Sprites/symbol_trophy.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_star": {
+    "path": "Runtime/Sprites/symbol_star.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_upgrade": {
+    "path": "Runtime/Sprites/symbol_upgrade.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_refresh": {
+    "path": "Runtime/Sprites/symbol_refresh.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_lock": {
+    "path": "Runtime/Sprites/symbol_lock.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_check": {
+    "path": "Runtime/Sprites/symbol_check.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_back": {
+    "path": "Runtime/Sprites/symbol_back.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_forward": {
+    "path": "Runtime/Sprites/symbol_forward.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_close": {
+    "path": "Runtime/Sprites/symbol_close.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_cart": {
+    "path": "Runtime/Sprites/symbol_cart.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_diamond": {
+    "path": "Runtime/Sprites/symbol_diamond.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_plus": {
+    "path": "Runtime/Sprites/symbol_plus.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_minus": {
+    "path": "Runtime/Sprites/symbol_minus.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_down": {
+    "path": "Runtime/Sprites/symbol_down.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_up": {
+    "path": "Runtime/Sprites/symbol_up.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "symbol_dot": {
+    "path": "Runtime/Sprites/symbol_dot.png",
+    "size": [
+      128,
+      128
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "track": {
+    "path": "Runtime/Sprites/track.png",
+    "size": [
+      256,
+      64
+    ],
+    "border_lbrt": [
+      32,
+      0,
+      32,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "fill": {
+    "path": "Runtime/Sprites/fill.png",
+    "size": [
+      256,
+      64
+    ],
+    "border_lbrt": [
+      32,
+      0,
+      32,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "field": {
+    "path": "Runtime/Sprites/field.png",
+    "size": [
+      512,
+      192
+    ],
+    "border_lbrt": [
+      39,
+      39,
+      39,
+      39
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "divider_time": {
+    "path": "Runtime/Sprites/divider_time.png",
+    "size": [
+      512,
+      64
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "base_rect_normal_mask_a": {
+    "path": "Runtime/Masks/base_rect_normal_mask_a.png",
+    "size": [
+      512,
+      192
+    ],
+    "border_lbrt": [
+      39,
+      39,
+      39,
+      39
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "linear": true,
+    "atlas": false,
+    "type": "sprite"
+  },
+  "base_rect_normal_mask_b": {
+    "path": "Runtime/Masks/base_rect_normal_mask_b.png",
+    "size": [
+      512,
+      192
+    ],
+    "border_lbrt": [
+      39,
+      39,
+      39,
+      39
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "linear": true,
+    "atlas": false,
+    "type": "texture"
+  },
+  "base_rect_pressed_mask_a": {
+    "path": "Runtime/Masks/base_rect_pressed_mask_a.png",
+    "size": [
+      512,
+      192
+    ],
+    "border_lbrt": [
+      39,
+      39,
+      39,
+      39
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "linear": true,
+    "atlas": false,
+    "type": "sprite"
+  },
+  "base_rect_pressed_mask_b": {
+    "path": "Runtime/Masks/base_rect_pressed_mask_b.png",
+    "size": [
+      512,
+      192
+    ],
+    "border_lbrt": [
+      39,
+      39,
+      39,
+      39
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "linear": true,
+    "atlas": false,
+    "type": "texture"
+  },
+  "base_round_normal_mask_a": {
+    "path": "Runtime/Masks/base_round_normal_mask_a.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "linear": true,
+    "atlas": false,
+    "type": "sprite"
+  },
+  "base_round_normal_mask_b": {
+    "path": "Runtime/Masks/base_round_normal_mask_b.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "linear": true,
+    "atlas": false,
+    "type": "texture"
+  },
+  "base_round_pressed_mask_a": {
+    "path": "Runtime/Masks/base_round_pressed_mask_a.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "linear": true,
+    "atlas": false,
+    "type": "sprite"
+  },
+  "base_round_pressed_mask_b": {
+    "path": "Runtime/Masks/base_round_pressed_mask_b.png",
+    "size": [
+      256,
+      256
+    ],
+    "border_lbrt": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "linear": true,
+    "atlas": false,
+    "type": "texture"
+  }
+}

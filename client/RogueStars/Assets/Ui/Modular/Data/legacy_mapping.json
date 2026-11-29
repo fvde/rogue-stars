@@ -1,0 +1,743 @@
+{
+  "sprites/button_rect_blue_normal.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "normal"
+  },
+  "sprites/button_rect_blue_pressed.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "pressed"
+  },
+  "sprites/button_rect_blue_selected.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "selected"
+  },
+  "sprites/button_rect_blue_disabled.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "disabled"
+  },
+  "sprites/button_round_blue_normal.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "blue",
+    "state": "normal"
+  },
+  "sprites/button_round_blue_pressed.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "blue",
+    "state": "pressed"
+  },
+  "sprites/button_round_blue_selected.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "blue",
+    "state": "selected"
+  },
+  "sprites/button_round_blue_disabled.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "blue",
+    "state": "disabled"
+  },
+  "sprites/button_rect_green_normal.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "green",
+    "state": "normal"
+  },
+  "sprites/button_rect_green_pressed.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "green",
+    "state": "pressed"
+  },
+  "sprites/button_rect_green_selected.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "green",
+    "state": "selected"
+  },
+  "sprites/button_rect_green_disabled.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "green",
+    "state": "disabled"
+  },
+  "sprites/button_round_green_normal.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "green",
+    "state": "normal"
+  },
+  "sprites/button_round_green_pressed.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "green",
+    "state": "pressed"
+  },
+  "sprites/button_round_green_selected.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "green",
+    "state": "selected"
+  },
+  "sprites/button_round_green_disabled.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "green",
+    "state": "disabled"
+  },
+  "sprites/button_rect_gold_normal.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "gold",
+    "state": "normal"
+  },
+  "sprites/button_rect_gold_pressed.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "gold",
+    "state": "pressed"
+  },
+  "sprites/button_rect_gold_selected.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "gold",
+    "state": "selected"
+  },
+  "sprites/button_rect_gold_disabled.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "gold",
+    "state": "disabled"
+  },
+  "sprites/button_round_gold_normal.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "gold",
+    "state": "normal"
+  },
+  "sprites/button_round_gold_pressed.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "gold",
+    "state": "pressed"
+  },
+  "sprites/button_round_gold_selected.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "gold",
+    "state": "selected"
+  },
+  "sprites/button_round_gold_disabled.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "gold",
+    "state": "disabled"
+  },
+  "sprites/button_rect_purple_normal.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "purple",
+    "state": "normal"
+  },
+  "sprites/button_rect_purple_pressed.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "purple",
+    "state": "pressed"
+  },
+  "sprites/button_rect_purple_selected.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "purple",
+    "state": "selected"
+  },
+  "sprites/button_rect_purple_disabled.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "purple",
+    "state": "disabled"
+  },
+  "sprites/button_round_purple_normal.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "purple",
+    "state": "normal"
+  },
+  "sprites/button_round_purple_pressed.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "purple",
+    "state": "pressed"
+  },
+  "sprites/button_round_purple_selected.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "purple",
+    "state": "selected"
+  },
+  "sprites/button_round_purple_disabled.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "purple",
+    "state": "disabled"
+  },
+  "sprites/button_rect_red_normal.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "red",
+    "state": "normal"
+  },
+  "sprites/button_rect_red_pressed.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "red",
+    "state": "pressed"
+  },
+  "sprites/button_rect_red_selected.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "red",
+    "state": "selected"
+  },
+  "sprites/button_rect_red_disabled.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "red",
+    "state": "disabled"
+  },
+  "sprites/button_round_red_normal.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "red",
+    "state": "normal"
+  },
+  "sprites/button_round_red_pressed.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "red",
+    "state": "pressed"
+  },
+  "sprites/button_round_red_selected.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "red",
+    "state": "selected"
+  },
+  "sprites/button_round_red_disabled.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "red",
+    "state": "disabled"
+  },
+  "sprites/button_rect_gray_normal.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "gray",
+    "state": "normal"
+  },
+  "sprites/button_rect_gray_pressed.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "gray",
+    "state": "pressed"
+  },
+  "sprites/button_rect_gray_selected.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "gray",
+    "state": "selected"
+  },
+  "sprites/button_rect_gray_disabled.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "gray",
+    "state": "disabled"
+  },
+  "sprites/button_round_gray_normal.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "gray",
+    "state": "normal"
+  },
+  "sprites/button_round_gray_pressed.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "gray",
+    "state": "pressed"
+  },
+  "sprites/button_round_gray_selected.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "gray",
+    "state": "selected"
+  },
+  "sprites/button_round_gray_disabled.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "gray",
+    "state": "disabled"
+  },
+  "sprites/button_rect_locked_normal.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "grey",
+    "state": "normal",
+    "symbol": "lock"
+  },
+  "sprites/button_rect_locked_pressed.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "grey",
+    "state": "pressed",
+    "symbol": "lock"
+  },
+  "sprites/button_rect_locked_selected.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "grey",
+    "state": "selected",
+    "symbol": "lock"
+  },
+  "sprites/button_rect_locked_disabled.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "grey",
+    "state": "disabled",
+    "symbol": "lock"
+  },
+  "sprites/button_round_locked_normal.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "grey",
+    "state": "normal",
+    "symbol": "lock"
+  },
+  "sprites/button_round_locked_pressed.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "grey",
+    "state": "pressed",
+    "symbol": "lock"
+  },
+  "sprites/button_round_locked_selected.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "grey",
+    "state": "selected",
+    "symbol": "lock"
+  },
+  "sprites/button_round_locked_disabled.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "grey",
+    "state": "disabled",
+    "symbol": "lock"
+  },
+  "sprites/button_play_normal.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "blue",
+    "state": "normal",
+    "symbol": "play"
+  },
+  "sprites/button_play_pressed.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "blue",
+    "state": "pressed",
+    "symbol": "play"
+  },
+  "sprites/button_play_selected.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "blue",
+    "state": "selected",
+    "symbol": "play"
+  },
+  "sprites/button_speed_normal.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "blue",
+    "state": "normal",
+    "symbol": "speed"
+  },
+  "sprites/button_speed_pressed.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "blue",
+    "state": "pressed",
+    "symbol": "speed"
+  },
+  "sprites/button_speed_selected.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "blue",
+    "state": "selected",
+    "symbol": "speed"
+  },
+  "sprites/button_pause_normal.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "blue",
+    "state": "normal",
+    "symbol": "pause"
+  },
+  "sprites/button_pause_pressed.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "blue",
+    "state": "pressed",
+    "symbol": "pause"
+  },
+  "sprites/button_pause_selected.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "blue",
+    "state": "selected",
+    "symbol": "pause"
+  },
+  "sprites/button_stop_normal.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "blue",
+    "state": "normal",
+    "symbol": "stop"
+  },
+  "sprites/button_stop_pressed.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "blue",
+    "state": "pressed",
+    "symbol": "stop"
+  },
+  "sprites/button_stop_selected.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "blue",
+    "state": "selected",
+    "symbol": "stop"
+  },
+  "sprites/button_settings.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "normal",
+    "symbol": "settings"
+  },
+  "sprites/button_home.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "normal",
+    "symbol": "home"
+  },
+  "sprites/button_shop.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "normal",
+    "symbol": "shop"
+  },
+  "sprites/button_inventory.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "normal",
+    "symbol": "inventory"
+  },
+  "sprites/button_mail.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "normal",
+    "symbol": "mail"
+  },
+  "sprites/button_trophy.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "normal",
+    "symbol": "trophy"
+  },
+  "sprites/button_star.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "normal",
+    "symbol": "star"
+  },
+  "sprites/button_upgrade.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "normal",
+    "symbol": "upgrade"
+  },
+  "sprites/button_refresh.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "normal",
+    "symbol": "refresh"
+  },
+  "sprites/toggle_off.png": {
+    "kind": "toggle",
+    "shape": "rect",
+    "theme": "grey",
+    "state": "off",
+    "symbol": null
+  },
+  "sprites/toggle_on.png": {
+    "kind": "toggle",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "on",
+    "symbol": "check"
+  },
+  "sprites/toggle_confirm.png": {
+    "kind": "toggle",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "confirm",
+    "symbol": "check"
+  },
+  "sprites/toggle_locked.png": {
+    "kind": "toggle",
+    "shape": "rect",
+    "theme": "grey",
+    "state": "locked",
+    "symbol": "lock"
+  },
+  "sprites/checkbox_off.png": {
+    "kind": "checkbox",
+    "shape": "rect",
+    "theme": "grey",
+    "state": "off",
+    "symbol": null
+  },
+  "sprites/checkbox_on.png": {
+    "kind": "checkbox",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "on",
+    "symbol": "check"
+  },
+  "sprites/checkbox_selected.png": {
+    "kind": "checkbox",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "selected",
+    "symbol": "check"
+  },
+  "sprites/checkbox_disabled.png": {
+    "kind": "checkbox",
+    "shape": "rect",
+    "theme": "grey",
+    "state": "disabled",
+    "symbol": null
+  },
+  "sprites/checkbox_locked.png": {
+    "kind": "checkbox",
+    "shape": "rect",
+    "theme": "grey",
+    "state": "locked",
+    "symbol": "lock"
+  },
+  "sprites/radio_off.png": {
+    "kind": "radio",
+    "shape": "round",
+    "theme": "grey",
+    "state": "off",
+    "symbol": null
+  },
+  "sprites/radio_on.png": {
+    "kind": "radio",
+    "shape": "round",
+    "theme": "blue",
+    "state": "on",
+    "symbol": "dot"
+  },
+  "sprites/radio_selected.png": {
+    "kind": "radio",
+    "shape": "round",
+    "theme": "blue",
+    "state": "selected",
+    "symbol": "dot"
+  },
+  "sprites/radio_disabled.png": {
+    "kind": "radio",
+    "shape": "round",
+    "theme": "grey",
+    "state": "disabled",
+    "symbol": null
+  },
+  "sprites/radio_locked.png": {
+    "kind": "radio",
+    "shape": "round",
+    "theme": "grey",
+    "state": "locked",
+    "symbol": "lock"
+  },
+  "sprites/nav_back.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "normal",
+    "symbol": "back"
+  },
+  "sprites/nav_forward.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "normal",
+    "symbol": "forward"
+  },
+  "sprites/pagination_group.png": {
+    "kind": "pagination",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "normal"
+  },
+  "sprites/close_round.png": {
+    "kind": "button",
+    "shape": "round",
+    "theme": "red",
+    "state": "normal",
+    "symbol": "close",
+    "variant": "round"
+  },
+  "sprites/close_square.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "red",
+    "state": "normal",
+    "symbol": "close",
+    "variant": "square"
+  },
+  "sprites/close_tech.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "red",
+    "state": "normal",
+    "symbol": "close",
+    "variant": "tech"
+  },
+  "sprites/close_portal.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "red",
+    "state": "normal",
+    "symbol": "close",
+    "variant": "portal"
+  },
+  "sprites/purchase_green.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "green",
+    "state": "normal",
+    "symbol": "cart",
+    "variant": "green"
+  },
+  "sprites/purchase_gold.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "gold",
+    "state": "normal",
+    "symbol": "cart",
+    "variant": "gold"
+  },
+  "sprites/purchase_diamond.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "purple",
+    "state": "normal",
+    "symbol": "diamond",
+    "variant": "diamond"
+  },
+  "sprites/purchase_premium.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "gold",
+    "state": "normal",
+    "symbol": "diamond",
+    "variant": "premium"
+  },
+  "sprites/purchase_portal.png": {
+    "kind": "button",
+    "shape": "rect",
+    "theme": "purple",
+    "state": "normal",
+    "symbol": "diamond",
+    "variant": "portal"
+  },
+  "sprites/divider_time.png": {
+    "kind": "divider",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "normal"
+  },
+  "sprites/slider_blue.png": {
+    "kind": "slider",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "normal"
+  },
+  "sprites/slider_purple.png": {
+    "kind": "slider",
+    "shape": "rect",
+    "theme": "purple",
+    "state": "normal"
+  },
+  "sprites/slider_time.png": {
+    "kind": "slider",
+    "shape": "rect",
+    "theme": "purple",
+    "state": "normal"
+  },
+  "sprites/dropdown_closed.png": {
+    "kind": "dropdown",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "closed",
+    "symbol": "down"
+  },
+  "sprites/dropdown_open.png": {
+    "kind": "dropdown",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "open",
+    "symbol": "down"
+  },
+  "sprites/quantity_normal.png": {
+    "kind": "quantity",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "normal",
+    "variant": "normal"
+  },
+  "sprites/quantity_alt.png": {
+    "kind": "quantity",
+    "shape": "rect",
+    "theme": "blue",
+    "state": "normal",
+    "variant": "alt"
+  },
+  "sprites/quantity_locked.png": {
+    "kind": "quantity",
+    "shape": "rect",
+    "theme": "grey",
+    "state": "disabled",
+    "symbol": "lock",
+    "variant": "locked"
+  }
+}

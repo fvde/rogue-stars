@@ -6,7 +6,9 @@
         "RogueStars.Rules",
         "UnityEngine.UI",
         "MaxSdk.Scripts.IntegrationManager.Editor",
-        "Google.Play.Games"
+        "Google.Play.Games",
+        "Unity.TextMeshPro",
+        "Unity.TextMeshPro.Editor"
     ],
     "includePlatforms": [
         "Editor"

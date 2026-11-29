@@ -2,6 +2,7 @@ using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
+using TMPro;
 using RogueStars.Client.App;
 using RogueStars.Client.Screens;
 using RogueStars.Client.Services;
@@ -35,6 +36,13 @@ namespace RogueStars.Client.Tests
 
         private static bool HasCard(UiScreen screen) =>
             screen.Root.GetComponentsInChildren<RectTransform>(true).Any(t => t.name == "DeveloperCard");
+
+        /// <summary>The text of the label <paramref name="name"/>: TMP on the modular Settings trial, else UnityEngine.UI.Text.</summary>
+        private static string TextOf(Transform root, string name)
+        {
+            var tmp = root.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(t => t.name == name);
+            return tmp != null ? tmp.text : root.GetComponentsInChildren<Text>(true).First(t => t.name == name).text;
+        }
 
         private Transform TopModal => _f.App.ModalLayer.childCount > 0 ? _f.App.ModalLayer.GetChild(_f.App.ModalLayer.childCount - 1) : null;
 
@@ -109,12 +117,11 @@ namespace RogueStars.Client.Tests
             var s = OpenSettings();
             Click(s.Root, "DevJump");
             Assert.That(TopModal.name, Is.EqualTo("Modal:Jump to day"));
-            var label = TopModal.GetComponentsInChildren<Text>(true).First(t => t.name == "JumpDay");
-            Assert.That(label.text, Is.EqualTo("Day 7"));
+            Assert.That(TextOf(TopModal, "JumpDay"), Is.EqualTo("Day 7"));
             Click(TopModal, "JumpDay+7");
             Click(TopModal, "JumpDay+1");
             Click(TopModal, "JumpDay-1");
-            Assert.That(label.text, Is.EqualTo("Day 14"));
+            Assert.That(TextOf(TopModal, "JumpDay"), Is.EqualTo("Day 14"));
             Click(TopModal, "JumpDay-7"); Click(TopModal, "JumpDay-7"); Click(TopModal, "JumpDay-7");
             Assert.That(s.JumpDay, Is.EqualTo(AccountAgeJump.MinDays), "clamped at day 1");
             for (int i = 0; i < 12; i++) Click(TopModal, "JumpDay+7");
@@ -123,7 +130,7 @@ namespace RogueStars.Client.Tests
             Assert.That(s.JumpDay, Is.EqualTo(4));
             Click(TopModal, "Button:Casual");
             Assert.That(s.JumpProfile, Is.EqualTo(0));
-            Assert.That(TopModal.GetComponentsInChildren<Text>(true).First(t => t.name == "JumpProfileNote").text, Does.StartWith("Casual"));
+            Assert.That(TextOf(TopModal, "JumpProfileNote"), Does.StartWith("Casual"));
             Click(TopModal, "Button:Jump");
 
             var st = _f.Service.State;
