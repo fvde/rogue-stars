@@ -78,16 +78,57 @@ crate) and ribbon tags (once, days, time left); items in `product_frame` by pric
 
 The run's decision pieces (`Scripts/Ui/Kit/KitRun.cs`, batch 3), used by `SliceCards` and `RunScenes`:
 
-- **Skill cards** (level-up draft, Mythic choice, Train, Offering, signature pick, Resonance, run-shop skills): the frame by tier
-  (`CardFrame`: Common `frame_blue`, Legendary `product_frame_gold`, Mythic and Signature `product_frame_purple`, Mythic tinted
-  red-violet), a dark glass over the face with light keyword colours (`SliceCards.Keywords(text, onDark)`), and the tier on its ribbon
-  (`CardRibbon`: Common blue, Legendary gold, Mythic pink, Signature purple, Coins amber). The ornate `frame_gold` / `frame_portal`
-  only stretch in x with their centre ornament on top and break on a 4:1 card, so the cards take the 9-sliced product frames.
+- **Skill cards** (level-up draft, Mythic choice, Train, Offering, signature pick, Resonance, run-shop skills): the frame, tint and
+  ribbon of the tier from the rarity table (`KitRarity`, below), a dark glass inside the frame's face (`KitSegmentedFrame.Insets`) with
+  light keyword colours (`SliceCards.Keywords(text, onDark)`). The ornate frames are segmented, so a 4:1 card keeps their corners
+  and ornaments undistorted.
 - **Title banners** (`SliceCards.Header(..., banner)`, `RunScenes.Panel(..., banner)`), the title in the banner's measured face
   (`Face`): LEVEL UP and TRAIN `banner_worm`, MYTHIC! `banner_premium`, signatures, Offering, events, vendors and the outcome sheet
   `banner_chapter`, story quests `banner_transmission`.
 - **Event options** framed by risk (`RiskOf`: several outcomes = gamble, a single outcome with a battle = fight, else safe):
   safe `product_frame_gray`, gamble `product_frame_gold`, fight the gray frame tinted red (the kit has no red frame).
+
+## Rarity looks (`KitRarity`)
+
+THE rarity → look table (owner 2026-11-29: "Legendary shall stay consistently purple"), read by the run cards (`KitRun`), the reveal
+(`KitReveal`) and the rarity tiles (`KitV2.RarityFrameV3` / `SkinRarityTile`):
+
+| Tier | Colour | Card frame | Tile frame | Tint | Ribbon | 04 reveal set | Burst |
+|---|---|---|---|---|---|---|---|
+| Common | grey | `frame_plain` | `product_frame_gray` | – | cyan | common | blue |
+| Rare | green | `product_frame_green` | `product_frame_green` | – | green | uncommon | blue |
+| Epic | blue | `frame_blue` | `product_frame_blue` | – | blue | rare | blue |
+| Legendary | purple | `frame_portal` | `product_frame_purple` | – | purple | epic | purple |
+| Mythic | red | `frame_portal` | `product_frame_gold` | red (1, 0.42, 0.42) | red | mythic (pink-red) | gold |
+| Signature | gold | `frame_gold` | `product_frame_gold` | – | gold | legendary (gold) | gold |
+| Coins (run) | amber | `frame_blue` | – | – | amber | – | – |
+
+Mythic is the hottest, but kit v3 has no red frame: it borrows ornate pieces tinted red (Legendary's portal frame: same shape, red instead of purple). Missing red pieces for a true
+Mythic (to order from the art session): a red wide frame (`05 frame_red`, the `frame_portal` / `modal_premium` class with its own
+ornament), a red product / tile frame (`02 product_frame_red`), a red 04 reward set (`pedestal_` / `aura_` / `crate_red_closed` /
+`_open`; today's `mythic` set is pink-magenta) and a red opening flash (`04 burst_red`; `02 burst_red` is a sticker, not a flash).
+Common has no grey ribbon either (cyan stands in). The shop's Diamond ladder (`KitShop.LadderFrames`) is a price ladder, not a rarity.
+
+## Segmented frames (`KitSegmentedFrame`)
+
+Frames are never stretched whole (owner 2026-11-29: "cut the corners and embellishments and stretch only the generic
+connectors"). `tools/art/kit3/segments.py` measures every frame on the imported file (the owner's remaster where there is one) into
+`KitSegmentedFrame.Table`: the y segments (top first) and, per y segment, its own x segments, each fixed (corners, centred top /
+bottom ornaments, walls, side pieces) or stretch (plain connectors). A connector is a run of columns / rows in which no frame pixel
+(outside the face insets) changes by more than 30 from one to the next and the run drifts less than 10 (mean) from its start, so an
+edge, ornament, sparkle or bevel breaks it; runs over the empty margin are dropped, x runs are paired with their mirror so a centred
+ornament stays centred; a band with no run at all gets the calmest window each side (`frame_portal`'s and `modal_reward`'s top
+band: their leaves / wings span the width). Lengths are px of the measured file; the C# scales them with the file's size, so a
+high-res remaster drops in (re-run the script when a remaster changes the art's proportions; `KitSegmentedFrameTests` fails while
+the table's size and the imported file's differ).
+
+`Kit3Art.Apply` gives every table piece a `KitSegmentedFrame` mesh effect: the Image stays sliced (layouts read the same preferred size) but its mesh becomes the
+grid, every fixed cell at one scale for both axes (`Multiplier`: the piece's native scale, so an ornament has one size on a card
+and on a dialog, raised until the fixed segments of every band fit the rect), the connectors share the rest by their length (`Layout`). The cells are sub-rects (UVs) of the one sprite in one
+mesh with shared edges: no seams, tint and raycasts stay the Image's. Segmented: `frame_gold`, `frame_portal`, `frame_blue`,
+`frame_plain`, `frame_octagonal`, `modal_standard` / `premium` / `warning` / `reward` and the five `product_frame_*`. The title
+banners are drawn whole at their own aspect (`KitRun.Height`), never stretched, so they need no segments. Stretch test:
+`segments.py --sheet` (each frame with its cuts, at 2:1, 4:1 and 1:1.6).
 - **Speech**: vendor and shopkeeper lines on `speech_light` (tail mirrored toward the speaker), story characters on `speech_dark`
   with the tail up toward the portrait.
 - **Gamble result**: the landed SUCCESS! on `banner_victory` with `burst_gold` behind, NO LUCK on `banner_defeat`.

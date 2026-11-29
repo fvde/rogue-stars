@@ -65,13 +65,14 @@ namespace RogueStars.Client.Tests
         [Test]
         public void Mapping_IsByTier_AndEveryPieceIsImported()
         {
-            Assert.That(KitRun.CardFrame("Common"), Is.EqualTo(Kit3Art.Panels + "frame_blue"));
-            Assert.That(KitRun.CardFrame("Legendary"), Is.EqualTo(Kit3Art.Shop + "product_frame_gold"));
-            Assert.That(KitRun.CardFrame("Mythic"), Is.EqualTo(Kit3Art.Shop + "product_frame_purple"));
-            Assert.That(KitRun.CardTint("Mythic"), Is.Not.EqualTo(Color.white), "Mythic is the red-violet frame");
-            Assert.That(new[] { "Common", "Legendary", "Mythic", "Signature", "Coins" }.Select(KitRun.CardRibbon), Is.EqualTo(new[] { "blue", "gold", "pink", "purple", "amber" }));
+            Assert.That(KitRun.CardFrame("Common"), Is.EqualTo(Kit3Art.Panels + "frame_plain"));
+            Assert.That(KitRun.CardFrame("Legendary"), Is.EqualTo(Kit3Art.Panels + "frame_portal"), "Legendary stays purple");
+            Assert.That(KitRun.CardFrame("Mythic"), Is.EqualTo(Kit3Art.Panels + "frame_portal"), "Legendary's frame, tinted red");
+            Assert.That(KitRun.CardFrame("Signature"), Is.EqualTo(Kit3Art.Panels + "frame_gold"));
+            Assert.That(KitRun.CardTint("Mythic"), Is.Not.EqualTo(Color.white), "Mythic is the frame tinted red");
+            Assert.That(new[] { "Common", "Legendary", "Mythic", "Signature", "Coins" }.Select(KitRun.CardRibbon), Is.EqualTo(new[] { "cyan", "purple", "red", "gold", "amber" }));
             var ids = new[] { KitRun.LevelUp, KitRun.Mythic, KitRun.Signature, KitRun.Event, KitRun.Story, KitRun.Success, KitRun.NoLuck, KitRun.SpeechId(true), KitRun.SpeechId(false),
-                KitRun.RiskFrame(KitRun.Risk.Safe), KitRun.RiskFrame(KitRun.Risk.Gamble), KitRun.CardFrame("Common"), KitRun.CardFrame("Legendary"), KitRun.CardFrame("Mythic") };
+                KitRun.RiskFrame(KitRun.Risk.Safe), KitRun.RiskFrame(KitRun.Risk.Gamble), KitRun.CardFrame("Common"), KitRun.CardFrame("Legendary"), KitRun.CardFrame("Mythic"), KitRun.CardFrame("Signature") };
             foreach (var id in ids) Assert.That(Kit3Art.Get(id), Is.Not.Null, id);
             foreach (var id in new[] { KitRun.LevelUp, KitRun.Mythic, KitRun.Event, KitRun.Story, KitRun.Success, KitRun.NoLuck })
             {
@@ -92,7 +93,7 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void MythicChoice_OnBannerPremium_CardsInTheMythicFrame_WithThePinkRibbon()
+        public void MythicChoice_OnBannerPremium_CardsInTheRedMythicFrame_WithTheRedRibbon()
         {
             var run = StartRun();
             run.Phase = RunPhase.Draft; run.MythicDraft = true;
@@ -103,14 +104,16 @@ namespace RogueStars.Client.Tests
             Assert.That(title.GetComponent<TMP_Text>().text, Is.EqualTo("MYTHIC!"));
             Assert.That(SpriteOf(title.parent), Is.EqualTo("banner_premium"), "the title sits in the banner");
             var card = FindNamed(layer, "Draft:mythic_catalyst");
-            Assert.That(SpriteOf(card.Find("Panel")), Is.EqualTo("product_frame_purple"));
-            Assert.That(SpriteOf(card.Find("TierTag")), Is.EqualTo("ribbon_pink"));
+            Assert.That(SpriteOf(card.Find("Panel")), Is.EqualTo("frame_portal"));
+            Assert.That(card.Find("Panel").GetComponent<Image>().color, Is.EqualTo(KitRarity.MythicTint), "tinted red");
+            Assert.That(card.Find("Panel").GetComponent<KitSegmentedFrame>().enabled, Is.True, "segmented: the orb keeps its aspect on the wide card");
+            Assert.That(SpriteOf(card.Find("TierTag")), Is.EqualTo("ribbon_red"));
             Assert.That(card.Find("TierTag").GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Mythic"));
             Assert.That(card.Find("SkillText").GetComponent<TMP_Text>().color, Is.EqualTo(SliceCards.BodyLight), "light ink on the dark face");
         }
 
         [Test]
-        public void LevelUp_OnBannerWorm_CommonCardsInFrameBlue_RerollStays()
+        public void LevelUp_OnBannerWorm_CommonCardsInFramePlain_RerollStays()
         {
             var run = StartRun();
             var commons = C.Skills.Values.Where(sk => !sk.Signature && RunTuning.RunTier(sk.Rarity) == Rarity.Common).Take(3).Select(sk => sk.Id).ToList();
@@ -119,8 +122,8 @@ namespace RogueStars.Client.Tests
             Show();
             var layer = _f.App.ModalLayer;
             Assert.That(SpriteOf(FindNamed(layer, "Ribbon")), Is.EqualTo("banner_worm"));
-            Assert.That(SpriteOf(FindNamed(layer, "Draft:" + commons[0]).Find("Panel")), Is.EqualTo("frame_blue"));
-            Assert.That(SpriteOf(FindNamed(layer, "Draft:" + commons[0]).Find("TierTag")), Is.EqualTo("ribbon_blue"));
+            Assert.That(SpriteOf(FindNamed(layer, "Draft:" + commons[0]).Find("Panel")), Is.EqualTo("frame_plain"));
+            Assert.That(SpriteOf(FindNamed(layer, "Draft:" + commons[0]).Find("TierTag")), Is.EqualTo("ribbon_cyan"));
             Assert.That(layer.GetComponentsInChildren<Button>(true).Any(b => b.name == "Button:Reroll" && b.interactable), Is.True);
         }
 

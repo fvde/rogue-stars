@@ -18,37 +18,19 @@ namespace RogueStars.Client.UiKit
         // ---- skill cards ------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// The card frame of a run tier ("Common", "Legendary", "Mythic", "Signature", "Coins"): Common in the navy
-        /// <c>frame_blue</c>, Legendary in the gold product frame, Mythic and Signature in the purple one (Mythic tinted red,
-        /// <see cref="CardTint"/>). The kit's ornate <c>frame_gold</c> / <c>frame_portal</c> stretch only in x (centre ornament on
-        /// top) and do not survive a 4:1 card, so the cards take the 9-sliced product frames of the same colours (pure).
+        /// The card frame of a run tier ("Common", "Legendary", "Mythic", "Signature", "Coins") from THE rarity table
+        /// (<see cref="KitRarity"/>): Common the steel <c>frame_plain</c>, Legendary the purple <c>frame_portal</c>, Mythic
+        /// the same portal frame tinted red (<see cref="CardTint"/>), Signature the gold <c>frame_gold</c>, Coins the navy
+        /// <c>frame_blue</c>. The ornate frames are segmented (<see cref="KitSegmentedFrame"/>), so a 4:1 card keeps their
+        /// corners and ornaments undistorted (pure).
         /// </summary>
-        public static string CardFrame(string tier)
-        {
-            switch (tier)
-            {
-                case "Legendary": return Kit3Art.Shop + "product_frame_gold";
-                case "Mythic":
-                case "Signature": return Kit3Art.Shop + "product_frame_purple";
-                default: return Kit3Art.Panels + "frame_blue";
-            }
-        }
+        public static string CardFrame(string tier) => KitRarity.Of(tier).CardFrame;
 
-        /// <summary>The frame's tint: Mythic is the game's rich red, so its purple frame turns red-violet; the rest untinted (pure).</summary>
-        public static Color CardTint(string tier) => tier == "Mythic" ? new Color(1f, 0.6f, 0.66f, 1f) : Color.white;
+        /// <summary>The frame's tint: Mythic red (the kit has no red frame), the rest untinted (pure).</summary>
+        public static Color CardTint(string tier) => KitRarity.Of(tier).Tint;
 
-        /// <summary>The tier pill's ribbon colour (<c>01 ribbon_&lt;colour&gt;</c>): Common blue, Legendary gold, Mythic pink, Signature purple, Coins amber (pure).</summary>
-        public static string CardRibbon(string tier)
-        {
-            switch (tier)
-            {
-                case "Legendary": return "gold";
-                case "Mythic": return "pink";
-                case "Signature": return "purple";
-                case "Coins": return "amber";
-                default: return "blue";
-            }
-        }
+        /// <summary>The tier pill's ribbon colour (<c>01 ribbon_&lt;colour&gt;</c>): Common cyan, Legendary purple, Mythic red, Signature gold, Coins amber (pure).</summary>
+        public static string CardRibbon(string tier) => KitRarity.Of(tier).Ribbon;
 
         // ---- title banners ----------------------------------------------------------------------------------------
 

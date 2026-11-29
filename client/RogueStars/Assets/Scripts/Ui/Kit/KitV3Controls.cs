@@ -13,12 +13,14 @@ namespace RogueStars.Client.UiKit
     {
         // ---- rarity tiles ---------------------------------------------------------------------------------------------
 
-        /// <summary>The kit v3 frame of a reward / list tile rarity (0 Common … 4+ Mythic): grey, green, blue, purple, gold (v3 has no red).</summary>
-        public static string RarityFrameV3(int rarity)
-        {
-            string c = rarity <= 0 ? "gray" : rarity == 1 ? "green" : rarity == 2 ? "blue" : rarity == 3 ? "purple" : "gold";
-            return Kit3Art.Shop + "product_frame_" + c;
-        }
+        /// <summary>
+        /// The kit v3 frame of a reward / list tile rarity (0 Common … 4+ Mythic) from THE rarity table (<see cref="KitRarity"/>):
+        /// grey, green, blue, purple, and Mythic the winged gold frame tinted red (<see cref="RarityTintV3"/>; v3 has no red frame).
+        /// </summary>
+        public static string RarityFrameV3(int rarity) => KitRarity.Of(rarity).TileFrame;
+
+        /// <summary>The tile frame's tint (Mythic red, the rest untinted).</summary>
+        public static Color RarityTintV3(int rarity) => KitRarity.Of(rarity).Tint;
 
         /// <summary>
         /// Skin a reward / list row tile of <paramref name="rarity"/>: kit v3's product frame of that colour, else the v2 rarity
@@ -27,7 +29,7 @@ namespace RogueStars.Client.UiKit
         public static void SkinRarityTile(Image img, int rarity, float radius, float border)
         {
             if (RSControls.ApplyTile(img, RSControls.TileOf(rarity))) return; // rollout A: the universal tile
-            if (KitTheme.V3 && Kit3Art.Apply(img, Kit3Art.Get(RarityFrameV3(rarity)))) return;
+            if (KitTheme.V3 && Kit3Art.Apply(img, Kit3Art.Get(RarityFrameV3(rarity)))) { img.color = RarityTintV3(rarity); return; }
             var c = TileColors(rarity);
             if (!Skin(img, TileId(rarity))) Fallback(img, c.top, radius, border, Ink, c.bottom);
         }

@@ -16,12 +16,12 @@ namespace RogueStars.Client.UiKit
     public static class KitReveal
     {
         /// <summary>
-        /// THE rarity → kit tier table, by colour (game: Common grey, Rare green, Epic blue, Legendary purple, Mythic red; kit:
-        /// common white, uncommon green, rare blue, epic purple, legendary gold, mythic pink-red): index = game rarity 0..4. Mythic,
-        /// the hottest, takes the kit's mythic set. The kit's gold "legendary" set has no game rarity (gold is the celebration colour:
-        /// <see cref="Celebrate"/>).
+        /// The rarity → kit 04 tier, from THE rarity table (<see cref="KitRarity"/>, by colour: game Common grey, Rare green, Epic
+        /// blue, Legendary purple, Mythic red; kit common white, uncommon green, rare blue, epic purple, legendary gold, mythic
+        /// pink-red): index = game rarity 0..4. Mythic, the hottest, takes the kit's mythic set; the kit's gold "legendary" set
+        /// is Signature's.
         /// </summary>
-        public static readonly string[] TierOfRarity = { "common", "uncommon", "rare", "epic", "mythic" };
+        public static readonly string[] TierOfRarity = Array.ConvertAll(KitRarity.ByRarity, l => l.Reveal);
 
         /// <summary>The kit tier of a game rarity (clamped: below 0 = common, 4+ = mythic).</summary>
         public static string Tier(int rarity) => TierOfRarity[Mathf.Clamp(rarity, 0, TierOfRarity.Length - 1)];
@@ -40,8 +40,8 @@ namespace RogueStars.Client.UiKit
         public static string PedestalId(int rarity) => Kit3Art.Rewards + "pedestal_" + Tier(rarity);
         public static string AuraId(int rarity) => Kit3Art.Rewards + "aura_" + Tier(rarity);
         public static string CrateId(int rarity, bool open) => Kit3Art.Rewards + "crate_" + Tier(rarity) + (open ? "_open" : "_closed");
-        /// <summary>The opening flash: blue up to Epic, purple for Legendary, gold for Mythic.</summary>
-        public static string BurstId(int rarity) => Kit3Art.Rewards + (rarity >= 4 ? "burst_gold" : rarity == 3 ? "burst_purple" : "burst_blue");
+        /// <summary>The opening flash (<see cref="KitRarity"/>): blue up to Epic, purple for Legendary, gold for Mythic (04 has no red flash).</summary>
+        public static string BurstId(int rarity) => KitRarity.Of(rarity).Burst;
         /// <summary>A crate this rare is a big moment (stars and confetti on open).</summary>
         public static bool IsBig(int rarity) => rarity >= 3;
 

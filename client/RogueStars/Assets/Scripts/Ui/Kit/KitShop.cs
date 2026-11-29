@@ -69,7 +69,7 @@ namespace RogueStars.Client.UiKit
         }
 
         /// <summary>
-        /// A tag on a ribbon (<c>01 ribbon_&lt;colour&gt;</c>: cyan, gold, green, purple, blue, pink, amber; red is a composite), the
+        /// A tag on a ribbon (<c>01 ribbon_&lt;colour&gt;</c>: cyan, gold, green, purple, blue, pink, amber, red: the owner's clean 01 ribbon_red), the
         /// outlined text inside the ribbon's face. In a layout it takes <paramref name="w"/> × <paramref name="h"/>.
         /// </summary>
         public static RectTransform Tag(Transform parent, string colour, string text, float w, float h, string name = null)
