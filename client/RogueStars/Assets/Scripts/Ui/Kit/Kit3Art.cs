@@ -456,8 +456,9 @@ namespace RogueStars.Client.UiKit
         public static void ClearCache() { Cache.Clear(); BySprite.Clear(); }
 
         /// <summary>
-        /// Skin <paramref name="img"/> with a kit v3 sprite: sliced pieces get <see cref="Kit3Fit"/> (the multiplier that keeps
-        /// their ends at the piece's scale), whole pieces are drawn simple with their aspect kept. False when
+        /// Skin <paramref name="img"/> with a kit v3 sprite: segmented frames (<see cref="KitSegmentedFrame.Table"/>) get the
+        /// segment grid, other sliced pieces <see cref="Kit3Fit"/> (the multiplier that keeps their ends at the piece's scale),
+        /// whole pieces are drawn simple with their aspect kept. False when
         /// <paramref name="s"/> is not a kit v3 sprite (nothing changed).
         /// </summary>
         public static bool Apply(Image img, Sprite s)
@@ -467,6 +468,16 @@ namespace RogueStars.Client.UiKit
             img.sprite = s;
             img.color = Color.white;
             img.fillCenter = true;
+            // a frame with ornaments draws the segment grid (corners and ornaments keep their aspect, only connectors stretch);
+            // the Image stays sliced below, so layouts read the same preferred sizes as before, only the mesh is the grid
+            var seg = img.GetComponent<KitSegmentedFrame>();
+            if (KitSegmentedFrame.Of(piece.Id) != null)
+            {
+                if (seg == null) seg = img.gameObject.AddComponent<KitSegmentedFrame>();
+                seg.enabled = true;
+                img.SetVerticesDirty();
+            }
+            else if (seg != null) seg.enabled = false;
             if (piece.Mode == Kit3Mode.Whole)
             {
                 img.type = Image.Type.Simple;

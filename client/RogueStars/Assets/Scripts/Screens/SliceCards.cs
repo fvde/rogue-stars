@@ -213,7 +213,17 @@ namespace RogueStars.Client.Screens
                 // a dark glass over the face keeps the light text readable on every frame (the gold one's face is light)
                 var glass = Ui.RoundPanel(panel.transform, new Color(0.04f, 0.05f, 0.14f, spec.Dim ? 0.7f : 0.58f), 18 * s, "Face");
                 glass.raycastTarget = false;
-                Ui.Stretch(glass.rectTransform, 16 * s, 16 * s, 16 * s, 14 * s);
+                // a segmented frame's face starts just above the name bar (50 under the card's top), so a top ornament (the
+                // portal's orb, the gold star) sits above the name, never under it; the frame never rises over the card's top
+                var ins = KitSegmentedFrame.Insets(panel);
+                for (int pass = 0; pass < 2 && ins != Vector4.zero; pass++)
+                {
+                    panel.rectTransform.offsetMax = new Vector2(0, Mathf.Clamp(ins.w - 44 * s * k, -34 * s * k, 0));
+                    ins = KitSegmentedFrame.Insets(panel);
+                }
+                // the glass inside the segmented frame's face (its walls and ornaments stay clear), else a fixed inset
+                if (ins != Vector4.zero) Ui.Stretch(glass.rectTransform, ins.x, ins.w, ins.z, ins.y);
+                else Ui.Stretch(glass.rectTransform, 16 * s, 16 * s, 16 * s, 14 * s);
             }
             else
             {
