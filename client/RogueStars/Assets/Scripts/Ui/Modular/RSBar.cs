@@ -28,6 +28,8 @@ namespace RogueStars.UI
         public Image track, frame;
         public RSBarFill value, secondary;
         public TMP_Text label;
+        /// <summary>The fill area starts at least this far from the bar's left edge (bar px): the bar icon slot (KitV2.BarIcon).</summary>
+        public float leftInset;
 
         public float Value => value != null ? value.Value : 0;
 
@@ -40,11 +42,12 @@ namespace RogueStars.UI
             float h = art.rect.height;
             if (h <= 0) return;
             float s = h / SourceHeight;
-            var min = new Vector2(AreaInsetX * s, AreaInsetY * s);
-            if ((area.offsetMin - min).sqrMagnitude > 0.0001f || (area.offsetMax + min).sqrMagnitude > 0.0001f)
+            var min = new Vector2(Mathf.Max(AreaInsetX * s, leftInset), AreaInsetY * s);
+            var max = new Vector2(-AreaInsetX * s, -AreaInsetY * s);
+            if ((area.offsetMin - min).sqrMagnitude > 0.0001f || (area.offsetMax - max).sqrMagnitude > 0.0001f)
             {
                 area.offsetMin = min;
-                area.offsetMax = -min;
+                area.offsetMax = max;
             }
         }
 

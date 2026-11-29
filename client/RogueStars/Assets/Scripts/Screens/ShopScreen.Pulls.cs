@@ -166,7 +166,7 @@ namespace RogueStars.Client.Screens
             var label = Ui.Display(row, text, Theme.FontSmall, Theme.RarityColor(r), TextAnchor.MiddleLeft, name);
             Ui.Size(label, 270, 44, 0);
             var bar = Ui.Bar(row, value, Theme.RarityColor(r), null, 30);
-            bar.Fill.parent.name = name + "Bar";
+            bar.Holder.name = name + "Bar";
         }
         private void PityRow(Transform parent, GachaType type, GachaTypeDef def) => PityRow(parent, type, def, State, Content);
 

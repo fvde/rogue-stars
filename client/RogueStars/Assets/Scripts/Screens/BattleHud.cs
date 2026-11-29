@@ -3,6 +3,7 @@ using RogueStars.Client.App;
 using RogueStars.Client.UiKit;
 using RogueStars.Client.World;
 using TMPro;
+using RogueStars.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -19,7 +20,9 @@ namespace RogueStars.Client.Screens
     public sealed class BattleHud
     {
         public RectTransform Root;
-        public Image XpFill, HpFill;
+        public Image XpFill;
+        /// <summary>The HP fill (its anchorMax.x is the value): the modular bar's value rect.</summary>
+        public RectTransform HpFill;
         public TMP_Text Level, HpText, Atk, Def, Coins, Round;
         public RectTransform CoinsChip, SkipButton, SettingsButton;
         public string XpText = "";
@@ -54,10 +57,14 @@ namespace RogueStars.Client.Screens
             // the HP bar: navy frame, the heart in its left end cap, the red fill after it, "hp / max"
             var hp = KitV2.Place(root, "HpBar", 194, Row1, 436, RowH);
             var hpFill = KitV2.Bar(hp, "hp_red", KitV2.HpRed, 34.7f, 0, 0, 24);
-            var track = (RectTransform)hpFill.parent;
-            track.offsetMin = new Vector2(tx, 16); track.offsetMax = new Vector2(-13, -16);
+            if (hpFill.GetComponentInParent<RSBar>(true) != null) KitV2.BarFillFrom(hpFill, tx);
+            else
+            {
+                var track = (RectTransform)hpFill.parent;
+                track.offsetMin = new Vector2(tx, 16); track.offsetMax = new Vector2(-13, -16);
+            }
             hpFill.name = "HpFill";
-            h.HpFill = hpFill.GetComponent<Image>();
+            h.HpFill = hpFill;
             h.HpText = KitV2.Text(hp, "", tx, 18, 436 - tx - 13, 44, 34.7f, Color.white, TextAnchor.MiddleCenter, "HpText");
             KitFit.On(h.HpText, 20);
             KitV2.BarIcon(hp, KitArt.Get("icon_hp") ?? HudArt.Icon("heart"), "HeartIcon", RowH);
@@ -100,8 +107,8 @@ namespace RogueStars.Client.Screens
         {
             double hpFrac = st.MaxHp > 0 ? st.Hp / st.MaxHp : 1;
             float f = Mathf.Clamp01((float)hpFrac);
-            HpFill.rectTransform.anchorMax = new Vector2(f, 1);
-            HpFill.rectTransform.offsetMax = Vector2.zero;
+            HpFill.anchorMax = new Vector2(f, 1);
+            HpFill.offsetMax = Vector2.zero;
             HpFill.gameObject.SetActive(f > 0.001f);
             HpText.text = Fmt.Num(Math.Round(st.Hp)) + " / " + Fmt.Num(Math.Round(st.MaxHp));
             _hpLine = "HP " + HpText.text;

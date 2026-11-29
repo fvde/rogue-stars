@@ -119,6 +119,9 @@ namespace RogueStars.Client.UiKit
         /// <summary>The kit sprite of <paramref name="id"/> on <paramref name="img"/> (white, sliced when bordered); false = none.</summary>
         public static bool Skin(Image img, string id)
         {
+            // rollout A: the universal tile of the package for the tile ids it covers (migration.json)
+            var tile = RSControls.TileOf(id);
+            if (tile.HasValue && RSControls.ApplyTile(img, tile.Value)) return true;
             var s = KitArt.Get(id);
             if (s == null) return false;
             if (Kit3Art.Apply(img, s)) return true;
@@ -390,6 +393,9 @@ namespace RogueStars.Client.UiKit
         /// </summary>
         public static RectTransform Bar(RectTransform holder, string fillId, (Color top, Color bottom) colors, float radius, float insetX, float insetY, float fillRadius = 0)
         {
+            // rollout A: the modular bar (standard frame, track, the fill theme of the id; the holder = the frame's visible box)
+            var rs = RSControls.Bar(holder, RSControls.FillOf(fillId), 1);
+            if (rs != null) return (RectTransform)rs.value.transform;
             var frame = holder.GetComponent<Image>() ?? holder.gameObject.AddComponent<Image>();
             frame.raycastTarget = false;
             if (!Skin(frame, "hp_frame")) Fallback(frame, Ink, radius);
@@ -414,6 +420,18 @@ namespace RogueStars.Client.UiKit
                 gi.raycastTarget = false; UiShapes.Round(gi, Mathf.Max(1, fillRadius * 0.6f)); gi.color = new Color(1, 1, 1, 0.22f);
             }
             return fill;
+        }
+
+        /// <summary>
+        /// Start a bar's fill <paramref name="left"/> px from the holder's left (the bar icon slot, <see cref="BarIcon"/>): the
+        /// modular bar's <see cref="RSBar.leftInset"/>, else the old track's left offset.
+        /// </summary>
+        public static void BarFillFrom(RectTransform fill, float left)
+        {
+            var rs = fill.GetComponentInParent<RSBar>(true);
+            if (rs != null) { rs.leftInset = left; rs.Layout(); return; }
+            var track = (RectTransform)fill.parent;
+            track.offsetMin = new Vector2(left, track.offsetMin.y);
         }
 
         /// <summary>

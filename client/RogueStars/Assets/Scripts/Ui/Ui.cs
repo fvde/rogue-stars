@@ -459,6 +459,16 @@ namespace RogueStars.Client.UiKit
         /// <summary>Rounded progress bar (track + fill); the label sits centred on it.</summary>
         public static UiBar Bar(Transform parent, float value, Color color, string label = null, float height = 36)
         {
+            if (RSControls.Available)
+            {
+                // rollout A: the modular bar (fill theme by the colour's hue, RSControls.FillOf), its outlined label
+                var holder = Rect(parent, "Bar");
+                Size(holder, height: height, flexWidth: 1);
+                var rs = RSControls.Bar(holder, RSControls.FillOf(color), value, label, false, height >= 34 ? Theme.Type(Theme.FontSmall) : 20);
+                var ub = new UiBar((RectTransform)rs.value.transform, label != null ? rs.label : null) { Holder = holder };
+                ub.Set(value, label);
+                return ub;
+            }
             float r = height / 2;
             var bg = Panel(parent, Theme.Track, "Bar");
             Kit.Decorate(bg, r, "pill_track", false, 0.92f, 1.12f);
@@ -478,7 +488,7 @@ namespace RogueStars.Client.UiKit
                 Stretch(text.rectTransform);
             }
             if (height >= 24) UiShapes.Outline(bg.rectTransform, Theme.Shade(Theme.Track, 0.45f), r, 3);
-            var bar = new UiBar(fill.rectTransform, text);
+            var bar = new UiBar(fill.rectTransform, text) { Holder = bg.rectTransform };
             bar.Set(value, label);
             return bar;
         }
@@ -591,7 +601,18 @@ namespace RogueStars.Client.UiKit
         public float Value { get; private set; }
         public TMP_Text Label => _label;
         public RectTransform Fill => _fill;
+        /// <summary>The bar's layout rect (<see cref="Ui.Bar"/>'s "Bar").</summary>
+        public RectTransform Holder { get; set; }
         public UiBar(RectTransform fill, TMP_Text label) { _fill = fill; _label = label; }
+
+        /// <summary>Recolour the fill: the modular bar's fill theme of the colour (<see cref="RSControls.FillOf(Color)"/>), else the fill image's tint.</summary>
+        public void SetColor(Color c)
+        {
+            var rs = _fill.GetComponentInParent<RSBar>(true);
+            if (rs != null) { rs.SetFill(RSControls.FillOf(c)); return; }
+            var img = _fill.GetComponent<Image>();
+            if (img != null) img.color = c;
+        }
         public void Set(float value, string label = null)
         {
             Value = Mathf.Clamp01(float.IsNaN(value) ? 0 : value);

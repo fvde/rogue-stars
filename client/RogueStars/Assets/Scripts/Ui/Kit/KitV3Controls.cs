@@ -26,6 +26,7 @@ namespace RogueStars.Client.UiKit
         /// </summary>
         public static void SkinRarityTile(Image img, int rarity, float radius, float border)
         {
+            if (RSControls.ApplyTile(img, RSControls.TileOf(rarity))) return; // rollout A: the universal tile
             if (KitTheme.V3 && Kit3Art.Apply(img, Kit3Art.Get(RarityFrameV3(rarity)))) return;
             var c = TileColors(rarity);
             if (!Skin(img, TileId(rarity))) Fallback(img, c.top, radius, border, Ink, c.bottom);

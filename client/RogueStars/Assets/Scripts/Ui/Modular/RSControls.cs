@@ -270,6 +270,10 @@ namespace RogueStars.Client.UiKit
             }
         }
 
+        /// <summary>The tile theme of a part / reward rarity (0 Common, 1 Rare, 2 Epic, 3 Legendary, 4+ Mythic).</summary>
+        public static RSTile TileOf(int rarity) =>
+            rarity <= 0 ? RSTile.Common : rarity == 1 ? RSTile.Rare : rarity == 2 ? RSTile.Epic : rarity == 3 ? RSTile.Legendary : RSTile.Mythic;
+
         /// <summary>
         /// The universal tile on an existing Image: the tile mask A + the theme's shared material, a fixed square (Simple, preserve
         /// aspect; never stretched). False when the modular assets are not built.

@@ -127,7 +127,7 @@ namespace RogueStars.Client.Minigames
             _instruction.fontStyle = FontStyles.Bold;
             Ui.Size(_instruction, height: 84, flexHeight: 0);
             _timer = Ui.Bar(col, 1, Theme.Good, null, 22);
-            Ui.Size(_timer.Fill.parent.GetComponent<Image>(), flexHeight: 0);
+            Ui.Size(_timer.Holder, flexHeight: 0);
             _status = Ui.Label(col, "", 28, Theme.TextDim, TextAnchor.MiddleCenter, "Status");
             Ui.Size(_status, height: 40, flexHeight: 0);
             Ui.Size(Ui.Rect(col, "Above"), flexHeight: 0.4f);
@@ -227,7 +227,7 @@ namespace RogueStars.Client.Minigames
                     }
                     if (steps >= 12) _acc = 0;
                     _timer.Set(1 - Game.Time / Game.TimeLimit);
-                    _timer.Fill.GetComponent<Image>().color = Game.Time / Game.TimeLimit < 0.7f ? Theme.Good : Theme.Warn;
+                    _timer.SetColor(Game.Time / Game.TimeLimit < 0.7f ? Theme.Good : Theme.Warn);
                     _status.text = Game.Status;
                     Renderer.Render(Game);
                     if (Game.Over) ShowMedal();

@@ -162,26 +162,43 @@ namespace RogueStars.Client.PlayTests
         {
             var bg = Ui.Panel(layer, new Color32(0x26, 0x2E, 0x45, 0xFF), "Sheet");
             Ui.Stretch(bg.rectTransform);
-            var col = Ui.Column(bg.transform, 12, 24, null, "Col");
+            var col = Ui.Column(bg.transform, 10, 20, null, "Col");
             Ui.Stretch(col);
             col.GetComponent<VerticalLayoutGroup>().childForceExpandHeight = false;
-            KitLabel.Label(col, "Shared builders", 40, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Title");
-            var r1 = Row(col, 110);
-            Ui.Button(r1, "Ui.Button", null, null, 300, 100);
-            Ui.Button(r1, "Accent", null, Theme.Accent, 260, 100);
-            Ui.Button(r1, "Bad", null, Theme.Bad, 220, 100);
-            var r2 = Row(col, 110);
-            KitV2.Button(r2, "Primary", null, KitButtonStyle.Primary, 300, 100);
-            KitV2.Button(r2, "Secondary", null, KitButtonStyle.Secondary, 300, 100);
-            Ui.Button(r2, "Disabled", null, null, 300, 100, false);
-            KitV2.ButtonPair(col, "Confirm", null, "Cancel", null);
-            Ui.TabBar(col, new[] { "Parts", "Levels", "Stats" }, 0, _ => { });
+            KitLabel.Label(col, "Shared builders (rollout A)", 40, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Title");
+            // Ui.Button by colour, Kit.Button tones, disabled, KitV2 styles
+            var r1 = Row(col, 96);
+            Ui.Button(r1, "Ui.Button", null, null, 250, 90);
+            Ui.Button(r1, "Accent", null, Theme.Accent, 200, 90);
+            Ui.Button(r1, "Bad", null, Theme.Bad, 160, 90);
+            Ui.Button(r1, "Good", null, Theme.Good, 180, 90);
+            Ui.Button(r1, "Off", null, null, 150, 90, false);
+            var r2 = Row(col, 96);
+            foreach (KitButtonStyle st in System.Enum.GetValues(typeof(KitButtonStyle)))
+                KitV2.Button(r2, st.ToString().Substring(0, 4), null, st, 160, 90, true, 32);
+            var pair = KitV2.ButtonPair(col, "Confirm", null, "Cancel", null);
+            Ui.Size(pair, -1, KitV2.ButtonHeight, 1, 0);
+            var tabs = Ui.TabBar(col, new[] { "Parts", "Levels", "Stats" }, 0, _ => { });
+            Ui.Size((RectTransform)tabs.Buttons[0].transform.parent, -1, 84, 1, 0);
+            // round buttons + toggles
+            var r3 = Row(col, 100);
+            KitV2.BackButton(r3, null, 96);
+            KitV2.HelpButton(r3, null, 96);
+            KitV2.CloseButton(r3, null, 96);
+            KitV2.RoundButton(r3, null, "7", null, 96);
+            KitV2.Toggle(r3, "Music", true, null);
+            KitV2.Checkbox(r3, "Hints", false, null);
+            // bars: Ui.Bar by colour, KitV2.ProgressBar with the icon slot
             Ui.Bar(col, 0.62f, Theme.Good, "62 / 100", 40);
             Ui.Bar(col, 0.25f, Theme.Bad, "HP", 40);
-            var r7 = Row(col, 110);
-            Ui.Chip(r7, "Chip", Theme.Panel, Theme.Text);
-            Ui.Label(r7, "Ui.Label body text", Theme.FontNormal);
-            Ui.Display(r7, "Display 42", Theme.FontLarge);
+            KitV2.ProgressBar(col, 0.4f, "4 / 10", "hp_rage_yellow", 52, KitV2.CurrencyIcon(RogueStars.Rules.Core.Currencies.Stamina));
+            // tiles: reward slots by rarity and state
+            var r4 = Row(col, 150);
+            for (int r = 0; r < 5; r++) KitV2.RewardSlot(r4, null, "x" + (r + 1), 140, r, r == 3 ? "claimed" : r == 4 ? "locked" : "open");
+            var r5 = Row(col, 110);
+            Ui.Chip(r5, "Chip", Theme.Panel, Theme.Text);
+            Ui.Label(r5, "Ui.Label body ★ ✓ →", Theme.FontNormal);
+            Ui.Display(r5, "Display 42", Theme.FontLarge);
             ExtraRows(col);
         }
 

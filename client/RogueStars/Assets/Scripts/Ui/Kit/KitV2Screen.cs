@@ -451,8 +451,7 @@ namespace RogueStars.Client.UiKit
             if (icon != null)
             {
                 BarIcon(holder, icon, "Icon", height);
-                var track = (RectTransform)fill.parent;
-                track.offsetMin = new Vector2(BarTextLeft(height) - 4, track.offsetMin.y);
+                BarFillFrom(fill, BarTextLeft(height) - 4);
             }
             TMP_Text text = null;
             if (label != null)

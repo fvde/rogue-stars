@@ -62,8 +62,8 @@ namespace RogueStars.Client.Screens
             Ui.Size(mid, -1, 92, 1);
             mid.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
             s.Hp = Ui.Bar(mid, 1, Theme.Bad, "", 40);
-            s.Hp.Fill.parent.name = "HpBar";
-            s.Hp.Fill.parent.GetComponent<Image>().color = Theme.Hex(0x3A1C22);
+            s.Hp.Holder.name = "HpBar";
+            if (s.Hp.Holder.GetComponent<Image>() is Image hpTrack) hpTrack.color = Theme.Hex(0x3A1C22);
             s.Hp.Label.alignment = TextAlignmentOptions.MidlineLeft;
             s.Hp.Label.rectTransform.offsetMin = new Vector2(18, 0);
             s.Hp.Label.fontSize = 26;
@@ -129,7 +129,7 @@ namespace RogueStars.Client.Screens
         {
             double hpFrac = s.MaxHp > 0 ? s.Hp / s.MaxHp : 1;
             Hp.Set((float)hpFrac, "HP " + Fmt.Num(Math.Round(s.Hp)) + " / " + Fmt.Num(Math.Round(s.MaxHp)));
-            Hp.Fill.GetComponent<Image>().color = hpFrac > 0.5 ? Theme.Hex(0xFF6B5E) : hpFrac > 0.25 ? Theme.Warn : Theme.Bad;
+            Hp.SetColor(hpFrac > 0.5 ? Theme.Hex(0xFF6B5E) : hpFrac > 0.25 ? Theme.Warn : Theme.Bad);
             // never "–" (BT3): unknown stats are left out of the line
             Atk.text = known ? StatLine("ATK", Fmt.Num(Math.Round(s.Atk)), AtkColor) : "";
             Def.text = known ? StatLine("DEF", Fmt.Num(Math.Round(s.Def)), DefColor) : "";

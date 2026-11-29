@@ -168,12 +168,12 @@ namespace RogueStars.Client.Tests
         public void RewardSlot_States_AndTheOldHelperDelegates()
         {
             var claimed = KitV2.RewardSlot(Host, null, "x5", 160, 2, "claimed");
-            Assert.That(SpriteOf(claimed.Find("Tile")), Is.EqualTo(KitTheme.V3 ? Kit3Art.Get(KitV2.RarityFrameV3(2)) : KitArt.Get("tile_epic")));
+            Assert.That(claimed.Find("Tile").GetComponent<Image>().material, Is.SameAs(RSControls.Theme.Tile(RSTile.Epic).normalMaterial), "rollout A: the universal tile, epic");
             Assert.That(claimed.Find("Check"), Is.Not.Null);
             Assert.That(KitV2.RewardSlot(Host, null, null, 160, 0, "locked").Find("Lock"), Is.Not.Null);
             Assert.That(KitV2.RewardSlot(Host, null, null, 160, 0, "ready").Find("Glow"), Is.Not.Null);
             var old = Kit.RewardSlot(Host, null, "100", 140);
-            Assert.That(SpriteOf(old.Find("Tile")), Is.EqualTo(KitTheme.V3 ? Kit3Art.Get(KitV2.RarityFrameV3(0)) : KitArt.Get("tile_common")));
+            Assert.That(old.Find("Tile").GetComponent<Image>().material, Is.SameAs(RSControls.Theme.Tile(RSTile.Common).normalMaterial));
             Assert.That(old.Find("Amount").GetComponent<TMP_Text>().text, Is.EqualTo("100"));
         }
 

@@ -241,6 +241,18 @@ namespace RogueStars.Client.UiKit
         {
             const float w = 643, h = 101;
             var holder = Place(parent, name, x, y, w, h);
+            var rs = RSControls.Bar(holder, RSFill.Season, Mathf.Clamp01(progress), null, true, 0, "Rim");
+            if (rs != null)
+            {
+                // rollout A: the modular season bar (season frame, track, the purple season fill)
+                rs.leftInset = 72; // the level hex sits over the left end
+                rs.Layout();
+                var st = Text(holder, text, 105, 28, 420, 45, 40, Color.white, TextAnchor.MiddleCenter, "SeasonProgress");
+                KitFit.On(st, 24);
+                if (chest != null) Icon(holder, chest, 530, -1, 101, 102, "Reward");
+                LevelHex(holder, -32, -11, 112, level, "Tier");
+                return holder;
+            }
             Box(holder, "season_bar_track", 7, 7, w - 14, h - 14, BarFill, 16, 0, null, null, "Track");
             var fill = Box(holder, "season_bar_fill", 7, 7, Mathf.Max(32, (w - 14) * Mathf.Clamp01(progress)), h - 14, Yellow.top, 16, 0, null, Yellow.bottom, "Fill");
             fill.gameObject.SetActive(progress > 0.001f);

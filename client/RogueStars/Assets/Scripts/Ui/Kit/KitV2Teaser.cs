@@ -1,3 +1,4 @@
+using RogueStars.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -114,6 +115,13 @@ namespace RogueStars.Client.UiKit
             KitFit.On(t, 20);
             // the mini progress bar to the unlock level
             const float bh = 40;
+            if (RSControls.Available)
+            {
+                // rollout A: the modular bar (standard frame, the gold rage fill) with its count
+                var holderBar = Place(holder, "Bar", tx, y + h - 10 - bh, tw, bh);
+                RSControls.Bar(holderBar, RSFill.Rage, Mathf.Clamp01(info.Progress), info.Cleared + " / " + info.Level, false, 26, "RSBar");
+                return;
+            }
             var bar = Box(holder, "hud_pill", tx, y + h - 10 - bh, tw, bh, Ink, bh / 2, 0, null, null, "Bar").rectTransform;
             var track = bar.GetComponent<Image>();
             if (track.type == Image.Type.Sliced && !Kit3Art.IsV3(track.sprite)) track.pixelsPerUnitMultiplier = 34 * 2 / bh; // the pill's 34 px ends fit the 40 px bar
