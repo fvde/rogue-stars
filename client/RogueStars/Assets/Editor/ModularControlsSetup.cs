@@ -144,7 +144,10 @@ namespace RogueStars.Client.Editor
         // ---- fonts -------------------------------------------------------------------------------------------------------
 
         /// <summary>The characters baked into the dynamic atlases up front (ASCII + the symbols the UI uses); the rest is added on demand.</summary>
-        public const string Prebaked = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~·—–−…×äöüÄÖÜß€";
+        public static readonly string Prebaked = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
+            + Range(0x00A0, 0x00FF) + Range(0x2010, 0x2027) + Range(0x2030, 0x203A) + "−€™№";
+
+        private static string Range(int from, int to) { var sb = new System.Text.StringBuilder(); for (int c = from; c <= to; c++) sb.Append((char)c); return sb.ToString(); }
 
         public static void BuildFonts()
         {
@@ -167,7 +170,7 @@ namespace RogueStars.Client.Editor
         }
 
         /// <summary>The symbols the UI strings use that the kit fonts lack, baked into the fallback up front.</summary>
-        public const string SymbolsPrebaked = "★☆✓✕✗⚒☾☀◐↶⟳▦⌫✥▣○▲→←≥∞»›·×−…—–";
+        public const string SymbolsPrebaked = "★☆✓✔✕✖✗⚒☾☀◐↶⟳▦⌫✥▣○●◆◇▲▼►◄→←↑↓⇄≥≤∞»«›‹·×−…—–♥♦♣♠⚡✦✧";
 
         private static void Fallbacks(TMP_FontAsset fa, params TMP_FontAsset[] chain)
         {
@@ -178,8 +181,9 @@ namespace RogueStars.Client.Editor
             AssetDatabase.SaveAssets();
         }
 
-        private static TMP_FontAsset Font(string ttfPath, string name, string prebaked = Prebaked)
+        private static TMP_FontAsset Font(string ttfPath, string name, string prebaked = null)
         {
+            prebaked = prebaked ?? Prebaked;
             var ttf = AssetDatabase.LoadAssetAtPath<Font>(ttfPath);
             if (ttf == null) { Debug.LogError("[modular] missing font " + ttfPath); return null; }
             var path = TmpDir + "/" + name + ".asset";
@@ -194,7 +198,13 @@ namespace RogueStars.Client.Editor
                 fa.material.name = name + " Material";
                 AssetDatabase.AddObjectToAsset(fa.material, fa);
             }
-            fa.TryAddCharacters(prebaked, out _);
+            // static atlases (owner, 2026-11-29: the dynamic ones grew by ~100k lines whenever the editor rendered text, dirtying
+            // the repo): every character the UI uses is baked here, nothing is added at runtime. Extra pages instead of a full atlas.
+            fa.atlasPopulationMode = AtlasPopulationMode.Dynamic; // to add the set
+            fa.isMultiAtlasTexturesEnabled = true;
+            if (!fa.TryAddCharacters(prebaked, out var missing) && !string.IsNullOrEmpty(missing))
+                Debug.Log("[modular] " + name + " has no glyph for: " + missing + " (the fallback chain covers them)");
+            fa.atlasPopulationMode = AtlasPopulationMode.Static;
             EditorUtility.SetDirty(fa);
             AssetDatabase.SaveAssets();
             return fa;
