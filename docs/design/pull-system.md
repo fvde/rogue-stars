@@ -35,9 +35,11 @@ economy": no welcome-gift, per-star, batch-size or income tuning). Numbers live 
 - **The 10× rule stays and is shown** (pull card and odds): the last pull of a 10× without an Epic or better becomes Epic.
   It only lifts results below Epic, so the Mythic and Legendary chances of that pull are unchanged. Summon events have no Epic
   tier and no 10× rule.
-- **Visible everywhere:** the Shop's pull sections show "Mythic 37/100 · Legendary 12/40" (rarity colours, `Theme.RarityColor`) and the line
-  "Guaranteed Mythic by pull 100, Legendary by pull 40 (fixed, never changes). Every 10× pull has at least one Epic." Pull results
-  carry the counters (`GachaPullResult.Pity`); the odds modal states the pity and the 10× rule. Summon events show "Luck x/100".
+- **Visible, one tap away:** the round "?" on each pull section's banner (owner review 2026-11-29: the main view shows only
+  what is featured, the costs and the pull buttons) opens the info dialog with "Mythic 37/100 · Legendary 12/40" (rarity colours,
+  `Theme.RarityColor`), the line "Guaranteed Mythic by pull 100, Legendary by pull 40 (fixed, never changes). Every 10× pull has at
+  least one Epic.", the featured items and share and the published odds. Pull results carry the counters
+  (`GachaPullResult.Pity`). Summon events show "Luck x/100".
 - Pity is per pull type, shared by all its banners and carried over (unchanged).
 - **Featured 80 / 20 (owner, 2026-11-25), every featured banner:** when a pull on a banner hits Legendary or Mythic and the banner
   features items of that tier, 80% of those results are a featured item (split evenly when several share the tier) and 20% another

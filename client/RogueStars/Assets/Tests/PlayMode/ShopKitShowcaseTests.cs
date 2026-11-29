@@ -57,6 +57,24 @@ namespace RogueStars.Client.PlayTests
             _svc.DevGrant(new[] { Reward.Cur(Currencies.Diamonds, 5000) });
             _svc.Refresh(_ => { });
 
+            // the pull sections (owner review 2026-11-29): the featured banners, the standard pool and the banner's "?" dialog
+            foreach (var t in new[] { GachaType.Alien, GachaType.Blueprint, GachaType.Part })
+            {
+                _app.Router.Reset(new HubScreen());
+                var pulls = new ShopScreen(t);
+                _app.Router.Push(pulls);
+                yield return Wait(0.7f);
+                yield return Shot("shop_pulls_" + t.ToString().ToLowerInvariant());
+                if (t != GachaType.Alien) continue;
+                pulls.Root.GetComponentsInChildren<UnityEngine.UI.Button>(true).First(b => b.name == "PullInfo").onClick.Invoke();
+                yield return Wait(0.6f);
+                yield return Shot("shop_pulls_info");
+                Ui.Clear(_app.ModalLayer);
+                pulls.Root.GetComponentsInChildren<UnityEngine.UI.Button>(true).First(b => b.name == "Mode:Standard").onClick.Invoke();
+                yield return Wait(0.6f);
+                yield return Shot("shop_pulls_standard");
+            }
+
             yield return Tab(ShopScreen.OffersTab, "shop_offers");
             yield return Scroll(0.55f, "shop_offers_2");
             yield return Tab(1, "shop_diamonds");
