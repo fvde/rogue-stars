@@ -186,7 +186,7 @@ https://developer.android.com/google/play/billing/security#verify:
 Credentials: `Iap:ServiceAccountJson` (Secret Manager `rogue-stars-play-publisher-credentials`) or the Cloud Run
 identity (ADC) — either must be invited in Play Console (docs/setup.md). `fake` mode: tokens starting with `fake-` are valid.
 The Play Console catalogues `docs/play-console-products.csv` (all) and `docs/play-console-products-initial.csv` (the first
-four products: `diamonds_60`, `starter_worm`, `monthly_pass`, `perm_daily_diamonds` — `PlayCatalog.InitialProductIds`, same
+three products: `diamonds_60`, `monthly_pass`, `perm_daily_diamonds` — `PlayCatalog.InitialProductIds`, same
 list as the client's `StoreCatalog.InitialProductIds`) are generated from the shop content
 (`UPDATE_PLAY_CATALOG=1 dotnet test --filter PlayConsole`; tests fail when they are stale). `Iap:ProductSet = initial`
 (production default, Terraform `iap_product_set`) sells only the initial products until the rest exist in Play Console.

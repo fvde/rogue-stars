@@ -155,6 +155,23 @@ namespace RogueStars.Client.Screens
             return card;
         }
 
+        /// <summary>
+        /// The Monthly Pass card on kit v3's <c>02 premium_panel</c> (gold wings = premium; plan "Passes / funds" 1): the panel drawn to
+        /// the card's width, the content inside its rim. Keeps the colour card when the art is missing.
+        /// </summary>
+        private static void PremiumSkin(RectTransform card)
+        {
+            var img = card.GetComponent<Image>();
+            var sprite = Kit3Art.Get(Kit3Art.Shop + "premium_panel");
+            if (img == null || sprite == null) return;
+            foreach (var g in img.GetComponents<KitGradient>()) Ui.DestroyComponent(g);
+            foreach (var sh in img.GetComponents<Shadow>()) Ui.DestroyComponent(sh);
+            var border = card.Find("Border");
+            if (border != null) Ui.DestroyGo(border.gameObject);
+            Kit3Art.Apply(img, sprite);
+            card.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(60, 60, 150, 96);
+        }
+
         /// <summary>The "ACTIVE" tag in the card's top-right corner (outside the layout).</summary>
         private static void ActiveTag(Transform card)
         {
@@ -209,6 +226,7 @@ namespace RogueStars.Client.Screens
             bool owned = Owned(State, Content, p, Now);
             string block = ShopSystem.PurchaseBlockReason(State, Content, p, Now);
             var card = ColourCard(body, tint, owned, "PassCard:" + p.Id);
+            if (p.Id == Content.Shop.MonthlyPassProductId) PremiumSkin(card);
             var head = Ui.Row(card, 64, 12, null, 0, "Head");
             CardTitleText(head, CardTitle(Content, p));
             if (owned) { Ui.Size(Ui.Rect(head, "TagSpace"), 150, -1, 0); ActiveTag(card); }
