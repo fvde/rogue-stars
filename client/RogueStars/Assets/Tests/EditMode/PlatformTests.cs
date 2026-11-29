@@ -22,8 +22,7 @@ namespace RogueStars.Client.Tests
             Assert.That(products["diamonds_60"].StoreProductId, Is.EqualTo("rs.diamonds_60"));
             Assert.That(products[ContentDb.Default.Shop.MonthlyPassProductId].Consumable, Is.True, "monthly pass = 30-day consumable");
             Assert.That(products["perm_no_ads"].Consumable, Is.False);
-            Assert.That(products["perm_daily_diamonds"].Consumable, Is.False);
-            Assert.That(products.ContainsKey("starter_worm"), Is.False, "starter packs are priced in Diamonds");
+            Assert.That(products["starter_worm"].Consumable, Is.False);
             Assert.That(products.Values.All(p => !string.IsNullOrEmpty(p.StoreProductId)), Is.True);
             // Same vector as the server's GooglePlayReceiptValidator.ObfuscatedAccountId test.
             Assert.That(StoreCatalog.ObfuscatedAccountId("dev_buyer"), Is.EqualTo("88ce147471988b7897c8a00627a8fcdae46419e856b351d1b7dba7f3e40bce49"));

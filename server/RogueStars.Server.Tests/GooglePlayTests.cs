@@ -246,11 +246,8 @@ public class PlayCatalogTests
         Assert.Equal(StoreProductType.Consumable, PlayCatalog.TypeOf(c.Product("diamonds_60")!));
         Assert.Equal(StoreProductType.Consumable, PlayCatalog.TypeOf(c.Product(c.Shop.MonthlyPassProductId)!));
         Assert.Equal(StoreProductType.NonConsumable, PlayCatalog.TypeOf(c.Product("perm_no_ads")!));
-        Assert.Equal(StoreProductType.NonConsumable, PlayCatalog.TypeOf(c.Product("perm_daily_diamonds")!));
+        Assert.Equal(StoreProductType.NonConsumable, PlayCatalog.TypeOf(c.Product("starter_worm")!));
         Assert.DoesNotContain(PlayCatalog.StoreProducts(c), p => p.PriceUsdCents == 0);
-        // owner rule: real money buys only Diamond packs and passes; bundles with anything else are priced in Diamonds
-        Assert.DoesNotContain(PlayCatalog.StoreProducts(c), p => p.Kind is ProductKind.StarterPack or ProductKind.RollingOffer or ProductKind.FlashOffer);
-        Assert.DoesNotContain(PlayCatalog.StoreProducts(c), p => p.PriceDiamonds > 0);
         // Shared vector with the client (StoreCatalog.ObfuscatedAccountId, PlatformTests).
         Assert.Equal("88ce147471988b7897c8a00627a8fcdae46419e856b351d1b7dba7f3e40bce49", GooglePlayReceiptValidator.ObfuscatedAccountId("dev_buyer"));
     }
@@ -279,6 +276,7 @@ public class PlayCatalogTests
         Assert.All(products, p => Assert.True(p.PriceUsdCents > 0 && !string.IsNullOrEmpty(p.StoreProductId), p.Id));
         Assert.Contains(products, p => p.Kind == ProductKind.DiamondPack && PlayCatalog.TypeOf(p) == StoreProductType.Consumable);
         Assert.Contains(products, p => p.Kind == ProductKind.MonthlyPass);
+        Assert.Contains(products, p => p.Kind == ProductKind.StarterPack);
         Assert.Contains(products, p => p.Kind == ProductKind.Permanent && PlayCatalog.TypeOf(p) == StoreProductType.NonConsumable);
     }
 

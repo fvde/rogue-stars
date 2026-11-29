@@ -9,8 +9,6 @@ public class ShopTests
 {
     private static void Buy(GameEngine e, ref GameState s, string productId, long t, string? receipt = null)
     {
-        var p = e.Content.Product(productId)!;
-        if (ShopSystem.IsDiamondPriced(p)) { s.Wallet.Add(Currencies.Diamonds, p.PriceDiamonds); Ok(e, ref s, new ShopBuyOffer { ProductId = productId }, t); return; }
         Ok(e, ref s, new PurchaseStart { ProductId = productId }, t);
         Ok(e, ref s, new PurchaseComplete { ProductId = productId, ReceiptId = receipt ?? "dev:" + productId + ":" + t }, t);
     }
@@ -31,14 +29,7 @@ public class ShopTests
             foreach (var r in p.Contents.Concat(p.FirstPurchaseBonus)) expected[r.Id] = expected.GetValueOrDefault(r.Id) + r.Amount;
             var before = expected.Keys.ToDictionary(k => k, k => Bal(s, k));
 
-            if (ShopSystem.IsFree(p)) Ok(e, ref s, new ShopClaimFree { ProductId = p.Id }, t);
-            else if (ShopSystem.IsDiamondPriced(p))
-            {
-                Assert.True(string.IsNullOrEmpty(p.StoreProductId), p.Id); // no store product: real money buys only Diamonds
-                Fail(e, ref s, new PurchaseStart { ProductId = p.Id }, t);
-                s.Wallet.Add(Currencies.Diamonds, p.PriceDiamonds);
-                Ok(e, ref s, new ShopBuyOffer { ProductId = p.Id }, t);
-            }
+            if (p.PriceUsdCents == 0) Ok(e, ref s, new ShopClaimFree { ProductId = p.Id }, t);
             else
             {
                 Assert.False(string.IsNullOrEmpty(p.StoreProductId), p.Id);
@@ -171,34 +162,6 @@ public class ShopTests
     }
 
     [Fact]
-    public void RealMoney_BuysOnlyDiamonds_BundlesArePricedInDiamonds()
-    {
-        var e = Engine(devReceipts: true);
-        foreach (var p in e.Content.Products.Values)
-        {
-            Assert.False(p.PriceUsdCents > 0 && p.PriceDiamonds > 0, p.Id);
-            if (p.PriceDiamonds > 0) Assert.True(p.PriceDiamonds % 50 == 0, p.Id + ": round Diamond price");
-            if (p.Kind is ProductKind.StarterPack or ProductKind.RollingOffer or ProductKind.FlashOffer or ProductKind.GiftPack
-                && p.PriceUsdCents > 0)
-                Assert.True(p.Contents.Concat(p.DailyRewards).All(r => r.Kind == RewardKinds.Currency && r.Id == Currencies.Diamonds), p.Id + " sells more than Diamonds for real money");
-            // a Diamond-priced bundle never pays back more Diamonds than it costs (no loop through rolling offers)
-            if (p.PriceDiamonds > 0)
-                Assert.True(p.Contents.Concat(p.FirstPurchaseBonus).Where(r => r.Id == Currencies.Diamonds).Sum(r => r.Amount) < p.PriceDiamonds, p.Id);
-        }
-        var s = Player(e); long t = TestHelpers.T0;
-        var starter = e.Content.Product("starter_worm")!;
-        Assert.True(Bal(s, Currencies.Diamonds) < starter.PriceDiamonds);
-        Assert.Equal("not enough currency", Fail(e, ref s, new ShopBuyOffer { ProductId = starter.Id }, t));
-        s.Wallet.Add(Currencies.Diamonds, starter.PriceDiamonds);
-        long dia = Bal(s, Currencies.Diamonds);
-        Ok(e, ref s, new ShopBuyOffer { ProductId = starter.Id }, t);
-        Assert.Equal(dia - starter.PriceDiamonds + 300, Bal(s, Currencies.Diamonds));
-        Assert.Equal("purchase limit reached", Fail(e, ref s, new ShopBuyOffer { ProductId = starter.Id }, t));
-        Assert.Equal("not sold for Diamonds", Fail(e, ref s, new ShopBuyOffer { ProductId = "diamonds_60" }, t));
-        Assert.Contains("ShopBuyOffer", e.Content.GateConfig.KeepAllCommands);
-    }
-
-    [Fact]
     public void GiftPack_SevenDailyClaims_ThenRebuyable()
     {
         var e = Engine(devReceipts: true); var s = Player(e); long t = TestHelpers.T0;
@@ -215,7 +178,7 @@ public class ShopTests
     {
         var e = Engine(devReceipts: true); var s = Player(e); long t = TestHelpers.T0;
         Assert.Equal("rolling_main_0", ShopSystem.CurrentRollingStep(s, e.Content, "rolling_main"));
-        Fail(e, ref s, new ShopBuyOffer { ProductId = "rolling_main_1" }, t);
+        Fail(e, ref s, new PurchaseStart { ProductId = "rolling_main_1" }, t);
         Ok(e, ref s, new ShopClaimFree { ProductId = "rolling_main_0" }, t);
         Fail(e, ref s, new ShopClaimFree { ProductId = "rolling_main_0" }, t);
         Buy(e, ref s, "rolling_main_1", t);
@@ -230,10 +193,9 @@ public class ShopTests
         var e = Engine(devReceipts: true); var s = Player(e);
         var p = e.Content.Product("flash_weekend_fuel")!;
         Assert.True(p.Schedule.TryNext(TestHelpers.T0, out long st, out long en));
-        s.Wallet.Add(Currencies.Diamonds, 10 * p.PriceDiamonds);
-        Assert.Equal("offer not active", Fail(e, ref s, new ShopBuyOffer { ProductId = p.Id }, st - 1));
+        Assert.Equal("offer not active", Fail(e, ref s, new PurchaseStart { ProductId = p.Id }, st - 1));
         Buy(e, ref s, p.Id, st + H);
-        Assert.Equal("offer limit reached", Fail(e, ref s, new ShopBuyOffer { ProductId = p.Id }, st + 2 * H));
+        Assert.Equal("offer limit reached", Fail(e, ref s, new PurchaseStart { ProductId = p.Id }, st + 2 * H));
         Buy(e, ref s, p.Id, st + 7 * D + H); // next weekend
         Assert.DoesNotContain(ShopSystem.AvailableProducts(s, e.Content, en + H), x => x.Id == p.Id);
     }

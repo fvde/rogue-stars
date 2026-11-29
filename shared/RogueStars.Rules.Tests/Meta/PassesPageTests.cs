@@ -13,8 +13,6 @@ public class PassesPageTests
 {
     private static void Buy(GameEngine e, ref GameState s, string productId, long t)
     {
-        var p = e.Content.Product(productId)!;
-        if (ShopSystem.IsDiamondPriced(p)) { s.Wallet.Add(Currencies.Diamonds, p.PriceDiamonds); Ok(e, ref s, new ShopBuyOffer { ProductId = productId }, t); return; }
         Ok(e, ref s, new PurchaseStart { ProductId = productId }, t);
         Ok(e, ref s, new PurchaseComplete { ProductId = productId, ReceiptId = "dev:" + productId + ":" + t }, t);
     }

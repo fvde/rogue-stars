@@ -56,7 +56,7 @@ namespace RogueStars.Client.Services
         /// The first products created in Play Console (docs/play-console-products-initial.csv); same list as the server's
         /// PlayCatalog.InitialProductIds. With product set "initial" only these are offered.
         /// </summary>
-        public static readonly string[] InitialProductIds = { "diamonds_60", "monthly_pass", "perm_daily_diamonds" };
+        public static readonly string[] InitialProductIds = { "diamonds_60", "starter_worm", "monthly_pass", "perm_daily_diamonds" };
 
         /// <summary>Product set "all" offers everything; anything else ("initial") only <see cref="InitialProductIds"/>.</summary>
         public static bool IsOffered(string productId, string productSet) =>

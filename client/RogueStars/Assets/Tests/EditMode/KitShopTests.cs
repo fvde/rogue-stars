@@ -61,30 +61,15 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void OffersTab_DiamondPrice_ConfirmsOnThePurchaseDialog()
+        public void OffersTab_OffersAreRealMoney_OnThePremiumPanel()
         {
+            // owner, 2026-11-29: offers stay real-money products; Diamonds buy only pulls
             var shop = Open(ShopScreen.OffersTab);
             var p = C.Product("starter_worm");
-            Assert.That(ShopSystem.IsDiamondPriced(p), Is.True);
+            Assert.That(p.PriceUsdCents, Is.GreaterThan(0));
             Assert.That(Named<RectTransform>(shop.Root.transform, "Offer:" + p.Id).GetComponent<Image>().sprite.name, Is.EqualTo("premium_panel"));
-            var price = Named<Button>(shop.Root.transform, "BuyOffer:" + p.Id);
-            Assert.That(price, Is.Not.Null);
-            Assert.That(price.interactable, Is.EqualTo(S.Wallet.Get(Currencies.Diamonds) >= p.PriceDiamonds));
-            Assert.That(Named<Button>(shop.Root.transform, "Buy:" + p.Id), Is.Null, "no real-money button for a bundle");
-
-            S.Wallet.Add(Currencies.Diamonds, p.PriceDiamonds);
-            long before = S.Wallet.Get(Currencies.Diamonds);
-            var modal = shop.ConfirmOffer(p);
-            Assert.That(modal.Root.name, Is.EqualTo("Modal:Purchase"));
-            Assert.That(Named<Image>(modal.Root.transform, "Box").sprite.name, Is.EqualTo("purchase_dialog"));
-            Named<Button>(modal.Root.transform, "Cancel").onClick.Invoke();
-            Assert.That(modal.IsOpen, Is.False);
-            Assert.That(ShopSystem.PurchaseCount(S, p.Id), Is.EqualTo(0));
-
-            modal = shop.ConfirmOffer(p);
-            Named<Button>(modal.Root.transform, "Confirm").onClick.Invoke();
-            Assert.That(ShopSystem.PurchaseCount(_f.Service.State, p.Id), Is.EqualTo(1));
-            Assert.That(_f.Service.State.Wallet.Get(Currencies.Diamonds), Is.EqualTo(before - p.PriceDiamonds + 300));
+            Assert.That(Named<Button>(shop.Root.transform, "Buy:" + p.Id) ?? Named<Button>(shop.Root.transform, "ComingSoon:" + p.Id), Is.Not.Null);
+            Assert.That(Named<Button>(shop.Root.transform, "BuyOffer:" + p.Id), Is.Null, "no Diamond price for an offer");
         }
 
         [Test]

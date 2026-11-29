@@ -151,7 +151,7 @@ namespace RogueStars.Client.App
             foreach (var p in ShopSystem.AvailableProducts(s, c, now))
             {
                 if (p.Kind != ProductKind.FlashOffer && p.Kind != ProductKind.RollingOffer && p.Kind != ProductKind.StarterPack && p.Kind != ProductKind.GiftPack) continue;
-                if (ShopSystem.IsFree(p)) continue;
+                if (p.PriceUsdCents <= 0) continue;
                 if (best == null || string.CompareOrdinal(p.Id, best.Id) < 0) best = p;
             }
             return best;

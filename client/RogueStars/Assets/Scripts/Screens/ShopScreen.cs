@@ -13,9 +13,8 @@ namespace RogueStars.Client.Screens
     /// The Shop (owner, 2026-11-27): the one screen for pulls and purchases, the hub's "Shop" tab. Two rows of section chips in
     /// the footer: the pull sections Aliens / Blueprints / Parts first (ShopScreen.Pulls.cs, each once its pull feature is
     /// unlocked), then the offer sections, there from the start (no unlock, owner 2026-11-27): Offers, Diamonds, Passes, Items, Ads (catalogue,
-    /// offers, Diamond items and rewarded ads). Real money buys only Diamond packs and passes (GameSession.Purchase: IStoreGateway →
-    /// dev receipt offline / /v1/iap/verify online); every other offer is priced in Diamonds (ShopBuyOffer, confirmed on the kit v3
-    /// purchase dialog). Kit v3 showpieces (batch 2): the Diamond ladder, offers on premium_panel, items in product frames. The "Passes" chip opens the Passes page (<see cref="PassesScreen"/>: daily gift,
+    /// offers, Diamond items and rewarded ads). Offers, Diamond packs and passes are real-money products (GameSession.Purchase: IStoreGateway →
+    /// dev receipt offline / /v1/iap/verify online); Diamonds buy only pulls (owner, 2026-11-29). Kit v3 showpieces (batch 2): the Diamond ladder, offers on premium_panel, items in product frames. The "Passes" chip opens the Passes page (<see cref="PassesScreen"/>: daily gift,
     /// Monthly Pass, the Forever products, season pass, funds) instead of switching the section.
     /// </summary>
     public sealed partial class ShopScreen : UiScreen
@@ -125,8 +124,7 @@ namespace RogueStars.Client.Screens
         {
             var list = new List<ProductDef>();
             foreach (var p in Content.Products.Values) if (p.Kind == kind) list.Add(p);
-            list.Sort((a, b) => a.PriceUsdCents != b.PriceUsdCents ? a.PriceUsdCents.CompareTo(b.PriceUsdCents)
-                : a.PriceDiamonds != b.PriceDiamonds ? a.PriceDiamonds.CompareTo(b.PriceDiamonds) : string.CompareOrdinal(a.Id, b.Id));
+            list.Sort((a, b) => a.PriceUsdCents != b.PriceUsdCents ? a.PriceUsdCents.CompareTo(b.PriceUsdCents) : string.CompareOrdinal(a.Id, b.Id));
             return list;
         }
 
@@ -393,8 +391,7 @@ namespace RogueStars.Client.Screens
 
             var row = Ui.Column(wide ? text : card, 8, 0, null, "Buy");
             if (block != null) Ui.Label(row, Fmt.Humanize(block), Theme.FontSmall, Theme.TextDim, TextAnchor.MiddleCenter);
-            else if (ShopSystem.IsFree(p)) KitShop.PriceButton(row, KitShop.Coins, "Claim free", null, () => Run(new ShopClaimFree { ProductId = p.Id }), -1, 90, true, "ClaimFree:" + p.Id);
-            else if (ShopSystem.IsDiamondPriced(p)) DiamondPriceButton(row, p, 90);
+            else if (p.PriceUsdCents == 0) KitShop.PriceButton(row, KitShop.Coins, "Claim free", null, () => Run(new ShopClaimFree { ProductId = p.Id }), -1, 90, true, "ClaimFree:" + p.Id);
             else PurchaseButton(row, Session, p, "", -1, 90);
             if (p.DailyRewards.Count > 0 && ShopSystem.DailyGrantActive(State, Content, p.Id, Now))
                 Kit.Button(row, "Claim daily", () => Run(new ShopClaimDaily { ProductId = p.Id }), KitButtonColor.Positive, -1, 80, ShopSystem.CanClaimDaily(State, Content, p.Id, Now));
@@ -426,22 +423,6 @@ namespace RogueStars.Client.Screens
             hl.childAlignment = left ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter; hl.childForceExpandWidth = false; hl.childForceExpandHeight = false;
             for (int i = 0; i < rewards.Count && i < 4; i++)
                 Kit.RewardSlot(row, World.SummonArt.RewardIcon(rewards[i]), "×" + Fmt.Num(rewards[i].Amount), size, "open", null, "Slot:" + rewards[i].Id);
-        }
-
-        /// <summary>The blue Diamond price of a Diamond-priced offer; a tap opens the purchase confirmation.</summary>
-        private Button DiamondPriceButton(Transform row, ProductDef p, float height)
-        {
-            bool afford = State.Wallet.CanAfford(Currencies.Diamonds, p.PriceDiamonds);
-            return KitShop.PriceButton(row, KitShop.Diamonds, Fmt.Whole(p.PriceDiamonds), KitV2.CurrencyIcon(Currencies.Diamonds), () => ConfirmOffer(p), -1, height, afford, "BuyOffer:" + p.Id);
-        }
-
-        /// <summary>The purchase confirmation of a Diamond-priced offer (<see cref="KitShop.PurchaseDialog"/>): contents, price, ShopBuyOffer.</summary>
-        public UiModal ConfirmOffer(ProductDef p)
-        {
-            var all = new List<Reward>(p.Contents);
-            string message = Fmt.Rewards(all, Content) + (p.DailyRewards.Count > 0 ? " + " + Fmt.Rewards(p.DailyRewards, Content) + " a day" : "");
-            return KitShop.PurchaseDialog(App.ModalLayer, OfferName(p), message, Fmt.Whole(p.PriceDiamonds), KitV2.CurrencyIcon(Currencies.Diamonds),
-                () => Run(new ShopBuyOffer { ProductId = p.Id }));
         }
 
         /// <summary>

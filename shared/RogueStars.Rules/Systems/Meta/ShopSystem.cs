@@ -24,7 +24,6 @@ namespace RogueStars.Rules.Systems
             e.Register<PurchaseStart>(HandlePurchaseStart);
             e.Register<PurchaseComplete>(HandlePurchaseComplete);
             e.Register<ShopClaimFree>(HandleClaimFree);
-            e.Register<ShopBuyOffer>(HandleBuyOffer);
             e.Register<ShopClaimDaily>(HandleClaimDaily);
             e.Register<ShopBuyItem>(HandleBuyItem);
             e.Register<AdWatched>(HandleAdWatched);
@@ -37,12 +36,6 @@ namespace RogueStars.Rules.Systems
         public const string MonthlyPassModifierId = "pass:monthly";
 
         // ---- queries ---------------------------------------------------------------------------
-
-        /// <summary>A product with neither a real-money nor a Diamond price (a free rolling step: ShopClaimFree).</summary>
-        public static bool IsFree(ProductDef p) => p != null && p.PriceUsdCents <= 0 && p.PriceDiamonds <= 0;
-
-        /// <summary>A product bought with Diamonds (ShopBuyOffer), not real money.</summary>
-        public static bool IsDiamondPriced(ProductDef p) => p != null && p.PriceUsdCents <= 0 && p.PriceDiamonds > 0;
 
         public static int PurchaseCount(GameState s, string productId) => s.Shop.PurchaseCounts.TryGetValue(productId, out var n) ? n : 0;
 
@@ -368,25 +361,9 @@ namespace RogueStars.Rules.Systems
         {
             var p = ctx.Content.Product(cmd.ProductId);
             GameEngine.Require(p != null, "unknown product");
-            GameEngine.Require(IsFree(p), "not free");
+            GameEngine.Require(p.PriceUsdCents == 0, "not free");
             string block = PurchaseBlockReason(ctx.State, ctx.Content, p, ctx.NowMs);
             GameEngine.Require(block == null, block);
-            GrantProduct(ctx, p);
-            return CommandResult.Success();
-        }
-
-        private static CommandResult HandleBuyOffer(ShopBuyOffer cmd, CommandContext ctx)
-        {
-            var s = ctx.State;
-            var p = ctx.Content.Product(cmd.ProductId);
-            GameEngine.Require(p != null, "unknown product");
-            GameEngine.Require(IsDiamondPriced(p), "not sold for Diamonds");
-            string block = PurchaseBlockReason(s, ctx.Content, p, ctx.NowMs);
-            GameEngine.Require(block == null, block);
-            var price = new List<Cost> { new Cost(Currencies.Diamonds, p.PriceDiamonds) };
-            GameEngine.Require(s.Wallet.CanAfford(price), "not enough currency");
-            s.Wallet.TrySpend(price);
-            s.Count("diamonds_spent", p.PriceDiamonds);
             GrantProduct(ctx, p);
             return CommandResult.Success();
         }

@@ -129,7 +129,7 @@ namespace RogueStars.Rules.Content
 
             GateConfig.KeepAllCommands.AddRange(new[]
             {
-                "PurchaseComplete", "ShopBuyOffer", "ShopClaimDaily", "ShopBuyItem", "SeasonPassClaim", "SeasonPassClaimAll", "FundClaim", "PassesClaimAll",
+                "PurchaseComplete", "ShopClaimDaily", "ShopBuyItem", "SeasonPassClaim", "SeasonPassClaimAll", "FundClaim", "PassesClaimAll",
                 "MailClaim", "MailClaimAll", "GachaPull", "SummonPull", "SummonExchangeBuy", "SummonPassClaim", "SummonPassClaimAll",
             });
         }
