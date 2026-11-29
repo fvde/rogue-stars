@@ -126,6 +126,13 @@ namespace RogueStars.Client.PlayTests
                 yield return Wait(0.4f);
                 yield return Shot("h02_home_midgame");
             }
+            // the portal map (mid-game) with its chapter rewards (owner 2026-11-29: the Chapter shortcut merged into the map)
+            SetupCapture(1080, 2400);
+            Ui.Clear(_app.ModalLayer);
+            _app.Router.Reset(new HubScreen());
+            _app.Open("portals");
+            yield return Wait(0.6f);
+            yield return Shot("h03_portal_map_chapter");
 
             // ---- each sky before / after the calm treatment (mid-game, 1080×2400) ----
             SetupCapture(1080, 2400);

@@ -394,6 +394,8 @@ namespace RogueStars.Client.App
             }
             else if (ActiveMainTab != null && App?.Session.State == null) nav = MainTabBarHeight;
             if (Footer != null && !Mathf.Approximately(Footer.anchoredPosition.y, nav)) Footer.anchoredPosition = new Vector2(0, nav);
+            // a footer whose height depends on the screen's state (the portal map's chapter strip on the Main tab) follows it
+            if (Footer != null && FooterHeight > 0 && !Mathf.Approximately(Footer.sizeDelta.y, FooterHeight)) Footer.sizeDelta = new Vector2(Footer.sizeDelta.x, FooterHeight);
             float bottom = (FooterHeight > 0 ? FooterHeight : 0) + nav;
             if (!Mathf.Approximately(BodyFrame.offsetMax.y, -top) || !Mathf.Approximately(BodyFrame.offsetMin.y, bottom))
             {
@@ -520,6 +522,7 @@ namespace RogueStars.Client.App
                 return;
             }
             if (_help != null) _help.gameObject.SetActive(UnlockedIntroFeatures().Count > 0);
+            SyncKitChrome(); // the footer's height may follow the state
             if (_scroll != null && _scrollTarget != null || !Application.isPlaying)
             {
                 Canvas.ForceUpdateCanvases();

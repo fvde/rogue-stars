@@ -102,7 +102,7 @@ namespace RogueStars.Client.Tests
             // the nav and the quick band keep every slot: the rest is there, locked (owner, 2026-11-28)
             Assert.That(Tabs(), Is.EqualTo(AllTabs), "all five tabs from day 1");
             Assert.That(LockedTabs(), Is.EqualTo(new[] { "Tab:worm", "Tab:city", "Tab:arena" }));
-            Assert.That(LockedQuick(), Is.EqualTo(new[] { "Feature:map", "Feature:chapter_rewards", "Feature:patrol", "Feature:challenges" }));
+            Assert.That(LockedQuick(), Is.EqualTo(new[] { "Feature:map", "Feature:gather", "Feature:challenges" }));
             var others = buttons.Where(n => n != "PlayButton" && !n.StartsWith("Tab:") && !n.StartsWith("Feature:") && n != "Side:offer" && n != "TapTarget"
                 && n != "ProfileChip" && !n.StartsWith("ChipBg:")).ToList();
             Assert.That(others, Is.Empty, "nothing else on the day-1 hub: " + string.Join(", ", others));
@@ -112,9 +112,9 @@ namespace RogueStars.Client.Tests
             Assert.That(_f.App.Router.Current, Is.SameAs(before));
             Assert.That(_f.App.Feedback.LastTip, Is.EqualTo(HubLayout.LockedHint(C, "Worm", Features.Parts)));
             Assert.That(_f.App.Feedback.LastTip, Does.Match(@"^Worm unlocks at level \d+$"));
-            hub.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Feature:patrol").onClick.Invoke();
+            hub.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Feature:gather").onClick.Invoke();
             Assert.That(_f.App.Router.Current, Is.SameAs(before));
-            Assert.That(_f.App.Feedback.LastTip, Does.StartWith("Patrol unlocks"));
+            Assert.That(_f.App.Feedback.LastTip, Does.StartWith("Gather unlocks"));
             Assert.That(Named(hub.Root, "TeaserText").text, Is.EqualTo(Banner(1)));
             Assert.That(Named(hub.Root, "Figure"), Is.Null);
 
@@ -203,7 +203,7 @@ namespace RogueStars.Client.Tests
             Unlock(Features.Parts);
             Assert.That(Tabs(), Is.EqualTo(AllTabs));
             Assert.That(LockedTabs(), Is.EqualTo(new[] { "Tab:city", "Tab:arena" }));
-            Assert.That(LockedQuick(), Is.EqualTo(new[] { "Feature:patrol", "Feature:challenges" }));
+            Assert.That(LockedQuick(), Is.EqualTo(new[] { "Feature:gather", "Feature:challenges" }));
             Assert.That(ButtonNames(Hub.Root), Does.Contain("Side:quests"));
             Unlock(Features.BiomassFarm);
             Assert.That(LockedTabs(), Is.EqualTo(new[] { "Tab:arena" }));
