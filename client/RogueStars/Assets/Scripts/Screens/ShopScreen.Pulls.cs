@@ -9,13 +9,17 @@ using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace RogueStars.Client.Screens
 {
     /// <summary>
-    /// The Shop's pull sections (owner, 2026-11-27): Aliens / Blueprints / Parts (paid with Signals / Schematics / Crates),
-    /// featured mythic banners with countdown, the visible fixed pity counters ("Mythic x/100", "Legendary x/40") and the
-    /// 10-pull rule, published odds, 1×/10× pulls, ad pull, reveal (blueprints / aliens: NEW or +50 shards).
+    /// The Shop's pull sections (owner, 2026-11-27): Aliens / Blueprints / Parts (paid with Signals / Schematics / Crates).
+    /// Owner review 2026-11-29 ("the items / aliens / blueprints being featured inside in a gorgeous way; hide pity, odds and
+    /// all the technical stuff in a ?"): each section is the featured banner on kit v3 art with the featured items on their
+    /// rarity pedestals, then the pull buttons; the visible fixed pity ("Mythic x/100", "Legendary x/40"), the 10-pull rule,
+    /// the featured share and the published odds sit in the banner's "?" dialog (<see cref="PullInfo"/>). Reveal: blueprints /
+    /// aliens NEW or +50 shards.
     /// </summary>
     public sealed partial class ShopScreen
     {
@@ -36,58 +40,155 @@ namespace RogueStars.Client.Screens
             return list;
         }
 
+        /// <summary>Height of the featured banner (<c>05 modal_reward</c>: gold wings and star on top, light rays from the bottom).</summary>
+        public const float BannerHeight = 800;
+
+        /// <summary>
+        /// A pull section: the Featured / Standard chips (while a banner runs), the banner (<see cref="BannerHero"/>), then the
+        /// pull buttons: the free 10× (gold, the red "!"), Pull ×1 / ×10 with the pull currency (<c>price_button_purple</c>) and
+        /// with Diamonds (<c>price_button_blue</c>), the ad pull. A cost the balance does not cover turns red.
+        /// </summary>
         private void BuildPulls(RectTransform body, GachaType type)
         {
             if (!Content.GachaConfig.Types.TryGetValue(type, out var def)) { Note(body, "Not available."); return; }
 
             var banner = GachaSystem.ActiveBanner(Content, type, Now);
-            var mode = Ui.Row(body, 76, 10);
-            Ui.Button(mode, "Featured banner", () => { _standard = false; Refresh(); }, !_standard ? Theme.Accent : Theme.Button, -1, 76, banner != null);
-            Ui.Button(mode, "Standard", () => { _standard = true; Refresh(); }, _standard || banner == null ? Theme.Accent : Theme.Button, -1, 76);
+            if (banner != null)
+            {
+                var mode = Kit.TabChips(body, new[] { "Featured", "Standard" }, _standard ? 1 : 0, i => { _standard = i == 1; Refresh(); }, 76);
+                mode.Buttons[0].transform.parent.name = "BannerMode";
+                foreach (var b in mode.Buttons) b.name = "Mode:" + b.name.Substring(b.name.IndexOf(':') + 1); // not section chips ("Tab:")
+            }
             bool useBanner = banner != null && !_standard;
-
-            // SG2: the banner card — featured art, light text on the rarity red, pity as two bars
-            var mythicRed = Theme.RarityColor(Rarity.Mythic);
-            var card = Card(body, useBanner ? Color.Lerp(mythicRed, Theme.Panel, 0.45f) : Theme.PanelAlt);
-            card.name = "BannerCard";
-            if (useBanner)
-            {
-                var th = banner.Theme;
-                Ui.Display(card, th.Name, Theme.FontLarge, Theme.Text, TextAnchor.MiddleCenter, "BannerName");
-                FeaturedArt(card, th.FeaturedKind, th.FeaturedId);
-                Ui.Display(card, "Featured: " + FeaturedLine(th), Theme.FontNormal, Theme.Cream, TextAnchor.MiddleCenter, "Featured").textWrappingMode = TextWrappingModes.Normal;
-                Ui.Label(card, Fmt.Whole(th.FeaturedShare * 100) + "% of each featured tier's results are featured", Theme.FontSmall, Theme.Cream, TextAnchor.MiddleCenter, "FeaturedShare");
-                Live(Ui.Label(card, "", Theme.FontSmall, Theme.Cream, TextAnchor.MiddleCenter, "EndsIn"), () => "Ends in " + Fmt.Duration(banner.EndMs - Now));
-            }
-            else
-            {
-                Ui.Display(card, PullSectionName(type) + " — standard pool", Theme.FontLarge, Theme.Text, TextAnchor.MiddleCenter, "BannerName");
-                FeaturedArt(card, null, null);
-            }
-            PityRow(card, type, def);
-            Ui.Button(card, "Published odds", () => OddsModal(type, useBanner ? banner.Id : null), Theme.Button, -1, 70);
-
             string bannerId = useBanner ? banner.Id : null;
+            BannerHero(body, type, useBanner ? banner : null);
+
             long tokens = State.Wallet.Get(def.TokenCurrency);
             long dia = State.Wallet.Get(Currencies.Diamonds);
+            var tokenIcon = KitV2.CurrencyIcon(def.TokenCurrency);
+            var diaIcon = KitV2.CurrencyIcon(Currencies.Diamonds);
             int free = State.Gacha.FreePulls(type);
             if (free > 0)
-                PullButton(body, "Free 10×" + (free > 1 ? " (" + free + ")" : ""), SummonArt.IconOfCurrency(def.TokenCurrency), "free", true,
-                    () => Pull(type, 10, GachaPayment.Free, bannerId), Theme.Good, "Pull:10:free");
-            var row = Ui.Row(body, 130, 14, null, 0, "TokenPulls");
-            PullButton(row, "1×", SummonArt.IconOfCurrency(def.TokenCurrency), TokenCost(def.TokenCost1, def.TokenCurrency), tokens >= def.TokenCost1, () => Pull(type, 1, GachaPayment.Tokens, bannerId), Theme.Accent, "Pull:1:tokens");
-            PullButton(row, "10×", SummonArt.IconOfCurrency(def.TokenCurrency), TokenCost(def.TokenCost10, def.TokenCurrency), tokens >= def.TokenCost10, () => Pull(type, 10, GachaPayment.Tokens, bannerId), Theme.Accent, "Pull:10:tokens");
-            var row2 = Ui.Row(body, 130, 14, null, 0, "DiamondPulls");
-            PullButton(row2, "1×", "diamond", Fmt.Num(def.DiamondCost1), dia >= def.DiamondCost1, () => Pull(type, 1, GachaPayment.Diamonds, bannerId), Theme.Premium, "Pull:1:diamonds");
-            PullButton(row2, "10×", "diamond", Fmt.Num(def.DiamondCost10), dia >= def.DiamondCost10, () => Pull(type, 10, GachaPayment.Diamonds, bannerId), Theme.Premium, "Pull:10:diamonds");
+            {
+                var fb = KitShop.PriceButton(body, KitShop.Coins, "Free 10× pull" + (free > 1 ? " (" + free + ")" : ""), tokenIcon,
+                    () => Pull(type, 10, GachaPayment.Free, bannerId), -1, 100, true, "Pull:10:free");
+                Kit.NotifyDot(fb.transform); // the one red "!": a free 10× waits
+            }
+            var grid = Ui.Row(body, 0, 18, null, 0, "PullButtons");
+            grid.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
+            foreach (int n in new[] { 1, 10 })
+            {
+                int count = n;
+                long tokenCost = n == 1 ? def.TokenCost1 : def.TokenCost10, diaCost = n == 1 ? def.DiamondCost1 : def.DiamondCost10;
+                var col = Ui.Column(grid, 10, 0, null, "Pull×" + n);
+                Ui.Size(col, -1, -1, 1);
+                var cap = KitLabel.Label(col, "Pull ×" + n, 42, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Caption", false);
+                Ui.Size(cap.rectTransform, -1, 52, 1, 0);
+                PullButton(col, KitShop.Summon, tokenIcon, Fmt.Num(tokenCost), tokens >= tokenCost, () => Pull(type, count, GachaPayment.Tokens, bannerId), "Pull:" + n + ":tokens");
+                PullButton(col, KitShop.Diamonds, diaIcon, Fmt.Num(diaCost), dia >= diaCost, () => Pull(type, count, GachaPayment.Diamonds, bannerId), "Pull:" + n + ":diamonds");
+            }
             if (!string.IsNullOrEmpty(def.AdPlacementId))
             {
                 int left = ShopSystem.AdViewsLeft(State, Content, def.AdPlacementId, Now);
-                Ui.Button(body, "Free pull (ad) — " + left + " left today", () => Session.Ads.Show(def.AdPlacementId, ad =>
+                KitShop.PriceButton(body, left > 0 ? KitShop.Coins : KitShop.Off, "Free pull (ad) · " + left + " left today", null, () => Session.Ads.Show(def.AdPlacementId, ad =>
                 {
                     if (ad.Ok) Pull(type, 1, GachaPayment.Ad, bannerId, ad.Value);
-                }), Theme.Good, -1, Theme.ButtonHeight, left > 0);
+                }), -1, 100, left > 0, "Pull:1:ad");
             }
+        }
+
+        /// <summary>
+        /// The banner on <c>05 modal_reward</c>: the headline featured item big on its tier's pedestal and aura
+        /// (<see cref="KitReveal.Pedestal"/>), up to two more featured items on smaller pedestals beside it (named), the headline's
+        /// name and its tier on the tier's ribbon (<see cref="KitRarity"/>); on top the banner's name, the time left and the round
+        /// "?" (<see cref="PullInfo"/>). The standard pool shows an Epic crate (every 10× holds an Epic or better).
+        /// </summary>
+        private void BannerHero(RectTransform body, GachaType type, ActiveBannerInfo banner)
+        {
+            var hero = Ui.Rect(body, "BannerCard");
+            Ui.Size(hero, -1, BannerHeight, 1, 0);
+            var frame = hero.gameObject.AddComponent<Image>();
+            frame.raycastTarget = false;
+            if (!Kit3Art.Apply(frame, Kit3Art.Get(Kit3Art.Panels + "modal_reward"))) frame.color = Theme.PanelAlt;
+
+            var th = banner?.Theme;
+            if (th == null)
+            {
+                var crate = KitReveal.Crate(hero, (int)Rarity.Epic, 440, "FeaturedStage");
+                At(crate.Stage.Root, 0.5f, 0, 0, 90, 440, 528);
+            }
+            else
+            {
+                // the headline item and the further featured ones, Mythic before Legendary
+                var all = new List<BannerFeature>();
+                foreach (var tier in new[] { Rarity.Mythic, Rarity.Legendary }) all.AddRange(th.FeaturedIn(tier));
+                if (all.Count == 0) all.Add(new BannerFeature { Kind = th.FeaturedKind, Id = th.FeaturedId, Rarity = th.FeaturedRarity, Tier = th.FeaturedTier });
+                var head = all[0];
+                for (int i = 1; i < all.Count && i <= 2; i++) FeaturedStage(hero, all[i], i == 1 ? 0.15f : 0.85f, 210, 250, "FeaturedSide" + i, true);
+                FeaturedStage(hero, head, 0.5f, 380, 210, "FeaturedStage", false);
+                var name = KitLabel.Label(hero, FeaturedName(head.Kind, head.Id), 54, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Featured", false);
+                At(name.rectTransform, 0.5f, 0, 0, 160, all.Count > 1 ? 480 : 820, 66); // clear of the side names
+                KitLabel.Fit(name, 30);
+                var ribbon = KitShop.Tag(hero, KitRarity.Of((int)head.Tier).Ribbon, head.Tier.ToString(), 300, 90, "FeaturedTier");
+                At(ribbon, 0.5f, 0, 0, 70, 300, 90);
+                if (all.Count > 3)
+                {
+                    var more = KitLabel.Label(hero, "+" + (all.Count - 3) + " more featured", 28, Theme.Cream, TextAlignmentOptions.Center, false, KitLabelStyle.Outlined, "MoreFeatured", false);
+                    At(more.rectTransform, 0.85f, 0, 0, 170, 220, 40);
+                    KitLabel.Fit(more, 20);
+                }
+            }
+
+            // on top of the stage: the name, the "?", the time left on an amber ribbon over the frame's top left
+            var title = KitLabel.Label(hero, th != null ? th.Name : "Standard " + PullSectionName(type), 58, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "BannerName", false);
+            At(title.rectTransform, 0.5f, 1, 0, -100, 640, 72);
+            KitLabel.Fit(title, 34);
+            if (banner != null)
+            {
+                var tag = KitShop.Tag(hero, "amber", "", 400, 84, "Tag:Ends");
+                At(tag, 0, 1, 220, -10, 400, 84);
+                var ends = tag.Find("Text").GetComponent<TMP_Text>();
+                ends.name = "EndsIn";
+                Live(ends, () => Fmt.Duration(banner.EndMs - Now) + " left");
+            }
+            var help = KitV2.HelpButton(hero, () => PullInfo(type, banner?.Id), 92);
+            help.name = "PullInfo";
+            At((RectTransform)help.transform, 1, 1, -96, -90, 92, 92);
+        }
+
+        /// <summary>A featured item on its tier's pedestal and aura, the art bobbing above the disc; side ones smaller, named.</summary>
+        private void FeaturedStage(RectTransform hero, BannerFeature f, float x, float w, float bottom, string name, bool side)
+        {
+            var st = KitReveal.Pedestal(hero, (int)f.Tier, w, name);
+            st.Root.anchorMin = st.Root.anchorMax = new Vector2(x, 0);
+            st.Root.pivot = new Vector2(0.5f, 0);
+            st.Root.anchoredPosition = new Vector2(0, bottom);
+            var art = SummonKit.Img(st.Root, FeaturedSprite(f.Kind, f.Id), "FeaturedSprite");
+            float a = w * 0.8f;
+            SummonKit.Place(art, new Vector2(0.5f, 0), new Vector2(0, w * 0.34f), new Vector2(a, a));
+            if (Application.isPlaying) UiBob.On(art.rectTransform, w * 0.02f, 2.4f);
+            if (!side) return;
+            var label = KitLabel.Label(st.Root, FeaturedName(f.Kind, f.Id), 28, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "SideName", false);
+            SummonKit.Place(label.rectTransform, new Vector2(0.5f, 0), new Vector2(0, -38), new Vector2(w + 40, 40));
+            KitLabel.Fit(label, 20);
+        }
+
+        /// <summary>The featured item's art: the alien, the building, the part's icon (any other reward: its icon).</summary>
+        private static Sprite FeaturedSprite(string kind, string id)
+        {
+            var art = kind == RewardKinds.Alien ? ArtCatalog.Alien(id) : null;
+            return art != null ? art : SummonArt.RewardIcon(new Reward(kind, id, 1));
+        }
+
+        /// <summary>Placement outside any layout: anchor (<paramref name="ax"/>, <paramref name="ay"/>), pivot (0.5, ay), offset and size.</summary>
+        private static void At(RectTransform rt, float ax, float ay, float x, float y, float w, float h)
+        {
+            var le = rt.GetComponent<LayoutElement>();
+            if (le != null) le.ignoreLayout = true;
+            rt.anchorMin = rt.anchorMax = new Vector2(ax, ay);
+            rt.pivot = new Vector2(0.5f, ay);
+            rt.anchoredPosition = new Vector2(x, y);
+            rt.sizeDelta = new Vector2(w, h);
         }
 
         /// <summary>"Parts pull" (the pull type's name, ContentDb.Gacha).</summary>
@@ -96,14 +197,12 @@ namespace RogueStars.Client.Screens
         /// <summary>"1 Signal" / "10 Crates" (the pull type's currency).</summary>
         public static string TokenCost(long n, string currency) => Fmt.Amount(n, currency);
 
-        private static void PullButton(Transform row, string caption, string icon, string cost, bool can, System.Action onClick, Color face, string name)
+        /// <summary>A pull price button (kit v3 <c>price_button_&lt;colour&gt;</c>, currency icon + cost); the cost turns red when the balance is short.</summary>
+        private static void PullButton(Transform col, string colour, Sprite icon, string cost, bool can, System.Action onClick, string name)
         {
-            var b = SummonKit.ActionButton(row, caption, icon, cost, onClick, face, -1, 130, can, name);
-            if (!can)
-            {
-                // the cost turns red when the balance is short (SM2/SG2: show the price, not have/need)
-                foreach (var t in b.GetComponentsInChildren<TMP_Text>(true)) if (t.name == "Count") t.color = Theme.Bad;
-            }
+            var b = KitShop.PriceButton(col, colour, cost, icon, onClick, -1, 96, can, name);
+            if (can) return;
+            foreach (var t in b.GetComponentsInChildren<TMP_Text>(true)) if (t.name == "Text") t.color = Theme.Bad; // SM2/SG2: the price, not have/need
         }
 
         /// <summary>Every featured item, by tier: "Laboratory (Mythic) · Blueprint Relay, Alien Signal Beacon, Part Fabricator (Legendary)".</summary>
@@ -126,22 +225,6 @@ namespace RogueStars.Client.Screens
             if (kind == RewardKinds.Alien) return Content.AlienType(id)?.Name ?? id;
             if (kind == RewardKinds.Blueprint) return Content.Blueprint(id)?.Name ?? id;
             return Fmt.Reward(new Reward(kind, id, 1), Content);
-        }
-
-        /// <summary>The featured art on the banner: the alien's / building's sprite when it has one, else a glowing mythic emblem (placeholder).</summary>
-        private void FeaturedArt(Transform card, string kind, string id)
-        {
-            var holder = Ui.Rect(card, "FeaturedArt");
-            Ui.Size(holder, -1, 300, 1, 0);
-            var glow = Ui.Panel(holder, new Color(1f, 0.55f, 0.55f, kind != null ? 0.35f : 0.15f), "Glow");
-            glow.sprite = UiShapes.Circle;
-            glow.raycastTarget = false;
-            SummonKit.Place(glow, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(290, 290));
-            UiPulse.On(glow, 0.06f, 1.8f, 1);
-            var art = kind == RewardKinds.Alien ? ArtCatalog.Alien(id) : kind == RewardKinds.Blueprint ? ArtCatalog.Building(id) : null;
-            var img = SummonKit.Img(holder, art != null ? art : SummonArt.Icon(kind == null ? "token" : "star"), "FeaturedSprite");
-            SummonKit.Place(img, new Vector2(0.5f, 0.5f), Vector2.zero, art != null ? new Vector2(280, 280) : new Vector2(200, 200));
-            UiBob.On(img.rectTransform, 8, 2.4f);
         }
 
         /// <summary>
@@ -168,7 +251,6 @@ namespace RogueStars.Client.Screens
             var bar = Ui.Bar(row, value, Theme.RarityColor(r), null, 30);
             bar.Holder.name = name + "Bar";
         }
-        private void PityRow(Transform parent, GachaType type, GachaTypeDef def) => PityRow(parent, type, def, State, Content);
 
         private string _lastBanner;
 
@@ -210,27 +292,39 @@ namespace RogueStars.Client.Screens
             return PullReveal.Show(App.ModalLayer, PullReveal.FromGacha(result, Content, State, Now), o);
         }
 
-        private void OddsModal(GachaType type, string bannerId)
+        /// <summary>
+        /// The banner's "?" ("Modal:PullInfo"): every featured item by tier, the featured share and the time left (a banner),
+        /// the visible pity counters and rule (<see cref="PityRow"/>), the published odds by tier and the shard note.
+        /// </summary>
+        public UiModal PullInfo(GachaType type, string bannerId)
         {
+            if (!Content.GachaConfig.Types.TryGetValue(type, out var def)) return null;
+            var banner = bannerId != null ? GachaSystem.ActiveBanner(Content, type, Now) : null;
             var odds = GachaSystem.GetOdds(Content, type, bannerId, Now);
-            Modal("Published odds", b =>
+            return KitV2.Dialog(App.ModalLayer, banner != null ? banner.Theme.Name : "Standard " + PullSectionName(type), b =>
             {
+                if (banner != null)
+                {
+                    var th = banner.Theme;
+                    Ui.Display(b, "Featured: " + FeaturedLine(th), Theme.FontNormal, Theme.Cream, TextAnchor.MiddleCenter, "FeaturedLine").textWrappingMode = TextWrappingModes.Normal;
+                    Ui.Label(b, Fmt.Whole(th.FeaturedShare * 100) + "% of each featured tier's results are featured · ends in " + Fmt.Duration(banner.EndMs - Now),
+                        Theme.FontSmall, Theme.Cream, TextAnchor.MiddleCenter, "FeaturedShare");
+                }
+                PityRow(b, type, def, State, Content);
+                Ui.Display(b, "Published odds", Theme.FontNormal, Theme.Gold, TextAnchor.MiddleLeft, "OddsTitle");
                 foreach (var tier in odds.Tiers)
                 {
-                    Ui.Label(b, tier.Tier + ": " + Fmt.Odds(tier.Percent) + (tier.FeaturedPercent > 0 ? " · " + Fmt.Whole(tier.FeaturedPercent) + "% featured" : ""), Theme.FontNormal, Theme.RarityColor(tier.Tier));
                     var items = new List<string>();
                     foreach (var it in tier.Items)
                     {
                         if (items.Count >= 6) { items.Add("…"); break; }
                         items.Add(Fmt.Reward(new Reward(it.Kind, it.Id, it.Amount, it.Rarity), Content) + (it.Featured ? " (featured)" : "") + " " + Fmt.Odds(it.Percent));
                     }
-                    Ui.Label(b, string.Join(", ", items), 20, Theme.TextDim);
+                    Ui.Label(b, "<b>" + tier.Tier + " " + Fmt.Odds(tier.Percent) + (tier.FeaturedPercent > 0 ? " · " + Fmt.Whole(tier.FeaturedPercent) + "% featured" : "") + "</b>  "
+                        + string.Join(", ", items), 22, Theme.RarityColor(tier.Tier), TextAnchor.MiddleLeft, "Odds:" + tier.Tier).richText = true;
                 }
-                Note(b, "Fixed pity: the " + odds.MythicPity + "th pull without a Mythic is a Mythic; the " + odds.LegendaryPity
-                    + "th without a Legendary or better is at least Legendary. No other pity, nothing hidden.");
-                if (odds.TenPullGuarantee) Note(b, "10× pull: at least one " + odds.TenPullMinTier + " or better.");
                 if (odds.BatchShards > 0 && type != GachaType.Part) Note(b, "A blueprint or alien is " + odds.BatchShards + " shards: the first unlocks it.");
-            });
+            }, null, KitV2.DialogWidth, null, "PullInfo");
         }
     }
 }

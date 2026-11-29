@@ -74,9 +74,12 @@ namespace RogueStars.Client.PlayTests
             _app.Router.Push(signals);
             yield return Wait(0.3f);
             yield return Wait(0.4f);
-            Assert.That(TextOf(signals.Root, "PityMythic"), Is.EqualTo("Mythic 63/100"));
-            Assert.That(TextOf(signals.Root, "PityLegendary"), Is.EqualTo("Legendary 27/40"));
+            Click(signals.Root, "PullInfo"); // the counters sit behind the banner's "?"
+            yield return Wait(0.4f);
+            Assert.That(TextOf(_app.ModalLayer, "PityMythic"), Is.EqualTo("Mythic 63/100"));
+            Assert.That(TextOf(_app.ModalLayer, "PityLegendary"), Is.EqualTo("Legendary 27/40"));
             yield return Shot("pulls_01_signals_pity");
+            Ui.Clear(_app.ModalLayer);
             var r = _svc.ExecuteNow(new GachaPull { PullType = GachaType.Alien, Count = 10, Payment = GachaPayment.Tokens });
             Assert.That(r.Ok, Is.True, r.Error);
             signals.Reveal((GachaPullResult)r.Payload).Root.GetComponent<PullRevealPlayer>().Skip(); // the end state of the shared reveal (SG1)
@@ -85,8 +88,11 @@ namespace RogueStars.Client.PlayTests
             Ui.Clear(_app.ModalLayer);
             signals.Rebuild();
             yield return Wait(0.3f);
-            Assert.That(TextOf(signals.Root, "PityMythic"), Does.EndWith("/100"));
+            Click(signals.Root, "PullInfo");
+            yield return Wait(0.3f);
+            Assert.That(TextOf(_app.ModalLayer, "PityMythic"), Does.EndWith("/100"));
             yield return Shot("pulls_03_signals_after_pull");
+            Ui.Clear(_app.ModalLayer);
 
             // ---- summon event Luck out of 100 ----
             var hub = new SummonEventScreen(SummonEventType.Hero);

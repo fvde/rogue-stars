@@ -36,31 +36,57 @@ namespace RogueStars.Client.Tests
         private static Button Find(Transform root, string name) => root.GetComponentsInChildren<Button>(true).FirstOrDefault(b => b.name == name);
 
         [Test]
-        public void Signals_ShowTheVisiblePityCounters_InRarityColours_AndTheTenPullRule()
+        public void Signals_ShowTheVisiblePityCounters_InRarityColours_AndTheTenPullRule_BehindTheBannersQuestionMark()
         {
             UnlockAll();
             S.Gacha.For(GachaType.Part).SinceMythic = 37;
             S.Gacha.For(GachaType.Part).SinceLegendary = 12;
             var screen = new ShopScreen(GachaType.Part); // the Shop's Parts section
             _f.App.Router.Push(screen);
-            var mythic = FindText(screen.Root.transform, "PityMythic");
-            var legendary = FindText(screen.Root.transform, "PityLegendary");
+            // the main view keeps what is featured, the costs and the pull buttons (owner review 2026-11-29)
+            Assert.That(FindText(screen.Root.transform, "PityMythic"), Is.Null);
+            Assert.That(FindText(screen.Root.transform, "PityRule"), Is.Null);
+            Assert.That(Find(screen.Root.transform, "Pull:1:tokens"), Is.Not.Null);
+            Assert.That(Find(screen.Root.transform, "Pull:10:diamonds"), Is.Not.Null);
+            Find(screen.Root.transform, "PullInfo").onClick.Invoke();
+            var layer = _f.App.ModalLayer;
+            var mythic = FindText(layer, "PityMythic");
+            var legendary = FindText(layer, "PityLegendary");
             Assert.That(mythic.text, Is.EqualTo("Mythic 37/100"));
             Assert.That(legendary.text, Is.EqualTo("Legendary 12/40"));
             Assert.That(mythic.color, Is.EqualTo(Theme.RarityColor(Rarity.Mythic)));
             Assert.That(legendary.color, Is.EqualTo(Theme.RarityColor(Rarity.Legendary)));
-            var rule = FindText(screen.Root.transform, "PityRule").text;
+            var rule = FindText(layer, "PityRule").text;
             StringAssert.Contains("at least one Epic", rule);
             StringAssert.Contains("never changes", rule);
+            Assert.That(FindText(layer, "Odds:Mythic"), Is.Not.Null, "the published odds sit in the same dialog");
+            Ui.Clear(layer);
 
-            // A pull moves the counters on the rebuilt screen.
+            // A pull moves the counters in the dialog.
             S.Wallet.Add(Currencies.Diamonds, 10_000);
             var r = _f.Service.ExecuteNow(new GachaPull { PullType = GachaType.Part, Count = 1, Payment = GachaPayment.Diamonds });
             Assert.That(r.Ok, Is.True, r.Error);
             var res = (GachaPullResult)r.Payload;
             screen.Rebuild();
-            Assert.That(FindText(screen.Root.transform, "PityMythic").text, Is.EqualTo("Mythic " + res.Pity.Mythic + "/100"));
+            Find(screen.Root.transform, "PullInfo").onClick.Invoke();
+            Assert.That(FindText(layer, "PityMythic").text, Is.EqualTo("Mythic " + res.Pity.Mythic + "/100"));
             Assert.That(res.Pity.Mythic, Is.EqualTo(res.Items[0].Tier == Rarity.Mythic ? 0 : 38));
+        }
+
+        [Test]
+        public void PullBanner_ShowsTheFeaturedItem_OnItsTierPedestal_WithNameAndRibbon()
+        {
+            UnlockAll();
+            var screen = new ShopScreen(GachaType.Alien);
+            _f.App.Router.Push(screen);
+            var banner = GachaSystem.ActiveBanner(C, GachaType.Alien, _f.App.Session.NowMs);
+            Assume.That(banner, Is.Not.Null);
+            var card = screen.Root.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "BannerCard");
+            Assert.That(FindText(card, "BannerName").text, Is.EqualTo(banner.Theme.Name));
+            Assert.That(FindText(card, "Featured").text, Is.EqualTo(C.AlienType(banner.Theme.FeaturedId).Name));
+            Assert.That(card.GetComponentsInChildren<RectTransform>(true).Any(t => t.name == "FeaturedStage"), Is.True);
+            Assert.That(card.GetComponentsInChildren<Image>(true).First(i => i.name == "FeaturedSprite").sprite, Is.Not.Null);
+            Assert.That(FindText(card, "FeaturedShare"), Is.Null);
         }
 
         [Test]

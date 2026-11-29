@@ -73,6 +73,12 @@ title band, message bar, cancel / confirm labels on the baked faces). Shop use: 
 `mascot_worm` + `burst_gold` "x2" (shown while a pack still doubles), `divider_star`, then the ladder three to a row; offers on
 `premium_panel` with 04 key art (starter `diamond_chest`, rolling `cargo_blue`, flash `cargo_orange`, gift `diamond_capsule` / a
 crate) and ribbon tags (once, days, time left); items in `product_frame` by price; the Monthly Pass card on `premium_panel`.
+Pull sections (Aliens / Blueprints / Parts, owner review 2026-11-29): the banner on `05 modal_reward` (its rays rise behind the
+stage) with the banner name, time left and the round "?" (pity, odds, featured share in one dialog), the headline featured item
+(alien sprite, building, part icon) big on its tier's `pedestal_` + `aura_` (`KitReveal.Pedestal`), up to two more featured items on
+smaller pedestals beside it, the name and the tier on its `KitRarity` ribbon; the standard pool an Epic crate. Below: free 10×
+`price_button_gold` with the red "!", Pull ×1 / ×10 in two columns, the pull currency on `price_button_purple`, Diamonds on
+`price_button_blue`, the ad pull gold.
 
 ## Run decisions (`KitRun`)
 
