@@ -28,8 +28,8 @@ namespace RogueStars.Client.World
     public sealed class CityWorld
     {
         public const int Layer = 29;
-        /// <summary>Zoom stops (view width in world units): overview and edit (one step in); pinches stay within Min..Max.</summary>
-        public const float OverviewWidth = 12.5f, EditWidth = 9f, MinWidth = 6f, MaxWidth = 24f;
+        /// <summary>Zoom stops (view width in world units): overview and edit (one step in); pinches stay within Min..Max. Owner 2026-11-29: the overview was too far away (was 12.5 / 9 / 6 / 24).</summary>
+        public const float OverviewWidth = 9f, EditWidth = 6.5f, MinWidth = 4.5f, MaxWidth = 20f;
         public const int SpriteBudget = 180;
         public const int MaxLamps = 10, MaxFx = 36;
         public const float WalkerHeight = 0.74f;
@@ -87,7 +87,11 @@ namespace RogueStars.Client.World
         private readonly Transform _content;
         private readonly int _gw, _gh;
         private readonly ContentDb _c;
-        private SpriteRenderer _terrain, _grid, _night, _vignette, _fire, _fireGlow, _saucer, _drill, _ghostBody;
+        private SpriteRenderer _terrain, _grid, _night, _vignette, _fire, _fireGlow, _saucer, _plaza, _drill, _ghostBody;
+        /// <summary>Sorting order of the plaza art: above the terrain and the edit grid, under the edit marks and everything standing.</summary>
+        public const int PlazaOrder = -29985;
+        /// <summary>The plaza art (null: the code-drawn stand-ins, the campfire and the saucer).</summary>
+        public SpriteRenderer PlazaArt => _plaza;
         private Texture2D _terrainTex, _gridTex;
         private string _terrainKey;
         private float _gridAlpha = 0.15f;
@@ -331,15 +335,28 @@ namespace RogueStars.Client.World
             var t = c.CityTuning;
             var fire = Pos(t.FireX, t.FireY);
             _lastFire = fire;
-            if (_fire == null)
+            if (_fireGlow != null) return;
+            _fireGlow = Sr("FireGlow", CityArt.Glow(), fire + new Vector2(0, 0.35f), 32110);
+            _fireGlow.transform.localScale = Vector3.one * 2.6f;
+            var plaza = CityArt.Plaza();
+            if (plaza != null)
             {
-                _fireGlow = Sr("FireGlow", CityArt.Glow(), fire + new Vector2(0, 0.35f), 32110);
-                _fireGlow.transform.localScale = Vector3.one * 2.6f;
-                _fire = Standing("Fire", CityArt.Fire(), fire, 1.25f, 1.3f, Order(t.FireX, t.FireY) + 5);
-                _saucer = Standing("Saucer", CityArt.Saucer(), Pos(t.PlazaX + 0.1f, t.PlazaY + 0.1f), 2.0f, 1.3f, Order(t.PlazaX, t.PlazaY) + 4);
-                PropFx.Apply(_fire, PropFx.LookOfSprite(_fire.sprite));
-                PropFx.Apply(_saucer, PropFx.LookOfSprite(_saucer.sprite));
+                // the owner's plaza art: one ground piece on the 3 x 3 plaza (its plate centre on the plaza centre, the fireplace
+                // over the fire cell), drawn just above the terrain so walkers and buildings stand on it
+                var holder = new GameObject("Plaza") { layer = Layer };
+                holder.transform.SetParent(_content, false);
+                holder.transform.localPosition = FootprintCentre(t.PlazaX, t.PlazaY, t.PlazaSize, t.PlazaSize);
+                var go = new GameObject("Sprite") { layer = Layer };
+                go.transform.SetParent(holder.transform, false);
+                _plaza = go.AddComponent<SpriteRenderer>();
+                _plaza.sortingOrder = PlazaOrder;
+                FitBuilding(_plaza, plaza, true, t.PlazaSize, t.PlazaSize);
+                return;
             }
+            _fire = Standing("Fire", CityArt.Fire(), fire, 1.25f, 1.3f, Order(t.FireX, t.FireY) + 5);
+            _saucer = Standing("Saucer", CityArt.Saucer(), Pos(t.PlazaX + 0.1f, t.PlazaY + 0.1f), 2.0f, 1.3f, Order(t.PlazaX, t.PlazaY) + 4);
+            PropFx.Apply(_fire, PropFx.LookOfSprite(_fire.sprite));
+            PropFx.Apply(_saucer, PropFx.LookOfSprite(_saucer.sprite));
         }
 
         private void SyncFeatures(GameState s, ContentDb c, CityGrid g)
@@ -844,7 +861,8 @@ namespace RogueStars.Client.World
                     v.Glow.gameObject.SetActive(on);
                     v.Glow.color = new Color(1, 1, 1, 0.6f * d);
                 }
-            if (_fireGlow != null) _fireGlow.color = new Color(1, 1, 1, 0.35f + 0.55f * d);
+            // the plaza art has its fire glow baked in: the extra glow only lights the night
+            if (_fireGlow != null) _fireGlow.color = new Color(1, 1, 1, (_plaza != null ? 0f : 0.35f) + 0.55f * d);
             if (flip) ApplyNight(_c);
         }
 

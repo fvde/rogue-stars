@@ -322,14 +322,16 @@ namespace RogueStars.Client.Tests
             // held back: hollow_cantor is cut off at the edge (elder_magma / chrono_wyrm ship with the biome rosters)
             Assert.That(content.Enemies.ContainsKey("boss_hollow_cantor"), Is.True);
             Assert.That(content.Blueprints.Count, Is.EqualTo(24));
+            // the buildings come from the owner's clean set now (CityImportRules, 2026-11-29), no longer from the picks
+            Assert.That(plan.Count(i => i.Dest.StartsWith(ArtCatalog.BuildingFolder + "/")), Is.Zero, "no building picks left to overwrite the clean set");
+            var clean = CityImportRules.Plan("/clean", d => content.Blueprints.Keys.Select(id => d + "/" + id + ".png").Append(d + "/" + CityArt.PlazaId + ".png"));
             foreach (var id in content.Blueprints.Keys)
             {
-                var item = plan.Find(i => i.Dest == ArtCatalog.BuildingFolder + "/" + id + ".png");
+                var item = clean.Find(i => i.Dest == ArtCatalog.BuildingFolder + "/" + id + ".png");
                 Assert.That(item, Is.Not.Null, id + " has its building");
-                Assert.That(item.Source.Replace('\\', '/'), Does.Contain("/buildings/" + id + "/"), id);
                 Assert.That(item.Trim, Is.True, "trimmed: the sprite is as wide as its foundation plate");
             }
-            Assert.That(plan.Count(i => i.Dest.StartsWith(ArtCatalog.BuildingFolder + "/")), Is.EqualTo(content.Blueprints.Count), "one building per blueprint, no strays");
+            Assert.That(clean.Count, Is.EqualTo(content.Blueprints.Count + 1), "one building per blueprint plus the plaza");
         }
 
         [Test]
@@ -457,7 +459,7 @@ namespace RogueStars.Client.Tests
                 var body = city.World.BodyOf(kv.Value);
                 Assert.That(body, Is.Not.Null, kv.Key);
                 Assert.That(body.sprite, Is.SameAs(ArtCatalog.Building(kv.Key)), kv.Key);
-                Assert.That(city.World.HeightOf(kv.Value), Is.GreaterThan(CityArt.BuildingHeight(1, 1) * 0.8f), kv.Key + ": the pins sit over the roof");
+                Assert.That(city.World.HeightOf(kv.Value), Is.GreaterThan(CityArt.BuildingHeight(1, 1) * 0.7f), kv.Key + ": the pins sit over the roof (HeightOf; the clean Biomass Farm is squat, ~1.0)");
             }
             city.Select(uids["bp_gene_lab"]);
             var card = Named(city.Root, "BuildingCard");
