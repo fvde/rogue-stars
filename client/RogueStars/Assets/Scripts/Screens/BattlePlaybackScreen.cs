@@ -330,8 +330,8 @@ namespace RogueStars.Client.Screens
         // ---- the skill tiles (board: light silver tiles in a fixed grid filled left to right, the firing one green) ----------------------------
 
         /// <summary>Tiles per row and their size / step (board px): four of 181 up to 8 skills, five of 160 above; the grid centred, rows filled from the left.</summary>
-        public const int GridColumns = 4, WideColumns = 5;
-        public const float GridTile = 181, GridStep = 208, WideTile = 160, WideStep = 190;
+        public const int GridColumns = 6, WideColumns = 7; // owner: more skills per row
+        public const float GridTile = 140, GridStep = 164, WideTile = 122, WideStep = 144;
         /// <summary>Board px from the dimmed area's top to the first tile row (more room on tall screens).</summary>
         public const float SkillGap = 185, CompactSkillGap = 110;
 

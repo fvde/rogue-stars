@@ -107,7 +107,7 @@ namespace RogueStars.Client.Screens
         /// run off-screen, the cap sits at the bottom edge (owner review 2026-11-29: "it's ridiculous how much the pedestal sticks
         /// out"); its engraved front wall lines up with the speed chip.
         /// </summary>
-        public const float StandDrop = 190;
+        public const float StandDrop = 115; // owner: lower, but part of the pedestal stays visible (46 showed too much, 190 hid it)
         /// <summary>
         /// The dice stand is drawn at this share of its model frame (playtest: at full size its slab and column ran into the speed
         /// chip and the skills book and the cap reached up to the revive buttons): still the screen's big thumb target.
