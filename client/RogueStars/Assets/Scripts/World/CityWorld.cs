@@ -18,7 +18,7 @@ namespace RogueStars.Client.World
     }
 
     /// <summary>
-    /// The City diorama (City design §8): built like <see cref="WorldBoard"/> — SpriteRenderers on the iso grid (<see cref="Iso.Cell"/>,
+    /// The City diorama (City design §8): built like <see cref="WorldBoard"/> — SpriteRenderers on the City's 2 : 1 iso grid (<see cref="CityIso.Cell"/>,
     /// painter's order <see cref="Iso.Order"/>), its own layer far from the scene origin, an orthographic camera rendering into a
     /// RenderTexture shown under the uGUI HUD. Map cell (x, y) of the rules' 20×20 grid sits at iso (H−1−y, W−1−x): the map's top
     /// row is the back-left edge, its first column the back-right edge. The land, streets and contact shadows are ONE baked
@@ -167,18 +167,17 @@ namespace RogueStars.Client.World
 
         // ---- projection ----------------------------------------------------------------------------------------------------
 
-        /// <summary>World (board-local) position of map point (x, y) on the ground.</summary>
-        public Vector2 Pos(float x, float y) => Iso.Cell((_gh - 1) - y, (_gw - 1) - x);
+        /// <summary>World (board-local) position of map point (x, y) on the ground (the City's own 2 : 1 <see cref="CityIso"/>).</summary>
+        public Vector2 Pos(float x, float y) => CityIso.Cell((_gh - 1) - y, (_gw - 1) - x);
 
         /// <summary>Painter's order of something standing on map point (x, y).</summary>
         public int Order(float x, float y) => Iso.Order((_gh - 1) - y, (_gw - 1) - x);
 
-        /// <summary>The map point under a world (board-local) position.</summary>
+        /// <summary>The map point under a world (board-local) position (inverse of <see cref="Pos"/>).</summary>
         public Vector2 ToGrid(Vector2 local)
         {
-            float a = local.x / Iso.StepX, b = local.y / Iso.StepY;
-            float gx = (a + b) / 2, gy = (b - a) / 2;
-            return new Vector2((_gw - 1) - gy, (_gh - 1) - gx);
+            var g = CityIso.Grid(local);
+            return new Vector2((_gw - 1) - g.y, (_gh - 1) - g.x);
         }
 
         public static Vector2Int CellOf(Vector2 grid) => new Vector2Int(Mathf.FloorToInt(grid.x + 0.5f), Mathf.FloorToInt(grid.y + 0.5f));
@@ -268,6 +267,7 @@ namespace RogueStars.Client.World
             SyncPlaza(c);
             SyncFeatures(s, c, g);
             SyncBuildings(s, c, g);
+            RedrawFootprintOutlines();
             SyncLamps(s, c);
             SyncDrill(s, c);
             SyncWalkers(s, c);
@@ -397,7 +397,7 @@ namespace RogueStars.Client.World
                 bool flip = Mirrored(it.Def, it.W, it.H);
                 var sprite = CityArt.Building(it.Def);
                 float height = CityArt.BuildingHeight(it.W, it.H); // the stand-in's height and the scaffold's
-                float fpW = (it.W + it.H) * Iso.StepX;
+                float fpW = CityIso.FootprintWidth(it.W, it.H);
                 bool refit = v.Sprite != sprite || v.Order != order || v.Foot != foot || v.Body == null || v.Rect.width != it.W || v.Rect.height != it.H || v.Body.flipX != flip;
                 bool spriteChanged = v.Sprite != sprite;
                 if (refit)
@@ -1200,6 +1200,60 @@ namespace RogueStars.Client.World
             }
         }
 
+        // ---- debug: footprint outlines -------------------------------------------------------------------------------------------
+
+        private readonly List<LineRenderer> _outlines = new List<LineRenderer>();
+        private bool _showFootprints;
+        private Material _outlineMat;
+
+        /// <summary>
+        /// Debug overlay (alignment checks, showcase): every building's footprint diamond (and the plaza's) outlined over the art,
+        /// so its foundation plate's corners can be compared with the tile corners.
+        /// </summary>
+        public bool ShowFootprints
+        {
+            get => _showFootprints;
+            set { _showFootprints = value; RedrawFootprintOutlines(); }
+        }
+
+        private void RedrawFootprintOutlines()
+        {
+            int used = 0;
+            if (_showFootprints)
+            {
+                var rects = new List<RectInt>();
+                foreach (var v in _buildings.Values) if (v.Go != null && v.Go.activeSelf) rects.Add(v.Rect);
+                var t = _c.CityTuning;
+                rects.Add(new RectInt(t.PlazaX, t.PlazaY, t.PlazaSize, t.PlazaSize));
+                foreach (var r in rects)
+                {
+                    if (used >= _outlines.Count)
+                    {
+                        var go = new GameObject("FootprintOutline") { layer = Layer };
+                        go.transform.SetParent(_content, false);
+                        var lr = go.AddComponent<LineRenderer>();
+                        if (_outlineMat == null) _outlineMat = new Material(Shader.Find("Sprites/Default"));
+                        lr.sharedMaterial = _outlineMat;
+                        lr.useWorldSpace = false;
+                        lr.loop = true;
+                        lr.positionCount = 4;
+                        lr.widthMultiplier = 0.025f;
+                        lr.startColor = lr.endColor = new Color(1f, 0.1f, 0.35f, 1);
+                        lr.sortingOrder = 32600;
+                        _outlines.Add(lr);
+                    }
+                    var line = _outlines[used++];
+                    line.gameObject.SetActive(true);
+                    float x0 = r.x - 0.5f, y0 = r.y - 0.5f, x1 = r.x + r.width - 0.5f, y1 = r.y + r.height - 0.5f;
+                    line.SetPosition(0, Pos(x0, y0));
+                    line.SetPosition(1, Pos(x1, y0));
+                    line.SetPosition(2, Pos(x1, y1));
+                    line.SetPosition(3, Pos(x0, y1));
+                }
+            }
+            for (int i = used; i < _outlines.Count; i++) _outlines[i].gameObject.SetActive(false);
+        }
+
         // ---- sprite helpers --------------------------------------------------------------------------------------------------------
 
         private SpriteRenderer Sr(string name, Sprite sprite, Vector2 pos, int order)
@@ -1229,21 +1283,33 @@ namespace RogueStars.Client.World
 
         /// <summary>
         /// Seats a building on its w × h footprint (the parent's origin = the footprint centre) and returns how high it stands
-        /// (world units, ground to top). Own building art: the trimmed sprite is as wide as its foundation plate, so the plate
-        /// spans <see cref="CityArt.PlateFill"/> of the footprint's width (an iso w × h footprint's bounding box is (w + h) steps
-        /// wide whatever the rotation), capped at <see cref="CityArt.BuildingMaxHeight"/>; the plate's centre (the import pivot)
-        /// sits on the footprint centre. Stand-ins: fitted into the footprint width × <see cref="CityArt.BuildingHeight"/>.
+        /// (world units, ground to top). Own building art: its foundation plate's bottom face, measured on the PNG
+        /// (<see cref="CityPlates"/>), is scaled so its left-to-right corners span the footprint diamond's width exactly (an iso
+        /// w × h footprint is (w + h) steps wide whatever the rotation; the City's 2 : 1 <see cref="CityIso"/> matches the art's)
+        /// and its centre sits on the footprint centre, mirrored on a rotated footprint. No height cap: a tall building overlaps the
+        /// row behind it, depth sorting handles it. Art without a measured plate falls back to the import pivot (SpriteContact.FindPlate)
+        /// and its width. Stand-ins: fitted into the footprint width × <see cref="CityArt.BuildingHeight"/>.
         /// </summary>
         public static float FitBuilding(SpriteRenderer sr, Sprite sprite, bool own, int w, int h, bool flip = false)
         {
-            float fpW = (w + h) * Iso.StepX;
+            float fpW = CityIso.FootprintWidth(w, h);
             if (!own || sprite == null)
             {
                 FitStanding(sr, sprite, fpW * 0.92f, CityArt.BuildingHeight(w, h), flip);
                 return CityArt.BuildingHeight(w, h);
             }
+            if (CityPlates.TryGet(sprite, out var plate))
+            {
+                CityPlates.Fit(plate, sprite, w, h, flip, out var scale, out var offset);
+                sr.sprite = sprite;
+                sr.flipX = flip;
+                sr.transform.localScale = new Vector3(scale.x, scale.y, 1);
+                sr.transform.localPosition = offset;
+                float px = sprite.rect.width / Mathf.Max(1, plate.FileW);
+                return (sprite.rect.height - plate.Centre.y * px) / sprite.pixelsPerUnit * scale.y;
+            }
             var b = sprite.bounds;
-            float k = Mathf.Min(fpW * CityArt.PlateFill / Mathf.Max(0.01f, b.size.x), CityArt.BuildingMaxHeight(w, h) / Mathf.Max(0.01f, b.size.y));
+            float k = fpW / Mathf.Max(0.01f, b.size.x);
             FitStanding(sr, sprite, b.size.x * k, b.size.y * k, flip);
             var c = SpriteContact.Of(sprite);
             return (sprite.rect.height - c.Y) / sprite.pixelsPerUnit * k;
@@ -1318,6 +1384,7 @@ namespace RogueStars.Client.World
             if (Target != null) { Target.Release(); UnityEngine.Object.DestroyImmediate(Target); Target = null; }
             if (_terrainTex != null) UnityEngine.Object.DestroyImmediate(_terrainTex);
             if (_gridTex != null) UnityEngine.Object.DestroyImmediate(_gridTex);
+            if (_outlineMat != null) UnityEngine.Object.DestroyImmediate(_outlineMat);
             if (Root != null) Destroy(Root);
         }
     }

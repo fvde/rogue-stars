@@ -89,15 +89,6 @@ namespace RogueStars.Client.World
         /// <summary>True when the blueprint has its own building sprite (a foundation plate fitted to the footprint, not a stand-in).</summary>
         public static bool HasOwnArt(BlueprintDef def) => def != null && ArtCatalog.Building(def.Id) != null;
 
-        /// <summary>Share of the footprint's width the foundation plate of a building sprite covers.</summary>
-        public const float PlateFill = 0.96f;
-
-        /// <summary>
-        /// Tallest a building sprite may stand (world units) on a w × h footprint: towers on a small plate (Command Spire, Signal
-        /// Beacon) shrink below the footprint width instead of covering half the view. 1×1 3.3, 2×1 4.4, 2×2 5.5, 3×2 6.7, 3×3 7.8.
-        /// </summary>
-        public static float BuildingMaxHeight(int w, int h) => (w + h) * Iso.StepX * 1.35f + 1f;
-
         /// <summary>Standing height (world units) of a stand-in building (and the scaffold of a construction site) by footprint size.</summary>
         public static float BuildingHeight(int w, int h)
         {
@@ -145,7 +136,7 @@ namespace RogueStars.Client.World
         /// <summary>A white tile diamond (one cell's top face) for ghosts, previews, flashes and patch frames.</summary>
         public static Sprite Tile() => Get("tile", () =>
         {
-            int w = 168, h = 116;
+            int w = 168, h = 84; // CityIso.TileW × TileH at 100 px / unit
             var p = new IsoPaint(w, h);
             p.Poly(new List<Vector2> { V(w / 2f, h - 1), V(w - 1, h / 2f), V(w / 2f, 1), V(1, h / 2f) }, Color.white);
             return p.ToSprite("rs_city_tile", V(w / 2f, h / 2f));
@@ -154,7 +145,7 @@ namespace RogueStars.Client.World
         /// <summary>A diamond ring (the dig frame, the selection).</summary>
         public static Sprite TileRing() => Get("tilering", () =>
         {
-            int w = 168, h = 116;
+            int w = 168, h = 84; // CityIso.TileW × TileH at 100 px / unit
             var p = new IsoPaint(w, h);
             p.Stroke(new List<Vector2> { V(w / 2f, h - 4), V(w - 5, h / 2f), V(w / 2f, 4), V(5, h / 2f) }, 7, Color.white);
             return p.ToSprite("rs_city_tilering", V(w / 2f, h / 2f));
@@ -547,8 +538,8 @@ namespace RogueStars.Client.World
                 foreach (var r in shadows)
                 {
                     var centre = pos(r.x + (r.width - 1) / 2f, r.y + (r.height - 1) / 2f);
-                    float span = (r.width + r.height) * Iso.StepX * 0.5f;
-                    cv.Soft(centre + new Vector2(0, -0.05f), span * 0.95f, span * 0.95f * Iso.StepY / Iso.StepX, Shadow, 0.42f);
+                    float span = CityIso.FootprintWidth(r.width, r.height) * 0.5f;
+                    cv.Soft(centre + new Vector2(0, -0.05f), span * 0.95f, span * 0.95f * CityIso.StepY / CityIso.StepX, Shadow, 0.42f);
                 }
             return cv;
         }

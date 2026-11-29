@@ -78,8 +78,7 @@ namespace RogueStars.Client.Tests
                 var sprite = ArtCatalog.Building(refinery.Id);
                 CityWorld.FitBuilding(sr, sprite, true, 2, 1, true);
                 Assert.That(sr.flipX, Is.True);
-                Assert.That(((Vector2)sr.transform.localPosition).magnitude, Is.LessThan(1e-3f), "mirrored about the plate centre (the pivot)");
-                Assert.That(sr.bounds.size.x, Is.LessThanOrEqualTo(3 * Iso.StepX + 1e-3f), "the plate never spans more than the footprint");
+                Assert.That(((Vector2)sr.transform.localPosition).magnitude, Is.LessThan(0.08f), "mirrored about the plate centre (near the pivot)");
                 CityWorld.FitBuilding(sr, sprite, true, 1, 2);
                 Assert.That(sr.flipX, Is.False);
             }

@@ -54,10 +54,24 @@ draws the art mirrored when the footprint is rotated, so the plate's long edge a
 | City plaza | – | 480 / 478 | 1.00 | 3×3 (fixed) | – |
 
 Every non-square plate is longer on its lower-right edge, so the unrotated footprints are W < H (1×2, 2×3); the old 2×1 / 3×2
-defaults had the long side the other way. Rendering (`CityWorld.FitBuilding`): the plate is scaled to the footprint's width
-(never wider; the art's 2:1 plate is flatter than the 1.45:1 tiles, so it never covers a neighbouring tile), its pivot is the
-plate's bottom-face centre, and buildings are depth-sorted by footprint (a building behind another on either grid axis draws
-first, `CityWorld.SortOrders`).
+defaults had the long side the other way. Buildings are depth-sorted by footprint (a building behind another on either grid
+axis draws first, `CityWorld.SortOrders`).
+
+**Plates and the city projection** (owner, 2026-11-29: "Building alignment with the grid is disastrous still"). The building
+art is standard 2 : 1 iso (every plate measures width / depth 1.94–2.2, median 2.05), so the City has its own projection
+`CityIso` (step 0.84 × 0.42, a 2 : 1 tile diamond) for the land, streets, grid, picking, marks, ghosts, outlines and camera;
+the run board keeps its ~1.45 : 1 `Iso` and its own tiles. Each building's plate is measured once on its PNG by
+`tools/art/city_plates.py` (bottom face: a robust line fit over each lower edge gives the bottom corner, the left / right
+corners are where the edges meet the side walls) into `CityPlates` (file px, scaled by the sprite's rect). `CityWorld.FitBuilding`
+scales the plate's corner-to-corner width to the footprint diamond's width ((w + h) × 0.84) and puts the plate centre (midway
+between its left and right corners) on the footprint centre, mirrored on a rotated footprint; no height cap (a tall building
+overlaps the row behind it). Art off 2 : 1 by more than 20 % is squashed vertically onto the diamond: only the plaza (drawn
+~1.46 : 1). Rerun the script after re-importing building art. Debug overlay: `CityWorld.ShowFootprints` outlines every
+footprint diamond (`AlignShowcaseTests`). Footprints re-checked against the measured diamonds: the shapes are unchanged (the
+W/H ratio does not depend on the projection), so the table above stands. Plates whose shape sits between whole-tile ratios
+(W/H ≈ 0.8 on 2×2 / 3×3: Breeding Pen, Gene Lab, Stamina Well, Scout Post, Signal Beacon; ≈ 0.66 on 1×2: Ore Mine,
+Gear Works, Training Grounds, Observatory; 0.53 on 2×3: Part Fabricator) match the left and right corners exactly, but their
+bottom corner lands up to ~0.3 of a tile step off the footprint's.
 
 Six Legendaries / Mythics are now 3×3 (was four). Under the sim bot's street spine (a street every 4th column) the land has few
 3×3 spots, so the bot's `MakeRoom` for a key building (Laboratory, pull buildings, Command Spire) may now also lift side streets

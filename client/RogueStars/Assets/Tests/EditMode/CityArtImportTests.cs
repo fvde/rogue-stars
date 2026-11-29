@@ -53,9 +53,10 @@ namespace RogueStars.Client.Tests
                 sr.transform.SetParent(go.transform, false);
                 CityWorld.FitBuilding(sr, plaza, true, 3, 3);
                 var size = Vector2.Scale(plaza.bounds.size, sr.transform.localScale);
-                Assert.That(size.x, Is.EqualTo(6 * Iso.StepX * CityArt.PlateFill).Within(1e-3f), "the plate spans the plaza");
-                Assert.That(((Vector2)sr.transform.localPosition).magnitude, Is.LessThan(1e-3f), "its plate centre on the plaza centre (the fire cell)");
-                Assert.That(size.y / size.x, Is.InRange(0.6f, 0.9f), "a flat square, not a tower");
+                CityPlates.TryGet(plaza, out var plate);
+                Assert.That(size.x * plate.Width / plate.FileW, Is.EqualTo(CityIso.FootprintWidth(3, 3)).Within(1e-3f), "the plate spans the plaza");
+                Assert.That(((Vector2)sr.transform.localPosition).magnitude, Is.LessThan(0.08f), "its plate centre on the plaza centre (the fire cell)");
+                Assert.That(size.y / size.x, Is.InRange(0.45f, 0.9f), "a flat square, not a tower (squashed onto the 2 : 1 tiles)");
                 Object.DestroyImmediate(sr.gameObject);
             }
             finally { Object.DestroyImmediate(go); }

@@ -147,7 +147,7 @@ namespace RogueStars.Client.Screens
         internal void GhostFromFinger(Vector2 px)
         {
             if (_ghost == null || _world == null) return;
-            var world = _world.FromOverlay(px, _size) + new Vector2(0, Iso.TileH);
+            var world = _world.FromOverlay(px, _size) + new Vector2(0, CityIso.TileH);
             var c = CityWorld.CellOf(_world.ToGrid(world));
             var def = Content.Blueprint(_ghost.BlueprintId);
             CityLayout.Footprint(def, _ghost.Rotated, out int w, out int h);

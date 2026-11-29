@@ -847,7 +847,7 @@ arch -arm64 $U -batchmode -projectPath $P -logFile /tmp/rs-play.log -runTests -t
 
 ## City screen (branch `city-client`, docs/design/city.md)
 - **Diorama** (`World/CityWorld`, like `WorldBoard`): layer 29, own camera → RenderTexture under the uGUI HUD. Map cell (x, y) sits at
-  `Iso.Cell(H−1−y, W−1−x)`. The land (two-tone checker, rubble on undug patches with diggable ones lighter, stone plaza, springs,
+  `CityIso.Cell(H−1−y, W−1−x)` (the City's own 2 : 1 iso matching the building art; buildings fitted by their measured plates, `CityPlates`, design/city.md "Plates and the city projection"). The land (two-tone checker, rubble on undug patches with diggable ones lighter, stone plaza, springs,
   cliff walls under open front edges, streets as a 16-variant autotile from the 4-neighbour mask `StreetTiles.Mask`, contact
   shadows) is ONE baked texture (`World/CityArt.cs`: `CityTerrain`, 64 px/unit), re-baked only when the layout changes; the grid
   overlay is a second, half-resolution texture (15% / 40% in edit mode). Buildings use approved set pieces / markers / props as
