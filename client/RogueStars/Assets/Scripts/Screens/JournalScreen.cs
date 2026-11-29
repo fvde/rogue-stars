@@ -25,6 +25,7 @@ namespace RogueStars.Client.Screens
         {
             var summary = Card(body, Theme.PanelAlt);
             summary.name = "QuestBonus";
+            KitMeta.Skin(summary, Kit3Art.Panels + "frame_gold", new Vector4(46, 44, 46, 38));
             Ui.Display(summary, "Gifts from the road", Theme.FontLarge, Theme.Gold, TextAnchor.MiddleLeft, "BonusTitle");
             Ui.Label(summary, QuestView.BonusLine(Content, State), Theme.FontNormal, Theme.Text, TextAnchor.MiddleLeft, "BonusLine");
             Note(summary, "Added to every run-coin gain: fights, caches, pickups, events and mini-games.");
@@ -42,7 +43,9 @@ namespace RogueStars.Client.Screens
                 var empty = Card(body);
                 empty.name = "JournalEmpty";
                 Ui.Display(empty, "No visitors yet", Theme.FontLarge, Theme.Text, TextAnchor.MiddleLeft);
-                Note(empty, "Now and then someone waits on the board. Keep running: about one run in five, a stranger crosses your path.");
+                // kit v3 (asset plan, Journal): the mascot says it in 05 speech_worm
+                if (KitMeta.WormHint(empty, "Now and then someone waits on the board. Keep running: about one run in five, a stranger crosses your path.", 180, "JournalHint") == null)
+                    Note(empty, "Now and then someone waits on the board. Keep running: about one run in five, a stranger crosses your path.");
             }
         }
 
@@ -52,9 +55,14 @@ namespace RogueStars.Client.Screens
             card.name = "Quest:" + q.Id;
             var head = Ui.Row(card, 220, 20);
             head.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-            var portrait = Ui.Panel(head, Color.white, "Portrait");
+            // kit v3: each character met in 05 frame_circle
+            var ring = Ui.Rect(head, "PortraitFrame");
+            Ui.Size(ring, 220, 220, 0, 0);
+            var portrait = Ui.Panel(ring, Color.white, "Portrait");
             portrait.sprite = ScreenArt.Character(q.Portrait); portrait.preserveAspect = true; portrait.raycastTarget = false;
-            Ui.Size(portrait, 220, 220, 0);
+            var circle = KitShop.Piece(ring, Kit3Art.Panels + "frame_circle", "Circle");
+            if (circle.sprite != null) { Ui.Stretch(circle.rectTransform); Ui.Stretch(portrait.rectTransform, 26, 26, 26, 26); }
+            else { Ui.DestroyGo(circle.gameObject); Ui.Stretch(portrait.rectTransform); }
             var col = Ui.Column(head, 6, 0, null, "Info");
             Ui.Size(col, -1, 220, 1);
             Ui.Display(col, q.Character, Theme.FontLarge, Theme.Text, TextAnchor.MiddleLeft, "Name");

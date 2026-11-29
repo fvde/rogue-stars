@@ -172,6 +172,14 @@ namespace RogueStars.Client.Screens
             card.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(60, 60, 150, 96);
         }
 
+        /// <summary>The claim moment on a (refreshed) card of this page: <c>04 claim_effect</c> rises over it.</summary>
+        private void ClaimFlash(string name)
+        {
+            if (Root == null) return;
+            foreach (var t in Root.GetComponentsInChildren<RectTransform>(true))
+                if (t.name == name) { KitReveal.Flash(t, Kit3Art.Rewards + "claim_effect", 0.8f, "ClaimFlash"); return; }
+        }
+
         /// <summary>The "ACTIVE" tag in the card's top-right corner (outside the layout).</summary>
         private static void ActiveTag(Transform card)
         {
@@ -206,6 +214,8 @@ namespace RogueStars.Client.Screens
             bool can = ShopSystem.CanClaimDailyGift(State, Content, Now);
             var card = ColourCard(body, GiftColor, false, "PassCard:" + item.Id);
             var head = Ui.Row(card, 64, 12, null, 0, "Head");
+            var gb = KitMeta.Piece(head, Kit3Art.Shop + "badge_gift", 64, 64, "GiftBadge");
+            if (gb.sprite == null) Ui.DestroyGo(gb.gameObject);
             CardTitleText(head, "Daily <color=#FFD54A>Gift</color>");
             var timer = Ui.Label(head, "", Theme.FontSmall, Theme.Cream, TextAnchor.MiddleRight, "ResetTimer");
             Ui.Size(timer, 300, -1, 0);
@@ -216,7 +226,7 @@ namespace RogueStars.Client.Screens
             var col = Ui.Column(row, 0, 0, null, "Action");
             col.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
             Ui.Size(col, 300, -1, 0);
-            var b = Kit.Button(col, can ? "Claim" : "Claimed", () => Run(new ShopBuyItem { ItemId = item.Id }), can ? KitButtonColor.Positive : KitButtonColor.Secondary, 300, 96, can);
+            var b = Kit.Button(col, can ? "Claim" : "Claimed", () => Run(new ShopBuyItem { ItemId = item.Id }, r => { if (r != null && r.Ok) ClaimFlash("PassCard:" + item.Id); }), can ? KitButtonColor.Positive : KitButtonColor.Secondary, 300, 96, can);
             b.name = (can ? "Claim:" : "Claimed:") + item.Id;
         }
 
@@ -278,7 +288,7 @@ namespace RogueStars.Client.Screens
             if (owned && p.DailyRewards.Count > 0)
             {
                 bool can = ShopSystem.CanClaimDaily(State, Content, p.Id, Now);
-                var b = Kit.Button(action, can ? "Claim" : "Claimed", () => Run(new ShopClaimDaily { ProductId = p.Id }), can ? KitButtonColor.Positive : KitButtonColor.Secondary, 320, 96, can);
+                var b = Kit.Button(action, can ? "Claim" : "Claimed", () => Run(new ShopClaimDaily { ProductId = p.Id }, r => { if (r != null && r.Ok) ClaimFlash("PassCard:" + p.Id); }), can ? KitButtonColor.Positive : KitButtonColor.Secondary, 320, 96, can);
                 b.name = (can ? "Claim:" : "Claimed:") + p.Id;
                 if (block == null) ShopScreen.PurchaseButton(action, Session, p, "+" + p.DailyDays + " days ", 320, 64).name += ":extend"; // monthly pass: buying again extends
             }
@@ -358,9 +368,16 @@ namespace RogueStars.Client.Screens
             {
                 var lv = l;
                 if (lv.Level > level + 3) break;
-                var r = Ui.Row(body, 80, 8, Theme.Panel, 10);
+                var r = Ui.Row(body, 96, 8, Theme.Panel, 10);
+                r.name = "SeasonLevel:" + lv.Level;
+                r.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
                 var lab = Kit.LevelBadge(r, "Lv " + lv.Level, lv.Level <= level ? Theme.Gold : Theme.TextDim, 40);
                 Ui.Size(lab, 120, 40, 0, 0);
+                // the level's crate (kit v3 04): the tier climbs along the season, open once the free reward is taken
+                bool taken = State.Shop.SeasonClaims.Contains("f:" + lv.Level);
+                var crate = KitMeta.Piece(r, KitMeta.CrateOfTier(KitMeta.LadderTier(lv.Level - 1, sp.Levels.Count), taken), 84, 84, "Crate");
+                if (crate.sprite == null) Ui.DestroyGo(crate.gameObject);
+                else if (lv.Level > level) crate.color = new Color(0.7f, 0.7f, 0.78f, 1);
                 LevelButton(r, lv.Level, false, Fmt.Rewards(lv.Free, Content, State, Now), level);
                 LevelButton(r, lv.Level, true, Fmt.Rewards(lv.Premium, Content, State, Now), level, premium);
             }
@@ -372,6 +389,13 @@ namespace RogueStars.Client.Screens
             bool can = !claimed && level <= reached && premiumOwned;
             Kit.Button(row, (claimed ? "done: " : "") + rewards, () => Run(new SeasonPassClaim { Level = level, Premium = premiumTrack }),
                 premiumTrack ? KitButtonColor.Premium : can ? KitButtonColor.Positive : KitButtonColor.Secondary, -1, 72, can, Theme.FontSmall);
+        }
+
+        /// <summary>A fund step's art as the amounts grow: <c>diamond_capsule</c> → <c>diamond_chest</c> → <c>diamond_cargo</c> (pure).</summary>
+        public static string FundArt(int step, int steps)
+        {
+            float k = steps <= 1 ? 1 : step / (float)(steps - 1);
+            return k < 0.34f ? Kit3Art.Shop + "diamond_capsule" : k < 0.67f ? Kit3Art.Rewards + "diamond_chest" : Kit3Art.Shop + "diamond_cargo";
         }
 
         private void FundsSection(RectTransform body)
@@ -392,14 +416,24 @@ namespace RogueStars.Client.Screens
                     if (block == null) Ui.Button(head, !Session.IsOffered(p.Id) ? "Soon" : Session.PendingPayments.Contains(p.Id) ? "PENDING" : "Buy " + Fmt.Price(p.PriceUsdCents), () => Session.Purchase(p.Id), Theme.Accent, 240, 60, Session.IsOffered(p.Id) && !Session.PendingPayments.Contains(p.Id));
                     else Ui.Label(head, Fmt.Humanize(block), Theme.FontSmall, Theme.TextDim, TextAnchor.MiddleRight);
                 }
-                var steps = Ui.Grid(card, new Vector2(204, 96), 4, 8);
+                var steps = Ui.Grid(card, new Vector2(204, 196), 4, 8);
                 for (int i = 0; i < fund.Steps.Count; i++)
                 {
                     int step = i;
                     var s = fund.Steps[i];
                     bool claimed = State.Shop.FundClaims.Contains(fund.Id + ":" + step);
                     bool can = owned && !claimed && progress >= s.Target;
-                    Kit.Button(steps, s.Target + "\n" + (claimed ? "done" : Fmt.Rewards(s.Rewards, Content, State, Now)), () => Run(new FundClaim { FundId = fund.Id, Step = step }),
+                    var cell = Ui.Column(steps, 4, 0, null, "FundStep:" + step);
+                    cell.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
+                    var art = KitMeta.Piece(cell, FundArt(step, fund.Steps.Count), 96, 96, "StepArt");
+                    if (art.sprite == null) Ui.DestroyGo(art.gameObject);
+                    else
+                    {
+                        if (!owned || claimed) art.color = new Color(0.65f, 0.65f, 0.72f, 1);
+                        if (claimed) KitMeta.Check(art.transform, 44, new Vector2(1, 0), new Vector2(-6, 10));
+                        else if (!owned) KitShop.Corner(art.transform, Kit3Art.Banners + "status_locked", 40, new Vector2(1, 0), new Vector2(-6, 10), "Locked");
+                    }
+                    Kit.Button(cell, s.Target + "\n" + (claimed ? "done" : Fmt.Rewards(s.Rewards, Content, State, Now)), () => Run(new FundClaim { FundId = fund.Id, Step = step }),
                         can ? KitButtonColor.Positive : KitButtonColor.Secondary, -1, 90, can, 22);
                 }
             }

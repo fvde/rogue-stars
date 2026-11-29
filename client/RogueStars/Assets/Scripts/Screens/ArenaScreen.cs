@@ -11,7 +11,10 @@ namespace RogueStars.Client.Screens
 {
     /// <summary>
     /// Async PvP: league, points, tickets, opponents and the weekly group leaderboard. Online the server resolves
-    /// fights; offline LocalGameService fights local bots (power comparison until the Run BattleSimulator lands).
+    /// fights; offline LocalGameService fights local bots (power comparison until the Run BattleSimulator lands). Kit v3 (asset
+    /// plan, Arena): the league on <c>01 banner_boss</c> with its <c>rank_*</c> shield, opponent / leaderboard rows on kit frames, the top
+    /// three with <c>medal_gold / silver / bronze</c> (rebuilt, the kit's <c>leaderboard_rows</c> bakes digits), medals priced with the
+    /// <c>medal_purple</c> coin, the fight result on <c>banner_victory / defeat</c>.
     /// </summary>
     public sealed class ArenaScreen : UiScreen
     {
@@ -40,14 +43,22 @@ namespace RogueStars.Client.Screens
             var a = State.Arena;
             var leagues = Content.Arena.Leagues;
             string league = a.League >= 0 && a.League < leagues.Count ? leagues[a.League].Name : "League " + a.League;
-            var card = Card(body, Theme.Header);
+            KitMeta.TitleBanner(body, KitRun.Boss, league, 900, "LeagueBanner", 50);
+            var outer = Card(body, Theme.Header);
+            KitMeta.Skin(outer, Kit3Art.Panels + "frame_plain", new Vector4(40, 34, 40, 34));
+            var top = Ui.Row(outer, 210, 18, null, 0, "LeagueRow");
+            top.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().childForceExpandWidth = false;
+            var rank = KitMeta.Piece(top, KitMeta.LeagueRank(a.League), 176, 206, "LeagueRank");
+            if (rank.sprite == null) Ui.DestroyGo(rank.gameObject);
+            var card = Ui.Column(top, 0, 0, null, "LeagueInfo");
+            Ui.Size(card, -1, -1, 1);
             Ui.Label(card, league, Theme.FontLarge, Theme.Warn);
             KeyValue(card, "Points", a.Points + " (best " + a.BestPoints + ")");
             KeyValue(card, "This week", a.WeekWins + " W / " + a.WeekLosses + " L");
             KeyValue(card, "Tickets", State.Wallet.Get(Currencies.ArenaTickets).ToString());
-            KeyValue(card, "Arena Medals", Fmt.Num(State.Wallet.Get(Currencies.ArenaMedals)) + "  (+" + Content.Arena.MedalsPerWin + " win / +" + Content.Arena.MedalsPerLoss + " loss, weekly rank bonus)",
+            KeyValue(outer, "Arena Medals", Fmt.Num(State.Wallet.Get(Currencies.ArenaMedals)) + "  (+" + Content.Arena.MedalsPerWin + " win / +" + Content.Arena.MedalsPerLoss + " loss, weekly rank bonus)",
                 Theme.CurrencyColor(Currencies.ArenaMedals));
-            if (Debug.isDebugBuild && !Session.IsOnline) Note(card, "Offline: fighting local bots (power comparison placeholder).").name = "DevHint"; // G7: dev builds only
+            if (Debug.isDebugBuild && !Session.IsOnline) Note(outer, "Offline: fighting local bots (power comparison placeholder).").name = "DevHint"; // G7: dev builds only
 
             Ui.TabBar(body, new[] { "Opponents", "Leaderboard", "Medal shop" }, _tab, i => { _tab = i; Rebuild(); });
             if (_tab == 2) { MedalShop(body); return; }
@@ -64,8 +75,10 @@ namespace RogueStars.Client.Screens
             foreach (var o in _opponents)
             {
                 var opp = o;
-                var row = Ui.Row(body, 110, 14, Theme.Panel, 12);
+                var row = Ui.Row(body, 132, 14, Theme.Panel, 12);
                 row.name = "Opponent:" + opp.PlayerId;
+                KitMeta.Skin(row, Kit3Art.Panels + "frame_blue", new Vector4(34, 20, 30, 20));
+                row.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
                 Avatar(row, opp.PlayerId, 86);
                 Ui.Label(row, Fmt.PlayerName(opp.DisplayName) + "\n<size=22>" + opp.Points + " pts · power " + Fmt.Num(opp.Power) + "</size>", Theme.FontNormal);
                 Ui.Button(row, "Fight", () => Fight(opp), Theme.ValenceColor(Valence.Enemy), 200, 80, tickets && !_fighting);
@@ -82,6 +95,7 @@ namespace RogueStars.Client.Screens
                 var o = r.Value;
                 Modal(o.Won ? "Victory!" : "Defeat", b =>
                 {
+                    KitMeta.TitleBanner(b, o.Won ? KitRun.Success : KitRun.NoLuck, o.Won ? "VICTORY" : "DEFEAT", 620, "ResultBanner", 44);
                     Ui.Label(b, "vs " + Fmt.PlayerName(o.Opponent?.DisplayName ?? opp.DisplayName), Theme.FontNormal, Theme.Text, TextAnchor.MiddleCenter);
                     Ui.Label(b, (o.PointsDelta >= 0 ? "+" : "") + o.PointsDelta + " points → " + o.Points, Theme.FontLarge, o.Won ? Theme.Good : Theme.Bad, TextAnchor.MiddleCenter);
                 });
@@ -134,6 +148,8 @@ namespace RogueStars.Client.Screens
                 string limit = it.Limit > 0 ? bought + "/" + it.Limit + " this " + (it.Period == LimitPeriod.Weekly ? "week" : it.Period == LimitPeriod.Daily ? "day" : "account") : "no limit";
                 Ui.Label(row, it.Name + "\n<size=22>" + Fmt.Rewards(it.Contents, Content, State, Now) + " · " + limit + (core ? " · the endgame part awakening currency" : "") + "</size>", Theme.FontSmall, core ? Theme.Warn : Theme.Text);
                 bool ok = !soldOut && State.Wallet.CanAfford(it.Price) && Requirements.IsMet(State, Content, it.Requires, Now);
+                var coin = KitMeta.Piece(row, Kit3Art.Banners + "medal_purple", 64, 64, "MedalCoin");
+                if (coin.sprite == null) Ui.DestroyGo(coin.gameObject);
                 Ui.Button(row, soldOut ? "Sold out" : Fmt.Costs(it.Price, Content), () => Run(new ShopBuyItem { ItemId = it.Id }), Theme.CurrencyColor(Currencies.ArenaMedals), 300, 86, ok, Theme.FontSmall).name = "Buy:" + it.Id;
             }
         }
@@ -145,9 +161,23 @@ namespace RogueStars.Client.Screens
             foreach (var e in _board.Entries)
             {
                 bool me = e.PlayerId == State.PlayerId;
-                var row = Ui.Row(body, 64, 10, me ? Theme.Header : Theme.Panel, 12);
-                var rank = Ui.Label(row, "#" + e.Rank, Theme.FontSmall, me ? Theme.Warn : Theme.TextDim);
-                Ui.Size(rank, 100, -1, 0);
+                var row = Ui.Row(body, 84, 10, me ? Theme.Header : Theme.Panel, 12);
+                row.name = "Rank:" + e.Rank;
+                row.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+                if (me) KitMeta.Skin(row, Kit3Art.Panels + "frame_gold", new Vector4(30, 12, 30, 12));
+                string medal = KitMeta.RankMedal(e.Rank);
+                var coin = medal != null ? KitMeta.Piece(row, medal, 70, 70, "Medal") : null;
+                if (coin != null && coin.sprite == null) { Ui.DestroyGo(coin.gameObject); coin = null; }
+                if (coin == null)
+                {
+                    var rank = Ui.Label(row, "#" + e.Rank, Theme.FontSmall, me ? Theme.Warn : Theme.TextDim);
+                    Ui.Size(rank, 100, -1, 0);
+                }
+                else
+                {
+                    // the medal is the rank (no "#1" beside it, no baked digits)
+                    Ui.Size(coin, 100, 70, 0, 0);
+                }
                 Avatar(row, e.PlayerId, 52);
                 Ui.Label(row, Fmt.PlayerName(e.DisplayName), Theme.FontSmall);
                 Ui.Label(row, e.Points + " pts", Theme.FontSmall, Theme.Text, TextAnchor.MiddleRight);

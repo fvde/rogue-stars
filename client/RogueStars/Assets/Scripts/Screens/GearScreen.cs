@@ -303,6 +303,7 @@ namespace RogueStars.Client.Screens
             var capItem = PartPlanner.CloneItem(p);
             capItem.Level = cap;
             var atCap = PartsSystem.PartStats(State, Content, capItem);
+            LevelUpCompare(sec, p, now, cap);
             var head = Ui.Row(sec, 44, 8, null, 0, "StatsHead");
             Ui.Size(Kit.Title(head, "Stats", 30, Theme.Hex(0xFFE14D), TextAnchor.MiddleLeft, "SectionTitle"), 330, -1, 0);
             Ui.Size(SheetLabel(head, "Now · Lv " + p.Level, 24, SheetDim, "NowHead"), -1, -1, 1);
@@ -321,6 +322,37 @@ namespace RogueStars.Client.Screens
                 now.Percent.TryGetValue(k, out double a); atCap.Percent.TryGetValue(k, out double c);
                 StatLine(sec, Fmt.StatName(k) + " %", "+" + Fmt.Pct(a), "+" + Fmt.Pct(c), c > a + 1e-9);
             }
+        }
+
+        /// <summary>
+        /// The level-up preview (asset plan top 10 #9): the kit's before → after panel (<see cref="KitMeta.Compare"/>) of every stat
+        /// the next level changes, old → new with the gain in green. Nothing at the cap.
+        /// </summary>
+        private void LevelUpCompare(Transform sec, PartItem p, StatBlock now, int cap)
+        {
+            if (p.Level >= cap) return;
+            var nextItem = PartPlanner.CloneItem(p);
+            nextItem.Level = p.Level + 1;
+            var next = PartsSystem.PartStats(State, Content, nextItem);
+            var rows = new List<KitMeta.CompareRow>();
+            var keys = new List<StatId>(now.Flat.Keys);
+            foreach (var k in next.Flat.Keys) if (!keys.Contains(k)) keys.Add(k);
+            foreach (var k in keys)
+            {
+                now.Flat.TryGetValue(k, out double a); next.Flat.TryGetValue(k, out double c);
+                if (Math.Abs(c - a) < 1e-9) continue;
+                var key = k;
+                rows.Add(KitMeta.Row(KitMeta.StatIcon(k), Fmt.StatName(k), a, c, v => WormScreen.StatText(key, v)));
+            }
+            var pkeys = new List<StatId>(now.Percent.Keys);
+            foreach (var k in next.Percent.Keys) if (!pkeys.Contains(k)) pkeys.Add(k);
+            foreach (var k in pkeys)
+            {
+                now.Percent.TryGetValue(k, out double a); next.Percent.TryGetValue(k, out double c);
+                if (Math.Abs(c - a) < 1e-9) continue;
+                rows.Add(KitMeta.Row(KitMeta.StatIcon(k), Fmt.StatName(k) + " %", a, c, v => Fmt.Pct(v)));
+            }
+            if (rows.Count > 0) KitMeta.Compare(sec, "Next level", "Lv " + p.Level, "Lv " + (p.Level + 1), rows, "LevelCompare");
         }
 
         private static void StatLine(Transform parent, string stat, string now, string cap, bool grows)

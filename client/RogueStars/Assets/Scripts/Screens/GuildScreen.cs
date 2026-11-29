@@ -63,9 +63,15 @@ namespace RogueStars.Client.Screens
         {
             if (Api == null)
             {
+                // kit v3 (asset plan, Guild): the placeholder crest (01 emblem_worm) and the mascot explaining it (05 speech_worm)
                 var card = Card(body, Theme.PanelAlt);
+                KitMeta.Skin(card, Kit3Art.Panels + "frame_plain", new Vector4(44, 40, 44, 40));
+                var crest = KitMeta.Piece(card, Kit3Art.Banners + "emblem_worm", 220, 176, "GuildCrest");
+                if (crest.sprite == null) Ui.DestroyGo(crest.gameObject);
+                else card.GetComponent<UnityEngine.UI.VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
                 Ui.Label(card, "Guilds require online mode.", Theme.FontLarge, Theme.Warn, TextAnchor.MiddleCenter);
-                Note(card, "Guild roster, chat and invasion totals live on the server. Switch to online in Settings.");
+                if (KitMeta.WormHint(card, "Guild roster, chat and invasion totals live on the server. Switch to online in Settings.", 170, "GuildHint") == null)
+                    Note(card, "Guild roster, chat and invasion totals live on the server. Switch to online in Settings.");
                 Ui.Button(card, "Open Settings", () => App.Open("settings"), Theme.Accent);
                 return;
             }

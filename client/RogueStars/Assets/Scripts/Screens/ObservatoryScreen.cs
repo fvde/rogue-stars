@@ -90,7 +90,7 @@ namespace RogueStars.Client.Screens
 
         private void Invasions(RectTransform body)
         {
-            Section(body, "Invasions");
+            KitMeta.TitleBanner(body, KitRun.Boss, "Invasions", 680, "InvasionsBanner", 44);
             bool unlocked = Session.IsUnlocked(Features.Invasions);
             if (!unlocked) Note(body, "Invasions unlock later (" + Requirements.Describe(Content, Content.Feature(Features.Invasions)?.Requires ?? new RequirementSet()) + ").");
             else
@@ -105,6 +105,7 @@ namespace RogueStars.Client.Screens
                 var e = row.Event;
                 var inst = row.Instance;
                 var card = Card(body, Color.Lerp(Theme.ValenceColor(Valence.Boss), Theme.Panel, 0.7f));
+                KitMeta.Skin(card, Kit3Art.Panels + "frame_portal", new Vector4(52, 56, 52, 52));
                 EventHead(card, "invader", e.Name + (e.Surprise ? " (surprise!)" : ""), Theme.ValenceColor(Valence.Boss), () => "Ends in " + Fmt.Duration(e.EndMs - Now));
                 var def = Content.Invasion(e.RefId);
                 if (def != null) Note(card, def.Description);
@@ -128,7 +129,7 @@ namespace RogueStars.Client.Screens
 
         private void Events(RectTransform body)
         {
-            Section(body, "Planetary events");
+            KitMeta.TitleBanner(body, KitRun.LiveEvent, "Planetary events", 680, "EventsBanner", 44);
             int n = 0;
             foreach (var ev in LiveOpsSystem.ActiveEvents(State, Content, Now))
             {
@@ -136,6 +137,7 @@ namespace RogueStars.Client.Screens
                 var e = ev;
                 n++;
                 var card = Card(body, Color.Lerp(Theme.ValenceColor(Valence.Special), Theme.Panel, 0.7f));
+                KitMeta.Skin(card, Kit3Art.Panels + "frame_blue", new Vector4(46, 40, 46, 38));
                 EventHead(card, "comet", e.Name, Theme.ValenceColor(Valence.Special), () => "Ends in " + Fmt.Duration(e.EndMs - Now));
                 var def = Content.PlanetaryEvent(e.RefId);
                 if (def != null) { Note(card, def.Description); Ui.Label(card, Describe(def.Modifiers), Theme.FontSmall, Theme.Warn); }
@@ -152,6 +154,7 @@ namespace RogueStars.Client.Screens
             {
                 var e = ev;
                 var card = Card(body, Theme.PanelAlt);
+                KitMeta.Skin(card, Kit3Art.Panels + "frame_plain", new Vector4(40, 30, 40, 30));
                 bool inv = e.Kind == LiveOpsKind.Invasion;
                 EventHead(card, inv ? "invader" : "comet", (inv ? "Invasion · " : "Event · ") + e.Name, Theme.TextDim, () => "Starts in " + Fmt.Duration(e.StartMs - Now));
             }
@@ -162,7 +165,9 @@ namespace RogueStars.Client.Screens
         {
             var head = Ui.Row(card, 110, 16, null, 0, "EventHead");
             head.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().childForceExpandWidth = false;
-            var art = SummonKit.Img(head, World.SummonArt.Icon(icon), "EventArt");
+            // kit v3: invasions under 01 emblem_ufo, Diamond Rain on 02 orbital_diamond, other events the 02 planet
+            string kitArt = icon == "invader" ? Kit3Art.Banners + "emblem_ufo" : name.Contains("Diamond Rain") ? Kit3Art.Shop + "orbital_diamond" : Kit3Art.Shop + "planet";
+            var art = SummonKit.Img(head, Kit3Art.Get(kitArt) ?? World.SummonArt.Icon(icon), "EventArt");
             Ui.Size(art, 100, 100, 0);
             var t = Ui.Display(head, name, Theme.FontNormal, Theme.Text, TextAnchor.MiddleLeft, "EventName");
             Ui.Size(t, -1, 100, 1);

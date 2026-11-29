@@ -736,7 +736,8 @@ namespace RogueStars.Client.Screens
                 {
                     var cost = CitySystem.UpgradeCost(Content, def, b.Level);
                     bool can = State.Wallet.CanAfford(cost);
-                    var ub = Ui.Button(urow, "Upgrade", () => Run(new CityUpgrade { Uid = b.Uid }), Theme.Hex(0xF6C94A), 230, 90, can, 30);
+                    UpgradeCompare(card, urow, b, def, stars);
+                    var ub = Ui.Button(urow, "Upgrade", () => Run(new CityUpgrade { Uid = b.Uid }, r => { if (r != null && r.Ok) UpgradeFlash(); }), Theme.Hex(0xF6C94A), 230, 90, can, 30);
                     ub.name = "Upgrade";
                     var costs = Ui.Column(urow, 2, 0, null, "UpgradeCost");
                     Ui.Size(costs, -1, 90, 1);
@@ -766,6 +767,65 @@ namespace RogueStars.Client.Screens
                 Ui.Button(card, "Open the Shard Reactor", () => App.Router.Push(new ReactorScreen()), Theme.Purple, -1, 72, CitySystem.IsActive(State, Content, b), 26).name = "OpenReactor";
             if (def.Id == ContentDb.LaboratoryId)
                 Ui.Button(card, "Open the Laboratory", () => App.Open("laboratory"), Theme.Purple, -1, 72, CitySystem.IsActive(State, Content, b), 26).name = "OpenLaboratory";
+        }
+
+        /// <summary>
+        /// The building upgrade preview (asset plan top 10 #9): the kit's before → after panel (<see cref="KitMeta.Compare"/>) of what
+        /// the next level changes (output per hour and storage, chances per day and storage, boons), the gain in green; placed just
+        /// above the upgrade row. Reads the rules at both levels, changes nothing.
+        /// </summary>
+        private void UpgradeCompare(RectTransform card, RectTransform urow, CityBuilding b, BlueprintDef def, int stars)
+        {
+            if (b.Level < 1) return;
+            var rows = UpgradeRows(State, Content, b, def, stars, Now);
+            if (rows.Count == 0) return;
+            var panel = KitMeta.Compare(card, "Upgrade", "Lv " + b.Level, "Lv " + (b.Level + 1), rows, "UpgradeCompare", 104);
+            panel.SetSiblingIndex(urow.GetSiblingIndex());
+        }
+
+        /// <summary>The upgrade preview's rows: each value at the building's level and the next (pure: the level is put back).</summary>
+        public static List<KitMeta.CompareRow> UpgradeRows(GameState s, ContentDb c, CityBuilding b, BlueprintDef def, int stars, long now)
+        {
+            var rows = new List<KitMeta.CompareRow>();
+            int level = b.Level;
+            double rate0 = 0, rate1 = 0, cap0 = 0, cap1 = 0;
+            var boons0 = new List<double>();
+            var boons1 = new List<double>();
+            try
+            {
+                if (def.ProduceCurrency != null) { rate0 = CitySystem.ProductionPerHour(s, c, b, now); cap0 = CitySystem.StorageCap(s, c, b); }
+                foreach (var boon in def.Boons) boons0.Add(CitySystem.BoonValue(s, c, b, boon.Kind));
+                b.Level = level + 1;
+                if (def.ProduceCurrency != null) { rate1 = CitySystem.ProductionPerHour(s, c, b, now); cap1 = CitySystem.StorageCap(s, c, b); }
+                foreach (var boon in def.Boons) boons1.Add(CitySystem.BoonValue(s, c, b, boon.Kind));
+            }
+            finally { b.Level = level; }
+            if (def.ProduceCurrency != null)
+            {
+                rows.Add(KitMeta.Row(KitMeta.Icon("clock"), "Per hour", rate0, rate1, v => Fmt.Num(Math.Round(v))));
+                rows.Add(KitMeta.Row(KitMeta.Icon("inventory"), "Storage", cap0, cap1, v => Fmt.Num(Math.Floor(v))));
+            }
+            if (def.Pull != null)
+            {
+                rows.Add(KitMeta.Row(KitMeta.Icon("clock"), "A day", CitySystem.NominalChancesPerDay(c, def, level, stars), CitySystem.NominalChancesPerDay(c, def, level + 1, stars), v => Fmt.OneDecimal(v)));
+                rows.Add(KitMeta.Row(KitMeta.Icon("inventory"), "Storage", CitySystem.ChanceStorage(c, def, level), CitySystem.ChanceStorage(c, def, level + 1), v => Fmt.Num(v)));
+            }
+            for (int i = 0; i < def.Boons.Count; i++)
+            {
+                var kind = def.Boons[i].Kind;
+                if (kind == BoonKind.SquadSlots || Math.Abs(boons1[i] - boons0[i]) < 1e-9) continue;
+                var r = KitMeta.Row(KitMeta.Icon("upgrade"), Fmt.Humanize(kind.ToString()), boons0[i], boons1[i], v => Fmt.OneDecimal(v));
+                rows.Add(r);
+            }
+            rows.RemoveAll(r => string.IsNullOrEmpty(r.Delta));
+            return rows;
+        }
+
+        /// <summary>The upgrade moment on the building's card: <c>04 upgrade_effect</c>.</summary>
+        private void UpgradeFlash()
+        {
+            var card = _overlay != null ? _overlay.Find("BuildingCard") as RectTransform : null;
+            if (card != null) KitReveal.Flash(card, Kit3Art.Rewards + "upgrade_effect", 0.9f, "UpgradeFlash");
         }
 
         private static void ScaleIn(RectTransform rt)

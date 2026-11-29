@@ -65,8 +65,11 @@ namespace RogueStars.Client.Screens
     }
 
     /// <summary>
-    /// The one reveal ceremony for every pull (SG1): summons, the Shop's pulls, the Shard Reactor and chests. Charge (a portal glowing up
-    /// to the best rarity) → crack (Legendary: short; Mythic: long, with shake and flash) → cards deal in face down → Common to
+    /// The one reveal ceremony for every pull (SG1): summons, the Shop's pulls, the Shard Reactor and chests, and every reward popup.
+    /// Kit v3 (asset plan top 10 #2, the shared <see cref="KitReveal"/>): the title on <c>01 banner_premium</c>; charge (a
+    /// <c>crate_&lt;tier&gt;</c> of the best rarity on its <c>pedestal</c> + <c>aura</c>, glowing up to the best rarity) → crack
+    /// (Legendary: short; Mythic: long, with shake and flash) → the crate opens (<c>burst</c>, <c>claim_effect</c>, stars and
+    /// confetti for a big one) → cards (<c>02 product_frame</c> by rarity, an <c>aura</c> behind Epic+ art) deal in face down → Common to
     /// Epic flip in rarity order → Legendary / Mythic hold (pulse) and flip last → "MYTHIC!" / "LEGENDARY!" banner → the
     /// end buttons (OK, Pull ×1 / ×10 again). A tap anywhere skips to the end state; the banner still shows after a skip.
     /// Outside play mode (and with <see cref="RevealOptions.Skip"/>) it opens in the end state.
@@ -293,6 +296,8 @@ namespace RogueStars.Client.Screens
         private UiModal _modal;
         private RectTransform _root, _stage, _grid, _portal, _end, _hint;
         private Image _portalGlow, _flash;
+        private KitReveal.CrateStage _crate;
+        private RectTransform _party;
         private readonly List<RectTransform> _cards = new List<RectTransform>();
         private IList<RevealItem> _items;
         private RevealOptions _o;
@@ -317,6 +322,17 @@ namespace RogueStars.Client.Screens
             {
                 var title = SummonKit.Chunky(root, o.Title, 56, Color.white, TextAnchor.MiddleCenter, "Title");
                 SummonKit.Place(title, new Vector2(0.5f, 1), new Vector2(0, -150), new Vector2(900, 80));
+                var banner = Ui.Panel(root, new Color(1, 1, 1, 0), "TitleBanner");
+                banner.raycastTarget = false;
+                float bh = KitRun.Height(KitRun.Mythic, 820);
+                SummonKit.Place(banner, new Vector2(0.5f, 1), new Vector2(0, -110 - bh * 0.3f), new Vector2(820, bh));
+                title.transform.SetParent(banner.transform, false);
+                if (!KitRun.Banner(banner, KitRun.Mythic, title, 30))
+                {
+                    title.transform.SetParent(root, false);
+                    SummonKit.Place(title, new Vector2(0.5f, 1), new Vector2(0, -150), new Vector2(900, 80));
+                    Ui.DestroyGo(banner.gameObject);
+                }
             }
 
             _stage = Ui.Rect(root, "Stage");
@@ -328,9 +344,20 @@ namespace RogueStars.Client.Screens
             _portalGlow = Ui.Panel(_portal, Theme.RarityColor(Rarity.Rare), "PortalGlow");
             _portalGlow.sprite = UiShapes.Circle; _portalGlow.raycastTarget = false;
             Ui.Stretch(_portalGlow.rectTransform);
-            var core = Ui.Panel(_portal, new Color(1, 1, 1, 0.85f), "PortalCore");
-            core.sprite = UiShapes.Circle; core.raycastTarget = false;
-            SummonKit.Place(core, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(150, 150));
+            var bestTier = (int)PullReveal.Best(items);
+            _crate = Kit3Art.Get(KitReveal.CrateId(bestTier, false)) != null ? KitReveal.Crate(_portal, bestTier, 420, "Crate") : null;
+            if (_crate != null)
+            {
+                // kit v3: the glow stays as a soft halo behind the staged crate
+                _portalGlow.rectTransform.localScale = Vector3.one * 1.15f;
+                _crate.Stage.Root.anchoredPosition = new Vector2(0, -20);
+            }
+            else
+            {
+                var core = Ui.Panel(_portal, new Color(1, 1, 1, 0.85f), "PortalCore");
+                core.sprite = UiShapes.Circle; core.raycastTarget = false;
+                SummonKit.Place(core, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(150, 150));
+            }
             _portal.gameObject.SetActive(false);
 
             // the cards: 5 per row (one big card for a single pull)
@@ -376,10 +403,30 @@ namespace RogueStars.Client.Screens
             // the front: rarity frame, art, name once, amount, badges, NEW ribbon
             var front = Ui.RoundPanel(root, Color.Lerp(color, SummonKit.Night, 0.3f), 24, "Front");
             Ui.Stretch(front.rectTransform);
-            UiShapes.Outline(front.rectTransform, Color.Lerp(color, Color.white, 0.25f), 24, 5, "Frame");
-            var glow = Ui.Panel(front.transform, new Color(color.r, color.g, color.b, 0.45f), "ArtGlow");
-            glow.sprite = UiShapes.Circle; glow.raycastTarget = false;
+            var look = KitRarity.Of((int)it.Tier);
+            bool kit = Kit3Art.Apply(front, Kit3Art.Get(look.TileFrame));
+            if (kit)
+            {
+                front.color = look.Tint;
+                // the frame's inner face stays dark so the art and the white text read
+                var face = Ui.RoundPanel(front.transform, new Color(0.07f, 0.06f, 0.16f, 0.55f), 14, "Face");
+                face.raycastTarget = false;
+                Ui.Stretch(face.rectTransform, w * 0.09f, h * 0.07f, w * 0.09f, h * 0.07f);
+            }
+            else UiShapes.Outline(front.rectTransform, Color.Lerp(color, Color.white, 0.25f), 24, 5, "Frame");
             float art = w * 0.72f;
+            Image glow = null;
+            if (kit && it.Tier >= Rarity.Epic)
+            {
+                glow = KitShop.Piece(front.transform, KitReveal.AuraId((int)it.Tier), "ArtGlow");
+                if (glow.sprite != null && Application.isPlaying) glow.gameObject.AddComponent<UiSpin>().DegreesPerSecond = 14;
+            }
+            if (glow == null || glow.sprite == null)
+            {
+                if (glow != null) Ui.DestroyGo(glow.gameObject);
+                glow = Ui.Panel(front.transform, new Color(color.r, color.g, color.b, 0.45f), "ArtGlow");
+                glow.sprite = UiShapes.Circle; glow.raycastTarget = false;
+            }
             SummonKit.Place(glow, new Vector2(0.5f, 1), new Vector2(0, -h * 0.08f), new Vector2(art * 1.1f, art * 1.1f));
             var box = Ui.Rect(front.transform, "ArtBox");
             SummonKit.Place(box, new Vector2(0.5f, 1), new Vector2(0, -h * 0.1f), new Vector2(art, art));
@@ -468,9 +515,10 @@ namespace RogueStars.Client.Screens
                 int lo = Mathf.FloorToInt(lvl);
                 var a = Theme.RarityColor((Rarity)Mathf.Clamp(lo, 1, 4));
                 var b = Theme.RarityColor((Rarity)Mathf.Clamp(lo + 1, 1, 4));
-                _portalGlow.color = Color.Lerp(a, b, lvl - lo);
+                var glow = Color.Lerp(a, b, lvl - lo);
+                _portalGlow.color = _crate != null ? new Color(glow.r, glow.g, glow.b, 0.35f + 0.25f * k) : glow;
                 _portal.localScale = Vector3.one * (0.4f + 0.6f * k);
-                _portal.localRotation = Quaternion.Euler(0, 0, k * 90);
+                if (_crate == null) _portal.localRotation = Quaternion.Euler(0, 0, k * 90);
             });
 
             // 2 crack (Legendary / Mythic): shake and light cracks, then a flash
@@ -485,6 +533,11 @@ namespace RogueStars.Client.Screens
                     var cr = _portal.Find("Cracks");
                     if (cr != null) cr.localScale = Vector3.one * k;
                 });
+            }
+            if (_crate != null)
+            {
+                Then(0.0001f, null, () => { Phase = "open"; _portal.anchoredPosition = Vector2.zero; _crate.Open(); });
+                Then(0.5f, null);
             }
             Then(0.0001f, null, () =>
             {
@@ -564,9 +617,21 @@ namespace RogueStars.Client.Screens
             if (_hint != null) _hint.gameObject.SetActive(false);
             foreach (var i in PullReveal.FlipOrder(_items)) Flip(i, false);
             foreach (var c in _cards) { c.gameObject.SetActive(true); c.localScale = Vector3.one; }
+            Celebrate();
             if (!BannerShown) Banner();
             Finished = true;
             EndButtons();
+        }
+
+        /// <summary>A Legendary / Mythic reveal ends on the kit's celebration (burst, stars, confetti) behind the cards.</summary>
+        private void Celebrate()
+        {
+            if (_party != null || _grid == null || PullReveal.Best(_items) < Rarity.Legendary) return;
+            _party = KitReveal.Celebrate(_root, Mathf.Min(_grid.sizeDelta.x + 80, 960), _grid.sizeDelta.y + 220, "Celebrate");
+            foreach (var img in _party.GetComponentsInChildren<Image>()) img.color = new Color(1, 1, 1, img.name == "Burst" ? 0.55f : 0.45f);
+            _party.anchorMin = _party.anchorMax = _grid.anchorMin;
+            _party.anchoredPosition = Vector2.zero;
+            _party.SetSiblingIndex(_grid.GetSiblingIndex());
         }
 
         private void Hold(int i)

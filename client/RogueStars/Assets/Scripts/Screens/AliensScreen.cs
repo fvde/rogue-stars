@@ -287,6 +287,7 @@ namespace RogueStars.Client.Screens
             Note(box, ActsText(AlienSystem.ActsEvery(Content, a)) + " · numbers are % of the worm's ATK / max HP").name = "Acts";
             Note(box, TraitsLine(Content, a)).name = "Traits";
 
+            StarUpCompare(card, a);
             var row = Ui.Row(card, 90, 10, null, 0, "Actions");
             long shards = State.Wallet.Get(Currencies.AlienShards(a.TypeId));
             long need = AlienSystem.StarCost(Content, a);
@@ -296,6 +297,22 @@ namespace RogueStars.Client.Screens
             bool breeding = Features.IsUnlocked(State, Content, Features.Breeding);
             Kit.Button(row, "Breed\n<size=20>for shards</size>", () => { Ui.Clear(App.ModalLayer); App.Router.Push(new BreedingScreen(id)); }, KitButtonColor.Positive, -1, 90, breeding, 26).name = "Breed";
             Kit.Button(row, "Work\n<size=20>" + (inSquad ? "in squad" : workAt != null ? "assigned" : "idle") + "</size>", () => AssignModal(a), KitButtonColor.Secondary, -1, 90, true, 26).name = "Assign";
+        }
+
+        /// <summary>
+        /// The star-up preview (asset plan top 10 #9): the kit's before → after panel (<see cref="KitMeta.Compare"/>): stars and work
+        /// power at the next star, the gain in green. Nothing at max stars.
+        /// </summary>
+        private void StarUpCompare(Transform parent, OwnedAlien a)
+        {
+            if (a.Stars >= AlienSystem.MaxStars || Content.AlienType(a.TypeId) == null) return;
+            var next = new OwnedAlien { TypeId = a.TypeId, Stars = a.Stars + 1, Traits = a.Traits };
+            var rows = new List<KitMeta.CompareRow>
+            {
+                KitMeta.Row(KitMeta.Icon("upgrade"), "Stars", a.Stars, next.Stars, v => Fmt.Whole(v) + "★"),
+                KitMeta.Row(KitMeta.Icon("alien"), "Work power", AlienSystem.WorkPower(Content, a), AlienSystem.WorkPower(Content, next), v => Fmt.Whole(v) + "%"),
+            };
+            KitMeta.Compare(parent, "Star up", Fmt.Whole(a.Stars) + "★", Fmt.Whole(next.Stars) + "★", rows, "StarCompare");
         }
 
         /// <summary>"Squad 2/3"; without housing slots (or fewer slots than members): "Squad 2 · build housing for slots" (AL1).</summary>
