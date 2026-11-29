@@ -294,43 +294,63 @@ namespace RogueStars.Client.Screens
         // ---- chest ----------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// The chest moment (reference chest): the board dimmed, a gold ribbon, the big glowing chest, "Tap anywhere to
-        /// open!"; a tap bursts it open and <paramref name="reveal"/> builds what was inside (in the card family). It always
-        /// waits for the player's tap (auto mode only rolls).
+        /// The chest moment (mockup 4, the shared <see cref="KitReveal"/>): the board dimmed, the title on kit v3's
+        /// <c>banner_premium</c>, a <c>crate_&lt;tier&gt;_closed</c> on its <c>pedestal</c> with the <c>aura</c> behind (the tier tells
+        /// what's coming: <see cref="ChestRarity"/>, <see cref="LootRarity"/>), its name ("Epic crate") and "Tap anywhere to open!";
+        /// a tap opens it (crate open, burst, claim effect, stars and confetti for Legendary+; a second tap skips) and
+        /// <paramref name="reveal"/> builds what was inside. It always waits for the player's tap (auto mode only rolls).
         /// </summary>
         private UiModal ChestIntro(string prop, string title, Action reveal)
         {
             var root = SliceCards.Overlay(App.ModalLayer, "Chest", out var modal, 0.9f);
-            BuildChest(root, prop, title, modal.Close, reveal, out _);
+            BuildChest(root, prop, ChestRarity(prop), title, modal.Close, reveal, out _);
             return modal;
         }
 
+        /// <summary>The crate tier of a chest prop: the Mythic chest is Mythic, the signal chest Epic (blue), others Common.</summary>
+        public static int ChestRarity(string prop) => prop == "chest_mythic" ? (int)Rarity.Mythic : prop == "chest_signature" ? (int)Rarity.Epic : (int)Rarity.Common;
+
+        /// <summary>The crate tier of a treasure outcome: the rarest pending loot inside (<see cref="KitReveal.RarityOf"/>).</summary>
+        public static int LootRarity(RunOutcome o)
+        {
+            int r = 0;
+            if (o?.Lines != null)
+                foreach (var l in o.Lines)
+                    if (l.Kind == OutcomeKind.AccountLoot && l.Reward != null) r = Math.Max(r, KitReveal.RarityOf(l.Reward));
+            return r;
+        }
+
         /// <summary>The chest stage inside <paramref name="root"/>; a tap runs <paramref name="close"/> then <paramref name="reveal"/>.</summary>
-        private RectTransform BuildChest(RectTransform root, string prop, string title, Action close, Action reveal, out Button tap)
+        private RectTransform BuildChest(RectTransform root, string prop, int rarity, string title, Action close, Action reveal, out Button tap)
         {
             Canvas.ForceUpdateCanvases();
             var holder = Ui.Rect(root, "ChestStage");
             Ui.Stretch(holder);
             var frame = RunScenes.Frame(holder, out float s);
-            // K1: the chunky 3/4 chest art (the prop's own art, else the board's treasure chest) large in a glow in the
-            // chest's colour; reward ribbons are gold
-            var glow = Ui.Panel(frame, ChestGlowColor(prop), "ChestGlow");
-            glow.sprite = ScreenArt.Glow(); glow.raycastTarget = false;
-            RunScenes.At(glow.rectTransform, s, 540, 1260, 1040, 1040);
-            UiPulse.On(glow, 0.06f, 1.6f, 0.6f);
+            var rar = (Rarity)Mathf.Clamp(rarity, 0, (int)Rarity.Mythic);
+            // the title on the premium banner (in the purple face, under the wings' star)
             var rib = Ui.Panel(frame, Color.white, "Ribbon");
-            rib.sprite = SliceCards.GoldRibbon;
-            rib.preserveAspect = true; rib.raycastTarget = false;
-            RunScenes.At(rib.rectTransform, s, 540, 395, 1010, 172);
-            var t = SliceKit.Chunky(rib.transform, title, (int)(80 * s), Color.white, TextAnchor.MiddleCenter, "ChestTitle");
-            Ui.Stretch(t.rectTransform, 0, 0, 0, 14 * s);
-            var chest = Ui.Panel(frame, Color.white, "Chest");
-            chest.sprite = ChestSprite(prop); chest.preserveAspect = true; chest.raycastTarget = false;
-            RunScenes.At(chest.rectTransform, s, 540, 1270, 700, 640);
-            UiBob.On(chest.rectTransform, 10 * s, 1.8f);
+            rib.raycastTarget = false;
+            if (!Kit3Art.Apply(rib, Kit3Art.Get(Kit3Art.Banners + "banner_premium"))) { rib.sprite = SliceCards.GoldRibbon; rib.preserveAspect = true; }
+            RunScenes.At(rib.rectTransform, s, 540, 420, 960, 358);
+            var t = SliceKit.Chunky(rib.transform, title, (int)(66 * s), Color.white, TextAnchor.MiddleCenter, "ChestTitle");
+            Ui.Stretch(t.rectTransform, 230 * s, 150 * s, 230 * s, 70 * s);
+            t.enableAutoSizing = true; t.fontSizeMax = t.fontSize; t.fontSizeMin = (int)(36 * s);
+            // the crate on its pedestal, the aura behind
+            var crate = KitReveal.Crate(frame, rarity, 820 * s, "ChestCrate");
+            RunScenes.At(crate.Stage.Root, s, 540, 1130, 820, 984);
+            Image chest = crate.Crate;
+            if (chest == null)
+            {
+                chest = Ui.Panel(frame, Color.white, "Chest");
+                chest.sprite = ChestSprite(prop); chest.preserveAspect = true; chest.raycastTarget = false;
+                RunScenes.At(chest.rectTransform, s, 540, 1130, 700, 640);
+            }
+            var tier = SliceKit.Chunky(frame, rar + " crate", (int)(58 * s), Color.Lerp(Theme.RarityColor(rar), Color.white, 0.25f), TextAnchor.MiddleCenter, "ChestTier");
+            RunScenes.At(tier.rectTransform, s, 540, 1700, 1000, 80);
             // K2: the hint sits just under the chest; the dice tower's caption is hidden while the chest is up
-            var hint = SliceKit.Chunky(frame, "Tap anywhere to open!", (int)(60 * s), new Color(1, 1, 1, 0.78f), TextAnchor.MiddleCenter, "ChestHint");
-            RunScenes.At(hint.rectTransform, s, 540, 1670, 1000, 90);
+            var hint = SliceKit.Chunky(frame, "Tap anywhere to open!", (int)(56 * s), new Color(1, 1, 1, 0.85f), TextAnchor.MiddleCenter, "ChestHint");
+            RunScenes.At(hint.rectTransform, s, 540, 1790, 1000, 80);
             UiPulse.On(hint, 0.04f, 1.4f, 0.55f);
             var diceLabel = _rollButton != null ? _rollButton.Find("Cap/Label") : null;
             if (diceLabel != null) diceLabel.gameObject.SetActive(false);
@@ -339,17 +359,16 @@ namespace RogueStars.Client.Screens
             Ui.Stretch((RectTransform)b.transform);
             var le = b.GetComponent<LayoutElement>(); if (le != null) le.ignoreLayout = true;
             bool opened = false;
+            void Done() { if (diceLabel != null) diceLabel.gameObject.SetActive(true); close?.Invoke(); reveal?.Invoke(); }
             void Open()
             {
-                if (opened) return;
+                // a second tap while it opens skips to the end (the shared reveal's skip)
+                if (opened) { if (crate.Crate != null) crate.Open(); return; }
                 opened = true;
+                hint.gameObject.SetActive(false);
+                if (crate.Crate != null) { crate.Open(SummonEventScreen.SkipAnimation, Done); return; }
                 var seq = UiSequence.On(holder.gameObject);
-                seq.Then(0.32f, k =>
-                {
-                    float sc = 1 + 0.25f * Mathf.Sin(k * Mathf.PI) + 0.04f * Mathf.Sin(k * 40);
-                    chest.rectTransform.localScale = Vector3.one * sc;
-                    glow.color = new Color(1f, 0.9f, 0.5f, 0.55f + 0.45f * k);
-                }, () => { if (diceLabel != null) diceLabel.gameObject.SetActive(true); close?.Invoke(); reveal?.Invoke(); });
+                seq.Then(0.32f, k => chest.rectTransform.localScale = Vector3.one * (1 + 0.25f * Mathf.Sin(k * Mathf.PI)), Done);
             }
             b.onClick.AddListener(Open);
             tap = b;
@@ -358,9 +377,6 @@ namespace RogueStars.Client.Screens
 
         /// <summary>The chest moment's art: the prop's generated art, else the board's treasure chest marker, else the drawn prop.</summary>
         public static Sprite ChestSprite(string prop) => ArtCatalog.RunProp(prop) ?? ArtCatalog.SliceMarker("chest") ?? ScreenArt.Prop(prop);
-
-        private static Color ChestGlowColor(string prop) =>
-            prop == "chest_mythic" ? new Color(1f, 0.32f, 0.3f, 0.6f) : prop == "chest_signature" ? new Color(0.45f, 0.95f, 0.9f, 0.55f) : new Color(1f, 0.86f, 0.42f, 0.55f);
 
         /// <summary>The signature offer (Resonance) revealed from its chest: one card per offered signature, and the coins.</summary>
         private UiModal SignatureReveal(ActiveRun run, EventDef ev)
@@ -556,7 +572,7 @@ namespace RogueStars.Client.Screens
                 group.alpha = 0; group.interactable = false; group.blocksRaycasts = false;
                 _outcomeRevealing = true;
                 RectTransform stage = null;
-                stage = BuildChest(root, "chest_common", "You found a Chest!", () => Ui.DestroyGo(stage.gameObject), () =>
+                stage = BuildChest(root, "chest_common", LootRarity(o), "You found a Chest!", () => Ui.DestroyGo(stage.gameObject), () =>
                 {
                     group.alpha = 1; group.interactable = true; group.blocksRaycasts = true;
                     _outcomeRevealing = false;

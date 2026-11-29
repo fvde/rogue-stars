@@ -24,6 +24,8 @@ namespace RogueStars.Client.Editor
         public bool KeepExisting;
         /// <summary>Drop detached bits of neighbouring atlas cells before trimming (kit v3: <see cref="Kit3ImportRules.Isolate"/>).</summary>
         public bool Isolate;
+        /// <summary>Key the baked checkerboard out after trimming (kit v3: <see cref="Kit3ImportRules.KeyOutChecker(byte[], Kit3KeyOut)"/>).</summary>
+        public Kit3KeyOut KeyOut;
 
         public override string ToString() => Kind + " " + Id + ": " + Source + " → " + Dest;
     }
@@ -486,6 +488,8 @@ namespace RogueStars.Client.Editor
                     var bytes = File.ReadAllBytes(item.Source);
                     if (item.Isolate) bytes = Kit3ImportRules.Isolate(bytes) ?? bytes;
                     if (item.Trim) bytes = TrimToOpaque(bytes) ?? bytes;
+                    // after the trim: the opaque box (and so the measured RefSize) stays the source's
+                    if (item.KeyOut != Kit3KeyOut.None) bytes = Kit3ImportRules.KeyOutChecker(bytes, item.KeyOut) ?? bytes;
                     if (File.Exists(dest) && File.ReadAllBytes(dest).SequenceEqual(bytes)) { log.Add("unchanged " + item.Dest); continue; }
                     Directory.CreateDirectory(Path.GetDirectoryName(dest));
                     File.WriteAllBytes(dest, bytes);

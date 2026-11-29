@@ -16,7 +16,7 @@ namespace RogueStars.Client.Editor
     /// (<see cref="Isolate"/>). <see cref="ArtImportSettings"/> writes the piece's measured 9-slice border into the sprite.
     /// The source files are never changed.
     /// </summary>
-    public static class Kit3ImportRules
+    public static partial class Kit3ImportRules
     {
         public const string Folder = "/Art/Ui/Kit3/";
 
@@ -51,6 +51,7 @@ namespace RogueStars.Client.Editor
                     Kind = ArtKind.Slice, Id = "kit3/" + p.Id, Source = remaster ?? Path.Combine(dir, "sprites", name + ".png"),
                     // a remaster is a clean standalone render: no neighbouring atlas bits to isolate away
                     Dest = "Art/Ui/Kit3/" + p.Id + ".png", Trim = true, Isolate = remaster == null && p.Isolate,
+                    KeyOut = remaster == null ? CheckerKeyOutOf(p.Id) : Kit3KeyOut.None,
                 });
             }
             return items;

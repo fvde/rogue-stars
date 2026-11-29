@@ -40,6 +40,28 @@ the borders are the rest plus 3 px. An axis with a band under 6 % (a centred orn
 used piece at its real UI sizes (`out/stretch.png`), `verify.py <Kit3 folder>` checks the imported files against the measure.
 `isolate.json` lists the cleaned sprites; `gen_table.py` holds the skip list and which pieces are sliced.
 
+### Checkerboard key-out
+
+The 04 auras, pedestal beams, the three 04 bursts, `claim_effect` and `time_effect` (asset plan 2026-11-29) came with an opaque grey /
+white checkerboard baked into their "transparent" light. The importer keys it out after the trim (so `RefSize` stays the source's):
+`Kit3ImportRules.CheckerKeyOut` lists exactly these 17 pieces, `Editor/Kit3CheckerKeyOut.cs` does it (pure `KeyOutPixels`, tested).
+A pixel is checker when a one-cell window holds both near-white neutral tones (≈ 242 / 253) and few in-between values (a smooth white
+glow core has them and stays). The keyed zone (the checker, a band along the outer edge; for a pedestal everything above the base,
+which becomes a soft light column fading upwards) is un-blended from the light background (alpha from the distance to white, opaque
+from 0.4 on) and its pale part smoothed over one cell. The crate, clock face, burst core and base metal are unchanged. Source files
+are never edited; a remaster under the same name skips the step.
+
+## Reveal (`KitReveal`)
+
+The shared reward staging (`Scripts/Ui/Kit/KitReveal.cs`): `Pedestal(rarity)` = `pedestal_<tier>` with `aura_<tier>` behind (slow
+spin + breathing) and a slot on top; `Crate(rarity)` = `crate_<tier>_closed` on one, `Open()` swaps to `_open` with `burst_*` +
+`claim_effect` (+ `stars` and `confetti` from Legendary up); a second call skips to the end; `Celebrate` = `burst_gold` + `stars` +
+`confetti` (victory); `Flash` = a one-shot effect (`upgrade_effect` on a doubled tile). Existing tweens only. One table maps the game
+rarity to the kit tier by colour (`TierOfRarity`): Common → common, Rare (green) → uncommon, Epic (blue) → rare, Legendary
+(purple) → epic, Mythic (red, the hottest) → mythic; currencies stage by worth (Diamonds Epic, Biomass Rare, the rest Common).
+Used by the run chest (treasure pod: the rarest loot inside; Mythic chest; signal chest) and the run result (rewards on pedestals,
+`banner_victory` / `banner_defeat`, score in `modal_reward` / `modal_standard`, stars as `medal_gold`, ×N on `02 burst_red`).
+
 ## Draw modes (`Kit3Mode`, applied by `Kit3Art.Apply` + `Kit3Fit`)
 
 - **Whole**: drawn simple with its aspect (icons, markers, medals, emblems, crates, banners, round buttons, toggles).

@@ -5,6 +5,7 @@ using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using RogueStars.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,10 +13,12 @@ using UnityEngine.UI;
 namespace RogueStars.Client.Screens
 {
     /// <summary>
-    /// Run result (reference victory; defeat is our own variant): the dimmed arena, the crest (a gold crown in laurels, or a
-    /// cracked grey one), the ribbon "VICTORY!" / "DEFEATED", a hanging pennant with the level tag, "You Survived · N Rolls ·
-    /// Longest Journey", the level's three stars, a full-width reward strip (tiles: icon + amount, identical rewards summed
-    /// into one tile, <see cref="Aggregate"/>), the run's chips, double rewards (rewarded ad), Continue (back to the portals) and the next level / try again.
+    /// Run result (mockup 1, kit v3 showpieces): the dimmed arena, the crest (a gold crown with the shared reveal's burst, stars and
+    /// confetti, or a cracked grey one), the title on <c>banner_victory</c> / <c>banner_defeat</c>, the score in <c>modal_reward</c> /
+    /// <c>modal_standard</c> (level, "N Rolls", "You survived · longest journey: M Rolls", the level's three stars as <c>medal_gold</c>, missing
+    /// ones dim), the trophy shelf (every reward on its <c>pedestal</c> + <c>aura</c> via <see cref="KitReveal"/>, identical rewards
+    /// summed into one, <see cref="Aggregate"/>), the run's chips, double rewards (rewarded ad, the purple modular button), Continue
+    /// (back to the portals) and the next level / try again (modular buttons).
     /// Rewards with a Legendary or Mythic item open the shared pull reveal over the screen once (Q4); others only the strip.
     /// </summary>
     public sealed class RunResultScreen : UiScreen
@@ -26,13 +29,12 @@ namespace RogueStars.Client.Screens
         public override bool ShowBack => false;
 
         private static readonly Color Gold = new Color32(0xF6, 0xCC, 0x40, 255);
-        private static readonly Color StripBg = new Color32(0x2E, 0x24, 0x48, 255);
         private bool _revealed;
         /// <summary>The pull reveal this screen opened (null: the rewards had no Legendary / Mythic item).</summary>
         public UiModal Reveal { get; private set; }
 
         /// <summary>Reward tile size and gap on the strip (reference px); the row scrolls sideways when the tiles do not fit (#39).</summary>
-        public const float RewardTileSize = 165, RewardTileGap = 28;
+        public const float RewardTileSize = 190, RewardTileGap = 20;
 
         private bool _doubleShown, _surgeShown;
 
@@ -90,67 +92,80 @@ namespace RogueStars.Client.Screens
             Ui.Stretch(dim.rectTransform);
             var frame = RunScenes.Frame(holder, out float s);
 
-            // crest with a halo
-            var halo = Ui.Panel(frame, won ? new Color(1f, 0.86f, 0.35f, 0.5f) : new Color(0.6f, 0.6f, 0.75f, 0.25f), "Halo");
-            halo.sprite = ScreenArt.Glow(); halo.raycastTarget = false;
-            RunScenes.At(halo.rectTransform, s, 540, 330, 900, 700);
+            // crest: on a victory the shared reveal's celebration (burst_gold, stars, confetti) behind the crown; a dim glow on a defeat
+            if (won)
+            {
+                var party = KitReveal.Celebrate(frame, 900 * s, 540 * s, "Halo");
+                RunScenes.At(party, s, 540, 330, 900, 540);
+            }
+            else
+            {
+                var halo = Ui.Panel(frame, new Color(0.6f, 0.6f, 0.75f, 0.25f), "Halo");
+                halo.sprite = ScreenArt.Glow(); halo.raycastTarget = false;
+                RunScenes.At(halo.rectTransform, s, 540, 330, 900, 700);
+            }
             var crest = Ui.Panel(frame, Color.white, "Crest");
             crest.sprite = ScreenArt.Result(won ? "crown" : "crest_broken"); crest.preserveAspect = true; crest.raycastTarget = false;
             RunScenes.At(crest.rectTransform, s, 540, 320, 520, 380);
             if (won) UiBob.On(crest.rectTransform, 8 * s, 2f);
 
-            // the pennant hanging from the ribbon
-            var pennant = Ui.Panel(frame, Color.white, "Pennant");
-            pennant.sprite = ScreenArt.Result(won ? "banner" : "banner_defeat"); pennant.preserveAspect = false; pennant.raycastTarget = false;
-            RunScenes.At(pennant.rectTransform, s, 540, 1000, 600, 640);
+            // the title on kit v3's banner_victory / banner_defeat (the text sits in the banner's face)
             var rib = Ui.Panel(frame, Color.white, "Ribbon");
-            rib.sprite = SliceCards.Ribbon(won ? (Color)new Color32(0xE4, 0x50, 0x64, 255) : new Color32(0x6A, 0x6E, 0x8A, 255)); rib.preserveAspect = true; rib.raycastTarget = false;
-            RunScenes.At(rib.rectTransform, s, 540, 640, 1000, 170);
-            var banner = SliceKit.Chunky(frame, won ? "VICTORY!" : "DEFEATED", (int)(132 * s), won ? Gold : (Color)new Color32(0xD8, 0xDC, 0xE8, 255), TextAnchor.MiddleCenter, "Banner");
-            RunScenes.At(banner.rectTransform, s, 540, 610, 1000, 170);
-            UiTween.PopIn(banner, 0.35f);
+            rib.raycastTarget = false;
+            bool kitBanner = Kit3Art.Apply(rib, Kit3Art.Get(Kit3Art.Banners + (won ? "banner_victory" : "banner_defeat")));
+            if (!kitBanner) { rib.sprite = SliceCards.Ribbon(won ? (Color)new Color32(0xE4, 0x50, 0x64, 255) : new Color32(0x6A, 0x6E, 0x8A, 255)); rib.preserveAspect = true; }
+            RunScenes.At(rib.rectTransform, s, 540, 660, 940, won ? 314 : 288);
+            var banner = SliceKit.Chunky(rib.transform, won ? "VICTORY!" : "DEFEATED", (int)(104 * s), won ? Gold : (Color)new Color32(0xF2, 0xE6, 0xE8, 255), TextAnchor.MiddleCenter, "Banner");
+            Ui.Stretch(banner.rectTransform, 170 * s, (won ? 104 : 84) * s, 170 * s, 36 * s);
+            banner.enableAutoSizing = true; banner.fontSizeMax = banner.fontSize; banner.fontSizeMin = (int)(60 * s);
+            UiTween.PopIn(rib, 0.35f);
+
+            // the score in kit v3's reward frame (victory) / standard modal (defeat): level, rolls, longest journey, the stars as medals
+            var score = Ui.Panel(frame, new Color32(0x20, 0x1C, 0x3C, 235), "ScoreFrame");
+            score.raycastTarget = false;
+            Kit3Art.Apply(score, Kit3Art.Get(Kit3Art.Panels + (won ? "modal_reward" : "modal_standard")));
+            RunScenes.At(score.rectTransform, s, 540, 1072, 800, 480);
             string tag = level != null && level.Number > 0 ? "Level " + PortalsScreen.LevelNum(level.Number) : level?.Name ?? sum.LevelId;
             if (sum.Mode != RunMode.Normal) tag += " · " + sum.Mode;
-            var tagPill = Ui.RoundPanel(frame, new Color32(0xF2, 0xC8, 0x4A, 255), 34 * s, "LevelTag");
-            tagPill.raycastTarget = false;
-            RunScenes.At(tagPill.rectTransform, s, 540, 735, 300, 72);
-            UiShapes.Outline(tagPill.rectTransform, SliceKit.Ink, 34 * s, 5);
-            var tt = SliceKit.Chunky(tagPill.transform, tag, (int)(44 * s), Color.white, TextAnchor.MiddleCenter, "LevelTagText");
-            Ui.Stretch(tt.rectTransform, 10 * s, 0, 10 * s, 4 * s);
-            tt.enableAutoSizing = true; tt.fontSizeMax = tt.fontSize; tt.fontSizeMin = (int)(24 * s); tt.textWrappingMode = TextWrappingModes.Normal;
-            var survived = SliceKit.Chunky(frame, won ? "You Survived" : "You Lasted", (int)(52 * s), Color.white, TextAnchor.MiddleCenter, "Survived");
-            RunScenes.At(survived.rectTransform, s, 540, 838, 560, 70);
-            var rolls = SliceKit.Chunky(frame, sum.Rolls + " Rolls", (int)(124 * s), Color.white, TextAnchor.MiddleCenter, "Rolls");
-            RunScenes.At(rolls.rectTransform, s, 540, 935, 600, 140);
+            var tt = SliceKit.Chunky(frame, tag, (int)(44 * s), Gold, TextAnchor.MiddleCenter, "LevelTag");
+            RunScenes.At(tt.rectTransform, s, 540, 960, 560, 56);
+            tt.enableAutoSizing = true; tt.fontSizeMax = tt.fontSize; tt.fontSizeMin = (int)(24 * s);
+            var rolls = SliceKit.Chunky(frame, sum.Rolls + " Rolls", (int)(108 * s), Color.white, TextAnchor.MiddleCenter, "Rolls");
+            RunScenes.At(rolls.rectTransform, s, 540, 1036, 600, 120);
             int longest = System.Math.Max(sum.LongestRolls, sum.Rolls);
-            var journey = SliceKit.Chunky(frame, "Longest Journey:\n" + longest + " Rolls", (int)(50 * s), Gold, TextAnchor.MiddleCenter, "Longest");
-            RunScenes.At(journey.rectTransform, s, 540, 1063, 560, 120);
+            var journey = SliceKit.Chunky(frame, (won ? "You survived · longest journey: " : "You lasted · longest journey: ") + longest + " Rolls", (int)(40 * s), Gold, TextAnchor.MiddleCenter, "Longest");
+            RunScenes.At(journey.rectTransform, s, 540, 1112, 660, 54);
+            journey.enableAutoSizing = true; journey.fontSizeMax = journey.fontSize; journey.fontSizeMin = (int)(26 * s);
             if (level != null && sum.Mode != RunMode.Burrow)
             {
                 var prog = RunSystem.Progress(State, Content, sum.LevelId);
+                var medal = Kit3Art.Get(Kit3Art.Banners + "medal_gold");
                 for (int i = 0; i < 3; i++)
                 {
                     bool got = i < prog.Feats.Count && prog.Feats[i];
                     bool isNew = sum.NewFeats.Contains(i);
-                    var star = SliceKit.Chunky(frame, "★", (int)((i == 1 ? 76 : 62) * s), got ? Gold : new Color(0.35f, 0.3f, 0.4f, 1), TextAnchor.MiddleCenter, "StarGlyph");
-                    RunScenes.At(star.rectTransform, s, 470 + i * 70, i == 1 ? 1166 : 1174, 90, 90);
+                    float size = i == 1 ? 92 : 78;
+                    Graphic star;
+                    if (medal != null)
+                    {
+                        var m = Ui.Panel(frame, Color.white, "StarGlyph");
+                        Kit3Art.Apply(m, medal);
+                        m.raycastTarget = false;
+                        if (!got) m.color = new Color(0.32f, 0.3f, 0.42f, 0.85f); // missing = dim
+                        star = m;
+                    }
+                    else star = SliceKit.Chunky(frame, "★", (int)(size * 0.8f * s), got ? Gold : new Color(0.35f, 0.3f, 0.4f, 1), TextAnchor.MiddleCenter, "StarGlyph");
+                    RunScenes.At(star.rectTransform, s, 450 + i * 90, i == 1 ? 1184 : 1190, size, size);
                     if (isNew) UiTween.PopIn(star, 0.5f);
                 }
             }
 
-            // the reward strip
-            var strip = Ui.Panel(holder, StripBg, "RewardStrip");
+            // the trophy shelf: a soft band behind the reward pedestals
+            var strip = Ui.Panel(holder, new Color(0.02f, 0.02f, 0.06f, 0.35f), "RewardStrip");
             strip.raycastTarget = false;
             var srt = strip.rectTransform;
             srt.anchorMin = new Vector2(0, 1); srt.anchorMax = new Vector2(1, 1); srt.pivot = new Vector2(0.5f, 1);
-            srt.sizeDelta = new Vector2(0, 290 * s); srt.anchoredPosition = new Vector2(0, -1362 * s);
-            foreach (var (y, c) in new[] { (0f, (Color)Gold), (282f, (Color)new Color32(0xC8, 0x82, 0x2E, 255)) })
-            {
-                var line = Ui.Panel(strip.transform, c, "Edge");
-                line.raycastTarget = false;
-                line.rectTransform.anchorMin = new Vector2(0, 1); line.rectTransform.anchorMax = new Vector2(1, 1); line.rectTransform.pivot = new Vector2(0.5f, 1);
-                line.rectTransform.sizeDelta = new Vector2(0, 10 * s); line.rectTransform.anchoredPosition = new Vector2(0, -y * s);
-            }
+            srt.sizeDelta = new Vector2(0, 350 * s); srt.anchoredPosition = new Vector2(0, -1330 * s);
             frame.SetAsLastSibling();
             var shown = ByRarity(Aggregate(sum.Granted));
             if (shown.Count == 0)
@@ -174,7 +189,7 @@ namespace RogueStars.Client.Screens
                 double mult = (doubled ? 2 : 1) * (surged ? surgeMult : 1);
                 bool play = (animateDouble && doubled) || (animateSurge && surged);
                 double from = play && mult > 1 ? r.Amount / (animateDouble && !animateSurge && surged ? 2 : mult) : r.Amount;
-                RewardTile(row, s, 40 + RewardTileSize / 2 + i * step, 110, RewardTileSize, r, mult, from, play ? 0.35f + 0.12f * i : -1);
+                RewardTile(row, s, 40 + RewardTileSize / 2 + i * step, 124, RewardTileSize, r, mult, from, play ? 0.35f + 0.12f * i : -1);
             }
             if (!_revealed)
             {
@@ -206,12 +221,7 @@ namespace RogueStars.Client.Screens
             DoubleRewards(frame, s, sum);
 
             // Continue (back to the portals) and the next level / try again
-            var cont = Ui.Button(frame, "", () => App.Router.Pop(), new Color32(0x3E, 0x3A, 0x78, 255), 430 * s, 170 * s, true, 20);
-            cont.name = "Button:Portals";
-            RunScenes.At((RectTransform)cont.transform, s, 540, 1990, 430, 170);
-            UiShapes.Outline((RectTransform)cont.transform, SliceKit.Ink, Theme.RadiusButton, 7);
-            var ct = SliceKit.Chunky(cont.transform, "Continue", (int)(76 * s), Color.white, TextAnchor.MiddleCenter, "ContinueText");
-            Ui.Stretch(ct.rectTransform, 0, 0, 0, 8 * s);
+            var cont = ResultButton(frame, s, "Continue", () => App.Router.Pop(), RSColor.Blue, new Color32(0x3E, 0x3A, 0x78, 255), 540, 1990, 460, 150, 72, "Button:Portals", "ContinueText");
             LevelDef next = null;
             if (won && sum.Mode == RunMode.Normal && level != null && level.Number > 0)
             {
@@ -223,30 +233,42 @@ namespace RogueStars.Client.Screens
             {
                 var mode = next != null ? RunMode.Normal : sum.Mode;
                 string caption = next != null ? "Next: Level " + PortalsScreen.LevelNum(next.Number) : won ? "Play again" : "Try again";
-                var go = Ui.Button(frame, "", () => SignaturePick.StartRun(App, new RunStart { PortalId = target.PortalId, LevelId = target.Id, Mode = mode }, r => { if (r.Ok) App.Router.Replace(new RunScreen()); }),
-                    new Color32(0xF2, 0x8A, 0x3A, 255), 520 * s, 100 * s, true, 20);
-                go.name = "Again";
-                RunScenes.At((RectTransform)go.transform, s, 540, 2150, 520, 100);
-                UiShapes.Outline((RectTransform)go.transform, SliceKit.Ink, Theme.RadiusButton, 5);
-                var gt = SliceKit.Chunky(go.transform, caption, (int)(46 * s), Color.white, TextAnchor.MiddleCenter, "AgainText");
-                Ui.Stretch(gt.rectTransform, 0, 0, 0, 6 * s);
+                ResultButton(frame, s, caption, () => SignaturePick.StartRun(App, new RunStart { PortalId = target.PortalId, LevelId = target.Id, Mode = mode }, r => { if (r.Ok) App.Router.Replace(new RunScreen()); }),
+                    RSColor.Gold, new Color32(0xF2, 0x8A, 0x3A, 255), 540, 2150, 520, 100, 44, "Again", "AgainText");
             }
+        }
+
+        /// <summary>A modular button placed on the result frame (the legacy look when the modular assets are not built).</summary>
+        private static Button ResultButton(RectTransform frame, float s, string text, System.Action onClick, RSColor color, Color legacy, float x, float y, float w, float h, int font, string name, string textName)
+        {
+            Button b;
+            if (RSControls.Available) b = RSControls.Button(frame, text, onClick, color, w * s, h * s, true, null, font * s, name).Button;
+            else
+            {
+                b = Ui.Button(frame, "", () => onClick(), legacy, w * s, h * s, true, 20);
+                UiShapes.Outline((RectTransform)b.transform, SliceKit.Ink, Theme.RadiusButton, 6);
+                var t = SliceKit.Chunky(b.transform, text, (int)(font * s), Color.white, TextAnchor.MiddleCenter, textName);
+                Ui.Stretch(t.rectTransform, 0, 0, 0, 6 * s);
+            }
+            b.name = name;
+            RunScenes.At((RectTransform)b.transform, s, x, y, w, h);
+            return b;
         }
 
         /// <summary>
         /// The reward row (#39): a viewport over the strip (named "RewardScroll", RectMask2D + horizontal ScrollRect) and its
-        /// content ("RewardRow", 300 reference px high, tiles placed from its top-left); centred when the tiles fit the width.
+        /// content ("RewardRow", 340 reference px high, tiles placed from its top-left); centred when the tiles fit the width.
         /// </summary>
         private static RectTransform RewardRow(RectTransform frame, float s, int n)
         {
             var view = Ui.Rect(frame, "RewardScroll");
-            RunScenes.At(view, s, 540, 1380 + 150, 1080, 300);
+            RunScenes.At(view, s, 540, 1335 + 170, 1080, 340);
             view.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
             view.gameObject.AddComponent<RectMask2D>();
             var content = Ui.Rect(view, "RewardRow");
             float w = 80 + n * RewardTileSize + Mathf.Max(0, n - 1) * RewardTileGap;
             content.anchorMin = content.anchorMax = new Vector2(0, 1); content.pivot = new Vector2(0, 1);
-            content.sizeDelta = new Vector2(w * s, 300 * s);
+            content.sizeDelta = new Vector2(w * s, 340 * s);
             content.anchoredPosition = new Vector2(Mathf.Max(0, (1080 - w) / 2) * s, 0);
             var scroll = view.gameObject.AddComponent<ScrollRect>();
             scroll.viewport = view; scroll.content = content; scroll.horizontal = w > 1080; scroll.vertical = false;
@@ -255,54 +277,52 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>
-        /// A reward tile on the strip: a tinted square with the reward's mark and its amount ("x1250"), its name under it (two
-        /// lines, ≥ 20 px at 1080: #42). <paramref name="mult"/> &gt; 1: a "×N" badge (doubled, Biomass surge); with
-        /// <paramref name="delay"/> ≥ 0 the amount counts up from <paramref name="from"/> and the tile pops when it lands (#40).
+        /// A reward on the trophy shelf (mockup 1, the shared <see cref="KitReveal.Pedestal"/>): the reward's mark on a
+        /// <c>pedestal_&lt;tier&gt;</c> with its <c>aura</c> (tier: <see cref="KitReveal.RarityOf"/>), the amount ("x1250") on the
+        /// pedestal's front, its name under it (two lines, ≥ 20 px at 1080: #42). <paramref name="mult"/> &gt; 1: a "×N" badge on
+        /// <c>02 burst_red</c> (doubled, Biomass surge); with <paramref name="delay"/> ≥ 0 the amount counts up from
+        /// <paramref name="from"/>, the tile pops when it lands and <c>upgrade_effect</c> flashes (#40).
         /// </summary>
         private void RewardTile(RectTransform frame, float s, float x, float y, float size, Reward r, double mult = 1, double from = 0, float delay = -1)
         {
-            Color c = r.Kind == RewardKinds.Currency ? Theme.CurrencyColor(r.Id) : r.Rarity > 0 ? Theme.RarityColor((Rarity)Mathf.Clamp(r.Rarity, 0, (int)Rarity.Mythic)) : Theme.Premium;
-            var edge = Ui.RoundPanel(frame, SliceKit.Ink, 28 * s, "Reward");
-            edge.raycastTarget = false;
-            RunScenes.At(edge.rectTransform, s, x, y, size, size);
-            var rim = Ui.RoundPanel(edge.transform, Color.Lerp(c, Color.white, 0.45f), 24 * s, "Rim");
-            rim.raycastTarget = false;
-            Ui.Stretch(rim.rectTransform, 6 * s, 6 * s, 6 * s, 6 * s);
-            var face = Ui.RoundPanel(rim.transform, Theme.Shade(c, 0.75f), 20 * s, "Face");
-            face.raycastTarget = false;
-            Ui.Stretch(face.rectTransform, 7 * s, 7 * s, 7 * s, 7 * s);
-            var orb = Ui.Panel(face.transform, Color.white, "Icon");
+            var stage = KitReveal.Pedestal(frame, KitReveal.RarityOf(r), size * s, "Reward");
+            var edge = stage.Root;
+            RunScenes.At(edge, s, x, y, size, size * 1.2f);
+            var orb = Ui.Panel(stage.Slot, Color.white, "Icon");
             orb.raycastTarget = false;
             // R1: one icon per currency everywhere (the gem for Diamonds), the same as the top bar
             orb.sprite = r.Kind == RewardKinds.Currency ? SummonArt.CurrencyIcon(r.Id) : r.Kind == RewardKinds.Part ? HudArt.Icon("sword") : ScreenArt.Icon("blessing");
             orb.color = Color.white;
             orb.preserveAspect = true;
-            Ui.Stretch(orb.rectTransform, size * 0.16f * s, size * 0.08f * s, size * 0.16f * s, size * 0.26f * s);
-            var a = SliceKit.Chunky(edge.transform, "x" + Fmt.Num(r.Amount), (int)(44 * s * Mathf.Min(1, size / 165f)), Color.white, TextAnchor.LowerCenter, "Amount");
-            Ui.Stretch(a.rectTransform, 0, 0, 0, -6 * s);
+            Ui.Stretch(orb.rectTransform, size * 0.06f * s, size * 0.04f * s, size * 0.06f * s, size * 0.04f * s);
+            if (Application.isPlaying) UiBob.On(orb.rectTransform, 5 * s, 2.2f);
+            var a = SliceKit.Chunky(edge, "x" + Fmt.Num(r.Amount), (int)(42 * s * Mathf.Min(1, size / 190f)), Color.white, TextAnchor.MiddleCenter, "Amount");
+            a.rectTransform.anchorMin = new Vector2(0, 0.1f); a.rectTransform.anchorMax = new Vector2(1, 0.34f);
+            a.rectTransform.offsetMin = a.rectTransform.offsetMax = Vector2.zero;
+            a.enableAutoSizing = true; a.fontSizeMax = a.fontSize; a.fontSizeMin = (int)(24 * s);
             // the caption is only the name (R1: the amount was shown twice); #42: two lines, never below 20 px at 1080
             string caption = r.Kind == RewardKinds.Currency ? Fmt.CurrencyName(r.Id, Content) : Fmt.Reward(new Reward(r.Kind, r.Id, 1, r.Rarity), Content);
-            var name = SliceKit.Chunky(frame, caption, (int)(26 * s), new Color(1, 1, 1, 0.85f), TextAnchor.UpperCenter, "RewardName");
-            RunScenes.At(name.rectTransform, s, x, y + size / 2 + 40, size + 26, 66);
+            var name = SliceKit.Chunky(frame, caption, (int)(26 * s), new Color(1, 1, 1, 0.9f), TextAnchor.UpperCenter, "RewardName");
+            RunScenes.At(name.rectTransform, s, x, y + size * 0.6f + 30, size + 20, 60);
             name.textWrappingMode = TextWrappingModes.Normal; name.overflowMode = TextOverflowModes.Truncate;
             name.enableAutoSizing = true; name.fontSizeMax = name.fontSize; name.fontSizeMin = Mathf.Max(1, (int)(20 * s));
             name.lineSpacing = -15f;
             if (mult <= 1.0001) return;
-            // the multiplier badge on the tile's corner
-            var badge = Ui.RoundPanel(edge.transform, new Color32(0xF2, 0x8A, 0x3A, 255), 22 * s, "MultBadge");
+            // the multiplier badge on the tile's corner (the shop's red sticker burst)
+            var badge = Ui.Panel(edge, new Color32(0xE0, 0x4A, 0x5A, 255), "MultBadge");
             badge.raycastTarget = false;
+            Kit3Art.Apply(badge, Kit3Art.Get(Kit3Art.Shop + "burst_red"));
             var brt = badge.rectTransform;
             brt.anchorMin = brt.anchorMax = new Vector2(1, 1); brt.pivot = new Vector2(0.5f, 0.5f);
-            brt.sizeDelta = new Vector2(76 * s, 48 * s); brt.anchoredPosition = new Vector2(-10 * s, -6 * s);
-            UiShapes.Outline(brt, SliceKit.Ink, 22 * s, 4);
-            var bt = SliceKit.Chunky(brt, "×" + Fmt.OneDecimal(mult), (int)(32 * s), Color.white, TextAnchor.MiddleCenter, "MultText");
+            brt.sizeDelta = new Vector2(72 * s, 72 * s); brt.anchoredPosition = new Vector2(-26 * s, -36 * s);
+            var bt = SliceKit.Chunky(brt, "×" + Fmt.OneDecimal(mult), (int)(28 * s), Color.white, TextAnchor.MiddleCenter, "MultText");
             Ui.Stretch(bt.rectTransform, 0, 0, 0, 2 * s);
             if (delay < 0 || !Application.isPlaying) return;
             // count up from the amount before the multiplier, then the tile and the badge pop
             badge.gameObject.SetActive(false);
             double to = r.Amount;
             a.text = "x" + Fmt.Num(from);
-            var tileRt = edge.rectTransform;
+            var tileRt = edge;
             var seq = UiSequence.On(edge.gameObject);
             seq.Wait(delay);
             seq.Call(() => { badge.gameObject.SetActive(true); UiTween.PopIn(badge, 0.25f); });
@@ -315,11 +335,12 @@ namespace RogueStars.Client.Screens
             {
                 a.text = "x" + Fmt.Num(to);
                 a.rectTransform.localScale = Vector3.one;
+                KitReveal.Flash(stage.Slot, Kit3Art.Rewards + "upgrade_effect", 1.6f, "UpgradeFx");
                 UiTweens.Play(tileRt.gameObject, "pop", 0.3f, k => tileRt.localScale = Vector3.one * (1 + 0.18f * Mathf.Sin(k * Mathf.PI)), () => tileRt.localScale = Vector3.one);
             });
         }
 
-        /// <summary>Rewarded ad (instant with No Ads): the won run's rewards once more (<see cref="RunDoubleRewards"/>).</summary>
+        /// <summary>Rewarded ad (instant with No Ads): the won run's rewards once more (<see cref="RunDoubleRewards"/>); the modular purple (ad) button.</summary>
         private void DoubleRewards(RectTransform frame, float s, RunSummary sum)
         {
             if (!sum.Won || sum.Doublable.Count == 0) return;
@@ -331,8 +352,8 @@ namespace RogueStars.Client.Screens
             }
             int left = ShopSystem.AdViewsLeft(State, Content, RunSystem.DoubleRewardsAdPlacement, Now);
             bool noAds = ShopSystem.HasNoAds(State, Content);
-            string label = (noAds ? "Double these rewards" : "Watch ad: double rewards") + "  <size=" + (int)(26 * s) + ">(" + (left > 0 ? left + " left today" : "daily limit reached") + ")</size>";
-            var b = Ui.Button(frame, "", () =>
+            string label = (noAds ? "Double these rewards" : "Watch ad: double rewards") + "  <size=" + (int)(28 * s) + ">(" + (left > 0 ? left + " left today" : "daily limit reached") + ")</size>";
+            void Double()
             {
                 if (noAds) { Run(new RunDoubleRewards()); return; }
                 Session.Ads.Show(RunSystem.DoubleRewardsAdPlacement, ad =>
@@ -340,12 +361,18 @@ namespace RogueStars.Client.Screens
                     if (ad.Ok) Run(new RunDoubleRewards { AdToken = ad.Value });
                     else Session.Error(Fmt.Humanize(ad.Error));
                 });
-            }, new Color32(0x1E, 0x18, 0x30, 230), 760 * s, 96 * s, left > 0, 20);
+            }
+            Button b;
+            if (RSControls.Available)
+                b = RSControls.Button(frame, label, Double, RSColor.Purple, 780 * s, 112 * s, left > 0, null, 40 * s, "DoubleRewards", RSShape.Rect, Kit3Art.Get(Kit3Art.Shop + "badge_gift")).Button;
+            else
+            {
+                b = Ui.Button(frame, "", Double, new Color32(0x1E, 0x18, 0x30, 230), 760 * s, 96 * s, left > 0, 20);
+                var t = SliceKit.Chunky(b.transform, label, (int)(38 * s), Gold, TextAnchor.MiddleCenter, "DoubleText");
+                Ui.Stretch(t.rectTransform, 12 * s, 0, 12 * s, 4 * s);
+            }
             b.name = "DoubleRewards";
-            RunScenes.At((RectTransform)b.transform, s, 540, 1830, 760, 96);
-            UiShapes.Outline((RectTransform)b.transform, Gold, Theme.RadiusButton, 5);
-            var t = SliceKit.Chunky(b.transform, label, (int)(38 * s), Gold, TextAnchor.MiddleCenter, "DoubleText");
-            Ui.Stretch(t.rectTransform, 12 * s, 0, 12 * s, 4 * s);
+            RunScenes.At((RectTransform)b.transform, s, 540, 1830, 780, 112);
         }
     }
 }
