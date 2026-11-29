@@ -21,16 +21,80 @@ namespace RogueStars.Client.UiKit
         /// <summary>The modular assets are built (Resources/RSControlTheme).</summary>
         public static bool Available => Theme != null;
 
-        /// <summary>The theme of a legacy <see cref="Ui.Button"/> colour (legacy_mapping: accent / gold → gold, bad → red, good → green, premium → purple, else blue).</summary>
+        /// <summary>
+        /// The theme of a legacy <see cref="Ui.Button"/> colour (legacy_mapping: accent / gold → gold, bad → red, good → green,
+        /// premium → purple, the default button colour → blue); any other colour by hue (red, gold for orange / yellow, green,
+        /// blue, purple), greyish or very dark faces (idle / off states) → gray.
+        /// </summary>
         public static RSColor ColorOf(Color? legacy)
         {
             if (!legacy.HasValue) return RSColor.Blue;
             var c = legacy.Value;
             if (c == RogueStars.Client.UiKit.Theme.Bad) return RSColor.Red;
             if (c == RogueStars.Client.UiKit.Theme.Good) return RSColor.Green;
-            if (c == RogueStars.Client.UiKit.Theme.Premium) return RSColor.Purple;
+            if (c == RogueStars.Client.UiKit.Theme.Premium || c == RogueStars.Client.UiKit.Theme.Purple) return RSColor.Purple;
             if (c == RogueStars.Client.UiKit.Theme.Accent || c == RogueStars.Client.UiKit.Theme.Gold || c == RogueStars.Client.UiKit.Theme.Warn) return RSColor.Gold;
-            return RSColor.Blue;
+            if (c == RogueStars.Client.UiKit.Theme.Button) return RSColor.Blue;
+            Color.RGBToHSV(c, out float h, out float s, out float v);
+            if (s < 0.2f || v < 0.3f) return RSColor.Gray;
+            if (h < 0.04f || h >= 0.93f) return RSColor.Red;
+            if (h < 0.19f) return RSColor.Gold;
+            if (h < 0.46f) return RSColor.Green;
+            if (h < 0.70f) return RSColor.Blue;
+            return RSColor.Purple;
+        }
+
+        /// <summary>The theme of a kit button style (Primary gold, Secondary blue, Danger red, Neutral gray, Positive green, Premium purple).</summary>
+        public static RSColor ColorOf(KitButtonStyle style)
+        {
+            switch (style)
+            {
+                case KitButtonStyle.Primary: return RSColor.Gold;
+                case KitButtonStyle.Danger: return RSColor.Red;
+                case KitButtonStyle.Neutral: return RSColor.Gray;
+                case KitButtonStyle.Positive: return RSColor.Green;
+                case KitButtonStyle.Premium: return RSColor.Purple;
+                default: return RSColor.Blue;
+            }
+        }
+
+        /// <summary>
+        /// A static modular face on an existing Image (START, the currency pill's "+", decorative bases): the skin's normal mask A
+        /// and shared material, 9-sliced to the rect's height for rect. False when the modular assets are not built.
+        /// </summary>
+        public static bool Face(Image img, RSColor color, RSShape shape = RSShape.Rect)
+        {
+            var skin = Available ? Theme.Skin(color, shape) : null;
+            if (img == null || skin == null) return false;
+            img.sprite = skin.normal;
+            img.material = skin.normalMaterial;
+            img.color = Color.white;
+            img.pixelsPerUnitMultiplier = 1;
+            if (shape == RSShape.Rect)
+            {
+                img.type = Image.Type.Sliced;
+                img.preserveAspect = false;
+                (img.GetComponent<RSSliceFit>() ?? img.gameObject.AddComponent<RSSliceFit>()).Fit();
+            }
+            else
+            {
+                img.type = Image.Type.Simple;
+                img.preserveAspect = true;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// A round modular button (back, help, close, settings, icon buttons) of <paramref name="size"/>, layout-friendly: the
+        /// symbol by name (<paramref name="symbol"/>), else <paramref name="glyph"/> as its symbol, else the outlined
+        /// <paramref name="text"/>. Named <paramref name="name"/>.
+        /// </summary>
+        public static RSButtonState RoundButton(Transform parent, string symbol, Sprite glyph, string text, Action onClick, RSColor color, float size, string name)
+        {
+            var st = Button(parent, text, onClick, color, size, size, true, symbol, size * 0.5f, name, RSShape.Round, glyph);
+            var le = st.GetComponent<LayoutElement>();
+            if (le != null) { le.minWidth = le.preferredWidth = size; le.minHeight = le.preferredHeight = size; }
+            return st;
         }
 
         /// <summary>
@@ -39,7 +103,7 @@ namespace RogueStars.Client.UiKit
         /// </summary>
         public static RSButtonState Button(Transform parent, string label, Action onClick, RSColor color = RSColor.Blue, float width = -1,
             float height = ButtonHeight, bool interactable = true, string symbol = null, float fontSize = ButtonFont, string name = null,
-            RSShape shape = RSShape.Rect)
+            RSShape shape = RSShape.Rect, Sprite icon = null)
         {
             var st = UnityEngine.Object.Instantiate(shape == RSShape.Rect ? Theme.rectButton : Theme.roundButton, parent, false);
             st.name = name ?? "Button:" + label;
@@ -50,7 +114,7 @@ namespace RogueStars.Client.UiKit
             var b = st.Button;
             b.onClick.AddListener(() => Ui.LastPressed = b);
             if (onClick != null) b.onClick.AddListener(() => onClick());
-            var sym = Theme.Symbol(symbol);
+            var sym = Theme.Symbol(symbol) ?? icon;
             bool hasLabel = !string.IsNullOrEmpty(label);
             if (sym != null)
             {

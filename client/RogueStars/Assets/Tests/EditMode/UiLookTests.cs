@@ -8,6 +8,7 @@ using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
 using TMPro;
+using RogueStars.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -47,15 +48,17 @@ namespace RogueStars.Client.Tests
                 "glyphs missing in the display font (★ ☆ ✓) come from the DejaVu Sans fallback");
             var b = Ui.Button(_f.Canvas, "START RUN", null, Theme.Accent);
             Assert.That(b.name, Is.EqualTo("Button:START RUN"));
-            var face = (Image)b.targetGraphic;
-            Assert.That(face.name, Is.EqualTo("Face"));
-            Assert.That(face.type, Is.EqualTo(Image.Type.Sliced));
-            Assert.That(face.sprite, Is.SameAs(UiShapes.Fill));
-            Assert.That(b.GetComponent<Image>().color, Is.EqualTo(Theme.AccentLip), "darker lip under the orange face");
-            Assert.That(b.GetComponentInChildren<TMP_Text>().color, Is.EqualTo(Theme.OnAccent), "dark caption on a bright face");
-            Assert.That(Theme.TextOn(Theme.Bad), Is.EqualTo(Theme.Text));
+            // rollout A: the modular button, theme from the colour (accent → gold), the outlined white caption
+            var st = b.GetComponent<RSButtonState>();
+            Assert.That(st, Is.Not.Null);
+            Assert.That(st.view.skin, Is.SameAs(RSControls.Theme.Skin(RSColor.Gold, RSShape.Rect)));
+            Assert.That(((Image)b.targetGraphic).type, Is.EqualTo(Image.Type.Sliced));
+            Assert.That(KitLabel.IsOutlined(b.GetComponentInChildren<TMP_Text>()), Is.True);
             Ui.SetButtonColor(b, Theme.Bad);
-            Assert.That(b.GetComponentInChildren<TMP_Text>().color, Is.EqualTo(Theme.Text));
+            Assert.That(st.view.skin, Is.SameAs(RSControls.Theme.Skin(RSColor.Red, RSShape.Rect)), "recolour = the red skin");
+            Assert.That(RSControls.ColorOf(new Color(0, 0, 0, 0.01f)), Is.EqualTo(RSColor.Gray));
+            var hit = Ui.Button(_f.Canvas, "Hit", null, new Color(0, 0, 0, 0));
+            Assert.That(hit.GetComponent<RSButtonState>(), Is.Null, "invisible hit areas stay plain");
             var chip = Ui.Chip(_f.Canvas, "BURN 2", Theme.Accent, Theme.OnAccent);
             Assert.That(chip.GetComponent<Image>().sprite, Is.SameAs(UiShapes.Fill));
             Assert.That(UiShapes.Ring(4), Is.SameAs(UiShapes.Ring(4)), "ring sprites are cached per thickness");

@@ -1,5 +1,6 @@
 using System;
 using TMPro;
+using RogueStars.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -95,6 +96,7 @@ namespace RogueStars.Client.UiKit
         public static Button RoundButton(Transform parent, string text, Action onClick, Color color, Color textColor, float width = -1, float height = Theme.ButtonHeight, int fontSize = Theme.FontNormal)
         {
             var b = Ui.Button(parent, text, onClick, color, width, height, true, fontSize);
+            if (b.GetComponent<RSButtonState>() != null) return b; // the modular button: its own base and outlined caption
             Rounded((Image)b.targetGraphic);
             var label = b.GetComponentInChildren<TMP_Text>();
             label.color = textColor;

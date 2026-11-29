@@ -56,6 +56,9 @@ namespace RogueStars.UI
 
         public RSButtonSkin Skin(RSColor color, RSShape shape) => (shape == RSShape.Rect ? rect : round)[(int)color];
 
+        /// <summary>The shape of a button skin (round when it is one of the round skins).</summary>
+        public RSShape ShapeOf(RSButtonSkin skin) => System.Array.IndexOf(round, skin) >= 0 ? RSShape.Round : RSShape.Rect;
+
         /// <summary>A symbol by name ("play" or "symbol_play"); null when unknown.</summary>
         public Sprite Symbol(string name)
         {

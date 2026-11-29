@@ -6,6 +6,8 @@ using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
 using TMPro;
+using RogueStars.UI;
+using RogueStars.Client.UiKit;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -100,7 +102,7 @@ namespace RogueStars.Client.Tests
             var goRight = FindNamed(screen.Root, "BranchGo:" + (right == 0 ? "A" : "B"));
             Assert.That(Texts(goLeft), Does.Contain("Go left"));
             Assert.That(Texts(goRight), Does.Contain("Go right"));
-            Assert.That(goLeft.Find("Face").GetComponent<Image>().color, Is.EqualTo(RunScreen.BranchColor(left)), "tinted like its arrow");
+            Assert.That(goLeft.GetComponent<RSButtonState>().view.skin, Is.SameAs(RSControls.Theme.Skin(RSControls.ColorOf(RunScreen.BranchColor(left)), RSShape.Rect)), "the theme of its arrow colour");
             Assert.That(FindNamed(a, "BranchArrow").GetComponent<Image>().sprite, Is.SameAs(RunScreen.ForkArrow(RunScreen.BranchColor(0))));
             Assert.That(FindNamed(screen.Root, "BranchOption:B"), Is.Not.Null, "the option tile is tappable too");
             Assert.That(FindNamed(screen.World.Root.transform, "BranchPath"), Is.Not.Null, "the walked path is highlighted");

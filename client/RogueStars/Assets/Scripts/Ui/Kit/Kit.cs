@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using RogueStars.Client.World;
 using TMPro;
+using RogueStars.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -196,7 +197,7 @@ namespace RogueStars.Client.UiKit
                 return KitV2.Button(parent, text, onClick, style, width, height, interactable, Mathf.Max(fontSize, 34));
             }
             var b = Ui.Button(parent, text, onClick, ButtonColor(color), width, height, interactable, fontSize);
-            var skin = KitArt.Get("button_" + color.ToString().ToLowerInvariant());
+            var skin = b.GetComponent<RSButtonState>() == null ? KitArt.Get("button_" + color.ToString().ToLowerInvariant()) : null;
             if (skin != null)
             {
                 var face = b.targetGraphic as Image;

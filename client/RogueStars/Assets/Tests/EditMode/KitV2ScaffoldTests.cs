@@ -6,6 +6,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
 using TMPro;
+using RogueStars.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -67,7 +68,8 @@ namespace RogueStars.Client.Tests
             Assert.That(screen.CoversResourceBar, Is.True, "the kit bar replaces the app bar");
             var back = Find(screen.Root, "BackButton");
             Assert.That(back, Is.Not.Null);
-            Assert.That(SpriteOf(back), Is.EqualTo(KitV2.V3Icon("back") ?? KitArt.Get("round_button")), "kit v3: the back icon button (v2: the round kit button)");
+            Assert.That(back.GetComponent<RSButtonState>().view.skin, Is.SameAs(RSControls.Theme.Skin(RSColor.Blue, RSShape.Round)), "rollout A: the modular round back button");
+            Assert.That(back.GetComponent<RSButtonState>().symbol.sprite, Is.SameAs(RSControls.Theme.Symbol("back")));
             Assert.That(Find(screen.Root, "Title").GetComponent<TMP_Text>().text, Is.EqualTo("Laboratory"));
             Assert.That(screen.HelpButton, Is.Not.Null);
             Assert.That(screen.HelpButton.name, Is.EqualTo("HelpButton"));
@@ -84,7 +86,7 @@ namespace RogueStars.Client.Tests
         {
             var b = Kit.BackButton(Host, "<", () => { });
             Assert.That(b.name, Is.EqualTo("BackButton"));
-            Assert.That(SpriteOf(b.transform), Is.EqualTo(KitV2.V3Icon("back") ?? KitArt.Get("round_button")));
+            Assert.That(b.GetComponent<RSButtonState>().view.skin, Is.SameAs(RSControls.Theme.Skin(RSColor.Blue, RSShape.Round)), "the modular round button");
         }
 
         [Test]
@@ -102,8 +104,8 @@ namespace RogueStars.Client.Tests
             Assert.That(root.Find("Box/Header/Title").GetComponent<TMP_Text>().text, Is.EqualTo("Sell part?"));
             var row = root.Find("Box/Buttons");
             Assert.That(row.GetChild(0).name, Is.EqualTo("Button:Cancel"), "cancel left");
-            Assert.That(SpriteOf(row.GetChild(0)), Is.EqualTo(KitArt.Get("button_small_blue")));
-            Assert.That(SpriteOf(row.GetChild(1)), Is.EqualTo(KitArt.Get("button_small_yellow")), "the accent is the yellow primary");
+            Assert.That(row.GetChild(0).GetComponent<RSButtonState>().view.skin, Is.SameAs(RSControls.Theme.Skin(RSColor.Blue, RSShape.Rect)), "cancel: blue");
+            Assert.That(row.GetChild(1).GetComponent<RSButtonState>().view.skin, Is.SameAs(RSControls.Theme.Skin(RSColor.Gold, RSShape.Rect)), "the accent is the gold primary");
             row.GetChild(1).GetComponent<Button>().onClick.Invoke();
             Assert.That(confirmed, Is.EqualTo(1));
             Assert.That(m.IsOpen, Is.False);
@@ -125,16 +127,21 @@ namespace RogueStars.Client.Tests
         {
             int picked = -1;
             var bar = KitV2.Tabs(Host, new[] { "Parts", "Levels" }, 0, i => picked = i, new[] { false, true });
-            Assert.That(SpriteOf(bar.Buttons[0].transform), Is.EqualTo(KitArt.Get("tab_active")));
-            Assert.That(SpriteOf(bar.Buttons[1].transform), Is.EqualTo(KitArt.Get("tab_inactive")));
+            RSButtonState Tab(Button b) => b.GetComponent<RSButtonState>();
+            var blue = RSControls.Theme.Skin(RSColor.Blue, RSShape.Rect);
+            var gray = RSControls.Theme.Skin(RSColor.Gray, RSShape.Rect);
+            Assert.That(Tab(bar.Buttons[0]).view.skin, Is.SameAs(blue), "selected: blue");
+            Assert.That(Tab(bar.Buttons[0]).Selected, Is.True, "+ the selection overlay");
+            Assert.That(Tab(bar.Buttons[1]).view.skin, Is.SameAs(gray), "idle: gray");
             Assert.That(bar.Buttons[1].transform.Find("Badge"), Is.Not.Null, "the one red badge");
             bar.Buttons[1].onClick.Invoke();
             Assert.That(picked, Is.EqualTo(1));
-            Assert.That(SpriteOf(bar.Buttons[1].transform), Is.EqualTo(KitArt.Get("tab_active")));
-            Assert.That(SpriteOf(bar.Buttons[0].transform), Is.EqualTo(KitArt.Get("tab_inactive")));
+            Assert.That(Tab(bar.Buttons[1]).view.skin, Is.SameAs(blue));
+            Assert.That(Tab(bar.Buttons[0]).view.skin, Is.SameAs(gray));
+            Assert.That(Tab(bar.Buttons[0]).Selected, Is.False);
             var old = Ui.TabBar(Host, new[] { "Opponents", "Leaderboard" }, 1, null);
             Assert.That(old.Buttons[1].name, Is.EqualTo("Button:Leaderboard"), "Ui.TabBar keeps the button names");
-            Assert.That(SpriteOf(old.Buttons[1].transform), Is.EqualTo(KitArt.Get("tab_active")));
+            Assert.That(Tab(old.Buttons[1]).view.skin, Is.SameAs(blue));
             var chips = Kit.TabChips(Host, new[] { "Daily", "Weekly" }, 0, null, 84, new[] { true, false });
             Assert.That(chips.Buttons[0].name, Is.EqualTo("Tab:Daily"));
             Assert.That(chips.Buttons[0].transform.Find("NotifyDot") ?? chips.Buttons[0].transform.Find("Badge"), Is.Not.Null);
@@ -146,21 +153,15 @@ namespace RogueStars.Client.Tests
             var on = KitV2.Button(Host, "Claim", null);
             var off = KitV2.Button(Host, "Claim2", null, KitButtonStyle.Secondary, 300, 100, false);
             Assert.That(on.name, Is.EqualTo("Button:Claim"));
-            Assert.That(SpriteOf(on.transform), Is.EqualTo(KitArt.Get("button_small_yellow")));
+            Assert.That(on.GetComponent<RSButtonState>().view.skin, Is.SameAs(RSControls.Theme.Skin(RSColor.Gold, RSShape.Rect)), "primary: gold");
             Assert.That(on.targetGraphic.color, Is.EqualTo(Color.white));
-            if (KitTheme.V3)
-            {
-                Assert.That(off.targetGraphic.color, Is.EqualTo(Color.white), "kit v3: the disabled face is its own art");
-                Assert.That(off.spriteState.disabledSprite, Is.SameAs(KitV2.ButtonSpriteV3(KitButtonStyle.Secondary, "disabled")).And.Not.Null);
-                Assert.That(off.spriteState.pressedSprite, Is.SameAs(KitV2.ButtonSpriteV3(KitButtonStyle.Secondary, "pressed")).And.Not.Null);
-            }
-            else Assert.That(off.targetGraphic.color, Is.EqualTo(KitButtonLook.DisabledFace), "disabled: grey face");
-            Assert.That(off.GetComponentInChildren<TMP_Text>().color.a, Is.EqualTo(UiButtonLook.DisabledTextAlpha).Within(0.001f));
+            Assert.That(((Image)off.targetGraphic).material, Is.SameAs(RSControls.Theme.Skin(RSColor.Gray, RSShape.Rect).normalMaterial), "disabled: the gray skin");
+            Assert.That(off.GetComponentInChildren<TMP_Text>().fontSharedMaterial, Is.SameAs(KitLabel.Preset(true, KitLabelStyle.Dim)), "disabled caption: the Dim preset");
             var pair = KitV2.ButtonPair(Host, "Buy", null, "Cancel", null);
             Assert.That(pair.GetChild(0).name, Is.EqualTo("Button:Cancel"));
             Assert.That(pair.GetChild(1).name, Is.EqualTo("Button:Buy"));
             var kit = Kit.Button(Host, "Go", null);
-            Assert.That(SpriteOf(kit.transform), Is.EqualTo(KitArt.Get("button_small_yellow")), "Kit.Button Primary is the kit primary");
+            Assert.That(kit.GetComponent<RSButtonState>().view.skin, Is.SameAs(RSControls.Theme.Skin(RSColor.Gold, RSShape.Rect)), "Kit.Button Primary is the gold primary");
         }
 
         [Test]

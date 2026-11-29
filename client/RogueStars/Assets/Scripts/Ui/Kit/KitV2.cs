@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using RogueStars.Rules.Core;
 using TMPro;
+using RogueStars.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -321,14 +322,27 @@ namespace RogueStars.Client.UiKit
             float tx = BarTextLeft(69);
             var t = Text(pill, amount, tx, 14, w - tx - 64, 40, 34.7f, Color.white, TextAnchor.MiddleCenter, "Amount");
             KitFit.On(t, 20);
-            if (KitArt.Get("plus_button") != null && !Kit3Art.IsV3(KitArt.Get("plus_button")))
+            if (!RSControls.Available && KitArt.Get("plus_button") != null && !Kit3Art.IsV3(KitArt.Get("plus_button")))
             {
                 // the kit's plus is cut out of the green square: a white backing under it makes it the board's white "+"
                 var back = Place(pill, "PlusBack", w - 62 + 10, 8 + 8, 33, 33).gameObject.AddComponent<Image>();
                 back.color = Color.white; back.raycastTarget = false;
             }
-            var plus = Box(pill, "plus_button", w - 62, 8, 53, 53, Plus, 13.3f, 5.3f, Ink, null, "Plus").rectTransform;
-            if (KitArt.Get("plus_button") == null) Text(plus, "+", 0, -2, 53, 53, 40, Color.white, TextAnchor.MiddleCenter, "PlusText", false);
+            RectTransform plus;
+            if (RSControls.Available)
+            {
+                // rollout A: the green modular round face with the plus symbol (the tap is the whole pill)
+                var pi = Place(pill, "Plus", w - 62, 8, 53, 53).gameObject.AddComponent<Image>();
+                pi.raycastTarget = false;
+                RSControls.Face(pi, RSColor.Green, RSShape.Round);
+                plus = pi.rectTransform;
+                Icon(plus, RSControls.Theme.Symbol("plus"), 53 * 0.2f, 53 * 0.2f, 53 * 0.6f, 53 * 0.6f, "PlusSymbol");
+            }
+            else
+            {
+                plus = Box(pill, "plus_button", w - 62, 8, 53, 53, Plus, 13.3f, 5.3f, Ink, null, "Plus").rectTransform;
+                if (KitArt.Get("plus_button") == null) Text(plus, "+", 0, -2, 53, 53, 40, Color.white, TextAnchor.MiddleCenter, "PlusText", false);
+            }
             Tap(pill, onPlus);
             return pill;
         }
@@ -336,6 +350,12 @@ namespace RogueStars.Client.UiKit
         /// <summary>A glossy small button (By Rarity blue, the inventory's yellow action) with outlined white text.</summary>
         public static Button SmallButton(Transform parent, string id, float x, float y, float w, float h, (Color top, Color bottom) colors, string label, Action onClick, string name)
         {
+            if (RSControls.Available)
+            {
+                var st = RSControls.Button(parent, label, onClick, RSControls.ColorOf(colors.bottom), w, h, true, null, 37.3f, name);
+                At((RectTransform)st.transform, x, y, w, h);
+                return st.Button;
+            }
             var img = Box(parent, id, x, y, w, h, colors.top, 21.3f, 6.7f, Ink, colors.bottom, name);
             var t = Text(img.rectTransform, label, 8, 0, w - 16, h, 37.3f, Color.white, TextAnchor.MiddleCenter, "Label");
             KitFit.On(t, 20);
@@ -481,6 +501,12 @@ namespace RogueStars.Client.UiKit
         /// <summary>The round settings button: the generic <c>round_button</c> (a navy disc) with the cog glyph on top.</summary>
         public static Button SettingsButton(Transform parent, float x, float y, float size, Sprite cog, Action onClick, string name = "SettingsButton")
         {
+            if (RSControls.Available)
+            {
+                var st = RSControls.RoundButton(parent, "settings", null, null, onClick, RSColor.Blue, size, name);
+                At((RectTransform)st.transform, x, y, size, size);
+                return st.Button;
+            }
             var img = Circle(parent, "round_button", x, y, size, BarFill, (Ink, 5.3f));
             img.name = name;
             if (Kit3Art.IsV3(cog))

@@ -419,7 +419,9 @@ namespace RogueStars.Client.Tests
                 name.ForceMeshUpdate();
                 Assert.That(name.overflowMode, Is.EqualTo(TextOverflowModes.Ellipsis));
                 Assert.That(name.isTextTruncated, Is.True, "the long name is cut");
-                Assert.That(name.firstOverflowCharacterIndex, Is.GreaterThan(0).And.LessThan(f.Service.State.DisplayName.Length));
+                var drawn = name.textInfo.characterInfo.Take(name.textInfo.characterCount).Where(c => c.isVisible).Select(c => c.character).ToArray();
+                Assert.That(drawn, Does.Contain('…'), "the drawn line ends in an ellipsis");
+                Assert.That(drawn.Length, Is.LessThan(f.Service.State.DisplayName.Length));
                 Assert.That(power.GetComponent<TMP_Text>().text, Does.Not.Contain("·").And.Not.Contain("ONLINE").And.Not.Contain("OFFLINE"), "the worm's power only");
                 var icon = all.First(t => t.name == "PowerIcon");
                 Assert.That(icon.GetComponentsInChildren<Image>(true).Any(i => i.sprite == HudArt.Icon("sword")), Is.False, "the power icon, never the attack sword");

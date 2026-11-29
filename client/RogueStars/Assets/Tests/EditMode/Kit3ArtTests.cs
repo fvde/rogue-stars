@@ -3,6 +3,7 @@ using NUnit.Framework;
 using RogueStars.Client.Editor;
 using RogueStars.Client.UiKit;
 using UnityEditor;
+using RogueStars.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -106,31 +107,37 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void SharedComponents_DrawV3()
+        public void SharedComponents_DrawModularControls_AndV3Frames()
         {
+            // rollout A: buttons / toggles are the modular controls; frames and panels stay kit v3 (docs/design/ui-modular-controls.md)
             var host = new GameObject("Host", typeof(RectTransform));
             try
             {
                 var t = host.transform;
-                Assert.That(Kit3Art.IsV3(KitV2.BackButton(t, null).GetComponent<Image>().sprite), Is.True, "back");
-                Assert.That(Kit3Art.IsV3(KitV2.HelpButton(t, null).GetComponent<Image>().sprite), Is.True, "help");
-                Assert.That(Kit3Art.IsV3(KitV2.CloseButton(t, null).GetComponent<Image>().sprite), Is.True, "close");
+                var theme = RSControls.Theme;
+                foreach (var (b, color, name) in new[] { (KitV2.BackButton(t, null), RSColor.Blue, "BackButton"), (KitV2.HelpButton(t, null), RSColor.Blue, "HelpButton"), (KitV2.CloseButton(t, null), RSColor.Red, "CloseButton") })
+                {
+                    Assert.That(b.name, Is.EqualTo(name));
+                    Assert.That(b.GetComponent<RSButtonState>().view.skin, Is.SameAs(theme.Skin(color, RSShape.Round)), name);
+                }
                 foreach (KitButtonStyle st in System.Enum.GetValues(typeof(KitButtonStyle)))
                 {
                     var b = KitV2.Button(t, st.ToString(), null, st);
-                    Assert.That(((Image)b.targetGraphic).sprite, Is.SameAs(KitV2.ButtonSpriteV3(st)).And.Not.Null, st.ToString());
-                    Assert.That(b.GetComponent<Kit3Fit>(), Is.Not.Null, st + ": sliced at the piece's scale");
+                    Assert.That(b.name, Is.EqualTo("Button:" + st));
+                    Assert.That(b.GetComponent<RSButtonState>().view.skin, Is.SameAs(theme.Skin(RSControls.ColorOf(st), RSShape.Rect)), st.ToString());
+                    Assert.That(((Image)b.targetGraphic).material, Is.SameAs(theme.Skin(RSControls.ColorOf(st), RSShape.Rect).normalMaterial), "shared material");
                 }
                 Assert.That(Kit3Art.IsV3(KitV2.Panel(t).parent.GetComponent<Image>().sprite), Is.True, "panel");
                 Assert.That(Kit3Art.IsV3(KitV2.SectionHeader(t, "S").GetComponent<Image>().sprite), Is.True, "section header");
                 Assert.That(Kit3Art.IsV3(KitV2.Badge((RectTransform)t).GetComponent<Image>().sprite), Is.True, "badge");
                 var tog = KitV2.Toggle(t, "Music", false, null);
-                Assert.That(Kit3Art.PieceOf(tog.transform.Find("Switch").GetComponent<Image>().sprite).Id, Is.EqualTo(Kit3Art.Controls + "toggle_off"));
-                tog.GetComponent<Button>().onClick.Invoke();
-                Assert.That(tog.On, Is.True);
-                Assert.That(Kit3Art.PieceOf(tog.transform.Find("Switch").GetComponent<Image>().sprite).Id, Is.EqualTo(Kit3Art.Controls + "toggle_on"));
+                Assert.That(tog.name, Is.EqualTo("Toggle:Music"));
+                Assert.That(tog.Toggle.isOn, Is.False);
+                tog.Toggle.isOn = true;
+                Assert.That(tog.Toggle.isOn, Is.True);
                 var cb = KitV2.Checkbox(t, "Skip", true, null);
-                Assert.That(Kit3Art.PieceOf(cb.transform.Find("Switch").GetComponent<Image>().sprite).Id, Is.EqualTo(Kit3Art.Controls + "checkbox_on"));
+                Assert.That(cb.Toggle.isOn, Is.True);
+                Assert.That(cb.box.skin, Is.SameAs(theme.Skin(RSColor.Blue, RSShape.Rect)), "on = the blue box");
             }
             finally { Object.DestroyImmediate(host); }
         }

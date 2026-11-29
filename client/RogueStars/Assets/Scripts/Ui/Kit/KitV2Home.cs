@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TMPro;
+using RogueStars.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -401,6 +402,14 @@ namespace RogueStars.Client.UiKit
         public static RectTransform StartButton(Transform parent, float x, float y, float w, float h, string name)
         {
             var holder = Place(parent, name, x, y, w, h + 11);
+            if (RSControls.Available)
+            {
+                // rollout A: the gold modular face (the caller's Tap on the holder keeps the click; UiPress the feedback)
+                var rsFace = Place(holder, "Face", 0, 0, w, h).gameObject.AddComponent<Image>();
+                rsFace.raycastTarget = false;
+                RSControls.Face(rsFace, RSColor.Gold);
+                return holder;
+            }
             var s = KitArt.Get("start_button");
             if (s != null)
             {

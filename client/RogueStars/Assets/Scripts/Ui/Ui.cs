@@ -258,6 +258,9 @@ namespace RogueStars.Client.UiKit
         public static Button Button(Transform parent, string text, Action onClick, Color? color = null, float width = -1, float height = Theme.ButtonHeight, bool interactable = true, int fontSize = Theme.FontNormal)
         {
             var faceColor = color ?? Theme.Button;
+            // rollout A: the modular button (theme from the colour, RSControls.ColorOf); invisible hit areas (alpha < 0.5) stay as they are
+            if (RSControls.Available && faceColor.a >= 0.5f)
+                return RSControls.Button(parent, text, onClick, RSControls.ColorOf(faceColor), width, height, interactable, null, Theme.Type(fontSize)).Button;
             var root = Rect(parent, "Button:" + text);
             bool chunky = height >= 56;
             float lip = chunky ? Mathf.Min(Theme.ButtonLip, height * 0.1f) : 0;
@@ -336,6 +339,12 @@ namespace RogueStars.Client.UiKit
         public static void SetButtonColor(Button b, Color face)
         {
             if (b == null) return;
+            var rs = b.GetComponent<RSButtonState>();
+            if (rs != null && rs.view != null)
+            {
+                rs.SetSkin(RSControls.Theme.Skin(RSControls.ColorOf(face), RSControls.Theme.ShapeOf(rs.view.skin)));
+                return;
+            }
             var look = b.GetComponent<UiButtonLook>();
             if (look != null) { look.SetFace(face); return; }
             if (b.targetGraphic != null) b.targetGraphic.color = face;

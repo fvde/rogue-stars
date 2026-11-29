@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TMPro;
+using RogueStars.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -122,6 +123,7 @@ namespace RogueStars.Client.UiKit
         /// </summary>
         public static Button RoundButton(Transform parent, Sprite glyph, string text, Action onClick, float size = RoundButtonSize, string name = "RoundButton")
         {
+            if (RSControls.Available) return RSControls.RoundButton(parent, null, glyph, text, onClick, RSColor.Blue, size, name).Button;
             var img = Circle(parent, "round_button", 0, 0, size, BarFill, (Ink, size * 0.066f));
             img.name = name;
             var rt = img.rectTransform;
@@ -135,6 +137,7 @@ namespace RogueStars.Client.UiKit
         /// <summary>The round back button: <see cref="RoundButton"/> with the code-drawn white chevron ("BackButton").</summary>
         public static Button BackButton(Transform parent, Action onBack, float size = RoundButtonSize)
         {
+            if (RSControls.Available) return RSControls.RoundButton(parent, "back", null, null, onBack, RSColor.Blue, size, "BackButton").Button;
             var v3 = V3Icon("back");
             if (v3 != null) return IconButton(parent, v3, onBack, size, "BackButton");
             var b = RoundButton(parent, null, null, onBack, size, "BackButton");
@@ -144,11 +147,13 @@ namespace RogueStars.Client.UiKit
 
         /// <summary>The round "?" button (feature help; "HelpButton").</summary>
         public static Button HelpButton(Transform parent, Action onHelp, float size = RoundButtonSize) =>
-            V3Icon("help") is Sprite v3 ? IconButton(parent, v3, onHelp, size, "HelpButton") : RoundButton(parent, null, "?", onHelp, size, "HelpButton");
+            RSControls.Available ? RSControls.RoundButton(parent, null, null, "?", onHelp, RSColor.Blue, size, "HelpButton").Button
+            : V3Icon("help") is Sprite v3 ? IconButton(parent, v3, onHelp, size, "HelpButton") : RoundButton(parent, null, "?", onHelp, size, "HelpButton");
 
         /// <summary>The round close button: <see cref="RoundButton"/> with a code-drawn white cross ("CloseButton").</summary>
         public static Button CloseButton(Transform parent, Action onClose, float size = 84)
         {
+            if (RSControls.Available) return RSControls.RoundButton(parent, "close", null, null, onClose, RSColor.Red, size, "CloseButton").Button;
             var v3 = V3Icon("close");
             if (v3 != null) return IconButton(parent, v3, onClose, size, "CloseButton");
             var b = RoundButton(parent, null, null, onClose, size, "CloseButton");
@@ -377,6 +382,15 @@ namespace RogueStars.Client.UiKit
             for (int i = 0; i < labels.Count; i++)
             {
                 int index = i;
+                if (RSControls.Available)
+                {
+                    // rollout A: a modular rect button per tab (selected = blue + the selection overlay, idle = gray)
+                    var st = RSControls.Button(row, labels[i], () => { bar.Select(index); onSelect?.Invoke(index); }, RSColor.Gray, -1, height, true, null, 40, prefix + labels[i]);
+                    KitLabel.Fit(st.label, 20);
+                    bar.Buttons.Add(st.Button);
+                    if (badges != null && i < badges.Count && badges[i]) Badge((RectTransform)st.transform, badgeName);
+                    continue;
+                }
                 var rt = Ui.Rect(row, prefix + labels[i]);
                 Ui.Size(rt, -1, height, 1, 0);
                 var img = rt.gameObject.AddComponent<Image>();
@@ -398,6 +412,13 @@ namespace RogueStars.Client.UiKit
         public static void TabLook(Button b, bool on)
         {
             if (b == null) return;
+            var rs = b.GetComponent<RSButtonState>();
+            if (rs != null)
+            {
+                rs.SetSkin(RSControls.Theme.Skin(on ? RSColor.Blue : RSColor.Gray, RSShape.Rect));
+                rs.Selected = on;
+                return;
+            }
             var img = b.targetGraphic as Image;
             if (img == null) return;
             var g = img.GetComponent<KitGradient>();

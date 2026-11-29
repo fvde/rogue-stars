@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TMPro;
+using RogueStars.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -69,6 +70,10 @@ namespace RogueStars.Client.UiKit
         public static Button Button(Transform parent, string label, Action onClick, KitButtonStyle style = KitButtonStyle.Primary,
             float width = -1, float height = ButtonHeight, bool interactable = true, float fontSize = ButtonFont, Sprite icon = null, string name = null)
         {
+            // rollout A: the modular button of the style's theme (Primary gold, Secondary blue, Danger red, Neutral gray, Positive green, Premium purple)
+            if (RSControls.Available)
+                return RSControls.Button(parent, label, onClick, RSControls.ColorOf(style), width, height, interactable, null, fontSize, name ?? "Button:" + label,
+                    RSShape.Rect, icon != null ? (KitArt.IsBarIcon(icon) ? icon : KitArt.Opaque(icon)) : null).Button;
             var rt = Ui.Rect(parent, name ?? "Button:" + label);
             Ui.Size(rt, width, height, width < 0 ? 1 : 0, 0);
             var img = rt.gameObject.AddComponent<Image>();
