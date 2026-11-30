@@ -220,6 +220,8 @@ namespace RogueStars.Client.Editor
             // the screen backdrops as kit slots (KitArt backdrop_menu / _aliens / _lab / _worm, full frame)
             { "skills-v3", ("Art/Skills", true) },
             { "skills-v3-redo", ("Art/Skills", true) },
+            // skill icons v4 (2026-11-30): the owner-approved ChatGPT redraw of every skill except the signatures (512 px, subject centred)
+            { "skills-v4", ("Art/Skills", true) },
             { "currencies", ("Art/Summon/Icons", true) },
             { "currency-icons", ("Art/Summon/Icons", true) },
             { "mounts", ("Art/Slice/Mounts", true) },

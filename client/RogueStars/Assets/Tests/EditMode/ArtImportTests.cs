@@ -248,11 +248,13 @@ namespace RogueStars.Client.Tests
             var plan = ArtImportRules.PlanSlice("/assets", ArtImportRules.ReadPicks(File.ReadAllText(PicksPath)));
             Assert.That(plan.Select(i => i.Dest), Is.Unique);
             string Src(string dest) => plan.Find(i => i.Dest == dest)?.Source.Replace('\\', '/');
-            var skills = plan.Where(i => i.Source.Replace('\\', '/').Contains("/skills-v3")).ToList();
-            Assert.That(skills.Count, Is.EqualTo(64), "skills-v3 54 + redo 1 + redo2 8 + redo5 1 (combo_opening)");
+            // skill icons v4 (2026-11-30): the ChatGPT redraw replaces every non-signature skill icon; v3 keeps only signatures and
+            // the stat icons (crit_keen, gen_power, gen_vitality)
+            var skills = plan.Where(i => i.Source.Replace('\\', '/').Contains("/skills-v4/")).ToList();
+            Assert.That(skills.Count, Is.EqualTo(96), "every non-signature skill");
             Assert.That(skills.All(i => i.Dest.StartsWith(ArtCatalog.SkillFolder + "/") && i.Trim), Is.True);
-            Assert.That(Src("Art/Skills/ice_cold_snap.png"), Does.EndWith("skills-v3-redo/ice_cold_snap/N_s6922.png"));
-            Assert.That(Src("Art/Skills/poison_critical.png"), Does.EndWith("skills-v3-redo2/poison_critical/N_s15932.png"));
+            Assert.That(Src("Art/Skills/ice_cold_snap.png"), Does.EndWith("skills-v4/ice_cold_snap/chatgpt.png"));
+            Assert.That(Src("Art/Skills/poison_critical.png"), Does.EndWith("skills-v4/poison_critical/chatgpt.png"));
             foreach (var kv in BacklogHubIcons) Assert.That(Src(ArtCatalog.HubIcons + "/" + kv.Value + ".png"), Does.Contain("/hub-icons2/" + kv.Key + "/"), kv.Value);
             foreach (var id in BacklogMounts) Assert.That(Src(ArtCatalog.SliceMounts + "/" + id + ".png"), Does.Contain("/mounts/" + id + "/"), id);
             foreach (var id in BacklogScatter) Assert.That(Src(ArtCatalog.SliceScatterFolder + "/" + id + ".png"), Is.Not.Null, id);

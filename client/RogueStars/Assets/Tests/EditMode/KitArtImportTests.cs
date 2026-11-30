@@ -75,7 +75,7 @@ namespace RogueStars.Client.Tests
             Assert.That(At("Art/Summon/Icons/ore.png").Source, Does.EndWith("currency-ore-redo/ore_lump/N_s7501.png"));
             Assert.That(At("Art/Summon/Icons/stamina.png").Trim && At("Art/Summon/Icons/ore.png").Trim, Is.True, "trimmed like the currencies");
             Assert.That(At("Art/Slice/Mounts/mount_rift_racer.png").Source, Does.EndWith("mounts-redo/mount_rift_racer/S_s10612.png"));
-            Assert.That(At("Art/Skills/combo_opening.png").Source, Does.EndWith("skills-v3-redo5/combo_opening_ribbon/N_s6971.png"), "Opening Flurry by its skill id");
+            Assert.That(At("Art/Skills/combo_opening.png").Source, Does.EndWith("skills-v4/combo_opening/chatgpt.png"), "Opening Flurry: the v4 icon");
             Assert.That(ArtImportRules.BaseCategory("skills-v3-redo5"), Is.EqualTo("skills-v3-redo"));
             Assert.That(At("Art/Ui/Kit/slot_glyph_arm.png"), Is.Null, "the arm glyph is still in review (code-drawn)");
             Assert.That(plan.Any(i => i.Dest.EndsWith("/stamina_bolt_core.png") || i.Dest.EndsWith("/ore_lump.png") || i.Dest.EndsWith("/combo_opening_ribbon.png")), Is.False);
