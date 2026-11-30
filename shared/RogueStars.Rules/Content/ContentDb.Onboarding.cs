@@ -157,7 +157,7 @@ namespace RogueStars.Rules.Content
         /// </summary>
         public List<Reward> StarterKit = new List<Reward>();
         /// <summary>Onboarding content version of new saves (see FeatureDef.Since, OnboardingState.Version).</summary>
-        public int Version = 2;
+        public int Version = 3; // 3: Portal Patrol (2026-11-30)
     }
 
     /// <summary>Daily/weekly reset anchors shared by quests, shop limits, ads, arena and guild.</summary>
@@ -261,6 +261,8 @@ namespace RogueStars.Rules.Content
             var squad = F(Features.AlienSquad, "Launch Pod", 6, 30, null, "The Launch Pod stands at your crash site: the aliens in its seats are your run squad.");
             squad.Group = aliens.Id;
             F(Features.AutoRoll, "Auto Roll", 7, 0, null, "Hold the dice to roll on its own. It stops for every choice.", since: 2);
+            // Portal Patrol (owner, 2026-11-30): the tangible reward for clearing portals, idle income that grows with every main level.
+            F(Features.Patrol, "Portal Patrol", 8, 0, null, "Your worm patrols the portals you cleared and brings back Biomass, Ore and more every minute, up to 12 hours. Every portal you beat raises the haul.", since: 3);
             var campfire = R(Features.RunCampfire, "Campfires", Campaign.CampfiresFromLevel - 1, "Campfires on the board: rest to heal or train a skill.");
             S(SkillFamily.Ice).Group = campfire.Id; // the same level as the campfires: one unlock moment
             // The Shop's offers (Offers, Diamonds, Passes, Items, Ads, the daily gift) are no feature (owner, 2026-11-27): there from the
@@ -376,6 +378,10 @@ namespace RogueStars.Rules.Content
                 "Hold the dice to roll on its own.", "dice_hold", Tap,
                 "Auto waits for every choice and fight.", "auto_pause", Pulse,
                 "Tap anywhere to stop it.", "tap_stop", Tap);
+            I(Features.Patrol,
+                "Your worm patrols the portals you cleared.", "patrol", Pulse,
+                "Rewards pile up by the minute, up to 12 hours.", "biomass", Count,
+                "Every portal you beat raises the haul.", "portal", Fill);
             I(Features.RunCampfire,
                 "Campfires now burn on the board.", "campfire", Pulse,
                 "Rest to heal, or train a skill.", "campfire_choice", Tap);

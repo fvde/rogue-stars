@@ -22,7 +22,7 @@ public class OnboardingTests
     public static readonly (string id, int level)[] Schedule =
     {
         (Features.Parts, 1), (Features.RunSignatures, 2), (Features.WormLevel, 3), (Features.RunMiniboss, 4), (Features.RunTwoDice, 5),
-        (Features.Aliens, 6), (Features.AlienSquad, 6), (Features.AutoRoll, 7), (Features.RunCampfire, 9), (Features.SignatureIce, 9),
+        (Features.Aliens, 6), (Features.AlienSquad, 6), (Features.AutoRoll, 7), (Features.Patrol, 8), (Features.RunCampfire, 9), (Features.SignatureIce, 9),
         (Features.RunMinigames, 14), (Features.BiomassFarm, 15),
         (Features.Heroes, 18), (Features.SignatureLightning, 19), (Features.Mounts, 26), (Features.Runes, 28), (Features.Funds, 30),
         (Features.Arena, 32), (Features.SignatureCounter, 34), (Features.SeasonPass, 36), (Features.Overcharged, 40),

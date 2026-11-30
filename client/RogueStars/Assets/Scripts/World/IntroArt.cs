@@ -59,7 +59,7 @@ namespace RogueStars.Client.World
             { "invasions", () => ScreenArt.HubIcon("invasion") }, { "invasion", () => ScreenArt.HubIcon("invasion") }, { "observatory", () => ScreenArt.HubIcon("observatory") },
             { "invasion_reward", () => ScreenArt.Prop("chest_common") }, { "burrow", () => ScreenArt.HubIcon("map") }, { "burrow_cash", () => ScreenArt.Icon("coins_big") },
             { "forge", () => ScreenArt.Icon("upgrade") }, { "forge_slot", () => HudArt.Icon("cog") },
-            { "dark_side", () => ScreenArt.HubIcon("challenges") }, { "dark_rules", () => ScreenArt.Icon("curse") },
+            { "dark_side", () => ScreenArt.HubIcon("challenges") }, { "patrol", () => ScreenArt.HubIcon("patrol") }, { "portal", () => ScreenArt.HubIcon("map") }, { "dark_rules", () => ScreenArt.Icon("curse") },
             // signature unlocks by level, each with its new biome (biome design): the signature chest, the map, the weather
             { "signature_ice", Package }, { "signature_lightning", Package }, { "signature_counter", Package },
             { "signature_alien", Package }, { "signature_time", Package },

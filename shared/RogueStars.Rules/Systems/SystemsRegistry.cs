@@ -16,6 +16,7 @@ namespace RogueStars.Rules.Systems
             LaboratorySystem.Register(e);
             // Workstream Progression: worm, parts, heroes, mounts, gacha, economy
             EconomySystem.Register(e);
+            PatrolSystem.Register(e);
             WormSystem.Register(e);
             PartsSystem.Register(e);
             HeroSystem.Register(e);

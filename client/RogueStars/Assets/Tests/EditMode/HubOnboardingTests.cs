@@ -102,7 +102,7 @@ namespace RogueStars.Client.Tests
             // the nav and the quick band keep every slot: the rest is there, locked (owner, 2026-11-28)
             Assert.That(Tabs(), Is.EqualTo(AllTabs), "all five tabs from day 1");
             Assert.That(LockedTabs(), Is.EqualTo(new[] { "Tab:worm", "Tab:city", "Tab:arena" }));
-            Assert.That(LockedQuick(), Is.EqualTo(new[] { "Feature:map", "Feature:gather", "Feature:challenges" }));
+            Assert.That(LockedQuick(), Is.EqualTo(new[] { "Feature:map", "Feature:gather", "Feature:patrol" }));
             var others = buttons.Where(n => n != "PlayButton" && !n.StartsWith("Tab:") && !n.StartsWith("Feature:") && n != "Side:offer" && n != "TapTarget"
                 && n != "ProfileChip" && !n.StartsWith("ChipBg:")).ToList();
             Assert.That(others, Is.Empty, "nothing else on the day-1 hub: " + string.Join(", ", others));
@@ -203,11 +203,11 @@ namespace RogueStars.Client.Tests
             Unlock(Features.Parts);
             Assert.That(Tabs(), Is.EqualTo(AllTabs));
             Assert.That(LockedTabs(), Is.EqualTo(new[] { "Tab:city", "Tab:arena" }));
-            Assert.That(LockedQuick(), Is.EqualTo(new[] { "Feature:gather", "Feature:challenges" }));
+            Assert.That(LockedQuick(), Is.EqualTo(new[] { "Feature:gather", "Feature:patrol" }));
             Assert.That(ButtonNames(Hub.Root), Does.Contain("Side:quests"));
             Unlock(Features.BiomassFarm);
             Assert.That(LockedTabs(), Is.EqualTo(new[] { "Tab:arena" }));
-            Assert.That(LockedQuick(), Is.EqualTo(new[] { "Feature:challenges" }));
+            Assert.That(LockedQuick(), Is.EqualTo(new[] { "Feature:patrol" }));
             Unlock(Features.WormLevel, Features.PartPulls);
             Assert.That(Tabs(), Is.EqualTo(AllTabs));
             Assert.That(ButtonNames(Hub.Root), Does.Not.Contain("Side:shop"), "one Shop: the bottom tab, no second entry in the right column");
@@ -311,7 +311,7 @@ namespace RogueStars.Client.Tests
             S.Counters[Requirements.MainLevelCounter] = 15; // no calendar gate: everything up to level 15 (the City) at once
             _f.Service.Refresh(_ => { });
             Assert.That(S.Onboarding.Unlocked.ContainsKey(Features.BiomassFarm), Is.True);
-            Celebrated(Features.WormLevel, Features.RunMiniboss, Features.RunTwoDice, Features.Aliens, Features.AlienSquad, Features.AutoRoll,
+            Celebrated(Features.WormLevel, Features.RunMiniboss, Features.RunTwoDice, Features.Aliens, Features.AlienSquad, Features.AutoRoll, Features.Patrol,
                 Features.RunCampfire, Features.SignatureIce, Features.PartPulls, Features.RunSignatures, Features.AlienPulls,
                 Features.RunMinigames);
             Assert.That(Hub.ShowPendingUnlock(), Is.True);

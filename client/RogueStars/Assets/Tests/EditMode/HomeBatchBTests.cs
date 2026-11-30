@@ -51,11 +51,11 @@ namespace RogueStars.Client.Tests
             MidGame();
             var root = Hub().Root;
             var slots = root.GetComponentsInChildren<Button>(true).Where(b => b.name.StartsWith("Feature:")).Select(b => b.name).ToArray();
-            Assert.That(slots, Is.EqualTo(new[] { "Feature:map", "Feature:gather", "Feature:challenges" }));
+            Assert.That(slots, Is.EqualTo(new[] { "Feature:map", "Feature:gather", "Feature:patrol" }));
             var labels = root.GetComponentsInChildren<Button>(true).Where(b => b.name.StartsWith("Feature:"))
                 .Select(b => b.GetComponentsInChildren<TMP_Text>(true).First().text).ToArray();
-            Assert.That(labels, Is.EqualTo(new[] { "Portal Map", "Gather", "Dark Side" }));
-            Assert.That(root.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text == "Patrol" || t.text == "Chapter"), Is.False);
+            Assert.That(labels, Is.EqualTo(new[] { "Portal Map", "Gather", "Patrol" }));
+            Assert.That(root.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text == "Dark Side" || t.text == "Chapter"), Is.False, "no Dark Side shortcut for now (owner 2026-11-30), no Chapter");
             // Gather opens the City (the City's gather), the Portal Map the map
             root.GetComponentsInChildren<Button>(true).First(b => b.name == "Feature:gather").onClick.Invoke();
             Assert.That(_f.App.Router.Current, Is.InstanceOf<CityScreen>());

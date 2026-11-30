@@ -496,7 +496,8 @@ namespace RogueStars.Client.Screens
         // ---- quick band ------------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// The quick band: Portal Map · Gather · Dark Side (owner 2026-11-29: the chapter rewards are part of the portal map, so
+        /// The quick band: Portal Map · Gather · Patrol (2026-11-30: Portal Patrol back as its own idle reward, the Dark Side
+        /// shortcut removed for now; was Portal Map · Gather · Dark Side, owner 2026-11-29: the chapter rewards are part of the portal map, so
         /// no separate Chapter shortcut; "Patrol" is the City's gather, so it is called Gather). The Portal Map opens the level /
         /// portal selection with its chapter rewards, Gather the City's production, Dark Side the portals' other modes. Always
         /// all three in the same places (owner, 2026-11-28: menus stay the same, future entries locked): a slot whose feature is
@@ -507,17 +508,19 @@ namespace RogueStars.Client.Screens
             var list = new List<KitV2.QuickEntry>();
             Quick(list, "map", "Portal Map", KitArt.Get("icon_portal_map") ?? ScreenArt.HubIcon("map"), Features.Parts, "portals");
             Quick(list, "gather", "Gather", KitArt.Get("icon_gather") ?? ScreenArt.HubIcon("patrol"), Features.BiomassFarm, "city");
-            Quick(list, "challenges", "Dark Side", KitArt.Get("icon_dark_side") ?? ArtCatalog.HubIcon("challenges") ?? HudArt.Icon("skull"), Features.DarkSide, "portals");
+            // Portal Patrol (owner, 2026-11-30): idle rewards for clearing portals; the Dark Side shortcut is gone for now
+            Quick(list, "patrol", "Patrol", ScreenArt.HubIcon("patrol") ?? KitArt.Get("icon_portal_map"), Features.Patrol, null,
+                () => PatrolPanel.Show(App));
             return list;
         }
 
-        private void Quick(List<KitV2.QuickEntry> list, string id, string label, Sprite icon, string feature, string screen)
+        private void Quick(List<KitV2.QuickEntry> list, string id, string label, Sprite icon, string feature, string screen, System.Action open = null)
         {
             bool locked = !Session.IsUnlocked(feature);
             list.Add(new KitV2.QuickEntry
             {
                 Name = "Feature:" + id, Label = label, Icon = icon, Locked = locked,
-                OnClick = locked ? (System.Action)(() => App.Feedback.Tip(HubLayout.LockedHint(Content, label, feature))) : () => App.Open(screen),
+                OnClick = locked ? (System.Action)(() => App.Feedback.Tip(HubLayout.LockedHint(Content, label, feature))) : open ?? (() => App.Open(screen)),
             });
         }
 

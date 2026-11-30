@@ -587,10 +587,12 @@ namespace RogueStars.Client.Tests
             var root = _f.App.Router.Current.Root;
             Assert.That(Image(Named(root, "Tab:worm"), "Icon").sprite, Is.SameAs(ArtCatalog.HubIcon("tab_worm")));
             // the quick band: the owner's three shortcut icons (2026-11-29); no Chapter shortcut (its rewards are on the portal map)
-            foreach (var (slot, icon) in new[] { ("Feature:map", "icon_portal_map"), ("Feature:gather", "icon_gather"), ("Feature:challenges", "icon_dark_side") })
+            foreach (var (slot, icon) in new[] { ("Feature:map", "icon_portal_map"), ("Feature:gather", "icon_gather") })
                 Assert.That(Image(Named(root, slot), "Icon").sprite, Is.SameAs(KitArt.Get(icon)).And.Not.Null, slot);
+            // Portal Patrol is back as its own idle reward (owner, 2026-11-30); the Dark Side shortcut is gone for now
+            Assert.That(Image(Named(root, "Feature:patrol"), "Icon").sprite, Is.SameAs(ArtCatalog.HubIcon("patrol")).And.Not.Null);
             var names = root.GetComponentsInChildren<Transform>(true).Select(t => t.name).ToList();
-            Assert.That(names, Does.Not.Contain("Feature:chapter_rewards").And.Not.Contain("Feature:patrol"), "Patrol is called Gather (the City's gather)");
+            Assert.That(names, Does.Not.Contain("Feature:chapter_rewards").And.Not.Contain("Feature:challenges"));
             Assert.That(Image(Named(root, "Tab:shop"), "Icon").sprite, Is.SameAs(ArtCatalog.HubIcon("shop")), "the Shop tab shows the shop stall");
             Assert.That(Image(Named(root, "Side:pass"), "Icon").sprite, Is.SameAs(ArtCatalog.HubIcon("pass")));
             Assert.That(Named(root, "PlayButton"), Is.Not.Null, "the board's START (no rocket on the approved board)");

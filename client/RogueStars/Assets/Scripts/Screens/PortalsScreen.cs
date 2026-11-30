@@ -189,7 +189,7 @@ namespace RogueStars.Client.Screens
         public override string[] IntroFeatures => new[]
         {
             Features.RunSignatures, Features.RunMiniboss, Features.RunTwoDice, Features.AutoRoll, Features.RunCampfire,
-            Features.RunMinigames, Features.Overcharged, Features.Burrow, Features.DarkSide,
+            Features.RunMinigames, Features.Overcharged, Features.Burrow, Features.DarkSide, Features.Patrol,
             Features.SignatureIce, Features.SignatureLightning, Features.SignatureCounter, Features.SignatureAlien, Features.SignatureTime,
         };
 

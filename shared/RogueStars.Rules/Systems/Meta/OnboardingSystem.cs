@@ -76,6 +76,8 @@ namespace RogueStars.Rules.Systems
                 if (f.Since <= from || s.Onboarding.Unlocked.ContainsKey(f.Id)) continue;
                 if (!Requirements.IsMet(s, c, f.Requires, ctx.NowMs)) continue;
                 Record(ctx, f);
+                // stamped at the save's last command, not at whichever moment a settle migrates it (path independence)
+                s.Onboarding.Unlocked[f.Id] = Math.Min(ctx.NowMs, s.LastCommandMs);
                 if (s.Onboarding.Celebrated.Add(f.Id)) ctx.GrantAll(f.UnlockRewards);
             }
             s.Onboarding.Version = c.Onboarding.Version;
@@ -212,6 +214,7 @@ namespace RogueStars.Rules.Systems
         public const string Overcharged = "overcharged";
         public const string Burrow = "burrow";
         public const string DarkSide = "dark_side";
+        public const string Patrol = "patrol";
         /// <summary>The Part Signal comes with the Parts unlock (owner, 2026-11-25): the same feature id.</summary>
         public const string PartPulls = Parts;
         /// <summary>The Alien Signal comes with the Aliens unlock: the same feature id.</summary>
