@@ -38,7 +38,7 @@ namespace RogueStars.Client.Tests
             Assert.That(plan.Any(i => i.Dest == "Art/Ui/Kit/copy_diamond.png"), Is.False, "tiles show the copies as xN");
             // 44 pieces (+ feature_band, hud_pill), 6 icons (the cog, power_icon, icon_growth_fund, the three quick-band shortcuts), 15 normalised bar icons
             // (icon_stamina: the approved blue bolt; icon_power), 5 kit bits (4 slot glyphs, pip_lock), map_node_next
-            Assert.That(KitImportRules.All.Count(), Is.EqualTo(44 + 6 + 15 + 5 + 1));
+            Assert.That(KitImportRules.All.Count(), Is.EqualTo(44 + 6 + 17 + 5 + 1)); // +icon_atk, icon_def (2026-11-30 icon set)
             var stamina = plan.Find(i => i.Dest == "Art/Ui/Kit/" + KitArt.StaminaIcon + ".png");
             Assert.That(stamina.Source, Does.EndWith("bar-icons2/icon_stamina/N_s9200.png"), "the 2026-11-30 currency set: the blue bolt");
         }
@@ -77,7 +77,7 @@ namespace RogueStars.Client.Tests
             Assert.That(At("Art/Slice/Mounts/mount_rift_racer.png").Source, Does.EndWith("mounts-redo/mount_rift_racer/S_s10612.png"));
             Assert.That(At("Art/Skills/combo_opening.png").Source, Does.EndWith("skills-v4/combo_opening/chatgpt.png"), "Opening Flurry: the v4 icon");
             Assert.That(ArtImportRules.BaseCategory("skills-v3-redo5"), Is.EqualTo("skills-v3-redo"));
-            Assert.That(At("Art/Ui/Kit/slot_glyph_arm.png"), Is.Null, "the arm glyph is still in review (code-drawn)");
+            Assert.That(At("Art/Ui/Kit/slot_glyph_arm.png").Source, Does.EndWith("ui-kit-icons3/slot_glyph_arm/chatgpt.png"), "the arm glyph from the 2026-11-30 icon set");
             Assert.That(plan.Any(i => i.Dest.EndsWith("/stamina_bolt_core.png") || i.Dest.EndsWith("/ore_lump.png") || i.Dest.EndsWith("/combo_opening_ribbon.png")), Is.False);
             foreach (var id in new[] { "stamina", "ore" }) Assert.That(UiKitArt(id), Is.Not.Null, id + " currency art loads");
         }
@@ -89,7 +89,7 @@ namespace RogueStars.Client.Tests
         {
             foreach (var k in new[] { RogueStars.Rules.Content.PartKind.Head, RogueStars.Rules.Content.PartKind.Body, RogueStars.Rules.Content.PartKind.Legs, RogueStars.Rules.Content.PartKind.Tail })
                 Assert.That(KitArt.Get(RogueStars.Client.World.PartArt.SlotGlyphId(k)), Is.Not.Null, k + " glyph art");
-            Assert.That(KitArt.Get(RogueStars.Client.World.PartArt.SlotGlyphId(RogueStars.Rules.Content.PartKind.Arm)), Is.Null);
+            Assert.That(KitArt.Get(RogueStars.Client.World.PartArt.SlotGlyphId(RogueStars.Rules.Content.PartKind.Arm)), Is.Not.Null, "the arm glyph is imported now (2026-11-30)");
             foreach (RogueStars.Rules.Content.PartKind k in System.Enum.GetValues(typeof(RogueStars.Rules.Content.PartKind)))
                 Assert.That(RogueStars.Client.World.PartArt.SlotGlyph(k), Is.Not.Null, k + ": whitened art, else drawn");
             // the whitening: navy body → white, the white detail lines → navy, alpha kept

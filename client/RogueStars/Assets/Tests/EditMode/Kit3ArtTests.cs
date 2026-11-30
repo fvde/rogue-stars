@@ -130,7 +130,11 @@ namespace RogueStars.Client.Tests
             {
                 var t = host.transform;
                 var theme = RSControls.Theme;
-                foreach (var (b, color, name) in new[] { (KitV2.BackButton(t, null), RSColor.Blue, "BackButton"), (KitV2.HelpButton(t, null), RSColor.Blue, "HelpButton"), (KitV2.CloseButton(t, null), RSColor.Red, "CloseButton") })
+                // the help button is the owner's "?" disc (2026-11-30 icon set), drawn whole as an icon button
+                var help = KitV2.HelpButton(t, null);
+                Assert.That(help.name, Is.EqualTo("HelpButton"));
+                Assert.That(help.GetComponentsInChildren<Image>(true).Any(i => i.sprite == KitArt.Get("icon_help")), Is.True, "the owner's help disc");
+                foreach (var (b, color, name) in new[] { (KitV2.BackButton(t, null), RSColor.Blue, "BackButton"), (KitV2.CloseButton(t, null), RSColor.Red, "CloseButton") })
                 {
                     Assert.That(b.name, Is.EqualTo(name));
                     Assert.That(b.GetComponent<RSButtonState>().view.skin, Is.SameAs(theme.Skin(color, RSShape.Round)), name);

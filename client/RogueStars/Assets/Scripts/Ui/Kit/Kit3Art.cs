@@ -431,7 +431,6 @@ namespace RogueStars.Client.UiKit
             { "badge_red", Banners + "status_notification" },
             { "pip_lock", Banners + "status_locked" },
             { "icon_settings", Icons + "settings" },
-            { "icon_guild", Icons + "guild" },
         };
 
         /// <summary>The v3 id drawing kit v2 piece <paramref name="v2Id"/> under the current theme, else null.</summary>

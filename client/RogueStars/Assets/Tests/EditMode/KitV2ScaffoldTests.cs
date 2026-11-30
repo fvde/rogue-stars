@@ -69,7 +69,7 @@ namespace RogueStars.Client.Tests
             var back = Find(screen.Root, "BackButton");
             Assert.That(back, Is.Not.Null);
             Assert.That(back.GetComponent<RSButtonState>().view.skin, Is.SameAs(RSControls.Theme.Skin(RSColor.Blue, RSShape.Round)), "rollout A: the modular round back button");
-            Assert.That(back.GetComponent<RSButtonState>().symbol.sprite, Is.SameAs(RSControls.Theme.Symbol("back")));
+            Assert.That(back.GetComponent<RSButtonState>().symbol.sprite, Is.SameAs(KitArt.Get("icon_back")), "the owner's back arrow (2026-11-30 icon set)");
             Assert.That(Find(screen.Root, "Title").GetComponent<TMP_Text>().text, Is.EqualTo("Laboratory"));
             Assert.That(screen.HelpButton, Is.Not.Null);
             Assert.That(screen.HelpButton.name, Is.EqualTo("HelpButton"));

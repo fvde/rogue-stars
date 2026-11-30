@@ -50,7 +50,7 @@ namespace RogueStars.Client.UiKit
         public static readonly HashSet<string> BarIcons = new HashSet<string>
         {
             "icon_hp", "icon_exp", "icon_run_coin", "icon_diamond", "icon_ore", "icon_gear_cores", "icon_arena_medals", "icon_guild_marks",
-            "icon_schematics", "icon_crates", "icon_star_sigils", "icon_awaken_cores", "icon_fuel", StaminaIcon, "icon_power",
+            "icon_schematics", "icon_crates", "icon_star_sigils", "icon_awaken_cores", "icon_fuel", StaminaIcon, "icon_power", "icon_atk", "icon_def",
         };
 
         /// <summary>True for a sprite of the normalised bar icon set (the kit sprite loaded by its id).</summary>

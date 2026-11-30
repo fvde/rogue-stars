@@ -509,7 +509,7 @@ namespace RogueStars.Client.Screens
             Quick(list, "map", "Portal Map", KitArt.Get("icon_portal_map") ?? ScreenArt.HubIcon("map"), Features.Parts, "portals");
             Quick(list, "gather", "Gather", KitArt.Get("icon_gather") ?? ScreenArt.HubIcon("patrol"), Features.BiomassFarm, "city");
             // Portal Patrol (owner, 2026-11-30): idle rewards for clearing portals; the Dark Side shortcut is gone for now
-            Quick(list, "patrol", "Patrol", ScreenArt.HubIcon("patrol") ?? KitArt.Get("icon_portal_map"), Features.Patrol, null,
+            Quick(list, "patrol", "Patrol", KitArt.Get("icon_portal_patrol") ?? ScreenArt.HubIcon("patrol"), Features.Patrol, null,
                 () => PatrolPanel.Show(App));
             return list;
         }

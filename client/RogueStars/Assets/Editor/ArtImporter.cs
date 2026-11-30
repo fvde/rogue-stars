@@ -398,7 +398,7 @@ namespace RogueStars.Client.Editor
         {
             "icon_hp", "icon_exp", "icon_run_coin", "icon_diamond", "icon_ore", "icon_gear_cores", "icon_arena_medals", "icon_guild_marks",
             "icon_schematics", "icon_crates", "icon_star_sigils", "icon_awaken_cores", "icon_fuel",
-            "icon_stamina", "icon_power",
+            "icon_stamina", "icon_power", "icon_atk", "icon_def",
         };
 
         /// <summary>Every imported kit id.</summary>

@@ -178,7 +178,7 @@ namespace RogueStars.Client.Tests
             Assert.That(dests, Is.SupersetOf(want));
             foreach (var h in Batch3HeldBack) Assert.That(dests, Has.None.EqualTo(h), h + " is held back");
             string Src(string dest) => plan.Find(i => i.Dest == dest).Source.Replace('\\', '/');
-            Assert.That(Src("Art/Slice/Markers/portal.png"), Does.EndWith("slice-markers6/portal/N_s5161.png"), "the simpler portal redo");
+            Assert.That(Src("Art/Slice/Markers/portal.png"), Does.EndWith("slice-markers7/portal/chatgpt.png"), "the 2026-11-30 marker set");
             Assert.That(Src("Art/Sidekicks/sk_drone.png"), Does.EndWith("aliens-alt/sk_drone__alt/C_s6101.png"));
             Assert.That(Src("Art/Aliens/alien_shiverpup.png"), Does.EndWith("aliens-alt/alien_shiverpup__alt/S_s6101.png"), "the owner-picked second version stays");
             Assert.That(Src("Art/Aliens/alien_swarmheart.png"), Does.EndWith("aliens-alt/alien_swarmheart__alt/C_s6101.png"), "the owner-picked second version stays");
@@ -235,7 +235,7 @@ namespace RogueStars.Client.Tests
         /// <summary>hub-icons2 subject → the client's home icon id (ArtCatalog.HubIcon).</summary>
         private static readonly Dictionary<string, string> BacklogHubIcons = new Dictionary<string, string>
         {
-            { "side_offer", "offer" }, { "side_mail", "mail" }, { "side_invasion", "invasion" }, { "side_observatory", "observatory" },
+            { "side_mail", "mail" }, { "side_invasion", "invasion" }, { "side_observatory", "observatory" },
             { "quick_starmap", "map" }, { "quick_trials", "challenges" },
         };
         private static readonly string[] BacklogMounts = { "mount_aegis_walker", "mount_frost_frigate", "mount_magma_barge", "mount_scout_saucer" };
@@ -590,7 +590,7 @@ namespace RogueStars.Client.Tests
             foreach (var (slot, icon) in new[] { ("Feature:map", "icon_portal_map"), ("Feature:gather", "icon_gather") })
                 Assert.That(Image(Named(root, slot), "Icon").sprite, Is.SameAs(KitArt.Get(icon)).And.Not.Null, slot);
             // Portal Patrol is back as its own idle reward (owner, 2026-11-30); the Dark Side shortcut is gone for now
-            Assert.That(Image(Named(root, "Feature:patrol"), "Icon").sprite, Is.SameAs(ArtCatalog.HubIcon("patrol")).And.Not.Null);
+            Assert.That(Image(Named(root, "Feature:patrol"), "Icon").sprite, Is.SameAs(KitArt.Get("icon_portal_patrol")).And.Not.Null);
             var names = root.GetComponentsInChildren<Transform>(true).Select(t => t.name).ToList();
             Assert.That(names, Does.Not.Contain("Feature:chapter_rewards").And.Not.Contain("Feature:challenges"));
             Assert.That(Image(Named(root, "Tab:shop"), "Icon").sprite, Is.SameAs(ArtCatalog.HubIcon("shop")), "the Shop tab shows the shop stall");

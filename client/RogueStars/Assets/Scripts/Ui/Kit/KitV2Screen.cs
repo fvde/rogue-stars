@@ -137,7 +137,8 @@ namespace RogueStars.Client.UiKit
         /// <summary>The round back button: <see cref="RoundButton"/> with the code-drawn white chevron ("BackButton").</summary>
         public static Button BackButton(Transform parent, Action onBack, float size = RoundButtonSize)
         {
-            if (RSControls.Available) return RSControls.RoundButton(parent, "back", null, null, onBack, RSColor.Blue, size, "BackButton").Button;
+            var arrow = KitArt.Get("icon_back"); // the owner's arrow glyph (2026-11-30 icon set) on the round button
+            if (RSControls.Available) return RSControls.RoundButton(parent, arrow != null ? null : "back", arrow, null, onBack, RSColor.Blue, size, "BackButton").Button;
             var v3 = V3Icon("back");
             if (v3 != null) return IconButton(parent, v3, onBack, size, "BackButton");
             var b = RoundButton(parent, null, null, onBack, size, "BackButton");
@@ -147,7 +148,8 @@ namespace RogueStars.Client.UiKit
 
         /// <summary>The round "?" button (feature help; "HelpButton").</summary>
         public static Button HelpButton(Transform parent, Action onHelp, float size = RoundButtonSize) =>
-            RSControls.Available ? RSControls.RoundButton(parent, null, null, "?", onHelp, RSColor.Blue, size, "HelpButton").Button
+            KitArt.Get("icon_help") is Sprite help ? IconButton(parent, help, onHelp, size, "HelpButton") // the owner's "?" disc (2026-11-30)
+            : RSControls.Available ? RSControls.RoundButton(parent, null, null, "?", onHelp, RSColor.Blue, size, "HelpButton").Button
             : V3Icon("help") is Sprite v3 ? IconButton(parent, v3, onHelp, size, "HelpButton") : RoundButton(parent, null, "?", onHelp, size, "HelpButton");
 
         /// <summary>The round close button: <see cref="RoundButton"/> with a code-drawn white cross ("CloseButton").</summary>
