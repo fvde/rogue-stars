@@ -9,7 +9,8 @@
         "Unity.Purchasing",
         "MaxSdk.Scripts",
         "Google.Play.Games",
-        "Unity.TextMeshPro"
+        "Unity.TextMeshPro",
+        "Coffee.UIParticle"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

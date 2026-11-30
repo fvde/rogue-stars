@@ -1,5 +1,15 @@
 {
   "dependencies": {
+    "com.coffee.ui-particle": {
+      "version": "https://github.com/mob-sakai/ParticleEffectForUGUI.git?path=Packages/src#v4.14.2",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.unity.ugui": "1.0.0",
+        "com.unity.modules.particlesystem": "1.0.0"
+      },
+      "hash": "5a596e2f8ac496cbae31624eaa9a9f05901c5a6e"
+    },
     "com.google.external-dependency-manager": {
       "version": "file:google/com.google.external-dependency-manager-1.2.190.tgz",
       "depth": 0,

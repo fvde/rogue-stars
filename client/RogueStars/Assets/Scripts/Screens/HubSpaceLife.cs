@@ -31,7 +31,6 @@ namespace RogueStars.Client.Screens
         private float _nextComet, _nextShip, _nextInvader, _time;
         private bool _shipBusy;
         private readonly List<Mover> _movers = new List<Mover>();
-        private readonly List<Puff> _puffs = new List<Puff>();
         private readonly List<RectTransform> _portals = new List<RectTransform>();
 
         private static readonly string[] Ships =
@@ -57,10 +56,10 @@ namespace RogueStars.Client.Screens
             public Vector2 Nose;
             public bool Rotate;
             public Action Done;
+            public ParticleSystem Engine;
             public float Hold; // seconds to stay at P3 before Done
         }
 
-        private sealed class Puff { public RectTransform Rt; public Image Img; public float Age, Life, Size; public Color Col; }
 
         private void Start()
         {
@@ -81,15 +80,6 @@ namespace RogueStars.Client.Screens
             if (_time >= _nextShip && !_shipBusy) { Lander(); _nextShip = _time + R(14, 30); }
             if (Invasion && _portals.Count > 0 && _time >= _nextInvader) { Invader(); _nextInvader = _time + R(3, 6); }
             for (int i = _movers.Count - 1; i >= 0; i--) Step(_movers[i], dt, i);
-            for (int i = _puffs.Count - 1; i >= 0; i--)
-            {
-                var p = _puffs[i];
-                p.Age += dt;
-                float k = p.Age / p.Life;
-                if (k >= 1 || p.Rt == null) { if (p.Rt != null) Destroy(p.Rt.gameObject); _puffs.RemoveAt(i); continue; }
-                p.Rt.sizeDelta = Vector2.one * p.Size * (1 + k * 1.4f) * Scale;
-                p.Img.color = new Color(p.Col.r, p.Col.g, p.Col.b, p.Col.a * (1 - k) * (1 - k));
-            }
             foreach (var portal in _portals)
                 if (portal != null) portal.localRotation = Quaternion.Euler(0, 0, -_time * 12);
         }
@@ -177,6 +167,14 @@ namespace RogueStars.Client.Screens
                 Trail = trail, PuffEvery = puffEvery, Nose = nose,
             };
             Place(rt, p0, size0);
+            // a real particle trail (UI Particle package) at the engines: a child behind the art's tail
+            var eng = new GameObject("EngineMount", typeof(RectTransform));
+            eng.transform.SetParent(rt, false);
+            var er = (RectTransform)eng.transform;
+            er.anchorMin = er.anchorMax = new Vector2(0.5f, 0.5f);
+            er.anchoredPosition = new Vector2(-nose.x, nose.y).normalized * size0 * Scale * 0.38f;
+            eng.transform.SetAsFirstSibling();
+            m.Engine = UiParticles.Trail(eng.transform, trail, Mathf.Max(18, size0 * 0.2f) * Scale, 0.7f, 50);
             _movers.Add(m);
             return m;
         }
@@ -189,6 +187,7 @@ namespace RogueStars.Client.Screens
                 m.Hold -= dt;
                 if (m.Hold > 0) return;
                 _movers.RemoveAt(index);
+                UiParticles.StopAndRelease(m.Engine, Back);
                 Destroy(m.Rt.gameObject);
                 m.Done?.Invoke();
                 return;
@@ -208,24 +207,8 @@ namespace RogueStars.Client.Screens
             if (!m.Rotate) turn = Mathf.Clamp(turn, -25, 25);
             m.Rt.localScale = new Vector3(flip ? -1 : 1, 1, 1);
             m.Rt.localRotation = Quaternion.Euler(0, 0, flip ? -turn : turn);
-            // engines: puffs behind it while it moves (not while landed)
-            m.PuffClock += dt;
-            if (m.PuffClock >= m.PuffEvery && m.T < 1)
-            {
-                m.PuffClock = 0;
-                SpawnPuff(p - dir * size * 0.42f, size * 0.22f, m.Trail);
-            }
-        }
-
-        private void SpawnPuff(Vector2 at, float size, Color col)
-        {
-            var glow = ScreenArt.Glow();
-            if (glow == null) return;
-            var rt = NewImage(Back, glow, "Puff");
-            var img = rt.GetComponent<Image>();
-            img.color = col;
-            Place(rt, at, size);
-            _puffs.Add(new Puff { Rt = rt, Img = img, Life = 0.6f, Size = size, Col = col });
+            // engines off while landed (the trail stops emitting at the end of a leg)
+            if (m.Engine != null && m.T >= 1 && m.Engine.isEmitting) m.Engine.Stop(true, ParticleSystemStopBehavior.StopEmitting);
         }
 
         private static Vector2 Bezier(Mover m, float t)
