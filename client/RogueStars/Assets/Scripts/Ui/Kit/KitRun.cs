@@ -49,13 +49,13 @@ namespace RogueStars.Client.UiKit
             switch (bannerId)
             {
                 case LevelUp: return Rect.MinMaxRect(0.34f, 0.17f, 0.91f, 0.62f);
-                case Mythic: return Rect.MinMaxRect(0.21f, 0.12f, 0.80f, 0.49f);
+                case Mythic: return Rect.MinMaxRect(0.2f, 0.22f, 0.8f, 0.55f); // the band between the wings, under the star (2026-11-30 redraw)
                 case Event: return Rect.MinMaxRect(0.31f, 0.12f, 0.89f, 0.58f);
                 case Story: return Rect.MinMaxRect(0.31f, 0.18f, 0.93f, 0.74f);
                 case Success: return Rect.MinMaxRect(0.18f, 0.33f, 0.82f, 0.885f);
                 case NoLuck: return Rect.MinMaxRect(0.18f, 0.29f, 0.82f, 0.875f);
                 case Planet: return Rect.MinMaxRect(0.2f, 0.13f, 0.8f, 0.54f); // the navy band under the planet ornament
-                case Boss: return Rect.MinMaxRect(0.16f, 0.12f, 0.84f, 0.56f); // the band under the skull and horns
+                case Boss: return Rect.MinMaxRect(0.17f, 0.19f, 0.83f, 0.52f); // the band under the helmet and horns, inside its rims (2026-11-30 redraw)
                 case LiveEvent: return Rect.MinMaxRect(0.14f, 0.12f, 0.86f, 0.56f); // the band under the calendar
                 default: return Rect.MinMaxRect(0.1f, 0.15f, 0.9f, 0.85f);
             }
