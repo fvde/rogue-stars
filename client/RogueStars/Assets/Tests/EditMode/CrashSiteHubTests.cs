@@ -65,11 +65,11 @@ namespace RogueStars.Client.Tests
             Assert.That(S.Onboarding.Unlocked.ContainsKey(Features.Aliens), Is.True);
             Assert.That(Features.IsUnlocked(S, C, Features.BiomassFarm), Is.False);
             var hub = Hub;
-            foreach (var n in new[] { "CrashSite", "CrashSite:Saucer", "CrashSite:Fire", "CrashSite:Pod" })
+            foreach (var n in new[] { "CrashSite", "CrashSite:Saucer", "CrashSite:Fire" })
                 Assert.That(Has(hub.Root, n), Is.True, n);
             Assert.That(Has(hub.Root, "PodBadge"), Is.False, "no planet-integrated pod card any more");
-            Assert.That(hub.Squad, Is.Not.Null, "the squad walks around the crash site");
-            Assert.That(hub.Squad.Count, Is.EqualTo(1));
+            Assert.That(Has(hub.Root, "CrashSite:Pod"), Is.False, "no Launch Pod on the planet (owner, 2026-11-30)");
+            Assert.That(hub.Squad, Is.Null, "no aliens walking on the planet (owner, 2026-11-30)");
             // one entry for the camp: the tab "Camp" with the saucer art
             var tab = Btn(hub.Root, "Tab:city");
             Assert.That(tab, Is.Not.Null, "the camp tab shows from level 6");
@@ -88,7 +88,7 @@ namespace RogueStars.Client.Tests
             Assert.That(city.CampMode, Is.True);
             _f.App.Router.Pop();
             hub = Hub;
-            hub.PodButton.onClick.Invoke();
+            Btn(hub.Root, "CrashSite:Area").onClick.Invoke();
             Assert.That(_f.App.Router.Current, Is.InstanceOf<CityScreen>());
             Assert.That(((CityScreen)_f.App.Router.Current).CampMode, Is.True);
         }
@@ -126,7 +126,7 @@ namespace RogueStars.Client.Tests
                 Assert.That(mine.Overlaps(WorldRect((RectTransform)b.transform)), Is.False, "worm tap target overlaps " + b.name);
             }
             // the pod button still opens the City
-            hub.PodButton.onClick.Invoke();
+            Btn(hub.Root, "CrashSite:Area").onClick.Invoke();
             Assert.That(_f.App.Router.Current, Is.InstanceOf<CityScreen>());
         }
 
@@ -143,18 +143,11 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void TappingASquadAlien_PlaysItsCelebrateClip()
+        public void NoSquadAliens_OnThePlanet()
         {
             ReachLevel(6);
             var hub = Hub;
-            Assert.That(hub.Squad, Is.Not.Null);
-            Assert.That(hub.Squad.Taps.Count, Is.EqualTo(1));
-            foreach (var kv in hub.Squad.Taps)
-            {
-                Assert.That(kv.Value.Tap(5f), Is.True);
-                Assert.That(kv.Value.Creature.Motion.Clip, Is.EqualTo(RogueStars.Client.World.Anim.CreatureClip.Celebrate));
-                Assert.That(kv.Value.Tap(5.2f), Is.False);
-            }
+            Assert.That(hub.Squad, Is.Null);
         }
 
         [Test]

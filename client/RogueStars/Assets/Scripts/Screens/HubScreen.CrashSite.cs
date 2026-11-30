@@ -50,19 +50,7 @@ namespace RogueStars.Client.Screens
             Stand(fire, 540 - r * 0.42f, r * 0.3f, r * 0.3f, r * 0.05f);
             if (Application.isPlaying) UiPulse.On(glow, 0.08f, 1.6f, 0.5f);
 
-            var pod = CitySystem.LaunchPod(State);
-            var def = Content.Blueprint(pod.BlueprintId);
-            float px = 540 + r * 0.6f, pw = r * 0.5f;
-            // the pod's art is the shortcut button to the City screen (a clear hit area, no chunky face)
-            var hit = Ui.Panel(site, new Color(1, 1, 1, 0), "CrashSite:Pod");
-            PodButton = hit.gameObject.AddComponent<Button>();
-            PodButton.targetGraphic = hit;
-            PodButton.transition = Selectable.Transition.None;
-            PodButton.onClick.AddListener(OpenCity);
-            var art = Ui.Panel(PodButton.transform, Color.white, "PodArt");
-            art.sprite = CityArt.Building(def); art.preserveAspect = true; art.raycastTarget = false;
-            Ui.Stretch(art.rectTransform);
-            At((RectTransform)PodButton.transform, px, Surface(px) - pw / 2 + r * 0.06f, pw, pw);
+            // no Launch Pod on the planet (owner, 2026-11-30: it doesn't work); the crash site still opens the City
             // the saucer and the fire open it too: one invisible button over the whole site
             var all = Ui.Panel(site, new Color(1, 1, 1, 0), "CrashSite:Area");
             var ab = all.gameObject.AddComponent<Button>();

@@ -161,8 +161,9 @@ namespace RogueStars.Client.Tests
             int inWindow = run.Tiles.FindAll(t => WorldBoard.InWindow(run, t, cd)).Count;
             Assert.That(world.Tiles.Count, Is.EqualTo(inWindow));
             Assert.That(world.Tiles.Count, Is.LessThan(run.Tiles.Count + 1));
-            Assert.That(world.SetPiecesDrawn, Is.Not.Empty, "the loops hold set pieces");
-            Assert.That(world.ScatterCount, Is.GreaterThan(5), "props along the path");
+            // a clean board (owner, 2026-11-30): tiles and markers only, no set pieces or scatter
+            Assert.That(world.SetPiecesDrawn, Is.Empty, "clean board: no set pieces");
+            Assert.That(world.ScatterCount, Is.EqualTo(0), "clean board: no scatter");
             Assert.That(Find(world.Root.transform, "Exclaim"), Is.Null, "no floating ! markers (owner, 2026-11-26)");
             // no marker under the worm; every marker sits on its own tile
             Assert.That(Find(world.Tiles[run.Position].Go.transform, "Marker:portal"), Is.Null);

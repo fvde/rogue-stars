@@ -323,6 +323,10 @@ namespace RogueStars.Client.World
             NewSprite("Gap", IsoArt.Chasm(), at - new Vector2(0, Iso.Slab), Iso.Order(mid.x, mid.y) - 2);
         }
 
+        /// <summary>Clean boards (owner, 2026-11-30): tiles and markers only, on <see cref="CleanBackground"/>.</summary>
+        public static bool CleanBoard = true;
+        public static readonly Color CleanBackground = new Color32(0x1B, 0x1F, 0x33, 255);
+
         /// <summary>
         /// Board pitch (owner, 2026-11-30): grid cells are this much wider than a tile, so ~15% of a tile's width of ground stays
         /// between neighbours. Tiles keep their size (a tile = one unpitched cell); positions spread out.
@@ -427,7 +431,12 @@ namespace RogueStars.Client.World
             int Mask(int x, int y) => IsoArt.PlinthMask((a, b) => plinth.ContainsKey(new Vector2Int(a, b)), x, y);
 
             // the island the diorama stands on (ground, cliff edge) over the dark surround; its distance field places scatter
-            var field = Surround(biomeTiles.Count > 0 ? (ICollection<Vector2Int>)new HashSet<Vector2Int>(plinth.Keys.Concat(pathCells)) : plinth.Keys, seed);
+            // a clean board (owner, 2026-11-30): only the biome tiles and the markers on them, on a plain background (no
+            // island, no scatter, no set pieces, no chasms)
+            bool clean = CleanBoard && biomeTiles.Count > 0;
+            Cam.backgroundColor = clean ? CleanBackground : new Color32(0x5E, 0xB0, 0x92, 255);
+            var field = clean ? null : Surround(biomeTiles.Count > 0 ? (ICollection<Vector2Int>)new HashSet<Vector2Int>(plinth.Keys.Concat(pathCells)) : plinth.Keys, seed);
+            if (clean) slots.Clear();
 
             // set-piece slots: floors flush with the plinth and the set piece filling the slot
             foreach (var kv in slots)
@@ -461,7 +470,7 @@ namespace RogueStars.Client.World
 
             // scatter on the island around the plinth: dense ground cover along its edges, mid props further out, a few large
             // background pieces at the island's rim (never in front of the path)
-            foreach (var cell in field.Cells())
+            if (field != null) foreach (var cell in field.Cells())
             {
                 float d = field.Dist(cell.x, cell.y);
                 if (d < 0.5f || d > 4.2f || field.Alpha(cell.x, cell.y) < (d >= 2.5f ? 0.5f : 0.95f)) continue;
@@ -513,7 +522,7 @@ namespace RogueStars.Client.World
                         view.BaseMesh = TrailLayout.TileMesh(go, tile, TrailLayout.Angle(t), TrailLayout.Size(t, NaturalTileScale), order, Layer);
                     }
                     else view.Base = TileBlock(go, tile, order, GridTileScale);
-                    if (t.Jump) Gap(run, t);
+                    if (t.Jump && !clean) Gap(run, t);
                     if (face != TileFace.Stone)
                     {
                         // the kind plate turns with its trail tile (owner, 2026-11-30)

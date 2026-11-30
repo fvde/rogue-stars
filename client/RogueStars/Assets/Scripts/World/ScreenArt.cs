@@ -33,7 +33,8 @@ namespace RogueStars.Client.World
         public static Sprite Sky(string state, int stage)
         {
             // the owner's sky sets (2026-11-30): one of the state's variants, picked once per session
-            var vars = ArtCatalog.SkyVariants(state ?? ArtCatalog.SkyDay);
+            // a live event shows one of the dark invasion skies too (owner, 2026-11-30)
+            var vars = ArtCatalog.SkyVariants(state == ArtCatalog.SkyEvent ? ArtCatalog.SkyInvasion : state ?? ArtCatalog.SkyDay);
             if (vars.Count > 0) return vars[SkyPick % vars.Count];
             return SkyBase(state, stage);
         }

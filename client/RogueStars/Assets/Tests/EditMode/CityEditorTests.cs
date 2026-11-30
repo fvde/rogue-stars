@@ -624,7 +624,7 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void Hub_SquadWandersAroundTheWorm()
+        public void Hub_NoSquadOnThePlanet()
         {
             Grant(ContentDb.LaunchPodId);
             _f.Service.DevGrant(new[] { new Reward(RewardKinds.Alien, "alien_blorp", 1) });
@@ -637,12 +637,9 @@ namespace RogueStars.Client.Tests
             _f.App.Router.Reset(new HubScreen());
             var hub = (HubScreen)_f.App.Router.Current;
             Assert.That(AlienSystem.ActiveSquad(S, C), Has.Count.EqualTo(1));
-            Assert.That(hub.Squad, Is.Not.Null);
-            Assert.That(hub.Squad.Count, Is.EqualTo(1));
-            Assert.That(Named<Image>(hub.Root, "Squad:alien_blorp"), Is.Not.Null);
-            // the walker stays on the planet inside the screen
-            var rt = Named<Image>(hub.Root, "Squad:alien_blorp").rectTransform;
-            Assert.That(rt.anchoredPosition.x, Is.InRange(0f, 1080f));
+            // owner, 2026-11-30: no aliens walking on the planet
+            Assert.That(hub.Squad, Is.Null);
+            Assert.That(Named<Image>(hub.Root, "Squad:alien_blorp"), Is.Null);
         }
     }
 }

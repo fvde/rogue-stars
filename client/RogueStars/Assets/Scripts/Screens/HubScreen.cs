@@ -111,6 +111,8 @@ namespace RogueStars.Client.Screens
         public const float QuickFromBottom = 504, StartFromBottom = 296, EdgeFromBottom = 270;
         /// <summary>The worm-on-planet group of the board: worm 325,629 427², planet 165,880 747² (bbox 998 tall from body y 392).</summary>
         public const float GroupHeight = 998, PlanetSize = 747, WormSize = 427, WormDrop = 251;
+        /// <summary>The worm's drawn size on the planet (owner, 2026-11-30: a little smaller than the board's <see cref="WormSize"/>).</summary>
+        public const float WormShown = 370;
 
         /// <summary>The shortest body (board px) the layout gets: shorter frames scale the board down by their height.</summary>
         public const float MinBodyHeight = 1300;
@@ -478,7 +480,8 @@ namespace RogueStars.Client.Screens
             BuildCrashSite(cy, size * 0.33f); // the fireplace, the saucer and the Launch Pod (from the Aliens unlock)
             var worm = Ui.Panel(_centre, Color.white, "Worm");
             worm.sprite = ArtCatalog.Hero(State?.Heroes?.Equipped) ?? HudArt.AlienCritter(HubKit.Pink); worm.preserveAspect = true; worm.raycastTarget = false;
-            At(worm.rectTransform, 538.5f, top + WormSize * k / 2, WormSize * k, WormSize * k);
+            // a little smaller than the board's 427 (owner, 2026-11-30), standing on the same spot (its feet where they were)
+            At(worm.rectTransform, 538.5f, top + (WormSize - WormShown / 2) * k, WormShown * k, WormShown * k);
             // the rigged worm idles on the planet (its own breathing, in the hero's costume; a skin without a rig costume keeps its sprite, the bob and the code spine)
             var wormRig = worm.sprite != null && UiWormRig.ShowsRig(State?.Heroes?.Equipped) ? UiWormRig.Attach(worm, State?.Heroes?.Equipped) : null;
             if (wormRig == null) UiBob.On(worm.rectTransform, 6 * _s, 1.8f);
@@ -486,7 +489,7 @@ namespace RogueStars.Client.Screens
             WormTap = HubCreatureTap.Add(worm, wormAnim, _frame, _s, 0.4f); // tap: celebrate + hearts (a body-sized target, clear of the crash-site props)
             WormTap.Rig = wormRig;
             // C4: the squad wanders around the worm (the City's walkers and social events)
-            Squad = HubSquad.Build(_centre, _squadSim, AlienSystem.ActiveSquad(State, Content), Content, new Vector2(540, cy), size * 0.33f, _s);
+            Squad = null; // no aliens walking on the planet (owner, 2026-11-30: it doesn't work)
             if (!parts)
             {
                 var story = SliceKit.Chunky(_centre, "Just you, a worm with no arms. A portal hums nearby…", (int)(38 * _s), Color.white, TextAnchor.MiddleCenter, "Story");
