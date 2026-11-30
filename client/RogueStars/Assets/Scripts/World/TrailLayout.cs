@@ -141,6 +141,41 @@ namespace RogueStars.Client.World
             return mr;
         }
 
+        /// <summary>
+        /// A flat iso sprite (a tile's kind plate, a branch highlight) turned on the ground with its tile: the screen-space affine
+        /// P·R(<paramref name="degrees"/>)·P⁻¹ (P: the iso projection) × <paramref name="scale"/>, split into rotate · scale ·
+        /// rotate on three nested transforms so it stays a plain SpriteRenderer (colour tints keep working).
+        /// </summary>
+        public static SpriteRenderer TurnedSprite(GameObject parent, string name, Sprite sprite, float degrees, float scale, int order, int layer)
+        {
+            float rad = degrees * Mathf.Deg2Rad, c = Mathf.Cos(rad), s = Mathf.Sin(rad);
+            float px = Iso.StepX, py = Iso.StepY;
+            // P = [[px, −px], [py, py]], P⁻¹ = 1/(2 px py) [[py, px], [−py, px]]; A = P R P⁻¹
+            float r00 = c, r01 = -s, r10 = s, r11 = c;
+            float m00 = px * r00 - px * r10, m01 = px * r01 - px * r11, m10 = py * r00 + py * r10, m11 = py * r01 + py * r11;
+            float k = 1f / (2 * px * py);
+            float a = k * (m00 * py - m01 * py) * scale, b = k * (m00 * px + m01 * px) * scale;
+            float cc = k * (m10 * py - m11 * py) * scale, d = k * (m10 * px + m11 * px) * scale;
+            // 2 × 2 SVD: A = R(phi) · diag(s1, s2) · R(theta)
+            float E = (a + d) / 2, F = (a - d) / 2, G = (cc + b) / 2, H = (cc - b) / 2;
+            float Q = Mathf.Sqrt(E * E + H * H), Rr = Mathf.Sqrt(F * F + G * G);
+            float s1 = Q + Rr, s2 = Q - Rr;
+            float a1 = Mathf.Atan2(G, F), a2 = Mathf.Atan2(H, E);
+            float theta = (a2 - a1) / 2, phi = (a2 + a1) / 2;
+            var outer = new GameObject(name) { layer = layer };
+            outer.transform.SetParent(parent.transform, false);
+            outer.transform.localRotation = Quaternion.Euler(0, 0, phi * Mathf.Rad2Deg);
+            var mid = new GameObject("Scale") { layer = layer };
+            mid.transform.SetParent(outer.transform, false);
+            mid.transform.localScale = new Vector3(s1, s2, 1);
+            var inner = new GameObject("Plate") { layer = layer };
+            inner.transform.SetParent(mid.transform, false);
+            inner.transform.localRotation = Quaternion.Euler(0, 0, theta * Mathf.Rad2Deg);
+            var sr = inner.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite; sr.sortingOrder = order;
+            return sr;
+        }
+
         /// <summary>Tints a <see cref="TileMesh"/> (vertex colours).</summary>
         public static void Tint(MeshRenderer mr, Color c)
         {

@@ -309,7 +309,7 @@ namespace RogueStars.Client.World
         /// <summary>Natural-trail tiles are drawn smaller (gaps of ground between them).</summary>
         public const float NaturalTileScale = 0.84f;
         /// <summary>Board-game tiles: a little space between them too (owner, 2026-11-30), so each reads as its own block.</summary>
-        public const float GridTileScale = 0.92f;
+        public const float GridTileScale = 0.9f; // a tenth of a cell between tiles (owner, 2026-11-30: ~10% of the tile)
 
         /// <summary>The gap a jump crosses: a dark chasm on the empty cell between the tile before and <paramref name="t"/>.</summary>
         private void Gap(ActiveRun run, RunTile t)
@@ -333,7 +333,7 @@ namespace RogueStars.Client.World
         private SpriteRenderer TileBlock(GameObject parent, Sprite tile, int order, float scale = 1f)
         {
             float wu = tile.rect.width / tile.pixelsPerUnit, hu = tile.rect.height / tile.pixelsPerUnit;
-            float sx = Iso.TileW * 1.02f * scale / wu, sy = sx * (1.55f / (Iso.TileW / Iso.TileH));
+            float sx = Iso.TileW * scale / wu, sy = sx * (1.55f / (Iso.TileW / Iso.TileH));
             // the top face's centre: half the face height (width / 1.55 / 2) below the art's top edge
             float faceFromTop = wu / 1.55f / 2f;
             var go = new GameObject("Block") { layer = Layer };
@@ -507,8 +507,11 @@ namespace RogueStars.Client.World
                     if (t.Jump) Gap(run, t);
                     if (face != TileFace.Stone)
                     {
-                        view.Top = Child(go, "Top", IsoArt.Top(face, PathHeading(t, run.Tiles)), Vector2.zero, order + 1);
-                        view.Top.transform.localScale = Vector3.one * TileInset;
+                        // the kind plate turns with its trail tile (owner, 2026-11-30)
+                        view.Top = view.BaseMesh != null
+                            ? TrailLayout.TurnedSprite(go, "Top", IsoArt.Top(face, PathHeading(t, run.Tiles)), TrailLayout.Angle(t), TileInset * TrailLayout.Size(t, NaturalTileScale) / NaturalTileScale, order + 1, Layer)
+                            : Child(go, "Top", IsoArt.Top(face, PathHeading(t, run.Tiles)), Vector2.zero, order + 1);
+                        if (view.BaseMesh == null) view.Top.transform.localScale = Vector3.one * TileInset;
                     }
                     if (landed && view.Top == null && view.Base != null) view.Base.color = LandedTint(look.Accent);
                     else if (landed && view.Top == null && view.BaseMesh != null) TrailLayout.Tint(view.BaseMesh, LandedTint(look.Accent));
@@ -523,10 +526,12 @@ namespace RogueStars.Client.World
                 }
                 if (branchPaths != null && branchPaths.TryGetValue(t.Id, out int opt))
                 {
-                    var hl = Child(go, "BranchPath", IsoArt.Top(TileFace.Special, 0), Vector2.zero, order + 2);
+                    var hl = view.BaseMesh != null
+                        ? TrailLayout.TurnedSprite(go, "BranchPath", IsoArt.Top(TileFace.Special, 0), TrailLayout.Angle(t), 0.82f * TrailLayout.Size(t, NaturalTileScale), order + 2, Layer)
+                        : Child(go, "BranchPath", IsoArt.Top(TileFace.Special, 0), Vector2.zero, order + 2);
                     var bc = RunScreen.BranchColor(opt);
                     hl.color = new Color(bc.r, bc.g, bc.b, look.Option ? 0.85f : 0.55f);
-                    hl.transform.localScale = Vector3.one * 0.82f;
+                    if (view.BaseMesh == null) hl.transform.localScale = Vector3.one * 0.82f;
                 }
                 string marker = IsoArt.MarkerOf(cat);
                 if (bossWaits && t.Id == bossTile) marker = null; // the boss's tile: its own content is replaced by the fight
