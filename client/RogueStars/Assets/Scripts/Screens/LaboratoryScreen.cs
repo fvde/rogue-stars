@@ -442,9 +442,9 @@ namespace RogueStars.Client.Screens
                     stripe.raycastTarget = false;
                     Place(stripe.rectTransform, kv.Value);
                     // the branch on its ribbon (01 ribbon_<colour>), its progress beside it in plain words
-                    var ribbon = KitShop.Tag(stripe.transform, LaneRibbon(kv.Key), LaneName(kv.Key), 280, 130, "LaneHeader");
+                    var ribbon = KitShop.Tag(stripe.transform, LaneRibbon(kv.Key), LaneName(kv.Key), 330, 139, "LaneHeader");
                     ribbon.anchorMin = ribbon.anchorMax = new Vector2(0.5f, 1); ribbon.pivot = new Vector2(1, 1);
-                    ribbon.sizeDelta = new Vector2(280, 130); ribbon.anchoredPosition = new Vector2(40, -10);
+                    ribbon.sizeDelta = new Vector2(330, 139); ribbon.anchoredPosition = new Vector2(40, -6); // the ribbon's aspect (2.4:1)
                     var prog = Ui.Display(stripe.transform, BranchProgress(kv.Key) + " levels", 28, Theme.Cream, TextAnchor.MiddleLeft, "LaneProgress");
                     var prt = prog.rectTransform;
                     prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 1); prt.pivot = new Vector2(0, 1);

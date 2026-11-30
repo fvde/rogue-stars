@@ -22,7 +22,13 @@ the root). The files are never edited. Every `ArtImporter.Import` run (`Tools/Ar
 
 Skipped (not in the table): `02_shop/ribbon_red` (two ribbons in one crop), `05_panels/leaderboard_rows`, `slots_three`,
 `inventory_grid`, `06_controls/pagination_group`, `dropdown_open` (composites), `06_controls/button_home`, `button_mail`,
-`button_upgrade` (crop cuts the frame off).
+`button_upgrade` (crop cuts the frame off). The owner's redraw of `02_shop/ribbon_red` (2026-11-30) is clean now but stays out:
+it is the same ribbon as `01_banners/ribbon_red`, which every tag uses.
+
+High-res redraws that changed a piece's shape (2026-11-30: the 01 ribbons and status markers, 02 plus / gift badges, bursts, diamonds, product
+frames, mascot, satellite, claw, hourglass, flag) carry the imported remaster's size in `Kit3Art.Pieces` (scale kept at the old
+board width); the product frames' borders and segments are re-measured on the remaster (`borders.py`, `segments.py`).
+`badge_crown`'s redraw is not imported yet: its export has an opaque white background (the old crop stays until it is re-exported).
 
 ### High-res replacements
 
@@ -68,7 +74,7 @@ The shop pieces (`Scripts/Ui/Kit/KitShop.cs`, batch 2): the Diamond ladder (`Lad
 `large_pile` → `capsule` → `cargo` → `rift` in `LadderFrames` = `product_frame_gray` → `green` → `blue` → `purple` → `gold` → `gold`),
 `PriceButton` (`price_button_green` real money, `blue` Diamonds with the Diamond icon, `gold` other currencies / free, `gray` Soon /
 PENDING), `Corner` badges (`badge_plus` = first-purchase bonus still open, `badge_crown` = most Diamonds per dollar), `Sticker`
-(`burst_*` with a short text), `Tag` (text on `ribbon_<colour>`'s face) and `PurchaseDialog` (`purchase_dialog` at its native aspect;
+(`burst_*` with a short text), `Tag` (text centred on `ribbon_<colour>`'s front band, placed in the drawn ribbon's box, not the rect) and `PurchaseDialog` (`purchase_dialog` at its native aspect;
 title band, message bar, cancel / confirm labels on the baked faces). Shop use: Diamonds tab header `offer_banner_planet` +
 `mascot_worm` + `burst_gold` "x2" (shown while a pack still doubles), `divider_star`, then the ladder three to a row; offers on
 `premium_panel` with 04 key art (starter `diamond_chest`, rolling `cargo_blue`, flash `cargo_orange`, gift `diamond_capsule` / a

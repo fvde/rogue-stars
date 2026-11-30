@@ -147,7 +147,7 @@ namespace RogueStars.Client.Screens
             {
                 var tag = KitShop.Tag(hero, "amber", "", 400, 84, "Tag:Ends");
                 At(tag, 0, 1, 220, -10, 400, 84);
-                var ends = tag.Find("Text").GetComponent<TMP_Text>();
+                var ends = tag.Find("Face/Text").GetComponent<TMP_Text>();
                 ends.name = "EndsIn";
                 Live(ends, () => Fmt.Duration(banner.EndMs - Now) + " left");
             }
