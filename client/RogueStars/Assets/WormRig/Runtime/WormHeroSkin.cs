@@ -29,7 +29,7 @@ namespace RogueStars.WormRig
             /// <summary>Floats beside the worm with a slow bob (pets, beads, sparks).</summary>
             Float,
             /// <summary>Swaps the sprite of base part <c>part_&lt;name&gt;</c> (a copy with the area under the garment
-            /// hidden, same bones and skin weights).</summary>
+            /// hidden, same bones and skin weights); without a sprite the part is switched off (an arm under its sleeve).</summary>
             Replace,
             /// <summary>Moves base part <c>part_&lt;name&gt;</c> to <see cref="Layer.sortingOrder"/> (no sprite).</summary>
             Reorder,
@@ -100,7 +100,12 @@ namespace RogueStars.WormRig
                     Transform part = partsRoot.Find("part_" + l.name);
                     if (part == null || !part.TryGetComponent(out SpriteRenderer baseSr)) continue;
                     if (l.kind == Kind.Reorder) baseSr.sortingOrder = l.sortingOrder;
-                    else if (l.sprite != null) baseSr.sprite = l.sprite;
+                    else if (l.sprite != null)
+                    {
+                        baseSr.sprite = l.sprite;
+                        Refresh(part.GetComponent<SpriteSkin>());
+                    }
+                    else baseSr.enabled = false; // a sleeve tube stands in for the whole arm
                     continue;
                 }
                 if (l.sprite == null) continue;
@@ -119,6 +124,7 @@ namespace RogueStars.WormRig
                     skin.SetRootBone(list[0]);
                     skin.SetBoneTransforms(list);
                     skin.alwaysUpdate = true;
+                    Refresh(skin);
                 }
                 else
                 {
@@ -157,6 +163,15 @@ namespace RogueStars.WormRig
             }
             costume.targets = tinted.ToArray();
             costume.bobs = floats.ToArray();
+        }
+
+        /// <summary>A SpriteSkin set up after it was enabled (sprite and bones assigned at runtime) validates and registers
+        /// with the deformation system on enable: toggle it so it deforms (without this it draws the rest pose).</summary>
+        static void Refresh(SpriteSkin skin)
+        {
+            if (skin == null) return;
+            skin.enabled = false;
+            skin.enabled = true;
         }
 
         static Transform Find(Transform root, string name)

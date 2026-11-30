@@ -1,17 +1,14 @@
-"""Hero costumes for the rigged worm (Assets/WormRig): the owner's costume sheets (redrawn for the rig: hat, hat ornament,
-back, a front-facing coat without sleeves, two sleeve tubes, props) are fitted onto the rig as data, never repainted.
+"""Hero costumes for the rigged worm (Assets/WormRig): the owner's costume pieces (drawn for the rig, real alpha: a
+sleeveless body piece, two cone sleeve tubes, headwear, a back piece and props) are fitted onto the rig as data, never
+repainted.
 
-  import <sheets dir> <old pieces dir>
-                 keys and splits the sheets (SHEETS / PIECES below) into Assets/WormRig/Heroes/<hero_id>/<layer>.png.
-                 Only alpha changes: a flat white background is keyed by a flood fill from the cell borders through light
-                 pixels (the pieces' dark outlines stop it) with the soft edge un-mixed from white (no halo); face holes
-                 enclosed by hoods and helmets are keyed the same way; a hat's drawn head-hole ring (dark pixels around
-                 the transparent hole, not touching the hat's coloured pixels) goes transparent. Props the sheets draw
-                 worse are taken from the first delivery (OLD_PROPS, scraps at the crop edge dropped).
-  fit            per costumes.json: a hood or helmet drawn in front of the head keeps its pixels inside the face window
-                 behind the head (the face is never covered); hide_<part>.png are copies of the base body / arms with the
-                 pixels under the coat and sleeves hidden (the costume swaps them in; same bones and weights, so no worm
-                 shows through in any clip). Pieces are never warped: one uniform scale each.
+  import <dir>   copies <dir>/<hero_id>/*.png into Assets/WormRig/Heroes/<hero_id>/ under the layer names (NAMES); the
+                 previous rounds' files there are removed.
+  fit            per costumes.json: a hood drawn in front of the head keeps its pixels inside the face window behind the
+                 head (the face is never covered); hide_body.png is a copy of the base body with the pixels under the
+                 body piece hidden (the costume swaps it in; same bones and weights, so no worm shows through in any
+                 clip). The base arms (and their grey rings) are switched off under the sleeves; the hands come out of the cuffs. Pieces are
+                 never warped: one uniform scale each.
   check          rest-pose check: face pixels covered by any layer (must be 0).
   preview [out]  composites every hero's rest pose (base parts + costume layers placed by costumes.json) into one sheet,
                  for quick fitting without Unity (Editor/WormHeroSkins renders the real clips).
@@ -19,13 +16,14 @@ back, a front-facing coat without sleeves, two sleeve tubes, props) are fitted o
 Placement (Assets/WormRig/Heroes/costumes.json, read by Editor/WormHeroSkins): per layer the piece's centre x, y in rig
 master px (worm_rig.json, y down), scale (master px per source px), rot (degrees, counter-clockwise), sorting order
 (base parts: antennae 0/10, body 20, hand_R 30, arm_R 40, hand_L 50, arm_L 60, head 70, face 71-73) and how it rides the
-rig: rigid on a bone (hats, hoods, a prop in a hand), skinned (the coat on the body bones, a sleeve tube on its arm
-bones, skin weights sampled from that base part so it moves exactly like it), spring (a cape swinging from a hinge on a
-bone), float (a prop bobbing beside the worm), replace (a hide_<part> copy swapped in) or reorder (a base part's sorting
-order; unused). Headwear (any layer on the head bone) hides the antennae. Back to front: back, sleeves, coat, hat / hood
-inside, head, face, hood or helmet frame, hat ornament.
+rig: rigid on a bone (hats, hoods, a prop in a hand; a sleeve tube is turned to its arm and split across the arm into an
+upper-arm, a forearm and a cuff part on the upper, fore and hand bones, so the hand always comes out of the cuff),
+skinned (the body piece on the body bones, skin weights sampled from the base body so it moves exactly like it), spring (a cape swinging from a hinge on a
+bone), float (a prop bobbing beside the worm), replace (a hide_<part> copy swapped in, or no file: the part is off) or
+reorder (a base part's sorting order; unused). Headwear (any layer on the head bone) hides the antennae. Back to front:
+back, hand, sleeve, body piece, hat, head, face, hood frame.
 
-Run: arch -arm64 ~/AI/ComfyUI/.venv/bin/python tools/art/worm_hero_costumes.py import <sheets> <old> | fit | check | preview [out]
+Run: arch -arm64 ~/AI/ComfyUI/.venv/bin/python tools/art/worm_hero_costumes.py import <dir> | fit | check | preview [out]
 """
 import json
 import pathlib
@@ -41,167 +39,23 @@ OUT = RIG_DIR / 'Heroes'
 CONFIG = OUT / 'costumes.json'
 RIG = json.loads((RIG_DIR / 'worm_rig.json').read_text())
 
-# The sheets: (file, key). 'white' = flat white background to key; 'alpha' = real alpha.
-SHEETS = {'nine': ('all_nine_heroes_variant_2.png', 'white'), 'alchemist': ('prism_alchemist_variant_3.png', 'alpha')}
-# Per hero and layer: (sheet, box x0, y0, x1, y1 in sheet px). Sleeve tubes: the sheet's left one rides arm_L.
-PIECES = {
-    'hero_alchemist': {'head': ('alchemist', 51, 15, 395, 332), 'ornament': ('alchemist', 589, 79, 681, 273),
-                       'coat': ('alchemist', 42, 409, 392, 760), 'sleeve_L': ('alchemist', 499, 469, 699, 704),
-                       'sleeve_R': ('alchemist', 982, 469, 1180, 705), 'prop_orb': ('alchemist', 75, 844, 358, 1167)},
-    'hero_glacier_monk': {'head': ('nine', 439, 14, 564, 153), 'ornament': ('nine', 612, 44, 647, 122),
-                          'coat': ('nine', 432, 157, 581, 279), 'sleeve_L': ('nine', 596, 173, 672, 259),
-                          'sleeve_R': ('nine', 722, 173, 798, 260)},
-    'hero_star_knight': {'head': ('nine', 849, 7, 983, 141), 'back': ('nine', 1104, 14, 1241, 149),
-                         'coat': ('nine', 858, 152, 976, 282), 'sleeve_L': ('nine', 1003, 162, 1090, 259),
-                         'sleeve_R': ('nine', 1135, 162, 1221, 259)},
-    'hero_beast_tamer': {'head': ('nine', 19, 424, 167, 554), 'ornament': ('nine', 206, 441, 238, 525),
-                         'coat': ('nine', 38, 559, 156, 690), 'sleeve_L': ('nine', 191, 579, 268, 671),
-                         'sleeve_R': ('nine', 308, 580, 385, 671)},
-    'hero_chef': {'head': ('nine', 432, 428, 572, 549), 'coat': ('nine', 455, 557, 575, 689),
-                  'sleeve_L': ('nine', 609, 579, 677, 657), 'sleeve_R': ('nine', 720, 579, 790, 657)},
-    'hero_hourglass_hermit': {'head': ('nine', 852, 425, 988, 564), 'back': ('nine', 1111, 427, 1240, 559),
-                              'coat': ('nine', 878, 565, 980, 691), 'sleeve_L': ('nine', 1016, 581, 1091, 673),
-                              'sleeve_R': ('nine', 1147, 581, 1222, 673)},
-    'hero_noodle_ninja': {'head': ('nine', 17, 842, 164, 995), 'coat': ('nine', 37, 988, 171, 1113),
-                          'sleeve_L': ('nine', 192, 996, 267, 1086), 'sleeve_R': ('nine', 314, 996, 388, 1085)},
-    'hero_sparkplug': {'head': ('nine', 435, 841, 569, 965), 'back': ('nine', 687, 848, 814, 971),
-                       'coat': ('nine', 441, 980, 575, 1112), 'sleeve_L': ('nine', 598, 1000, 676, 1087),
-                       'sleeve_R': ('nine', 722, 1000, 798, 1087)},
-    'hero_void_pirate': {'head': ('nine', 842, 841, 991, 963), 'back': ('nine', 1100, 846, 1245, 1005),
-                         'coat': ('nine', 856, 982, 993, 1126), 'sleeve_L': ('nine', 1021, 1002, 1092, 1084),
-                         'sleeve_R': ('nine', 1142, 1002, 1212, 1084)},
-}
-# Face holes to key inside these pieces (hoods and open helmets drawn as frames around the face).
-FRAMES = {'hero_glacier_monk', 'hero_hourglass_hermit', 'hero_noodle_ninja', 'hero_star_knight'}
-# Props kept from the first delivery (larger, same look): <old dir>/<hero>/<hero>_<name>.png
-OLD_PROPS = {'hero_beast_tamer': ['prop_alien_pet'], 'hero_chef': ['prop_ladle'], 'hero_glacier_monk': ['back', 'prop_prayer_beads'],
-             'hero_hourglass_hermit': ['prop_hourglass'], 'hero_noodle_ninja': ['prop_throwing_star'], 'hero_sparkplug': ['prop_spark']}
+# delivered file stem → layer file stem
+NAMES = {'body': 'coat', 'head': 'head', 'sleeve_left': 'sleeve_L', 'sleeve_right': 'sleeve_R', 'cape': 'back',
+         'cloak': 'back', 'battery_pack': 'back'}
 
 
-def key_white(rgb):
-    """(alpha 0..1, colour) of a sheet on a flat white background: background = light, unsaturated pixels connected to
-    the border or the 3×3 cell lines; a 2 px band of the pieces next to it is un-mixed from white."""
-    mx, mn = rgb.max(-1), rgb.min(-1)
-    light = (mn > 200) & (mx - mn < 30)
-    lab, _ = ndi.label(light)
-    H, W = light.shape
-    seeds = set(np.unique(np.r_[lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
-    for k in (1, 2):
-        v, u = int(k * H / 3), int(k * W / 3)
-        seeds |= set(np.unique(lab[max(0, v - 3):v + 3])) | set(np.unique(lab[:, max(0, u - 3):u + 3]))
-    seeds.discard(0)
-    bg = np.isin(lab, list(seeds))
-    return unmix(rgb, bg, mn)
-
-
-def unmix(rgb, bg, mn):
-    fg = ndi.binary_opening(~bg, iterations=1)
-    band = fg & ndi.binary_dilation(bg, iterations=2)
-    whiteness = np.clip((mn - 60) / (255 - 60), 0, 1)
-    alpha = np.where(fg, 1.0, 0.0)
-    alpha = np.where(band, np.clip(1 - whiteness, 0, 1) ** 0.8, alpha)
-    alpha = np.where(band & (alpha < 0.15), 0, alpha)
-    a3 = np.maximum(alpha, 1e-3)[..., None]
-    col = np.where(band[..., None], np.clip((rgb - (1 - a3) * 255) / a3, 0, 255), rgb)
-    return alpha, col
-
-
-def key_face_hole(rgba):
-    """A frame's enclosed light face hole (and its soft rim) becomes transparent, un-mixed like the outer background."""
-    rgb = rgba[..., :3].astype(float)
-    mx, mn = rgb.max(-1), rgb.min(-1)
-    light = (mn > 200) & (mx - mn < 30) & (rgba[..., 3] > 0)
-    lab, n = ndi.label(light)
-    if n == 0:
-        return rgba
-    sizes = ndi.sum(np.ones(lab.shape), lab, range(1, n + 1))
-    hole = lab == int(np.argmax(sizes)) + 1
-    if sizes.max() < 300:
-        return rgba
-    alpha, col = unmix(rgb, hole | (rgba[..., 3] == 0), mn)
-    out = rgba.copy()
-    out[..., :3] = col.astype(np.uint8)
-    out[..., 3] = np.minimum(rgba[..., 3], (alpha * 255).astype(np.uint8))
-    return out
-
-
-def drop_head_ring(rgba):
-    """A hat's drawn head-hole ring: dark pixels around the enclosed transparent hole that do not touch the hat's own
-    coloured pixels go transparent (alpha only)."""
-    a = rgba[..., 3] > 32
-    hole = ndi.binary_fill_holes(a) & ~a
-    lab, n = ndi.label(hole)
-    if n == 0:
-        return rgba
-    sizes = ndi.sum(np.ones(lab.shape), lab, range(1, n + 1))
-    hole = lab == int(np.argmax(sizes)) + 1
-    rgb = rgba[..., :3].astype(float)
-    dark = a & (rgb.max(-1) < 70)
-    coloured = a & ~dark
-    near_hole = ndi.binary_dilation(hole, iterations=8)
-    ring = dark & near_hole & ~ndi.binary_dilation(coloured, iterations=3)
-    ring = ndi.binary_dilation(ring, iterations=1) & dark
-    out = rgba.copy()
-    out[ring, 3] = 0
-    return out
-
-
-def main_piece(rgba):
-    """Drops small components touching the left/right crop edge that are not part of the piece (neighbour scraps)."""
-    a = rgba[..., 3]
-    lab, n = ndi.label(a > 16)
-    if n <= 1:
-        return rgba
-    sizes = ndi.sum(np.ones_like(a), lab, range(1, n + 1))
-    main = int(np.argmax(sizes)) + 1
-    objs = ndi.find_objects(lab)
-    drop = np.zeros_like(a, dtype=bool)
-    w = a.shape[1]
-    for i, sl in enumerate(objs, start=1):
-        if i == main or sizes[i - 1] > 0.15 * sizes[main - 1]:
-            continue
-        if sl[1].start == 0 or sl[1].stop == w:
-            drop |= lab == i
-    drop = ndi.binary_dilation(drop, iterations=2) & ~ndi.binary_dilation(lab == main, iterations=1)
-    out = rgba.copy()
-    out[drop] = 0
-    return out
-
-
-def do_import(sheets_dir, old_dir):
-    sheets_dir, old_dir = pathlib.Path(sheets_dir), pathlib.Path(old_dir)
-    keyed = {}
-    for name, (f, how) in SHEETS.items():
-        rgba = np.array(Image.open(sheets_dir / f).convert('RGBA'))
-        if how == 'white':
-            alpha, col = key_white(rgba[..., :3].astype(float))
-            rgba = np.dstack([col, alpha * 255]).astype(np.uint8)
-        keyed[name] = rgba
-    for hero, pieces in PIECES.items():
+def do_import(src):
+    src = pathlib.Path(src)
+    for hero_dir in sorted(p for p in src.iterdir() if p.is_dir()):
+        hero = hero_dir.name
         dst = OUT / hero
         dst.mkdir(parents=True, exist_ok=True)
-        for old in dst.glob('*.png'):  # the first delivery's cuts are gone
+        for old in dst.glob('*.png'):
             old.unlink()
             pathlib.Path(str(old) + '.meta').unlink(missing_ok=True)
-        for layer, (sheet, x0, y0, x1, y1) in pieces.items():
-            src = keyed[sheet]
-            P = 6
-            box = src[max(0, y0 - P):y1 + P, max(0, x0 - P):x1 + P].copy()
-            # only components that lie mostly inside the box (no neighbouring piece's edge)
-            lab, n = ndi.label(box[..., 3] > 0)
-            inner = np.zeros(lab.shape, bool); inner[P:-P, P:-P] = True
-            keep = [i for i in range(1, n + 1) if (inner & (lab == i)).sum() > 0.6 * (lab == i).sum()]
-            box[~np.isin(lab, keep)] = 0
-            if layer == 'head' and hero in FRAMES:
-                box = key_face_hole(box)
-            if layer == 'head' and sheet == 'alchemist':
-                box = drop_head_ring(box)
-            ys, xs = np.where(box[..., 3] > 0)
-            box = box[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-            Image.fromarray(box).save(dst / f'{layer}.png')
-        for name in OLD_PROPS.get(hero, []):
-            rgba = main_piece(np.array(Image.open(old_dir / hero / f'{hero}_{name}.png').convert('RGBA')))
-            Image.fromarray(rgba).save(dst / f'{name}.png')
+        for f in sorted(hero_dir.glob('*.png')):
+            name = NAMES.get(f.stem, 'prop_' + f.stem)
+            Image.open(f).convert('RGBA').save(dst / f'{name}.png')
         print(hero, ', '.join(sorted(p.stem for p in dst.glob('*.png'))))
 
 
@@ -322,6 +176,23 @@ def fit(only=None):
         for l in h['layers']:
             if l.get('window'):
                 window_split(h['hero'], l)
+            if l.get('turnFrom'):
+                # a sleeve tube turned once to its arm's angle and split across the arm at the elbow and at the wrist: the
+                # upper part rides the upper-arm bone, the lower part the forearm bone and the cuff the hand bone (so the
+                # hand always comes out of it), each overlapping the next
+                img = Image.open(OUT / h['hero'] / l['turnFrom']).convert('RGBA')
+                img = np.array(img.rotate(l['turn'], resample=Image.BICUBIC, expand=True))
+                H, Wd = img.shape[:2]
+                vv, uu = np.mgrid[0:H, 0:Wd]
+                s = l.get('scale', 1)
+                mx, my = l['x'] + (uu + 0.5 - Wd / 2) * s, l['y'] + (vv + 0.5 - H / 2) * s
+                ax, ay = l['axis']
+                te = (mx - l['elbow'][0]) * ax + (my - l['elbow'][1]) * ay
+                tw = (mx - l['wrist'][0]) * ax + (my - l['wrist'][1]) * ay
+                ov = l['overlap']
+                keep = {'upper': te <= ov, 'lower': (te >= -ov) & (tw <= 0), 'cuff': tw >= -ov}[l['half']]
+                img[~keep] = 0
+                Image.fromarray(img).save(OUT / h['hero'] / l['file'])
         hide_parts(h['hero'], h['layers'])
 
 
@@ -402,13 +273,14 @@ def compose(hero=None, cfg=None):
     layers = base_layers()
     if hero:
         hl = cfg[hero]['layers']
-        swap = {l['name']: l['file'] for l in hl if l.get('kind') == 'replace'}
+        swap = {l['name']: l['file'] for l in hl if l.get('kind') == 'replace' and l.get('file')}
+        off = {l['name'] for l in hl if l.get('kind') == 'replace' and not l.get('file')}
         reorder = {l['name']: l['order'] for l in hl if l.get('kind') == 'reorder'}
         hide_ant = any(l.get('bone') == 'head' for l in hl)
         parts = RIG['parts']
         layers = [(reorder.get(p['name'], o), Image.open(OUT / hero / swap[p['name']]).convert('RGBA') if p['name'] in swap else img, x, y)
                   for (o, img, x, y), p in zip(layers[:len(parts)], parts)
-                  if not (hide_ant and p['name'].startswith('antenna'))] + layers[len(parts):]
+                  if not (hide_ant and p['name'].startswith('antenna')) and p['name'] not in off] + layers[len(parts):]
         layers += [placed(l, hero) for l in hl if l.get('kind') not in ('replace', 'reorder')]
     canvas = Image.new('RGBA', (RIG['masterW'] + 400, RIG['masterH'] + 500), (0, 0, 0, 0))
     for order, img, x, y in sorted(layers, key=lambda t: t[0]):
@@ -432,8 +304,8 @@ def preview(out, only=None):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) >= 4 and sys.argv[1] == "import":
-        do_import(sys.argv[2], sys.argv[3])
+    if len(sys.argv) >= 3 and sys.argv[1] == "import":
+        do_import(sys.argv[2])
     elif len(sys.argv) >= 2 and sys.argv[1] == 'fit':
         fit(sys.argv[2:])
     elif len(sys.argv) >= 2 and sys.argv[1] == 'check':

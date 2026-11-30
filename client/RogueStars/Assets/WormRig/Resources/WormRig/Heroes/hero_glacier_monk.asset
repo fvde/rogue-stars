@@ -27,7 +27,7 @@ MonoBehaviour:
     - tail1
     - tail2
     - tail3
-    localPosition: {x: 0.0375, y: 1.2082001, z: 0}
+    localPosition: {x: 0.0375, y: 1.1402, z: 0}
     localRotation: 0
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
@@ -38,15 +38,13 @@ MonoBehaviour:
     springLength: 0
     bob: 0
     period: 0
-  - name: sleeve_L
-    sprite: {fileID: 21300000, guid: 047b6277165054d93aff148a9b5d163d, type: 3}
-    kind: 1
-    bone: 
-    bones:
-    - upper_L
-    - fore_L
-    localPosition: {x: -0.44824997, y: 1.173725, z: 0}
-    localRotation: -27.97
+  - name: sleeve_L_upper
+    sprite: {fileID: 21300000, guid: 51925bfabe3254c1d95aa763a3515967, type: 3}
+    kind: 0
+    bone: upper_L
+    bones: []
+    localPosition: {x: 0.25217152, y: -0.007911831, z: 0}
+    localRotation: 149.93143
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
     sortingOrder: 62
@@ -56,18 +54,80 @@ MonoBehaviour:
     springLength: 0
     bob: 0
     period: 0
-  - name: sleeve_R
-    sprite: {fileID: 21300000, guid: 5e83d3e38d81b411ba2ec7541931c769, type: 3}
-    kind: 1
-    bone: 
-    bones:
-    - upper_R
-    - fore_R
-    localPosition: {x: 0.5574249, y: 1.1657001, z: 0}
-    localRotation: 26.45
+  - name: sleeve_L_lower
+    sprite: {fileID: 21300000, guid: 0f7b7a817595b4d6ba9a4a36a7037573, type: 3}
+    kind: 0
+    bone: fore_L
+    bones: []
+    localPosition: {x: 0.03253212, y: -0.008291143, z: 0}
+    localRotation: 149.26451
+    spriteOffset: {x: 0, y: 0, z: 0}
+    spriteRotation: 0
+    sortingOrder: 63
+    stiffness: 0
+    damping: 0
+    maxAngle: 0
+    springLength: 0
+    bob: 0
+    period: 0
+  - name: sleeve_L_cuff
+    sprite: {fileID: 21300000, guid: 30a55786b611b403fac817d9a24f4f25, type: 3}
+    kind: 0
+    bone: hand_L
+    bones: []
+    localPosition: {x: -0.17465222, y: -0.054265127, z: 0}
+    localRotation: 163.92642
+    spriteOffset: {x: 0, y: 0, z: 0}
+    spriteRotation: 0
+    sortingOrder: 64
+    stiffness: 0
+    damping: 0
+    maxAngle: 0
+    springLength: 0
+    bob: 0
+    period: 0
+  - name: sleeve_R_upper
+    sprite: {fileID: 21300000, guid: ebbeb8ff072004decb6c5da2d206330c, type: 3}
+    kind: 0
+    bone: upper_R
+    bones: []
+    localPosition: {x: 0.24779724, y: 0.018960983, z: 0}
+    localRotation: 31.30412
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
     sortingOrder: 42
+    stiffness: 0
+    damping: 0
+    maxAngle: 0
+    springLength: 0
+    bob: 0
+    period: 0
+  - name: sleeve_R_lower
+    sprite: {fileID: 21300000, guid: a7c02700607174781bca58b43f070f0d, type: 3}
+    kind: 0
+    bone: fore_R
+    bones: []
+    localPosition: {x: 0.03138877, y: 0.018774856, z: 0}
+    localRotation: 30.963764
+    spriteOffset: {x: 0, y: 0, z: 0}
+    spriteRotation: 0
+    sortingOrder: 43
+    stiffness: 0
+    damping: 0
+    maxAngle: 0
+    springLength: 0
+    bob: 0
+    period: 0
+  - name: sleeve_R_cuff
+    sprite: {fileID: 21300000, guid: 616c2d39a72484733821cfe6641d65fd, type: 3}
+    kind: 0
+    bone: hand_R
+    bones: []
+    localPosition: {x: -0.1741252, y: 0.07144026, z: 0}
+    localRotation: 14.381395
+    spriteOffset: {x: 0, y: 0, z: 0}
+    spriteRotation: 0
+    sortingOrder: 44
     stiffness: 0
     damping: 0
     maxAngle: 0
@@ -91,7 +151,7 @@ MonoBehaviour:
     bob: 0
     period: 0
   - name: arm_L
-    sprite: {fileID: 21300000, guid: 10d8103eb5b33487db1c4ab8627eb3a8, type: 3}
+    sprite: {fileID: 0}
     kind: 4
     bone: 
     bones: []
@@ -107,7 +167,7 @@ MonoBehaviour:
     bob: 0
     period: 0
   - name: arm_R
-    sprite: {fileID: 21300000, guid: 444ceee67f7184643845b129225fd444, type: 3}
+    sprite: {fileID: 0}
     kind: 4
     bone: 
     bones: []
@@ -122,76 +182,12 @@ MonoBehaviour:
     springLength: 0
     bob: 0
     period: 0
-  - name: head
-    sprite: {fileID: 21300000, guid: 2ab9be513214e4efca096b82a10fba0b, type: 3}
-    kind: 0
-    bone: head
-    bones: []
-    localPosition: {x: 0.45500025, y: -0.039999973, z: 0}
-    localRotation: 270
-    spriteOffset: {x: 0, y: 0, z: 0}
-    spriteRotation: 0
-    sortingOrder: 75
-    stiffness: 0
-    damping: 0
-    maxAngle: 0
-    springLength: 0
-    bob: 0
-    period: 0
-  - name: head_window
-    sprite: {fileID: 21300000, guid: a599759b2203d4a4c95c1d9c6e0a173e, type: 3}
-    kind: 0
-    bone: head
-    bones: []
-    localPosition: {x: 0.45500025, y: -0.039999973, z: 0}
-    localRotation: 270
-    spriteOffset: {x: 0, y: 0, z: 0}
-    spriteRotation: 0
-    sortingOrder: 67
-    stiffness: 0
-    damping: 0
-    maxAngle: 0
-    springLength: 0
-    bob: 0
-    period: 0
-  - name: ornament
-    sprite: {fileID: 21300000, guid: 8d068f7e54e6645bda358d929c90f4a5, type: 3}
-    kind: 0
-    bone: head
-    bones: []
-    localPosition: {x: 0.23000003, y: 0.36000004, z: 0}
-    localRotation: 270
-    spriteOffset: {x: 0, y: 0, z: 0}
-    spriteRotation: 0
-    sortingOrder: 76
-    stiffness: 0
-    damping: 0
-    maxAngle: 0
-    springLength: 0
-    bob: 0
-    period: 0
-  - name: orb
-    sprite: {fileID: 21300000, guid: 3326c7165fc9f45de975703e708a239d, type: 3}
-    kind: 3
-    bone: Base
-    bones: []
-    localPosition: {x: -0.675, y: 1.665, z: 0}
-    localRotation: 0
-    spriteOffset: {x: 0, y: 0, z: 0}
-    spriteRotation: 0
-    sortingOrder: -5
-    stiffness: 0
-    damping: 0
-    maxAngle: 0
-    springLength: 0
-    bob: 0.025
-    period: 3
   - name: prop_prayer_beads
     sprite: {fileID: 21300000, guid: bff5ddc41abd14b288c0d30afd64e13d, type: 3}
     kind: 3
     bone: Base
     bones: []
-    localPosition: {x: 0.8125, y: 1.84, z: 0}
+    localPosition: {x: -0.775, y: 1.765, z: 0}
     localRotation: 0
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
@@ -202,4 +198,4 @@ MonoBehaviour:
     springLength: 0
     bob: 0.04
     period: 2.2
-  hideAntennae: 1
+  hideAntennae: 0

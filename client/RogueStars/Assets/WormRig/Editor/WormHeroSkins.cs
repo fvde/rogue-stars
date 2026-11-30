@@ -86,6 +86,8 @@ namespace RogueStars.WormRig.Editor
                     if (kind == WormHeroSkin.Kind.Reorder)
                         return new WormHeroSkin.Layer { name = l.name, kind = kind, sortingOrder = l.order };
                     string path = $"{HeroDir}/{costume.hero}/{l.file}";
+                    if (kind == WormHeroSkin.Kind.Replace && string.IsNullOrEmpty(l.file))
+                        return new WormHeroSkin.Layer { name = l.name, kind = kind }; // the base part is switched off
                     if (kind == WormHeroSkin.Kind.Replace)
                     {
                         // the base part's own canvas, bones and weights; only its pixels under the garment are hidden
@@ -242,8 +244,15 @@ namespace RogueStars.WormRig.Editor
                 }
                 BaseMesh source = LoadBaseMesh(rig, l.weights);
                 int[] map = source.bones.Select(b => Array.IndexOf(l.bones, b)).ToArray();
+                var dominant = new int[l.bones.Length];
                 for (int i = 0; i < mesh.vertices.Length; i++)
+                {
                     mesh.vertices[i].boneWeight = source.Sample(Master(mesh.vertices[i].position), map);
+                    dominant[mesh.vertices[i].boneWeight.boneIndex0]++;
+                }
+                Debug.Log($"[WormRig] {path}: weights from {l.weights}, vertices per main bone " +
+                          string.Join(" ", l.bones.Select((b, i) => $"{b}={dominant[i]}")) +
+                          $" (source mesh {source.pos.Length} vertices, {source.tris.Length / 3} triangles)");
             }
             ISpriteMeshDataProvider meshProvider = dp.GetDataProvider<ISpriteMeshDataProvider>();
             meshProvider.SetVertices(guid, mesh.vertices);
