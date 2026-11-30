@@ -40,7 +40,7 @@ namespace RogueStars.Client.Tests
             // (icon_stamina: the approved blue bolt; icon_power), 5 kit bits (4 slot glyphs, pip_lock), map_node_next
             Assert.That(KitImportRules.All.Count(), Is.EqualTo(44 + 6 + 15 + 5 + 1));
             var stamina = plan.Find(i => i.Dest == "Art/Ui/Kit/" + KitArt.StaminaIcon + ".png");
-            Assert.That(stamina.Source, Does.EndWith("bar-icons/icon_stamina/N_s9100.png"), "the rebuilt blue bolt, not the old teal ring");
+            Assert.That(stamina.Source, Does.EndWith("bar-icons2/icon_stamina/N_s9200.png"), "the 2026-11-30 currency set: the blue bolt");
         }
 
         [Test]
@@ -71,8 +71,8 @@ namespace RogueStars.Client.Tests
         {
             var plan = ArtImportRules.PlanSlice("/assets", ArtImportRules.ReadPicks(File.ReadAllText(PicksPath)));
             ArtImportItem At(string dest) => plan.Find(i => i.Dest == dest);
-            Assert.That(At("Art/Summon/Icons/stamina.png").Source, Does.EndWith("currency-stamina-bolt/stamina_bolt_core/N_s7482.png"));
-            Assert.That(At("Art/Summon/Icons/ore.png").Source, Does.EndWith("currency-ore-redo/ore_lump/N_s7501.png"));
+            Assert.That(At("Art/Summon/Icons/stamina.png").Source, Does.EndWith("currencies2/stamina/chatgpt.png"), "the 2026-11-30 currency set");
+            Assert.That(At("Art/Summon/Icons/ore.png").Source, Does.EndWith("currencies2/ore/chatgpt.png"));
             Assert.That(At("Art/Summon/Icons/stamina.png").Trim && At("Art/Summon/Icons/ore.png").Trim, Is.True, "trimmed like the currencies");
             Assert.That(At("Art/Slice/Mounts/mount_rift_racer.png").Source, Does.EndWith("mounts-redo/mount_rift_racer/S_s10612.png"));
             Assert.That(At("Art/Skills/combo_opening.png").Source, Does.EndWith("skills-v4/combo_opening/chatgpt.png"), "Opening Flurry: the v4 icon");
@@ -118,7 +118,7 @@ namespace RogueStars.Client.Tests
                 Assert.That(item, Is.Not.Null, id);
                 Assert.That(item.Trim, Is.False, id + ": never trimmed (the centring by visual mass is in the canvas)");
                 if (id == "icon_power") Assert.That(item.BarIcon && item.Source == "/incoming/icon_power.png", Is.True, id);
-                else Assert.That(item.Source, Does.EndWith("bar-icons/" + id + "/N_s9100.png"), id);
+                else Assert.That(item.Source, Does.EndWith("bar-icons/" + id + "/N_s9100.png").Or.EndWith("bar-icons2/" + id + "/N_s9200.png"), id + ": the normalised set (bar-icons2 = the 2026-11-30 currencies)");
                 var s = KitArt.Get(id);
                 Assert.That(s, Is.Not.Null, id);
                 Assert.That(s.rect.width, Is.EqualTo(128).And.EqualTo(s.rect.height), id + ": the shared 128 px canvas");
