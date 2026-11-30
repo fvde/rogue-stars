@@ -661,8 +661,8 @@ namespace RogueStars.Client.Screens
             v.MirrorsWorm = worm && hero != null;
             if (v.MirrorsWorm) SetFlip(v, WormFacing.Flip(StagePosition(BattleSide.Player, 0, 1).x, StagePosition(BattleSide.Enemy, 0, 1).x, false));
             v.SpriteColor = body.color;
-            // the player's worm is the rigged worm (a hero skin keeps its own sprite and the code animation: UiWormRig.ShowsRig)
-            if (hero != null && worm && player && UiWormRig.ShowsRig(PlayerHeroId)) v.Rig = UiWormRig.Attach(body);
+            // the player's worm is the rigged worm in the hero's costume (a skin without a rig costume keeps its sprite and the code animation: UiWormRig.ShowsRig)
+            if (hero != null && worm && player && UiWormRig.ShowsRig(PlayerHeroId)) v.Rig = UiWormRig.Attach(body, PlayerHeroId);
             if (v.Rig == null && hero != null && f.Role != CombatRole.Mount) { v.Anim = UiCreature.Attach(body); if (v.Anim != null) v.Anim.AimScreen = player ? 1 : -1; }
             v.FlashColor = hero != null ? new Color(1f, 0.45f, 0.42f) : Color.white; // a sprite cannot get whiter: it flashes red
             if (!worm && f.Role != CombatRole.Mount && hero == null)

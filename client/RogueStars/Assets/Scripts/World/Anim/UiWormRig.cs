@@ -66,17 +66,18 @@ namespace RogueStars.Client.World.Anim
         }
 
         /// <summary>
-        /// Whether the worm of hero <paramref name="heroId"/> shows as the rig: the base worm does; a hero skin (a full static
-        /// sprite of the limbless worm in costume, Art/Hero/Skins) keeps its sprite and the code animation until its costume
-        /// is cut onto the rig (tools/art/worm_hero_parts.py, WormHeroSkin; owner decision pending).
+        /// Whether the worm of hero <paramref name="heroId"/> shows as the rig: the base worm does, and so does a hero whose
+        /// costume is fitted onto the rig (<see cref="WormHeroSkin"/>, Resources WormRig/Heroes). A hero skin without one keeps
+        /// its static sprite and the code animation.
         /// </summary>
-        public static bool ShowsRig(string heroId) => Available && ArtCatalog.HeroSkin(heroId) == null;
+        public static bool ShowsRig(string heroId) =>
+            Available && (ArtCatalog.HeroSkin(heroId) == null || WormHeroSkin.Load(heroId) != null);
 
         /// <summary>
-        /// Shows the rig in place of <paramref name="img"/>'s worm sprite. Returns null when there is no rig (the caller keeps
-        /// its sprite and code animation).
+        /// Shows the rig in place of <paramref name="img"/>'s worm sprite, in hero <paramref name="heroId"/>'s costume when
+        /// it has one. Returns null when there is no rig (the caller keeps its sprite and code animation).
         /// </summary>
-        public static UiWormRig Attach(Image img)
+        public static UiWormRig Attach(Image img, string heroId = null)
         {
             if (img == null || !Available) return null;
             var existing = img.GetComponentInChildren<UiWormRig>(true);
@@ -90,7 +91,7 @@ namespace RogueStars.Client.World.Anim
             var c = go.AddComponent<UiWormRig>();
             c._source = img;
             c._raw = raw;
-            c.BuildStage();
+            c.BuildStage(WormHeroSkin.Load(heroId));
             c.Layout();
             c.Resize();
             c.ApplyStatic(Reduced);
@@ -108,13 +109,14 @@ namespace RogueStars.Client.World.Anim
             }
         }
 
-        private void BuildStage()
+        private void BuildStage(WormHeroSkin costume)
         {
             int n = _stages++;
             _stage = new GameObject("WormRigStage") { layer = Layer };
             _stage.transform.position = new Vector3(-20000 - (n % 16) * 40, -20000, 0);
             var worm = Instantiate(_prefab, _stage.transform, false);
             worm.name = "Worm";
+            if (costume != null) costume.Apply(worm);
             Actor = worm.GetComponent<WormRigActor>() ?? worm.AddComponent<WormRigActor>();
             Actor.SetLayer(Layer);
             var camGo = new GameObject("WormRigCamera") { layer = Layer };

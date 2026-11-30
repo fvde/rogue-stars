@@ -155,13 +155,9 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void Fallbacks_HeroSkinKeepsItsSprite_ReducedAnimationDrawsTheSprite()
+        public void Fallbacks_ReducedAnimationDrawsTheSprite()
         {
             Assert.That(UiWormRig.ShowsRig(null), Is.True, "the base worm");
-            var skin = ArtCatalog.HeroSkin("hero_star_knight");
-            Assume.That(skin, Is.Not.Null, "hero skin art imported");
-            Assert.That(UiWormRig.ShowsRig("hero_star_knight"), Is.False, "a hero skin is a static costume sprite: no rig yet");
-
             AnimSettings.Override = true;
             var screen = new BattlePlaybackScreen(Fight());
             _f.App.Router.Push(screen);
@@ -169,6 +165,68 @@ namespace RogueStars.Client.Tests
             Assert.That(rig.Raw.enabled, Is.False, "reduced animation: the plain sprite");
             Assert.That(rig.Raw.GetComponentInParent<UnityEngine.UI.Image>().enabled, Is.True);
             Assert.That(rig.Rig.activeInHierarchy, Is.False, "and the rig does not run");
+        }
+
+        static readonly string[] CostumedHeroes =
+        {
+            "hero_alchemist", "hero_beast_tamer", "hero_chef", "hero_glacier_monk", "hero_hourglass_hermit",
+            "hero_noodle_ninja", "hero_sparkplug", "hero_star_knight", "hero_void_pirate",
+        };
+
+        [Test]
+        public void HeroCostumes_EveryHeroSkinIsOnTheRig()
+        {
+            foreach (string id in CostumedHeroes)
+            {
+                var costume = WormHeroSkin.Load(id);
+                Assert.That(costume, Is.Not.Null, id);
+                Assert.That(costume.layers.All(l => l.sprite != null), Is.True, id + ": every layer has its sprite");
+                Assert.That(costume.layers.Any(l => l.kind == WormHeroSkin.Kind.Skinned && l.name == "body"), Is.True,
+                    id + ": the garment bends with the body");
+                Assert.That(UiWormRig.ShowsRig(id), Is.True, id);
+            }
+        }
+
+        [Test]
+        public void HeroCostume_RidesTheRig_TakesTheHitFlash_FaceStaysOn()
+        {
+            var worm = Object.Instantiate(Resources.Load<GameObject>("WormRig/Worm"));
+            try
+            {
+                var costume = WormHeroSkin.Load("hero_chef");
+                costume.Apply(worm);
+                var bones = worm.GetComponentsInChildren<Transform>(true).GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
+                Assert.That(bones["costume_head"].parent.name, Is.EqualTo("head"), "the hat on the head bone");
+                Assert.That(bones["costume_prop_ladle"].parent.name, Is.EqualTo("hand_R"), "the ladle in the right hand");
+                Assert.That(bones["costume_body"].GetComponents<Component>().Any(c => c.GetType().Name == "SpriteSkin"), Is.True, "the garment is skinned");
+                Assert.That(bones["eye_L"].gameObject.activeSelf && bones["mouth"].gameObject.activeSelf, Is.True,
+                    "the base face keeps animating");
+                Assert.That(worm.GetComponent<WormBlink>().enabled, Is.True);
+
+                var body = bones["part_body"].GetComponent<SpriteRenderer>();
+                body.color = new Color(1, 0.3f, 0.3f);
+                var wc = worm.GetComponent<WormCostume>();
+                wc.Step(0.02f);
+                Assert.That(wc.targets.Length, Is.EqualTo(costume.layers.Length));
+                Assert.That(wc.targets.All(t => t.color == body.color), Is.True, "every costume layer flashes red with the body");
+            }
+            finally
+            {
+                Object.DestroyImmediate(worm);
+            }
+        }
+
+        [Test]
+        public void HeroCostume_InBattle_TheRigWearsIt()
+        {
+            _f.Service.State.Heroes.Equipped = "hero_star_knight";
+            var screen = new BattlePlaybackScreen(Fight());
+            _f.App.Router.Push(screen);
+            var rig = screen.RigOf(0);
+            Assert.That(rig, Is.Not.Null, "a costumed hero is the rig");
+            Assert.That(rig.Rig.GetComponent<WormCostume>(), Is.Not.Null);
+            Assert.That(rig.Rig.GetComponentsInChildren<Transform>(true).All(t => t.gameObject.layer == UiWormRig.Layer), Is.True,
+                "the costume is drawn by the rig's camera");
         }
 
         [Test]

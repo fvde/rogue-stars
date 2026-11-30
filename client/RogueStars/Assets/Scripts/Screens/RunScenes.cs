@@ -376,7 +376,7 @@ namespace RogueStars.Client.Screens
             worm.preserveAspect = true; worm.raycastTarget = false;
             At(worm.rectTransform, s, 380, 640, 400, 400);
             mount.transform.SetAsLastSibling(); // the saucer's rim in front of the worm's tail
-            var wormRig = UiWormRig.ShowsRig(run?.Loadout?.HeroId) ? UiWormRig.Attach(worm) : null;
+            var wormRig = UiWormRig.ShowsRig(run?.Loadout?.HeroId) ? UiWormRig.Attach(worm, run?.Loadout?.HeroId) : null;
             if (wormRig != null) wormRig.Actor?.ShowShadow(false); // seated on the saucer
             UiBob.On(worm.rectTransform, 6 * s, 1.6f);
             if (wormRig == null) UiCreature.Attach(worm);
