@@ -15,7 +15,7 @@ MonoBehaviour:
   heroId: hero_sparkplug
   layers:
   - name: torso
-    sprite: {fileID: 21300000, guid: 3aa572c2196fb44988ea0db0723f6766, type: 3}
+    sprite: {fileID: 21300000, guid: 7dc7301a078de452fa1f311ec7d89db0, type: 3}
     kind: 1
     bone: 
     bones:
@@ -27,11 +27,11 @@ MonoBehaviour:
     - tail1
     - tail2
     - tail3
-    localPosition: {x: 0.0375, y: 0.815, z: 0}
+    localPosition: {x: 0.0375, y: 0.98350006, z: 0}
     localRotation: 0
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
-    sortingOrder: 70
+    sortingOrder: 65
     stiffness: 0
     damping: 0
     maxAngle: 0
@@ -39,14 +39,14 @@ MonoBehaviour:
     bob: 0
     period: 0
   - name: sleeve_L
-    sprite: {fileID: 21300000, guid: fe52fec3c6b764fd1a7ff9b5448bf53a, type: 3}
+    sprite: {fileID: 21300000, guid: 9ed127d2ff674480baf585dffb9f3146, type: 3}
     kind: 1
     bone: 
     bones:
     - upper_L
     - fore_L
-    localPosition: {x: -0.45324996, y: 1.151, z: 0}
-    localRotation: -56.7
+    localPosition: {x: -0.50275004, y: 1.12975, z: 0}
+    localRotation: -57.6
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
     sortingOrder: 62
@@ -57,14 +57,14 @@ MonoBehaviour:
     bob: 0
     period: 0
   - name: sleeve_R
-    sprite: {fileID: 21300000, guid: 6c4f6cf3457b84dc7939f666f2c08023, type: 3}
+    sprite: {fileID: 21300000, guid: d598fd81da91e4ff0934793c9c31df05, type: 3}
     kind: 1
     bone: 
     bones:
     - upper_R
     - fore_R
-    localPosition: {x: 0.5439999, y: 1.1557499, z: 0}
-    localRotation: 56.7
+    localPosition: {x: 0.59375, y: 1.135, z: 0}
+    localRotation: 57.7
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
     sortingOrder: 42
@@ -116,22 +116,6 @@ MonoBehaviour:
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
     sortingOrder: 0
-    stiffness: 0
-    damping: 0
-    maxAngle: 0
-    springLength: 0
-    bob: 0
-    period: 0
-  - name: head
-    sprite: {fileID: 0}
-    kind: 5
-    bone: 
-    bones: []
-    localPosition: {x: 0, y: 0, z: 0}
-    localRotation: 0
-    spriteOffset: {x: 0, y: 0, z: 0}
-    spriteRotation: 0
-    sortingOrder: 69
     stiffness: 0
     damping: 0
     maxAngle: 0

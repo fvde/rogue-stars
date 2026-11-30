@@ -206,7 +206,7 @@ namespace RogueStars.Client.Tests
                 Assert.That(bones["part_antenna_L"].gameObject.activeSelf || bones["part_antenna_R"].gameObject.activeSelf, Is.False, "the hat hides the antennae");
                 int head = bones["part_head"].GetComponent<SpriteRenderer>().sortingOrder;
                 Assert.That(bones["costume_head"].GetComponentInChildren<SpriteRenderer>().sortingOrder, Is.LessThan(head), "the chef hat behind the head");
-                Assert.That(bones["costume_torso"].GetComponent<SpriteRenderer>().sortingOrder, Is.GreaterThan(head), "the collar in front of the chin");
+                Assert.That(bones["costume_torso"].GetComponent<SpriteRenderer>().sortingOrder, Is.LessThan(head), "the head in front of the coat");
                 Assert.That(bones["part_body"].GetComponent<SpriteRenderer>().sprite.name, Is.EqualTo("hide_body"), "the body under the garment is hidden");
 
                 var body = bones["part_body"].GetComponent<SpriteRenderer>();

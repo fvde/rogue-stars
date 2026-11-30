@@ -15,7 +15,7 @@ MonoBehaviour:
   heroId: hero_alchemist
   layers:
   - name: torso
-    sprite: {fileID: 21300000, guid: 1e31f15820e39461eac53878f1052846, type: 3}
+    sprite: {fileID: 21300000, guid: c41ef252dd98b415bb6c8415ab6cac45, type: 3}
     kind: 1
     bone: 
     bones:
@@ -27,11 +27,11 @@ MonoBehaviour:
     - tail1
     - tail2
     - tail3
-    localPosition: {x: 0.0375, y: 0.815, z: 0}
+    localPosition: {x: 0.0375, y: 0.93649995, z: 0}
     localRotation: 0
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
-    sortingOrder: 70
+    sortingOrder: 65
     stiffness: 0
     damping: 0
     maxAngle: 0
@@ -39,14 +39,14 @@ MonoBehaviour:
     bob: 0
     period: 0
   - name: sleeve_L
-    sprite: {fileID: 21300000, guid: e902fcbdc1f3e406e93f6172aceff56c, type: 3}
+    sprite: {fileID: 21300000, guid: a59e913c7f1824b1594c185111781102, type: 3}
     kind: 1
     bone: 
     bones:
     - upper_L
     - fore_L
-    localPosition: {x: -0.31125, y: 1.223, z: 0}
-    localRotation: -63.9
+    localPosition: {x: -0.31375, y: 1.20075, z: 0}
+    localRotation: -65.8
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
     sortingOrder: 62
@@ -57,14 +57,14 @@ MonoBehaviour:
     bob: 0
     period: 0
   - name: sleeve_R
-    sprite: {fileID: 21300000, guid: 22a196f2091d4478ca0bbe8d8a6c5c58, type: 3}
+    sprite: {fileID: 21300000, guid: 5848223be402f41e6b82c23de7f119cd, type: 3}
     kind: 1
     bone: 
     bones:
     - upper_R
     - fore_R
-    localPosition: {x: 0.40074998, y: 1.227, z: 0}
-    localRotation: 63.9
+    localPosition: {x: 0.40375, y: 1.2060001, z: 0}
+    localRotation: 65.8
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
     sortingOrder: 42
@@ -123,27 +123,11 @@ MonoBehaviour:
     bob: 0
     period: 0
   - name: head
-    sprite: {fileID: 0}
-    kind: 5
-    bone: 
-    bones: []
-    localPosition: {x: 0, y: 0, z: 0}
-    localRotation: 0
-    spriteOffset: {x: 0, y: 0, z: 0}
-    spriteRotation: 0
-    sortingOrder: 69
-    stiffness: 0
-    damping: 0
-    maxAngle: 0
-    springLength: 0
-    bob: 0
-    period: 0
-  - name: head
     sprite: {fileID: 21300000, guid: 785b753dec6e94b9d8e3168ea94efc2f, type: 3}
     kind: 0
     bone: head
     bones: []
-    localPosition: {x: 1.0395001, y: -0.015000179, z: 0}
+    localPosition: {x: 0.9019999, y: 0.040000018, z: 0}
     localRotation: 270
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
@@ -159,7 +143,7 @@ MonoBehaviour:
     kind: 0
     bone: head
     bones: []
-    localPosition: {x: 1.0395001, y: -0.015000179, z: 0}
+    localPosition: {x: 0.9019999, y: 0.040000018, z: 0}
     localRotation: 270
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0

@@ -7,11 +7,10 @@ cropped, not on the rig's canvases) are fitted onto the rig as data, never repai
                  (shell); the piece dangling from a hat (DANGLES) into head_dangle.png (in front of the head, the hat
                  behind it); the body garment into torso.png and its near sleeve (SLEEVES) sleeve_L.png, mirrored as
                  sleeve_R.png for the other arm (cut crumbs dropped).
-  fit            geometric fitting per costumes.json: a hood shell's pixels inside the face window go behind the head
-                 (the face is never covered); the torso is stretched to reach the ground and every garment piece is
-                 widened row by row (smoothed, at most KMAX) over the base part it covers (*_fit.png); hide_<part>.png
-                 are copies of the base body / arms with the pixels under the garment hidden (the costume swaps them
-                 in; same bones and weights, so no worm shows through gaps or at the edges in any clip).
+  fit            per costumes.json: a hood shell's pixels inside the face window go behind the head (the face is never
+                 covered); hide_<part>.png are copies of the base body / arms with the pixels under the garment hidden
+                 (the costume swaps them in; same bones and weights, so no worm shows through the garment in any clip).
+                 Garment pieces are never warped: one uniform scale each.
   check          rest-pose check: face pixels covered by any layer (must be 0).
   preview [out]  composites every hero's rest pose (base parts + costume layers placed by costumes.json) into one sheet,
                  for quick fitting without Unity (Editor/WormHeroSkins renders the real clips).
@@ -22,7 +21,7 @@ master px (worm_rig.json, y down), scale (master px per source px), rot (degrees
 rig: rigid on a bone (hats, hoods, a prop in a hand), skinned (the torso on the body bones, a sleeve on its arm bones,
 skin weights sampled from that base part so it moves exactly like it), spring (a cape swinging from a hinge on a bone),
 float (a prop bobbing beside the worm), replace (a hide_<part> copy swapped in) or reorder (a base part's sorting
-order: the head goes to 69 so the collar sits over its chin). Headwear (any layer on the head bone) hides the antennae.
+order; unused since the owner put the head in front of the coat). Headwear (any layer on the head bone) hides the antennae.
 
 Run: arch -arm64 ~/AI/ComfyUI/.venv/bin/python tools/art/worm_hero_costumes.py import <dir> | fit | check | preview [out]
 """
@@ -44,18 +43,18 @@ HOODS = {'hero_hourglass_hermit', 'hero_noodle_ninja', 'hero_star_knight'}
 # Cut lines (source px of the delivered piece, x right / y down): polygons around the near sleeve of a body garment and
 # around the small piece dangling from a hat (drawn in front of the head
 # while the hat is behind it). Pixels inside a polygon move to the new layer; nothing is redrawn.
-SLEEVES = {  # the near (image-left) sleeve tube below the shoulder; caps, pads and pauldrons stay on the torso. The far
-    # sleeve of these three-quarter views is a sliver at the torso's right edge: it stays, and arm_R wears the near sleeve
-    # mirrored.
-    'hero_alchemist': [(0, 88), (50, 88), (64, 98), (60, 128), (0, 132)],
-    'hero_beast_tamer': [(0, 72), (36, 72), (36, 122), (0, 122)],
-    'hero_chef': [(0, 78), (48, 78), (58, 96), (56, 124), (36, 134), (0, 134)],
-    'hero_glacier_monk': [(0, 98), (52, 98), (66, 104), (62, 140), (0, 145)],
-    'hero_hourglass_hermit': [(0, 85), (36, 85), (42, 100), (40, 132), (0, 136)],
-    'hero_noodle_ninja': [(0, 78), (44, 78), (42, 110), (38, 196), (0, 196)],
-    'hero_sparkplug': [(0, 60), (40, 60), (46, 80), (40, 108), (30, 152), (0, 152)],
-    'hero_star_knight': [(0, 70), (40, 62), (52, 80), (48, 112), (0, 112)],
-    'hero_void_pirate': [(0, 70), (30, 70), (40, 85), (36, 140), (0, 140)],
+SLEEVES = {  # (image-left sleeve → arm_L, image-right sleeve), each with its shoulder cap / pad / pauldron: nothing
+    # of a sleeve stays on the torso. The far (right) sleeve of these three-quarter views is only a sliver, so arm_R wears
+    # the near sleeve mirrored; the far cut is kept as sleeve_far.png (unused, shown in the cut sheets).
+    'hero_alchemist': ([(14, 70), (48, 70), (68, 88), (62, 130), (14, 132)], [(205, 75), (170, 75), (158, 95), (166, 132), (205, 134)]),
+    'hero_beast_tamer': ([(0, 55), (24, 55), (40, 72), (38, 122), (0, 122)], [(156, 55), (132, 55), (120, 72), (122, 122), (156, 122)]),
+    'hero_chef': ([(0, 45), (40, 45), (60, 70), (62, 100), (58, 128), (36, 136), (0, 136)], [(163, 55), (144, 55), (136, 80), (138, 145), (163, 145)]),
+    'hero_glacier_monk': ([(0, 85), (46, 85), (68, 102), (64, 142), (0, 146)], [(192, 85), (170, 85), (158, 102), (164, 142), (192, 142)]),
+    'hero_hourglass_hermit': ([(0, 55), (32, 55), (46, 90), (40, 132), (0, 136)], [(152, 80), (138, 80), (134, 110), (140, 142), (152, 142)]),
+    'hero_noodle_ninja': ([(0, 45), (46, 45), (58, 75), (42, 110), (38, 196), (0, 196)], [(168, 55), (150, 55), (144, 90), (152, 132), (168, 132)]),
+    'hero_sparkplug': ([(0, 25), (38, 25), (52, 55), (48, 105), (36, 152), (0, 152)], [(162, 35), (140, 35), (134, 70), (138, 156), (162, 156)]),
+    'hero_star_knight': ([(0, 10), (72, 10), (76, 60), (56, 80), (50, 115), (0, 115)], [(163, 10), (120, 10), (116, 60), (138, 92), (140, 112), (163, 112)]),
+    'hero_void_pirate': ([(0, 30), (44, 30), (60, 55), (42, 95), (38, 140), (0, 140)], [(168, 25), (140, 25), (132, 70), (148, 95), (150, 130), (168, 130)]),
 }
 DANGLES = {
     'hero_alchemist': [(14, 152), (62, 152), (62, 196), (14, 196)],
@@ -95,7 +94,10 @@ def cut(rgba, poly):
     inside, rest = rgba.copy(), rgba.copy()
     inside[~m] = 0
     rest[m] = 0
-    return tidy(inside, 0.1), tidy(rest)
+    kept = tidy(inside, 0.1)
+    back = (inside[..., 3] > 0) & (kept[..., 3] == 0)  # crumbs of the cut piece stay where they were
+    rest[back] = inside[back]
+    return kept, tidy(rest)
 
 
 def main_piece(rgba):
@@ -156,20 +158,24 @@ def do_import(src):
                 Image.fromarray(dangle).save(dst / 'head_dangle.png')  # same canvas as the hat: same placement
                 print(hero, 'head -> head + head_dangle')
             if layer == 'body' and hero in SLEEVES:
-                left, rgba = cut(rgba, SLEEVES[hero])
+                Image.fromarray(rgba).save(dst / 'garment.png')  # uncut: what the coat covers, sleeves included
+                left, rgba = cut(rgba, SLEEVES[hero][0])
+                far, rgba = cut(rgba, SLEEVES[hero][1])
                 crop(left).save(dst / 'sleeve_L.png')
                 crop(left).transpose(Image.FLIP_LEFT_RIGHT).save(dst / 'sleeve_R.png')  # mirrored for the right arm
+                crop(far).save(dst / 'sleeve_far.png')
                 Image.fromarray(rgba).save(dst / 'torso.png')
-                print(hero, 'body -> torso + sleeve_L (+ mirrored sleeve_R)')
+                print(hero, 'body -> torso + sleeve_L (+ mirrored sleeve_R) + sleeve_far')
                 continue
             Image.fromarray(rgba).save(dst / f'{layer}.png')
             print(hero, layer)
 
 
-# ---- fit: widen a garment piece over the base part it covers -------------------------------------------------------------
+# ---- fit: hood windows and the hidden copies of the base parts -------------------------------------------------------------
 
 PAD = 400  # master canvas margin
-KMAX = 1.5  # widest stretch of a row
+SOCKETS = {'arm_L': (500, 620), 'arm_R': (744, 622)}  # the arms' shoulder rings (upper bone heads)
+NECK = 70  # master px below the collar's top down to which the worm's neck is hidden
 HIDE_GROW = 24  # master px: the base worm is hidden this far around a garment piece's row span (small edge peeks)
 
 
@@ -191,61 +197,10 @@ def to_master(l, w, h, u, v):
     return l['x'] + du * np.cos(t) + dv * np.sin(t), l['y'] - du * np.sin(t) + dv * np.cos(t)
 
 
-def fit_piece(hero, l):
-    """Widens each row of the piece (its own frame) about its centre column so it covers the target base part's
-    cross-section in that row with a margin: a geometric warp (horizontal stretch per row, smoothed), no new pixels."""
-    img = Image.open(OUT / hero / l['fitFrom']).convert('RGBA')
-    if l.get('stretchY', 1) != 1:  # a robe reaching down to the ground: a vertical stretch of the whole piece
-        img = img.resize((img.width, round(img.height * l['stretchY'])), Image.LANCZOS)
-    src = np.array(img).astype(float)
-    h, w = src.shape[:2]
-    P = w // 2
-    W = w + 2 * P
-    pad = np.zeros((h, W, 4)); pad[:, P:P + w] = src
-    target = master_mask(l['fitTo'], trunk=l['fitTo'] == 'body')
-    if l['fitTo'] == 'body':  # the collar also covers the head sprite's neck stub
-        stub = master_mask('head'); stub[:500 + PAD] = False
-        target |= stub
-    vv, uu = np.mgrid[0:h, 0:W]
-    mx, my = to_master(l, W, h, uu + 0.5, vv + 0.5)
-    xi = np.clip(np.round(mx).astype(int) + PAD, 0, target.shape[1] - 1)
-    yi = np.clip(np.round(my).astype(int) + PAD, 0, target.shape[0] - 1)
-    T = target[yi, xi]
-    A = pad[..., 3] > 128
-    m = l.get('margin', 14) / l.get('scale', 1)
-    c = W / 2
-    kl, kr = np.ones(h), np.ones(h)
-    for v in range(h):
-        g = np.where(A[v])[0]; t = np.where(T[v])[0]
-        if len(g) == 0 or len(t) == 0:
-            continue
-        gl, gr, tl, tr = g[0], g[-1] + 1, t[0] - m, t[-1] + 1 + m
-        # rows where the piece barely reaches past its centre column (a tip, a strap) are not blown up
-        if gl < c - 0.15 * w and tl < gl: kl[v] = min(KMAX, (c - tl) / (c - gl))
-        if gr > c + 0.15 * w and tr > gr: kr[v] = min(KMAX, (tr - c) / (gr - c))
-    kl = ndi.gaussian_filter1d(ndi.maximum_filter1d(kl, 31), 10)
-    kr = ndi.gaussian_filter1d(ndi.maximum_filter1d(kr, 31), 10)
-    pre = pad.copy(); pre[..., :3] *= pre[..., 3:4] / 255
-    out = np.zeros_like(pad)
-    xs = np.arange(W) + 0.5
-    for v in range(h):
-        k = np.where(xs < c, kl[v], kr[v])
-        su = c + (xs - c) / k - 0.5
-        for ch in range(4):
-            out[v, :, ch] = np.interp(su, np.arange(W), pre[v, :, ch], left=0, right=0)
-    a = out[..., 3:4]
-    out[..., :3] = np.where(a > 0, out[..., :3] * 255 / np.maximum(a, 1e-6), 0)
-    cols = np.where(out[..., 3].max(0) > 2)[0]
-    half = int(np.ceil(max(c - cols[0], cols[-1] + 1 - c))) + 2
-    out = out[:, int(c) - half:int(c) + half]
-    Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).save(OUT / hero / l['file'])
-    print(hero, l['file'], 'max stretch L %.2f R %.2f' % (kl.max(), kr.max()))
-
-
 def hull_mask(hero, l):
     """Master-canvas mask of the piece's row spans (leftmost to rightmost opaque pixel of each of its own rows): what the
     piece covers, gaps between trouser legs or coat tails included."""
-    a = np.array(Image.open(OUT / hero / l['file']).convert('RGBA'))[..., 3] > 128
+    a = np.array(Image.open(OUT / hero / l.get('hullFrom', l['file'])).convert('RGBA'))[..., 3] > 128
     hull = np.zeros_like(a)
     for v in range(a.shape[0]):
         xs = np.where(a[v])[0]
@@ -273,15 +228,17 @@ def hide_parts(hero, layers):
             if l.get('fitTo') == part:
                 cover |= hull_mask(hero, l)
         if part == 'body':
-            # down to where the garment is still solid (its row span >= 80 % of its widest), the trunk is hidden edge to
-            # edge (the garment is the silhouette there); below, between legs or coat tails, inside the row spans only
-            span = cover.sum(1)
-            rows = np.where(span > 0)[0]
-            solid = rows[span[rows] >= 0.8 * span.max()]
-            full = np.zeros_like(cover); full[rows[0]:solid[-1] + 1] = True
-            cover = ndi.binary_dilation(cover, structure=np.ones((1, 3), bool), iterations=HIDE_GROW // 2) | full
-        else:  # a sleeve also hides the arm's shoulder ring around its root
+            # exactly under the coat's row spans (gaps between legs or coat tails included): where the worm is wider than
+            # the coat it continues behind it with its own outline, and below the hem its tail shows
+            cover = ndi.binary_dilation(cover, structure=np.ones((1, 3), bool), iterations=1)
+            # the neck above the collar goes too: the head sits on the collar
+            top = np.where(cover.any(1))[0][0]
+            cover[:top + NECK] = True
+        else:  # under the sleeve, and the shoulder ring at the arm's root (the sleeve starts there)
             cover = ndi.binary_dilation(cover, iterations=HIDE_GROW // 2)
+            sx, sy = SOCKETS[part]
+            yy, xx = np.mgrid[0:cover.shape[0], 0:cover.shape[1]]
+            cover |= (xx - sx - PAD) ** 2 + (yy - sy - PAD) ** 2 < 80 ** 2
         if part == 'body':
             cover &= master_mask('body', trunk=True)
         p = next(p for p in RIG['parts'] if p['name'] == part)
@@ -331,8 +288,6 @@ def fit(only=None):
         for l in h['layers']:
             if l.get('window'):
                 window_split(h['hero'], l)
-            elif l.get('fitFrom'):
-                fit_piece(h['hero'], l)
         hide_parts(h['hero'], h['layers'])
 
 

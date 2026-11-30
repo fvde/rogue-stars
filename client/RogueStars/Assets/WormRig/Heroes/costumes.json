@@ -5,11 +5,9 @@
    "layers": [
     {
      "name": "torso",
-     "file": "torso_fit.png",
-     "fitFrom": "torso.png",
+     "file": "torso.png",
+     "hullFrom": "garment.png",
      "fitTo": "body",
-     "margin": 14,
-     "stretchY": 1.568,
      "kind": "skinned",
      "weights": "body",
      "bones": [
@@ -23,45 +21,41 @@
       "tail3"
      ],
      "x": 615,
-     "y": 810.0,
-     "scale": 1.76,
+     "y": 761.4,
+     "scale": 2.32,
      "rot": 0,
-     "order": 70
+     "order": 65
     },
     {
      "name": "sleeve_L",
-     "file": "sleeve_L_fit.png",
-     "fitFrom": "sleeve_L.png",
+     "file": "sleeve_L.png",
      "fitTo": "arm_L",
-     "margin": 10,
      "kind": "skinned",
      "weights": "arm_L",
      "bones": [
       "upper_L",
       "fore_L"
      ],
-     "x": 475.5,
-     "y": 646.8,
-     "scale": 1.76,
-     "rot": -63.9,
+     "x": 474.5,
+     "y": 655.7,
+     "scale": 2.32,
+     "rot": -65.8,
      "order": 62
     },
     {
      "name": "sleeve_R",
-     "file": "sleeve_R_fit.png",
-     "fitFrom": "sleeve_R.png",
+     "file": "sleeve_R.png",
      "fitTo": "arm_R",
-     "margin": 10,
      "kind": "skinned",
      "weights": "arm_R",
      "bones": [
       "upper_R",
       "fore_R"
      ],
-     "x": 760.3,
-     "y": 645.2,
-     "scale": 1.76,
-     "rot": 63.9,
+     "x": 761.5,
+     "y": 653.6,
+     "scale": 2.32,
+     "rot": 65.8,
      "order": 42
     },
     {
@@ -84,16 +78,11 @@
     },
     {
      "name": "head",
-     "kind": "reorder",
-     "order": 69
-    },
-    {
-     "name": "head",
      "file": "head.png",
      "kind": "rigid",
      "bone": "head",
-     "x": 620,
-     "y": 96.2,
+     "x": 598,
+     "y": 151.2,
      "scale": 2.5,
      "rot": 0,
      "order": 67
@@ -103,8 +92,8 @@
      "file": "head_dangle.png",
      "kind": "rigid",
      "bone": "head",
-     "x": 620,
-     "y": 96.2,
+     "x": 598,
+     "y": 151.2,
      "scale": 2.5,
      "rot": 0,
      "order": 76
@@ -116,11 +105,9 @@
    "layers": [
     {
      "name": "torso",
-     "file": "torso_fit.png",
-     "fitFrom": "torso.png",
+     "file": "torso.png",
+     "hullFrom": "garment.png",
      "fitTo": "body",
-     "margin": 14,
-     "stretchY": 1.087,
      "kind": "skinned",
      "weights": "body",
      "bones": [
@@ -134,17 +121,15 @@
       "tail3"
      ],
      "x": 615,
-     "y": 810.0,
-     "scale": 2.2,
+     "y": 811.0,
+     "scale": 2.4,
      "rot": 0,
-     "order": 70
+     "order": 65
     },
     {
      "name": "sleeve_L",
-     "file": "sleeve_L_fit.png",
-     "fitFrom": "sleeve_L.png",
+     "file": "sleeve_L.png",
      "fitTo": "arm_L",
-     "margin": 10,
      "kind": "skinned",
      "weights": "arm_L",
      "bones": [
@@ -152,27 +137,25 @@
       "fore_L"
      ],
      "x": 459.9,
-     "y": 654.2,
-     "scale": 2.2,
-     "rot": -63.0,
+     "y": 645.2,
+     "scale": 2.4,
+     "rot": -72.6,
      "order": 62
     },
     {
      "name": "sleeve_R",
-     "file": "sleeve_R_fit.png",
-     "fitFrom": "sleeve_R.png",
+     "file": "sleeve_R.png",
      "fitTo": "arm_R",
-     "margin": 10,
      "kind": "skinned",
      "weights": "arm_R",
      "bones": [
       "upper_R",
       "fore_R"
      ],
-     "x": 776.2,
-     "y": 652.2,
-     "scale": 2.2,
-     "rot": 63.1,
+     "x": 775.9,
+     "y": 642.8,
+     "scale": 2.4,
+     "rot": 72.6,
      "order": 42
     },
     {
@@ -195,16 +178,11 @@
     },
     {
      "name": "head",
-     "kind": "reorder",
-     "order": 69
-    },
-    {
-     "name": "head",
      "file": "head.png",
      "kind": "rigid",
      "bone": "head",
      "x": 604,
-     "y": 73.6,
+     "y": 106.6,
      "scale": 2.4,
      "rot": 0,
      "order": 67
@@ -215,7 +193,7 @@
      "kind": "rigid",
      "bone": "head",
      "x": 604,
-     "y": 73.6,
+     "y": 106.6,
      "scale": 2.4,
      "rot": 0,
      "order": 76
@@ -240,11 +218,9 @@
    "layers": [
     {
      "name": "torso",
-     "file": "torso_fit.png",
-     "fitFrom": "torso.png",
+     "file": "torso.png",
+     "hullFrom": "garment.png",
      "fitTo": "body",
-     "margin": 14,
-     "stretchY": 1.227,
      "kind": "skinned",
      "weights": "body",
      "bones": [
@@ -258,45 +234,41 @@
       "tail3"
      ],
      "x": 615,
-     "y": 810.0,
-     "scale": 2.2,
+     "y": 776.2,
+     "scale": 2.4,
      "rot": 0,
-     "order": 70
+     "order": 65
     },
     {
      "name": "sleeve_L",
-     "file": "sleeve_L_fit.png",
-     "fitFrom": "sleeve_L.png",
+     "file": "sleeve_L.png",
      "fitTo": "arm_L",
-     "margin": 10,
      "kind": "skinned",
      "weights": "arm_L",
      "bones": [
       "upper_L",
       "fore_L"
      ],
-     "x": 452.0,
-     "y": 653.2,
-     "scale": 2.2,
-     "rot": -64.1,
+     "x": 434.7,
+     "y": 658.7,
+     "scale": 2.4,
+     "rot": -61.3,
      "order": 62
     },
     {
      "name": "sleeve_R",
-     "file": "sleeve_R_fit.png",
-     "fitFrom": "sleeve_R.png",
+     "file": "sleeve_R.png",
      "fitTo": "arm_R",
-     "margin": 10,
      "kind": "skinned",
      "weights": "arm_R",
      "bones": [
       "upper_R",
       "fore_R"
      ],
-     "x": 784.0,
-     "y": 651.2,
-     "scale": 2.2,
-     "rot": 64.1,
+     "x": 801.5,
+     "y": 656.5,
+     "scale": 2.4,
+     "rot": 61.4,
      "order": 42
     },
     {
@@ -319,16 +291,11 @@
     },
     {
      "name": "head",
-     "kind": "reorder",
-     "order": 69
-    },
-    {
-     "name": "head",
      "file": "head.png",
      "kind": "rigid",
      "bone": "head",
-     "x": 630,
-     "y": 109.8,
+     "x": 622,
+     "y": 124.8,
      "scale": 2.4,
      "rot": 0,
      "order": 67
@@ -351,11 +318,9 @@
    "layers": [
     {
      "name": "torso",
-     "file": "torso_fit.png",
-     "fitFrom": "torso.png",
+     "file": "torso.png",
+     "hullFrom": "garment.png",
      "fitTo": "body",
-     "margin": 14,
-     "stretchY": 1.158,
      "kind": "skinned",
      "weights": "body",
      "bones": [
@@ -369,45 +334,41 @@
       "tail3"
      ],
      "x": 615,
-     "y": 810.0,
-     "scale": 1.98,
+     "y": 824.2,
+     "scale": 2.4,
      "rot": 0,
-     "order": 70
+     "order": 65
     },
     {
      "name": "sleeve_L",
-     "file": "sleeve_L_fit.png",
-     "fitFrom": "sleeve_L.png",
+     "file": "sleeve_L.png",
      "fitTo": "arm_L",
-     "margin": 10,
      "kind": "skinned",
      "weights": "arm_L",
      "bones": [
       "upper_L",
       "fore_L"
      ],
-     "x": 465.2,
-     "y": 642.2,
-     "scale": 1.98,
-     "rot": -59.3,
+     "x": 468.6,
+     "y": 640.4,
+     "scale": 2.4,
+     "rot": -62.1,
      "order": 62
     },
     {
      "name": "sleeve_R",
-     "file": "sleeve_R_fit.png",
-     "fitFrom": "sleeve_R.png",
+     "file": "sleeve_R.png",
      "fitTo": "arm_R",
-     "margin": 10,
      "kind": "skinned",
      "weights": "arm_R",
      "bones": [
       "upper_R",
       "fore_R"
      ],
-     "x": 770.9,
-     "y": 640.5,
-     "scale": 1.98,
-     "rot": 59.4,
+     "x": 767.6,
+     "y": 638.2,
+     "scale": 2.4,
+     "rot": 62.1,
      "order": 42
     },
     {
@@ -427,11 +388,6 @@
      "file": "hide_arm_R.png",
      "kind": "replace",
      "weights": "arm_R"
-    },
-    {
-     "name": "head",
-     "kind": "reorder",
-     "order": 69
     },
     {
      "name": "back",
@@ -466,11 +422,9 @@
    "layers": [
     {
      "name": "torso",
-     "file": "torso_fit.png",
-     "fitFrom": "torso.png",
+     "file": "torso.png",
+     "hullFrom": "garment.png",
      "fitTo": "body",
-     "margin": 14,
-     "stretchY": 1.071,
      "kind": "skinned",
      "weights": "body",
      "bones": [
@@ -484,45 +438,41 @@
       "tail3"
      ],
      "x": 615,
-     "y": 810.0,
-     "scale": 2.2,
+     "y": 815.8,
+     "scale": 2.4,
      "rot": 0,
-     "order": 70
+     "order": 65
     },
     {
      "name": "sleeve_L",
-     "file": "sleeve_L_fit.png",
-     "fitFrom": "sleeve_L.png",
+     "file": "sleeve_L.png",
      "fitTo": "arm_L",
-     "margin": 10,
      "kind": "skinned",
      "weights": "arm_L",
      "bones": [
       "upper_L",
       "fore_L"
      ],
-     "x": 460.8,
-     "y": 652.2,
-     "scale": 2.2,
-     "rot": -69.1,
+     "x": 452.3,
+     "y": 658.3,
+     "scale": 2.4,
+     "rot": -62.2,
      "order": 62
     },
     {
      "name": "sleeve_R",
-     "file": "sleeve_R_fit.png",
-     "fitFrom": "sleeve_R.png",
+     "file": "sleeve_R.png",
      "fitTo": "arm_R",
-     "margin": 10,
      "kind": "skinned",
      "weights": "arm_R",
      "bones": [
       "upper_R",
       "fore_R"
      ],
-     "x": 775.0,
-     "y": 650.1,
-     "scale": 2.2,
-     "rot": 69.1,
+     "x": 783.9,
+     "y": 656.2,
+     "scale": 2.4,
+     "rot": 62.2,
      "order": 42
     },
     {
@@ -542,11 +492,6 @@
      "file": "hide_arm_R.png",
      "kind": "replace",
      "weights": "arm_R"
-    },
-    {
-     "name": "head",
-     "kind": "reorder",
-     "order": 69
     },
     {
      "name": "head_back",
@@ -615,11 +560,9 @@
    "layers": [
     {
      "name": "torso",
-     "file": "torso_fit.png",
-     "fitFrom": "torso.png",
+     "file": "torso.png",
+     "hullFrom": "garment.png",
      "fitTo": "body",
-     "margin": 14,
-     "stretchY": 1.438,
      "kind": "skinned",
      "weights": "body",
      "bones": [
@@ -633,45 +576,41 @@
       "tail3"
      ],
      "x": 615,
-     "y": 810.0,
-     "scale": 2.09,
+     "y": 748.6,
+     "scale": 2.4,
      "rot": 0,
-     "order": 70
+     "order": 65
     },
     {
      "name": "sleeve_L",
-     "file": "sleeve_L_fit.png",
-     "fitFrom": "sleeve_L.png",
+     "file": "sleeve_L.png",
      "fitTo": "arm_L",
-     "margin": 10,
      "kind": "skinned",
      "weights": "arm_L",
      "bones": [
       "upper_L",
       "fore_L"
      ],
-     "x": 406.3,
-     "y": 683.3,
-     "scale": 2.09,
-     "rot": -58.0,
+     "x": 384.7,
+     "y": 700.7,
+     "scale": 2.4,
+     "rot": -55.1,
      "order": 62
     },
     {
      "name": "sleeve_R",
-     "file": "sleeve_R_fit.png",
-     "fitFrom": "sleeve_R.png",
+     "file": "sleeve_R.png",
      "fitTo": "arm_R",
-     "margin": 10,
      "kind": "skinned",
      "weights": "arm_R",
      "bones": [
       "upper_R",
       "fore_R"
      ],
-     "x": 829.8,
-     "y": 681.5,
-     "scale": 2.09,
-     "rot": 58.1,
+     "x": 851.7,
+     "y": 698.6,
+     "scale": 2.4,
+     "rot": 55.1,
      "order": 42
     },
     {
@@ -691,11 +630,6 @@
      "file": "hide_arm_R.png",
      "kind": "replace",
      "weights": "arm_R"
-    },
-    {
-     "name": "head",
-     "kind": "reorder",
-     "order": 69
     },
     {
      "name": "head_back",
@@ -752,11 +686,9 @@
    "layers": [
     {
      "name": "torso",
-     "file": "torso_fit.png",
-     "fitFrom": "torso.png",
+     "file": "torso.png",
+     "hullFrom": "garment.png",
      "fitTo": "body",
-     "margin": 14,
-     "stretchY": 1.4,
      "kind": "skinned",
      "weights": "body",
      "bones": [
@@ -770,45 +702,41 @@
       "tail3"
      ],
      "x": 615,
-     "y": 810.0,
-     "scale": 2.2,
+     "y": 742.6,
+     "scale": 2.4,
      "rot": 0,
-     "order": 70
+     "order": 65
     },
     {
      "name": "sleeve_L",
-     "file": "sleeve_L_fit.png",
-     "fitFrom": "sleeve_L.png",
+     "file": "sleeve_L.png",
      "fitTo": "arm_L",
-     "margin": 10,
      "kind": "skinned",
      "weights": "arm_L",
      "bones": [
       "upper_L",
       "fore_L"
      ],
-     "x": 418.7,
-     "y": 675.6,
-     "scale": 2.2,
-     "rot": -56.7,
+     "x": 398.9,
+     "y": 684.1,
+     "scale": 2.4,
+     "rot": -57.6,
      "order": 62
     },
     {
      "name": "sleeve_R",
-     "file": "sleeve_R_fit.png",
-     "fitFrom": "sleeve_R.png",
+     "file": "sleeve_R.png",
      "fitTo": "arm_R",
-     "margin": 10,
      "kind": "skinned",
      "weights": "arm_R",
      "bones": [
       "upper_R",
       "fore_R"
      ],
-     "x": 817.6,
-     "y": 673.7,
-     "scale": 2.2,
-     "rot": 56.7,
+     "x": 837.5,
+     "y": 682.0,
+     "scale": 2.4,
+     "rot": 57.7,
      "order": 42
     },
     {
@@ -828,11 +756,6 @@
      "file": "hide_arm_R.png",
      "kind": "replace",
      "weights": "arm_R"
-    },
-    {
-     "name": "head",
-     "kind": "reorder",
-     "order": 69
     },
     {
      "name": "head",
@@ -879,11 +802,9 @@
    "layers": [
     {
      "name": "torso",
-     "file": "torso_fit.png",
-     "fitFrom": "torso.png",
+     "file": "torso.png",
+     "hullFrom": "garment.png",
      "fitTo": "body",
-     "margin": 14,
-     "stretchY": 1.278,
      "kind": "skinned",
      "weights": "body",
      "bones": [
@@ -897,45 +818,41 @@
       "tail3"
      ],
      "x": 615,
-     "y": 810.0,
-     "scale": 2.2,
+     "y": 765.4,
+     "scale": 2.4,
      "rot": 0,
-     "order": 70
+     "order": 65
     },
     {
      "name": "sleeve_L",
-     "file": "sleeve_L_fit.png",
-     "fitFrom": "sleeve_L.png",
+     "file": "sleeve_L.png",
      "fitTo": "arm_L",
-     "margin": 10,
      "kind": "skinned",
      "weights": "arm_L",
      "bones": [
       "upper_L",
       "fore_L"
      ],
-     "x": 453.4,
-     "y": 638.2,
-     "scale": 2.2,
-     "rot": -82.9,
+     "x": 418.0,
+     "y": 664.0,
+     "scale": 2.4,
+     "rot": -59.6,
      "order": 62
     },
     {
      "name": "sleeve_R",
-     "file": "sleeve_R_fit.png",
-     "fitFrom": "sleeve_R.png",
+     "file": "sleeve_R.png",
      "fitTo": "arm_R",
-     "margin": 10,
      "kind": "skinned",
      "weights": "arm_R",
      "bones": [
       "upper_R",
       "fore_R"
      ],
-     "x": 781.9,
-     "y": 636.0,
-     "scale": 2.2,
-     "rot": 82.9,
+     "x": 818.2,
+     "y": 661.9,
+     "scale": 2.4,
+     "rot": 59.6,
      "order": 42
     },
     {
@@ -955,11 +872,6 @@
      "file": "hide_arm_R.png",
      "kind": "replace",
      "weights": "arm_R"
-    },
-    {
-     "name": "head",
-     "kind": "reorder",
-     "order": 69
     },
     {
      "name": "head_back",
@@ -1017,11 +929,9 @@
    "layers": [
     {
      "name": "torso",
-     "file": "torso_fit.png",
-     "fitFrom": "torso.png",
+     "file": "torso.png",
+     "hullFrom": "garment.png",
      "fitTo": "body",
-     "margin": 14,
-     "stretchY": 1.297,
      "kind": "skinned",
      "weights": "body",
      "bones": [
@@ -1035,45 +945,41 @@
       "tail3"
      ],
      "x": 615,
-     "y": 810.0,
-     "scale": 2.09,
+     "y": 775.0,
+     "scale": 2.4,
      "rot": 0,
-     "order": 70
+     "order": 65
     },
     {
      "name": "sleeve_L",
-     "file": "sleeve_L_fit.png",
-     "fitFrom": "sleeve_L.png",
+     "file": "sleeve_L.png",
      "fitTo": "arm_L",
-     "margin": 10,
      "kind": "skinned",
      "weights": "arm_L",
      "bones": [
       "upper_L",
       "fore_L"
      ],
-     "x": 440.3,
-     "y": 655.3,
-     "scale": 2.09,
-     "rot": -67.4,
+     "x": 417.9,
+     "y": 676.1,
+     "scale": 2.4,
+     "rot": -57.7,
      "order": 62
     },
     {
      "name": "sleeve_R",
-     "file": "sleeve_R_fit.png",
-     "fitFrom": "sleeve_R.png",
+     "file": "sleeve_R.png",
      "fitTo": "arm_R",
-     "margin": 10,
      "kind": "skinned",
      "weights": "arm_R",
      "bones": [
       "upper_R",
       "fore_R"
      ],
-     "x": 795.5,
-     "y": 653.3,
-     "scale": 2.09,
-     "rot": 67.4,
+     "x": 818.4,
+     "y": 674.0,
+     "scale": 2.4,
+     "rot": 57.7,
      "order": 42
     },
     {
@@ -1093,11 +999,6 @@
      "file": "hide_arm_R.png",
      "kind": "replace",
      "weights": "arm_R"
-    },
-    {
-     "name": "head",
-     "kind": "reorder",
-     "order": 69
     },
     {
      "name": "head",
