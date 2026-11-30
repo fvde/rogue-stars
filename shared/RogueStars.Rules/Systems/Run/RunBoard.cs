@@ -57,13 +57,33 @@ namespace RogueStars.Rules.Systems
             new Board { Tiles = tiles, EndTile = endTile, Segments = segments, SetPieces = setPieces ?? new List<RunSetPiece>() };
 
         /// <summary>The layout style of a segment index (deterministic from the board's own picks; null without styles).</summary>
-        private static BoardLayoutDef PickLayout(RunTuning t, Rng rng)
+        private static BoardLayoutDef PickLayout(RunTuning t, Rng rng, LevelDef level = null)
         {
             if (t.BoardLayouts.Count == 0) return null;
+            // one look per level (owner, 2026-11-30: never strict and natural in one level): the level's look, its styles only
+            int look = LevelLook(t, level);
             var w = new double[t.BoardLayouts.Count];
-            for (int i = 0; i < w.Length; i++) w[i] = t.BoardLayouts[i].Weight;
+            bool any = false;
+            for (int i = 0; i < w.Length; i++) { w[i] = t.BoardLayouts[i].Look == look ? t.BoardLayouts[i].Weight : 0; any |= w[i] > 0; }
+            if (!any) for (int i = 0; i < w.Length; i++) w[i] = t.BoardLayouts[i].Weight;
             int idx = rng.PickWeighted(w);
             return idx < 0 ? null : t.BoardLayouts[idx];
+        }
+
+        /// <summary>
+        /// The board look of a level (RunTile.Look): 1 = natural trail for about <see cref="RunTuning.NaturalLevelShare"/> of the
+        /// levels (a stable hash of the level id), else 0 = board game. Every segment of the level uses styles of that look.
+        /// </summary>
+        public static int LevelLook(RunTuning t, LevelDef level)
+        {
+            if (level == null || string.IsNullOrEmpty(level.Id)) return 0;
+            unchecked
+            {
+                uint h = 2166136261;
+                foreach (char ch in level.Id) h = (h ^ ch) * 16777619;
+                h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
+                return (h & 0xFFFF) / 65536.0 < t.NaturalLevelShare ? 1 : 0;
+            }
         }
 
         /// <summary>Appends one segment after the open end (new tiles only; nothing behind the worm changes).</summary>
@@ -72,7 +92,7 @@ namespace RogueStars.Rules.Systems
             var t = content.RunTuning;
             int segment = b.Segments++;
             var theme = segment == 0 || t.SegmentThemes.Count == 0 ? null : t.SegmentThemes[rng.Range(0, t.SegmentThemes.Count)];
-            var layout = PickLayout(t, rng);
+            var layout = PickLayout(t, rng, level);
             var startTile = b.Tiles[b.EndTile];
             var cur = startTile;
             int col = cur.X;
@@ -240,7 +260,7 @@ namespace RogueStars.Rules.Systems
                 if (piece.ArmA != null)
                 {
                     plan.Clear();
-                    forcedDir = ForkLayout(b, piece, ref x, ref y, h, band, segment, ref salt, kind);
+                    forcedDir = ForkLayout(b, piece, ref x, ref y, h, band, segment, ref salt, look == 1 ? BoardLayoutKind.Natural : kind);
                     lastDir = forcedDir == 0 ? 1 : 0;
                     foreach (var a in piece.ArmA) a.Look = look;
                     foreach (var a in piece.ArmB) a.Look = look;
@@ -346,7 +366,7 @@ namespace RogueStars.Rules.Systems
                 case BoardLayoutKind.WideCurve: lo = 3; hi = 5; break;
                 case BoardLayoutKind.Grid: lo = 4; hi = 7; break;
                 // the trail turns after every run of 2–4: the client smooths those corners into waves and bends (WorldBoard)
-                case BoardLayoutKind.Natural: lo = 2; hi = 4; break;
+                case BoardLayoutKind.Natural: lo = 3; hi = 5; break;
                 default: lo = 2; hi = 4; break;
             }
             int len = lo + (int)(Hash01(segment, salt++) * (hi - lo + 1));

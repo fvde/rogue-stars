@@ -266,9 +266,9 @@ namespace RogueStars.Client.World
         public static Vector2 TopOf(RunTile t)
         {
             // natural trail (2026-11-30): the tile's place on the smoothed curve (TrailLayout)
-            if (TrailLayout.TryPos(t, out var g)) return Iso.Cell(g.x, g.y);
+            if (TrailLayout.TryPos(t, out var g)) return Cell(g.x, g.y);
             var c = CellOf(t);
-            return Iso.Cell(c.x, c.y);
+            return Cell(c.x, c.y);
         }
 
         /// <summary>Grid heading index (0 +Y, 1 +X, 2 −Y, 3 −X) of a one-cell step, or −1 when it is none.</summary>
@@ -307,9 +307,9 @@ namespace RogueStars.Client.World
 
 
         /// <summary>Natural-trail tiles are drawn smaller (gaps of ground between them).</summary>
-        public const float NaturalTileScale = 0.84f;
+        public const float NaturalTileScale = 1f; // exactly the strict tile's size (owner, 2026-11-30)
         /// <summary>Board-game tiles: a little space between them too (owner, 2026-11-30), so each reads as its own block.</summary>
-        public const float GridTileScale = 0.9f; // a tenth of a cell between tiles (owner, 2026-11-30: ~10% of the tile)
+        public const float GridTileScale = 1f; // a tile = one unpitched cell; the space comes from the Pitch
 
         /// <summary>The gap a jump crosses: a dark chasm on the empty cell between the tile before and <paramref name="t"/>.</summary>
         private void Gap(ActiveRun run, RunTile t)
@@ -322,6 +322,15 @@ namespace RogueStars.Client.World
             var at = (TopOf(prev) + TopOf(t)) / 2f;
             NewSprite("Gap", IsoArt.Chasm(), at - new Vector2(0, Iso.Slab), Iso.Order(mid.x, mid.y) - 2);
         }
+
+        /// <summary>
+        /// Board pitch (owner, 2026-11-30): grid cells are this much wider than a tile, so ~15% of a tile's width of ground stays
+        /// between neighbours. Tiles keep their size (a tile = one unpitched cell); positions spread out.
+        /// </summary>
+        public const float Pitch = 1.15f;
+
+        /// <summary>Board-local centre of grid cell (gx, gy): the iso projection spread by <see cref="Pitch"/>.</summary>
+        public static Vector2 Cell(float gx, float gy) => Iso.Cell(gx, gy) * Pitch;
 
         /// <summary>The kind face drawn inset on a biome tile (the tile's own rim stays visible around it).</summary>
         public const float TileInset = 0.62f;
@@ -426,11 +435,11 @@ namespace RogueStars.Client.World
                 var s = kv.Value;
                 for (int x = s.X; x < s.X + s.W; x++)
                     for (int y = s.Y; y < s.Y + s.H; y++)
-                        NewSprite("Floor", IsoArt.Block(TileFace.Floor, 0, Mask(x, y)), Iso.Cell(x, y) - new Vector2(0, Iso.Slab), Iso.Order(x, y));
+                        NewSprite("Floor", IsoArt.Block(TileFace.Floor, 0, Mask(x, y)), Cell(x, y) - new Vector2(0, Iso.Slab), Iso.Order(x, y)).transform.localScale = Vector3.one * Pitch;
                 string id = SetPieceFor(s, kv.Key);
                 var sprite = IsoArt.SetPiece(id, s.X * 73856093 ^ s.Y * 19349663); // a stable variant per slot
-                var foot = Iso.Cell(s.X + (s.W - 1) / 2f, s.Y + (s.H - 1) / 2f) - new Vector2(0, Iso.Slab);
-                float fpW = (s.W + s.H) * Iso.StepX;
+                var foot = Cell(s.X + (s.W - 1) / 2f, s.Y + (s.H - 1) / 2f) - new Vector2(0, Iso.Slab);
+                float fpW = (s.W + s.H) * Iso.StepX * Pitch;
                 var go = new GameObject("SetPiece:" + id) { layer = Layer };
                 go.transform.SetParent(_content.transform, false);
                 go.transform.localPosition = foot;
@@ -438,7 +447,7 @@ namespace RogueStars.Client.World
                 {
                     // a flat piece fills the circle inscribed in the slot (its rim meets the path around it)
                     float d = Mathf.Min(s.W, s.H) * 1.414f * 1.1f;
-                    Fit(go, sprite, d * Iso.StepX, d * Iso.StepY * 1.12f, Iso.Order(s.X, s.Y) + 4, false);
+                    Fit(go, sprite, d * Iso.StepX * Pitch, d * Iso.StepY * 1.12f * Pitch, Iso.Order(s.X, s.Y) + 4, false);
                 }
                 else
                 {
@@ -466,7 +475,7 @@ namespace RogueStars.Client.World
                     sid = pick < 0.6f && !PathBehind(plinth, cell) ? Pick(LargeScatter, Hash(seed, cell.x, cell.y, 6)) : Pick(MidScatter, Hash(seed, cell.x, cell.y, 6));
                 }
                 var off = new Vector2(Hash(seed, cell.x, cell.y, 3) - 0.5f, Hash(seed, cell.x, cell.y, 4) - 0.5f) * 0.45f;
-                var pos = Iso.Cell(cell.x + off.x, cell.y + off.y, 0) - new Vector2(0, Iso.Slab + Iso.Wall);
+                var pos = Cell(cell.x + off.x, cell.y + off.y) - new Vector2(0, Iso.Slab + Iso.Wall);
                 var go = new GameObject("Scatter:" + sid) { layer = Layer };
                 go.transform.SetParent(_content.transform, false);
                 go.transform.localPosition = pos;
@@ -716,8 +725,8 @@ namespace RogueStars.Client.World
             var field = new IslandField(cells, seed);
             float drop = Iso.Slab + Iso.Wall;
             // the ground-plane rect of the field's grid box
-            float xMin = (field.X0 - field.Y1) * Iso.StepX, xMax = (field.X1 - field.Y0) * Iso.StepX;
-            float yMin = (field.X0 + field.Y0) * Iso.StepY - drop, yMax = (field.X1 + field.Y1) * Iso.StepY - drop;
+            float xMin = (field.X0 - field.Y1) * Iso.StepX * Pitch, xMax = (field.X1 - field.Y0) * Iso.StepX * Pitch;
+            float yMin = (field.X0 + field.Y0) * Iso.StepY * Pitch - drop, yMax = (field.X1 + field.Y1) * Iso.StepY * Pitch - drop;
             var rect = new Rect(xMin, yMin, xMax - xMin, yMax - yMin);
             var backdrop = NewSprite("Backdrop", IsoArt.Backdrop(), rect.center, -32000);
             backdrop.drawMode = SpriteDrawMode.Tiled;

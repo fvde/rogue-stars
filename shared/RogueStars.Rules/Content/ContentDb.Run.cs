@@ -132,6 +132,7 @@ namespace RogueStars.Rules.Content
             // owner, 2026-11-30: more varied boards: a strict board-game grid, a natural trail with gaps, gaps on the open styles
             t.BoardLayouts.Add(new BoardLayoutDef { Name = "Board Game", Kind = BoardLayoutKind.Grid, Weight = 1.2, BranchMult = 1.2 });
             t.BoardLayouts.Add(new BoardLayoutDef { Name = "Wild Trail", Kind = BoardLayoutKind.Natural, Weight = 1.4, JumpChance = 0.25, Look = 1 });
+            t.BoardLayouts.Add(new BoardLayoutDef { Name = "Meander", Kind = BoardLayoutKind.WideCurve, Weight = 1, JumpChance = 0.15, Look = 1, Amplitude = 70, Period = 18 });
             foreach (var l in t.BoardLayouts)
                 if (l.Kind == BoardLayoutKind.Straight || l.Kind == BoardLayoutKind.WideCurve) l.JumpChance = 0.12;
             t.FallbackWormStats.Add(new StatMod(StatId.Hp, 1000));

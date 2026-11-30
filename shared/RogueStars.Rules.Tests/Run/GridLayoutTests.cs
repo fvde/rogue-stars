@@ -107,9 +107,22 @@ public class GridLayoutTests(ITestOutputHelper output)
             natural += b.Tiles.Count(x => x.Look == 1);
         }
         output.WriteLine($"{levelId}: jumps {jumps}, natural-look tiles {natural}");
-        Assert.True(jumps > 10, "gaps to hop over");
-        Assert.True(natural > 50, "natural-trail segments");
+        // one look per level (owner, 2026-11-30): never board game and natural trail in one level
+        int look = RunBoard.LevelLook(c.RunTuning, level);
+        for (ulong seed = 1; seed <= 10; seed++)
+            Assert.All(Grow(c, level, seed, 4).Tiles.Where(x => x.Segment > 0), x => Assert.Equal(look, x.Look));
+        if (look == 1) Assert.True(natural > 50, "natural-trail segments");
         if (levelId != "the_burrow_3") Assert.True(loops > 10, "fork loops wrap set-piece slots");
+    }
+
+    [Fact]
+    public void Levels_AreEitherBoardGameOrNaturalTrail_BothKindsExist()
+    {
+        var c = ContentDb.Default;
+        var looks = Enumerable.Range(1, 40).Select(n => RunBoard.LevelLook(c.RunTuning, c.RunLevel(c.MainLevelId(n)))).ToList();
+        Assert.Contains(0, looks);
+        Assert.Contains(1, looks);
+        output.WriteLine("natural levels 1-40: " + string.Join(",", Enumerable.Range(1, 40).Where(n => looks[n - 1] == 1)));
     }
 
     [Fact]

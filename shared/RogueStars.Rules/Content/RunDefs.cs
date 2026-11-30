@@ -650,6 +650,8 @@ namespace RogueStars.Rules.Content
         public List<BoardLayoutDef> BoardLayouts = new List<BoardLayoutDef>();
         /// <summary>Grid layout: the path keeps its screen-horizontal place (PosX − PosY) within ±GridBand cells.</summary>
         public int GridBand = 8;
+        /// <summary>Share of levels laid out as a natural trail (RunBoard.LevelLook); the rest are board-game boards.</summary>
+        public double NaturalLevelShare = 0.4;
         /// <summary>Steps ahead of the worm in which boss awakening actions transform / summon tiles.</summary>
         public int BossActionReach = 30;
 

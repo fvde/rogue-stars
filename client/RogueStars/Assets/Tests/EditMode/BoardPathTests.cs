@@ -153,7 +153,7 @@ namespace RogueStars.Client.Tests
             var tiles = Walk("1111", 1);
             Assert.That(tiles[3].Height, Is.EqualTo(1), "the rules still raise it");
             foreach (var t in tiles)
-                Assert.That(WorldBoard.TopOf(t).y, Is.EqualTo(Iso.Cell((float)t.PosX, (float)t.PosY).y).Within(1e-5f), "tile " + t.Id + " on the one plinth level");
+                Assert.That(WorldBoard.TopOf(t).y, Is.EqualTo(WorldBoard.Cell((float)t.PosX, (float)t.PosY).y).Within(1e-5f), "tile " + t.Id + " on the one plinth level");
         }
     }
 }
