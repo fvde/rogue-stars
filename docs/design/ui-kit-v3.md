@@ -26,7 +26,8 @@ Skipped (not in the table): `02_shop/ribbon_red` (two ribbons in one crop), `05_
 it is the same ribbon as `01_banners/ribbon_red`, which every tag uses.
 
 High-res redraws that changed a piece's shape (2026-11-30: the 01 ribbons and status markers, 02 plus / gift badges, bursts, diamonds, product
-frames, mascot, satellite, claw, hourglass, flag) carry the imported remaster's size in `Kit3Art.Pieces` (scale kept at the old
+frames, mascot, satellite, claw, hourglass, flag; then the boss / premium banners, status_combat / locked / selected, diamond_capsule /
+large_pile, orbital_diamond, planet, portal_gate, with `KitRun.Face` re-measured for the two banners) carry the imported remaster's size in `Kit3Art.Pieces` (scale kept at the old
 board width); the product frames' borders and segments are re-measured on the remaster (`borders.py`, `segments.py`).
 `badge_crown`'s redraw is not imported yet: its export has an opaque white background (the old crop stays until it is re-exported).
 
