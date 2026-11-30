@@ -258,5 +258,50 @@
    "tx": 800,
    "ty": 868
   }
+ ],
+ "face": [
+  {
+   "slot": "eye_L",
+   "x0": 550,
+   "y0": 243,
+   "w": 128,
+   "h": 178,
+   "states": [
+    "open",
+    "half",
+    "squint",
+    "focus",
+    "closed",
+    "happy"
+   ]
+  },
+  {
+   "slot": "eye_R",
+   "x0": 731,
+   "y0": 274,
+   "w": 92,
+   "h": 170,
+   "states": [
+    "open",
+    "half",
+    "squint",
+    "focus",
+    "closed",
+    "happy"
+   ]
+  },
+  {
+   "slot": "mouth",
+   "x0": 629,
+   "y0": 371,
+   "w": 141,
+   "h": 126,
+   "states": [
+    "smile",
+    "closed",
+    "flat",
+    "o"
+   ]
+  }
  ]
 }

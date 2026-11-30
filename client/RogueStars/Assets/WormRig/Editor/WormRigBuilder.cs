@@ -42,19 +42,38 @@ namespace RogueStars.WormRig.Editor
             public float hx, hy, tx, ty;
         }
 
+        /// <summary>A face slot (child sprite of the head bone): every state is a same-size sprite Parts/Face/&lt;slot&gt;_&lt;state&gt;.png.</summary>
+        [Serializable]
+        public class RigFace
+        {
+            public string slot;
+            public int x0, y0, w, h;
+            public string[] states;
+        }
+
         [Serializable]
         public class Rig
         {
             public int masterW, masterH, groundX, groundY, ppu;
             public RigPart[] parts;
             public RigBone[] bones;
+            public RigFace[] face;
         }
+
+        /// <summary>Antenna springs (secondary motion): bone, stiffness (1/s²), damping ratio, max added angle (degrees).
+        /// Stiff and quick to settle: the antennae only flick a little on launches, landings, hits and snaps.</summary>
+        static readonly (string bone, float stiffness, float damping, float maxAngle)[] Springs =
+        {
+            ("antL1", 1400, 0.5f, 6), ("antL2", 1100, 0.45f, 8),
+            ("antR1", 1400, 0.5f, 6), ("antR2", 1100, 0.45f, 8),
+        };
 
         /// <summary>Glow sprites for the cast: parent bone and position in master pixels.</summary>
         static readonly (string name, string bone, float x, float y, float scale)[] Glows =
         {
             ("glowL", "hand_L", 252, 735, 1.5f), ("glowR", "hand_R", 992, 735, 1.5f),
             ("glowAL", "antL2", 477, 72, 1.1f), ("glowAR", "antR2", 845, 98, 1.1f),
+            ("glowEL", "head", 614, 345, 0.6f), ("glowER", "head", 777, 368, 0.5f),
         };
 
         public static Rig LoadRig() =>
@@ -66,6 +85,15 @@ namespace RogueStars.WormRig.Editor
             Rig rig = LoadRig();
             foreach (RigPart part in rig.parts)
                 RigSprite(rig, part);
+            foreach (RigFace face in rig.face)
+            foreach (string state in face.states)
+            {
+                string path = $"{Dir}/Parts/Face/{face.slot}_{state}.png";
+                AssetDatabase.ImportAsset(path);
+                var ti = (TextureImporter)AssetImporter.GetAtPath(path);
+                ConfigureTexture(ti, rig.ppu);
+                ti.SaveAndReimport();
+            }
             ImportFx(Dir + "/Fx/shadow.png");
             ImportFx(Dir + "/Fx/glow.png");
             GameObject worm = BuildHierarchy(rig);
@@ -245,6 +273,35 @@ namespace RogueStars.WormRig.Editor
                 skin.SetRootBone(bones[p.bones[0]]);
                 skin.SetBoneTransforms(p.bones.Select(n => bones[n]).ToArray());
                 skin.alwaysUpdate = true;
+            }
+
+            // face layers on the head bone, above the head sprite; random blinks on the eyes
+            int faceOrder = rig.parts.First(p => p.name == "head").order * 10 + 1;
+            foreach (RigFace f in rig.face)
+            {
+                var sr = new GameObject(f.slot).AddComponent<SpriteRenderer>();
+                sr.transform.SetParent(bones["head"], false);
+                sr.transform.position = baseT.TransformPoint(W(f.x0 + f.w / 2f, f.y0 + f.h / 2f));
+                sr.transform.rotation = Quaternion.identity;
+                string rest = WormClips.FaceSlots.First(s => s.slot == f.slot).rest;
+                sr.sprite = WormClips.FaceSprite(f.slot, rest);
+                sr.sortingOrder = faceOrder++;
+            }
+            var blink = worm.AddComponent<WormBlink>();
+            string[] eyes = { "eye_L", "eye_R" };
+            blink.eyes = eyes.Select(e => bones["head"].Find(e).GetComponent<SpriteRenderer>()).ToArray();
+            blink.open = eyes.Select(e => WormClips.FaceSprite(e, "open")).ToArray();
+            blink.half = eyes.Select(e => WormClips.FaceSprite(e, "half")).ToArray();
+            blink.closed = eyes.Select(e => WormClips.FaceSprite(e, "closed")).ToArray();
+
+            foreach (var (bone, stiffness, damping, maxAngle) in Springs)
+            {
+                RigBone b = rig.bones.First(x => x.name == bone);
+                var spring = bones[bone].gameObject.AddComponent<WormSpring>();
+                spring.stiffness = stiffness;
+                spring.damping = damping;
+                spring.maxAngle = maxAngle;
+                spring.length = new Vector2(b.tx - b.hx, b.ty - b.hy).magnitude / ppu;
             }
 
             Material additive = GlowMaterial();

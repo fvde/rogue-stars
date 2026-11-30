@@ -154,7 +154,7 @@ TextureImporter:
     physicsShape: []
     bones:
     - name: hand_L
-      guid: a9e8bbfa2e1d94a61a51215c48b294d8
+      guid: 42f9f248b5f1549fb9366da982aaf9b7
       position: {x: 199, y: 133, z: 0}
       rotation: {x: 0, y: 0, z: -0.9901785, w: 0.13980888}
       length: 122.80065

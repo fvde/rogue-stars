@@ -65,6 +65,8 @@ namespace RogueStars.WormRig.Editor
             var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
 
             Action deform = DeformAction();
+            var blink = worm.GetComponent<WormBlink>();
+            const float dt = 1 / WormClips.Fps;
             var controller = worm.GetComponent<Animator>().runtimeAnimatorController;
             foreach (AnimationClip clip in controller.animationClips)
             {
@@ -72,10 +74,23 @@ namespace RogueStars.WormRig.Editor
                 if (Directory.Exists(clipDir)) Directory.Delete(clipDir, true);
                 Directory.CreateDirectory(clipDir);
                 int frames = Mathf.RoundToInt(clip.length * WormClips.Fps);
-                int count = clip.isLooping ? frames : frames + 1;
+                // idle runs three loops so the random blinks show; the springs pre-roll one loop of a looping clip
+                bool idle = clip.name == "idle";
+                int loops = idle ? 3 : 1;
+                int count = clip.isLooping ? frames * loops : frames + 1;
+                WormSpring.ResetAll(worm);
+                if (clip.isLooping)
+                    for (int f = 0; f < frames; f++)
+                    {
+                        clip.SampleAnimation(worm, f * dt);
+                        WormSpring.StepAll(worm, dt);
+                    }
+                blink.ResetState(7, 0.9f);
                 for (int f = 0; f < count; f++)
                 {
-                    clip.SampleAnimation(worm, f / WormClips.Fps);
+                    clip.SampleAnimation(worm, (f % (frames + (clip.isLooping ? 0 : 1))) * dt);
+                    WormSpring.StepAll(worm, dt);
+                    if (idle && f < count - 8) blink.Step(dt);
                     deform();
                     cam.Render();
                     RenderTexture.active = rt;

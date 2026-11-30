@@ -154,7 +154,7 @@ TextureImporter:
     physicsShape: []
     bones:
     - name: antL1
-      guid: 8c87ab0ef907b4fd89d20ed10dbb3e27
+      guid: ef41aba1a52ee47d6911f690e3bce97f
       position: {x: 207, y: 23, z: 0}
       rotation: {x: 0, y: 0, z: 0.7991122, w: 0.6011819}
       length: 108.24047
@@ -163,7 +163,7 @@ TextureImporter:
         serializedVersion: 2
         rgba: 4294967295
     - name: antL2
-      guid: bde98a0c0a73d422bb52beb87b250c81
+      guid: 374856b0010894693be77cb98da0b6c0
       position: {x: 108.24047, y: 0.000000834465, z: 0}
       rotation: {x: 0, y: 0, z: 0.3597529, w: 0.9330476}
       length: 114.05701

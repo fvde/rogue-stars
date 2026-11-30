@@ -154,7 +154,7 @@ TextureImporter:
     physicsShape: []
     bones:
     - name: antR1
-      guid: 22d200d0d79a9414f970e4cb96920c08
+      guid: ddc6a099319fc4a4b82530ade7b0a7cd
       position: {x: 32, y: 24, z: 0}
       rotation: {x: 0, y: 0, z: 0.60800254, w: 0.79393506}
       length: 103.58089
@@ -163,7 +163,7 @@ TextureImporter:
         serializedVersion: 2
         rgba: 4294967295
     - name: antR2
-      guid: 29e8b92a4a8af47beb32c64daf25780d
+      guid: 486e4c02ecc3746ceae35415f88fcfd5
       position: {x: 103.58089, y: -0.0000014305115, z: 0}
       rotation: {x: 0, y: 0, z: -0.50016737, w: 0.86592877}
       length: 116.9145

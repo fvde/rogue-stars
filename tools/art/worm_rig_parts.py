@@ -10,6 +10,11 @@ side shading and belly stripe) so nothing gaps when the head or arms move; the h
 antenna stalks and the hands get rounded stubs that tuck under the head / wrist cuffs; each arm is ONE piece from shoulder
 cuff to wrist cuff (it bends with two bones like a rubber hose instead of breaking at a cut).
 
+Face: the head is written with its eyes and mouth painted out; the face is separate layers (Parts/Face/<slot>_<state>.png,
+slots eye_L/eye_R/mouth, listed under "face" in worm_rig.json) derived from the art's own eyes and mouth: open/smile are
+the drawn pixels, the other states (half, squint, focus, closed, happy; closed, flat, o) reuse their outline colour and
+weight, iris gradient, tongue and rim.
+
 Run: arch -arm64 ~/AI/ComfyUI/.venv/bin/python tools/art/worm_rig_parts.py [master.png] [out_dir]
 """
 import json
@@ -254,6 +259,230 @@ def hand_with_stub(s):
 hands = {s: hand_with_stub(s) for s in 'LR'}
 close_head_top(head, 566, 636, 213, 213)
 close_head_top(head, 676, 745, 204, 217)
+
+# ---------------------------------------------------------------- face: eyes and mouth as separate swappable layers
+# The head keeps its own skin with the eyes and mouth painted out (harmonic fill from the surrounding skin); every face
+# state is a sprite of one slot (eye_L, eye_R, mouth), all states of a slot share one canvas so swapping never shifts.
+# "open"/"smile" are the art's own pixels; the other states are derived from them: lids and closed/happy eyes are strokes in
+# the eyes' own outline colour and weight, the "o" mouth is the art's mouth remapped onto an oval (same outline, interior
+# gradient, tongue and lower rim), "focus" is the open eye under a flat lid with the iris lit cyan from below.
+LINE = np.array([40, 2, 7], np.float32)  # darkest outline of eyes and mouth
+RIM = np.array([248, 203, 213], np.float32)  # the pale rim under eyes and mouth
+LINE_W = 6.0  # outline weight of the mouth / lid strokes in master px
+lum = im[..., :3].mean(-1)
+
+
+def core_mask(seed, dark):
+    m = component(dark, seed)
+    return ndi.binary_fill_holes(ndi.binary_closing(m, iterations=2))
+
+
+eye_core = {'L': core_mask((614, 331), lum < 110), 'R': core_mask((777, 359), lum < 110)}
+mouth_core = core_mask((700, 440), (im[..., 1] < 100) | (lum < 110))
+face_cores = {'eye_L': eye_core['L'], 'eye_R': eye_core['R'], 'mouth': mouth_core}
+
+
+def harmonic_fill(img, hole, iters=1500):
+    """Paint the hole from its surroundings: nearest-colour start, then Laplace relaxation (smooth skin gradient)."""
+    ys, xs = np.nonzero(hole)
+    y0, y1, x0, x1 = ys.min() - 3, ys.max() + 4, xs.min() - 3, xs.max() + 4
+    sub = img[y0:y1, x0:x1, :3].copy()
+    h = hole[y0:y1, x0:x1]
+    _, (iy, ix) = ndi.distance_transform_edt(h, return_indices=True)
+    sub = sub[iy, ix]
+    for _ in range(iters):
+        avg = 0.25 * (np.roll(sub, 1, 0) + np.roll(sub, -1, 0) + np.roll(sub, 1, 1) + np.roll(sub, -1, 1))
+        sub = np.where(h[..., None], avg, sub)
+    out = img.copy()
+    out[y0:y1, x0:x1, :3] = sub
+    return out
+
+
+face_region = {k: ndi.binary_dilation(v, iterations=7) & (head[..., 3] > 0) for k, v in face_cores.items()}
+hole = np.zeros_like(solid)
+for k, v in face_cores.items():
+    hole |= ndi.binary_dilation(v, iterations=9)
+head_face = head.copy()  # the head as drawn: the source of every face sprite
+head = harmonic_fill(head, hole & (head[..., 3] > 0))
+
+
+def stroke(shape, pts, w0, w1=None, ss=4):
+    """Coverage (0..1) of a round-capped stroke along pts (master px), width tapering from w0 (middle) to w1 (ends)."""
+    from PIL import ImageDraw
+    w1 = w0 if w1 is None else w1
+    canvas = Image.new('L', (shape[1] * ss, shape[0] * ss))
+    d = ImageDraw.Draw(canvas)
+    pts = np.asarray(pts, np.float32)
+    seg = np.hypot(*np.diff(pts, axis=0).T)
+    s = np.concatenate([[0], np.cumsum(seg)])
+    n = max(int(s[-1] * 2), 2)
+    for u in np.linspace(0, 1, n):
+        x, y = np.interp(u * s[-1], s, pts[:, 0]), np.interp(u * s[-1], s, pts[:, 1])
+        k = 1 - (2 * u - 1) ** 2  # 0 at the ends, 1 in the middle
+        r = 0.5 * (w1 + (w0 - w1) * np.sqrt(k)) * ss
+        d.ellipse([x * ss - r, y * ss - r, x * ss + r, y * ss + r], fill=255)
+    return np.array(canvas.resize((shape[1], shape[0]), Image.LANCZOS)).astype(np.float32) / 255
+
+
+def over(dst, rgb, cov):
+    """Composite a flat colour with coverage cov over the RGBA canvas dst (in place)."""
+    a = dst[..., 3:] / 255
+    ca = cov[..., None]
+    out_a = ca + a * (1 - ca)
+    dst[..., :3] = np.where(out_a > 0, (rgb * ca + dst[..., :3] * a * (1 - ca)) / np.maximum(out_a, 1e-6), dst[..., :3])
+    dst[..., 3] = out_a[..., 0] * 255
+
+
+slot_box = {}
+for k, region in face_region.items():
+    ys, xs = np.nonzero(region)
+    pad = 16
+    slot_box[k] = (xs.min() - pad, ys.min() - pad, xs.max() + pad + 1, ys.max() + pad + 1)
+
+
+def crop(k, full):
+    x0, y0, x1, y1 = slot_box[k]
+    return full[y0:y1, x0:x1].copy()
+
+
+def own_pixels(k, keep=None):
+    """The art's own face pixels of slot k (core + rim + a 3 px feather of skin), optionally limited by a mask."""
+    region = face_region[k] if keep is None else face_region[k] & keep
+    a = np.clip(ndi.distance_transform_edt(region) / 3.0, 0, 1)
+    out = head_face.copy()
+    out[..., 3] = 255 * a * (head_face[..., 3] > 0)
+    return out
+
+
+def ellipse_of(core):
+    ys, xs = np.nonzero(core)
+    return (xs.min() + xs.max()) / 2, (ys.min() + ys.max()) / 2, (xs.max() - xs.min()) / 2, (ys.max() - ys.min()) / 2
+
+
+face_states = {}
+for s in 'LR':
+    k = f'eye_{s}'
+    core = eye_core[s]
+    cx, cy, a, b = ellipse_of(core)
+    inner = 1 if s == 'L' else -1  # direction towards the nose (+x for the left eye)
+    xs_line = np.linspace(cx - a - 1, cx + a + 1, 60)
+    hl = core & (lum > 200)  # the white highlight
+    core_wide = ndi.binary_dilation(core, iterations=2)
+    states = {'open': own_pixels(k)}
+
+    def lidded(y_lid, keep_highlight=False):
+        """The eye below the lid curve y_lid(x); the lid edge stroked in the outline colour."""
+        below = YY > np.interp(XX, xs_line, y_lid(xs_line))
+        img = own_pixels(k, below | ~ndi.binary_dilation(core, iterations=3))
+        img[..., 3] *= below | (YY > cy + b)  # nothing of the eye above the lid
+        pts = []
+        for x in xs_line:
+            y = float(np.interp(x, xs_line, y_lid(xs_line)))
+            yi = int(round(y))
+            if 0 <= yi < H and core_wide[yi, int(round(x))]:
+                pts.append((x, y))
+        if len(pts) > 1:
+            over(img, LINE, stroke(img.shape, pts, LINE_W + 1, LINE_W - 1))
+        if keep_highlight and hl.any():
+            hy, hx = np.nonzero(hl)
+            hcx, hcy = hx.mean(), hy.mean()
+            ty = y_lid(np.array([hx.min(), hx.max()])).max() + LINE_W + 3
+            shift = int(round(ty - hy.min()))
+            src = head_face[..., :3] * hl[..., None]
+            moved = np.roll(src, shift, 0)
+            mhl = np.roll(hl, shift, 0) & below & core
+            img[..., :3] = np.where(mhl[..., None], moved, img[..., :3])
+        return img
+
+    u = lambda x: (x - cx) / a
+    states['half'] = lidded(lambda x: cy - 0.05 * b + 0.14 * b * (1 - u(x) ** 2))
+    # determined: lid slants down towards the nose
+    states['squint'] = lidded(lambda x: cy + b * (-0.42 + 0.26 * (inner * u(x) + 1)) + 0.06 * b * (1 - u(x) ** 2),
+                              keep_highlight=True)
+    focus = lidded(lambda x: cy - 0.42 * b + 0.05 * b * (1 - u(x) ** 2), keep_highlight=True)
+    t = np.clip((YY - (cy - 0.2 * b)) / (1.2 * b), 0, 1) ** 1.3 * ndi.binary_erosion(core, iterations=3)
+    focus[..., :3] = focus[..., :3] * (1 - 0.8 * t[..., None]) + np.array([90, 225, 255]) * 0.8 * t[..., None]
+    states['focus'] = focus
+    # closed: a relaxed curve sagging down (‿) at the lower third; happy: an arch (∩)
+    closed = np.zeros_like(head_face)
+    xc = np.linspace(cx - 1.02 * a, cx + 1.02 * a, 40)
+    yc = cy + 0.22 * b + 0.32 * a * (1 - ((xc - cx) / (1.02 * a)) ** 2)
+    over(closed, RIM, 0.55 * stroke(closed.shape, np.stack([xc, yc + 5.5], 1), 3.5, 1.0))
+    over(closed, LINE, stroke(closed.shape, np.stack([xc, yc], 1), LINE_W + 1.5, 2.5))
+    states['closed'] = closed
+    happy = np.zeros_like(head_face)
+    yh = cy + 0.18 * b - 0.62 * a * (1 - ((xc - cx) / (1.02 * a)) ** 2)
+    over(happy, LINE, stroke(happy.shape, np.stack([xc, yh], 1), LINE_W + 2, 2.5))
+    states['happy'] = happy
+    face_states[k] = states
+
+# mouth
+mx, my, ma, mb = ellipse_of(mouth_core)
+mstates = {'smile': own_pixels('mouth')}
+top = []
+for x in range(int(mx - ma) + 2, int(mx + ma) - 1):
+    col = np.nonzero(mouth_core[:, x])[0]
+    if len(col):
+        top.append((x, col[0] + 3.0))
+top = np.array(top, np.float32)
+bow = 5 * (1 - ((top[:, 0] - mx) / ma) ** 2)
+closed = np.zeros_like(head_face)
+over(closed, LINE, stroke(closed.shape, np.stack([top[:, 0], top[:, 1] + bow], 1), LINE_W + 1, 2.5))
+mstates['closed'] = closed
+flat = np.zeros_like(head_face)
+xf = np.linspace(mx - 0.5 * ma, mx + 0.5 * ma, 30)
+yf = my - 0.2 * mb + 5 * ((xf - mx) / (0.5 * ma)) ** 2  # corners pulled down a little: determined
+over(flat, LINE, stroke(flat.shape, np.stack([xf, yf], 1), LINE_W + 1, 3))
+mstates['flat'] = flat
+# "o": the art's mouth remapped onto an oval, polar coordinates from the mouth's centre
+oc = (mx, my + 4)
+orx, ory = 0.56 * ma, 0.86 * mb
+src_c = (mx, my)
+ext = ndi.binary_dilation(mouth_core, iterations=7)
+ang = np.linspace(-np.pi, np.pi, 720, endpoint=False)
+
+
+def boundary_r(mask, c):
+    rs = np.zeros(len(ang))
+    for i, th in enumerate(ang):
+        r = 0
+        while True:
+            x, y = int(round(c[0] + (r + 1) * np.cos(th))), int(round(c[1] + (r + 1) * np.sin(th)))
+            if not mask[y, x]:
+                break
+            r += 1
+        rs[i] = r
+    return rs
+
+
+r_core = ndi.gaussian_filter1d(boundary_r(mouth_core, src_c), 4, mode='wrap')
+r_ext = ndi.gaussian_filter1d(boundary_r(ext, src_c), 4, mode='wrap')
+th = np.arctan2((YY - oc[1]) / ory, (XX - oc[0]) / orx)
+rho = np.hypot((XX - oc[0]) / orx, (YY - oc[1]) / ory)  # 1 at the oval's outline edge
+rc = np.interp(th, ang, r_core, period=2 * np.pi)
+sx = src_c[0] + rho * rc * np.cos(th)
+sy = src_c[1] + rho * rc * np.sin(th)
+re = np.interp(th, ang, r_ext, period=2 * np.pi) / rc  # the rim's edge in oval units
+re = np.where(np.sin(th) < 0.3, np.minimum(re, 1 + 2.0 / rc), re)  # pale rim only along the bottom, like the art
+o = np.zeros_like(head_face)
+win = rho < re + 0.1
+for c in range(3):
+    o[..., c][win] = ndi.map_coordinates(head_face[..., c], [sy[win], sx[win]], order=1)
+o[..., 3][win] = 255 * np.clip((re[win] - rho[win]) * rc[win] / 3.0, 0, 1)  # 3 px feather like the other layers
+mstates['o'] = o
+face_states['mouth'] = mstates
+
+face_parts = []
+FACE_DIR = PARTS / 'Face'
+FACE_DIR.mkdir(exist_ok=True)
+for k, states in face_states.items():
+    x0, y0, x1, y1 = slot_box[k]
+    for st, img in states.items():
+        c = np.clip(crop(k, img), 0, 255).astype(np.uint8)
+        c[c[..., 3] == 0, :3] = 0
+        Image.fromarray(c, 'RGBA').save(FACE_DIR / f'{k}_{st}.png', optimize=True)
+    face_parts.append({'slot': k, 'x0': int(x0), 'y0': int(y0), 'w': int(x1 - x0), 'h': int(y1 - y0),
+                       'states': list(states)})
 arms = {}
 for s in 'LR':
     a = im.copy()
@@ -331,6 +560,7 @@ for name, img in parts.items():
                          'h': int(y1 - y0), 'order': order.index(name), 'bones': part_bones[name]})
 for name, (parent, a, b) in bones.items():
     rig['bones'].append({'name': name, 'parent': parent or '', 'hx': a[0], 'hy': a[1], 'tx': b[0], 'ty': b[1]})
+rig['face'] = face_parts
 (OUT / 'worm_rig.json').write_text(json.dumps(rig, indent=1) + '\n')
 make_fx()
 print('wrote', sorted(parts), '->', OUT)

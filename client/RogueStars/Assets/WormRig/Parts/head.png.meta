@@ -154,7 +154,7 @@ TextureImporter:
     physicsShape: []
     bones:
     - name: head
-      guid: 799ed87c9397546c8a723b285680e527
+      guid: 5ec3f498e49564e709efe572de282867
       position: {x: 205, y: 64, z: 0}
       rotation: {x: 0, y: 0, z: 0.70710677, w: 0.70710677}
       length: 212
