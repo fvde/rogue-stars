@@ -3,6 +3,20 @@
 How the coordinating Claude session works on this repo with background agents. Adopted 2026-11-28 by the owner after a day
 with ~15 large parallel agents (200k–650k tokens each, ~5M in total) and heavy screenshot use.
 
+## Current mode: no agents (owner, 2026-11-30)
+
+**Until the owner lifts it, the coordinating session uses no background agents at all.** No Agent/subagent launches,
+no worktree agents, no workflows. The coordinator does every task itself: code, art cutting and fitting, imports,
+renders, tests, merges and releases. The rules below about agents only apply again once the owner re-enables agents.
+
+Why: on 2026-11-30 a hero-head fitting round took over 30 minutes and hundreds of thousands of tokens for what was
+mostly sprite placement, while a polygon cutout done inside the agent clipped two heads without being checked.
+
+Working without agents:
+- Do the smallest step, then look at the result before the next one (one still render, not a full set).
+- Run targeted tests while working (`-testFilter <Class>`), and the full .NET + Unity EditMode suites once before pushing.
+- Render GIFs and other heavy outputs only after the owner has approved the stills.
+
 ## Rules
 
 1. **Small tasks inline.** A fix that takes a handful of tool calls (one file, a known spot, e.g. the boss rail shape) is
