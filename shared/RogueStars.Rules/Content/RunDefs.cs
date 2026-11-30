@@ -805,7 +805,7 @@ namespace RogueStars.Rules.Content
         /// <summary>Levels 1..LinearUntil advance one threat step per level.</summary>
         public int LinearUntil = 30;
         /// <summary>Threat steps per level after LinearUntil, for each later band of chapters (last entry repeats forever).</summary>
-        public List<double> LateSlopes = new List<double> { 0.4, 0.3, 0.12, 0.12, 0.1, 0.08, 0.07, 0.06 };
+        public List<double> LateSlopes = new List<double> { 0.4, 0.3, 0.18, 0.18, 0.16, 0.15, 0.14, 0.12, 0.12, 0.1 }; // 2026-11-30 retune: steeper from level 91 (owner)
         /// <summary>Chapters per entry of LateSlopes.</summary>
         public int SlopeBandChapters = 3;
         /// <summary>Stamina per main run: 5 + chapter index, capped.</summary>
