@@ -11,9 +11,10 @@ with ~15 large parallel agents (200k–650k tokens each, ~5M in total) and heavy
    kit) runs batch by batch, one agent after the other.
 3. **Fewer screenshots.** One showcase run per change, zoomed crops only where the owner flagged something. No default
    full before/after sets; the coordinator looks at one representative image, not every file.
-4. **Targeted tests while working, one full suite before merge.** Agents run the tests for what they touched while
-   iterating and the full .NET + Unity EditMode suites once at the end. The coordinator runs the full suites once after
-   merging, not again per follow-up unless code changed.
+4. **Agents run targeted tests only; only the coordinator runs the full suites.** Agents run the test classes for what they
+   touched (`-testFilter <Class>` for Unity EditMode, `--filter` for .NET), never the full .NET or Unity suites. The
+   coordinator runs the full suites once after merging (owner 2026-11-30). Art and fit iterations render stills first; GIFs
+   and other heavy renders come only once the stills are approved.
 5. **Short briefs, short reports.** Briefs point at docs and files instead of restating them (`docs/design/*`, this file,
    `docs/ENGINEERING.md`); agents report in one short paragraph plus the commit sha and the paths that matter.
 6. **Batched art imports.** Approved picks from the art session are collected and imported in one importer run, not one run
