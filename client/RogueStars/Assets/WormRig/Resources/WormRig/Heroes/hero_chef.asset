@@ -186,21 +186,5 @@ MonoBehaviour:
     springLength: 0
     bob: 0
     period: 0
-  - name: prop_ladle
-    sprite: {fileID: 21300000, guid: 71548ed4675af472797ae524d76f7a05, type: 3}
-    kind: 0
-    bone: hand_R
-    bones: []
-    localPosition: {x: 0.22124042, y: 0.11350758, z: 0}
-    localRotation: 14.381395
-    spriteOffset: {x: 0, y: 0, z: 0}
-    spriteRotation: 0
-    sortingOrder: 66
-    stiffness: 0
-    damping: 0
-    maxAngle: 0
-    springLength: 0
-    bob: 0
-    period: 0
   hideAntennae: 1
   arms: []

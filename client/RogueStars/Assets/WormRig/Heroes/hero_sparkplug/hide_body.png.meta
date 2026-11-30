@@ -154,7 +154,7 @@ TextureImporter:
     physicsShape: []
     bones:
     - name: hips
-      guid: fffe0b0eeb9834b38b6dea02b2e10db2
+      guid: 0e7a5c424c58b42e19df1fbb2d62269f
       position: {x: 164, y: 72, z: 0}
       rotation: {x: 0, y: 0, z: 0.74996287, w: 0.66147995}
       length: 144.12842
@@ -163,7 +163,7 @@ TextureImporter:
         serializedVersion: 2
         rgba: 4294967295
     - name: belly
-      guid: 9e878e1b35f8e44c180aa09299264188
+      guid: 56751fd0a6c7d4fa9b94a27fc7662570
       position: {x: 144.12842, y: -0.0000035762787, z: 0}
       rotation: {x: 0, y: 0, z: -0.1441192, w: 0.98956037}
       length: 146.9728
@@ -172,7 +172,7 @@ TextureImporter:
         serializedVersion: 2
         rgba: 4294967295
     - name: chest
-      guid: aaa4e5e8bf29e4316bc41249d1336bbd
+      guid: 0071303bec8134e9eaf62ae364788be0
       position: {x: 146.9728, y: 0.0000041127205, z: 0}
       rotation: {x: 0, y: 0, z: 0.012839225, w: 0.99991757}
       length: 159.52429
@@ -181,7 +181,7 @@ TextureImporter:
         serializedVersion: 2
         rgba: 4294967295
     - name: neck
-      guid: f6356e3150b1f47d8a5032068f54debd
+      guid: d2ef2af89552d47739f08848be3238a2
       position: {x: 159.52429, y: 0.000006914139, z: 0}
       rotation: {x: 0, y: 0, z: 0.035883702, w: 0.999356}
       length: 120.26637
@@ -190,7 +190,7 @@ TextureImporter:
         serializedVersion: 2
         rgba: 4294967295
     - name: head
-      guid: a9f9513b0b2e8435fb19028beb94a67d
+      guid: 5364d3a9857c44b5bb3b100dc65eeb4b
       position: {x: 120.26637, y: 0.0000014305115, z: 0}
       rotation: {x: 0, y: 0, z: 0.03327793, w: 0.9994461}
       length: 212
@@ -199,7 +199,7 @@ TextureImporter:
         serializedVersion: 2
         rgba: 4294967295
     - name: tail1
-      guid: b8cfb94f96bae42b79d0b94e6d3a21d6
+      guid: fd02ba9fa6b8f48db909b78afd1599b3
       position: {x: -10.684917, y: -20.828648, z: 0}
       rotation: {x: 0, y: 0, z: -0.72639567, w: 0.6872768}
       length: 200.4894
@@ -208,7 +208,7 @@ TextureImporter:
         serializedVersion: 2
         rgba: 4294967295
     - name: tail2
-      guid: 8515b6e6cf96f4551b20bf172f10a568
+      guid: 61dd6cb57b7b84fd2a040ff68e093c12
       position: {x: 200.4894, y: 0.000001297798, z: 0}
       rotation: {x: 0, y: 0, z: 0.33891028, w: 0.94081867}
       length: 176.8276
@@ -217,7 +217,7 @@ TextureImporter:
         serializedVersion: 2
         rgba: 4294967295
     - name: tail3
-      guid: 6b67ad9dbc95c45c2ab4222d0a1a3a05
+      guid: 20b17110dedda46e5a06e1bdce548595
       position: {x: 176.8276, y: -0.000008761883, z: 0}
       rotation: {x: 0, y: 0, z: 0.786559, w: 0.61751515}
       length: 152.01315

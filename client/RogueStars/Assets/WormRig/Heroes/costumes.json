@@ -100,17 +100,6 @@
      "name": "head",
      "file": "",
      "kind": "replace"
-    },
-    {
-     "name": "prop_potion",
-     "file": "prop_potion.png",
-     "kind": "rigid",
-     "bone": "hand_R",
-     "x": 1000,
-     "y": 640,
-     "scale": 1.5,
-     "rot": 0,
-     "order": 66
     }
    ]
   },
@@ -317,17 +306,6 @@
      "name": "head",
      "file": "",
      "kind": "replace"
-    },
-    {
-     "name": "prop_ladle",
-     "file": "prop_ladle.png",
-     "kind": "rigid",
-     "bone": "hand_R",
-     "x": 990,
-     "y": 690,
-     "scale": 1.6,
-     "rot": 0,
-     "order": 66
     }
    ]
   },

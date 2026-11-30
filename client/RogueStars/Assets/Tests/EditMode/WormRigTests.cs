@@ -197,8 +197,8 @@ namespace RogueStars.Client.Tests
                 var costume = WormHeroSkin.Load("hero_chef");
                 costume.Apply(worm);
                 var bones = worm.GetComponentsInChildren<Transform>(true).GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
-                Assert.That(bones["costume_head"].parent.name, Is.EqualTo("head"), "the hat on the head bone");
-                Assert.That(bones["costume_prop_ladle"].parent.name, Is.EqualTo("hand_R"), "the ladle in the right hand");
+                Assert.That(bones["costume_head"].parent.name, Is.EqualTo("head"), "the head (with its hat) on the head bone");
+                Assert.That(bones.ContainsKey("costume_prop_ladle"), Is.False, "no held props (owner 2026-11-30: the ladle and the potion are gone)");
                 Assert.That(bones["costume_coat"].GetComponents<Component>().Any(c => c.GetType().Name == "SpriteSkin"), Is.True, "the garment is skinned");
                 Assert.That(bones["eye_L"].gameObject.activeSelf && bones["mouth"].gameObject.activeSelf, Is.True,
                     "the base face keeps animating");
