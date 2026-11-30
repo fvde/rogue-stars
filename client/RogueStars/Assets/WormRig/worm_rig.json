@@ -1,0 +1,307 @@
+{
+ "masterW": 1312,
+ "masterH": 1199,
+ "groundX": 600,
+ "groundY": 1136,
+ "ppu": 400,
+ "parts": [
+  {
+   "name": "antenna_L",
+   "file": "Parts/antenna_L.png",
+   "x0": 398,
+   "y0": 0,
+   "w": 241,
+   "h": 259,
+   "order": 0,
+   "bones": [
+    "antL1",
+    "antL2"
+   ]
+  },
+  {
+   "name": "antenna_R",
+   "file": "Parts/antenna_R.png",
+   "x0": 673,
+   "y0": 29,
+   "w": 242,
+   "h": 223,
+   "order": 1,
+   "bones": [
+    "antR1",
+    "antR2"
+   ]
+  },
+  {
+   "name": "body",
+   "file": "Parts/body.png",
+   "x0": 414,
+   "y0": 394,
+   "w": 556,
+   "h": 756,
+   "order": 2,
+   "bones": [
+    "hips",
+    "belly",
+    "chest",
+    "neck",
+    "head",
+    "tail1",
+    "tail2",
+    "tail3"
+   ]
+  },
+  {
+   "name": "hand_L",
+   "file": "Parts/hand_L.png",
+   "x0": 151,
+   "y0": 627,
+   "w": 245,
+   "h": 214,
+   "order": 5,
+   "bones": [
+    "hand_L"
+   ]
+  },
+  {
+   "name": "hand_R",
+   "file": "Parts/hand_R.png",
+   "x0": 848,
+   "y0": 629,
+   "w": 245,
+   "h": 209,
+   "order": 3,
+   "bones": [
+    "hand_R"
+   ]
+  },
+  {
+   "name": "arm_L",
+   "file": "Parts/arm_L.png",
+   "x0": 275,
+   "y0": 544,
+   "w": 295,
+   "h": 239,
+   "order": 6,
+   "bones": [
+    "upper_L",
+    "fore_L"
+   ]
+  },
+  {
+   "name": "arm_R",
+   "file": "Parts/arm_R.png",
+   "x0": 692,
+   "y0": 544,
+   "w": 273,
+   "h": 239,
+   "order": 4,
+   "bones": [
+    "upper_R",
+    "fore_R"
+   ]
+  },
+  {
+   "name": "head",
+   "file": "Parts/head.png",
+   "x0": 409,
+   "y0": 186,
+   "w": 426,
+   "h": 390,
+   "order": 7,
+   "bones": [
+    "head"
+   ]
+  }
+ ],
+ "bones": [
+  {
+   "name": "hips",
+   "parent": "",
+   "hx": 578,
+   "hy": 1078,
+   "tx": 560,
+   "ty": 935
+  },
+  {
+   "name": "belly",
+   "parent": "hips",
+   "hx": 560,
+   "hy": 935,
+   "tx": 584,
+   "ty": 790
+  },
+  {
+   "name": "chest",
+   "parent": "belly",
+   "hx": 584,
+   "hy": 790,
+   "tx": 606,
+   "ty": 632
+  },
+  {
+   "name": "neck",
+   "parent": "chest",
+   "hx": 606,
+   "hy": 632,
+   "tx": 614,
+   "ty": 512
+  },
+  {
+   "name": "head",
+   "parent": "neck",
+   "hx": 614,
+   "hy": 512,
+   "tx": 614,
+   "ty": 300
+  },
+  {
+   "name": "antL1",
+   "parent": "head",
+   "hx": 605,
+   "hy": 236,
+   "tx": 575,
+   "ty": 132
+  },
+  {
+   "name": "antL2",
+   "parent": "antL1",
+   "hx": 575,
+   "hy": 132,
+   "tx": 478,
+   "ty": 72
+  },
+  {
+   "name": "antR1",
+   "parent": "head",
+   "hx": 705,
+   "hy": 228,
+   "tx": 732,
+   "ty": 128
+  },
+  {
+   "name": "antR2",
+   "parent": "antR1",
+   "hx": 732,
+   "hy": 128,
+   "tx": 845,
+   "ty": 98
+  },
+  {
+   "name": "upper_L",
+   "parent": "chest",
+   "hx": 500,
+   "hy": 620,
+   "tx": 424,
+   "ty": 664
+  },
+  {
+   "name": "fore_L",
+   "parent": "upper_L",
+   "hx": 424,
+   "hy": 664,
+   "tx": 350,
+   "ty": 708
+  },
+  {
+   "name": "hand_L",
+   "parent": "fore_L",
+   "hx": 350,
+   "hy": 708,
+   "tx": 232,
+   "ty": 742
+  },
+  {
+   "name": "upper_R",
+   "parent": "chest",
+   "hx": 744,
+   "hy": 622,
+   "tx": 818,
+   "ty": 667
+  },
+  {
+   "name": "fore_R",
+   "parent": "upper_R",
+   "hx": 818,
+   "hy": 667,
+   "tx": 893,
+   "ty": 712
+  },
+  {
+   "name": "hand_R",
+   "parent": "fore_R",
+   "hx": 893,
+   "hy": 712,
+   "tx": 1010,
+   "ty": 742
+  },
+  {
+   "name": "tail1",
+   "parent": "hips",
+   "hx": 600,
+   "hy": 1086,
+   "tx": 800,
+   "ty": 1072
+  },
+  {
+   "name": "tail2",
+   "parent": "tail1",
+   "hx": 800,
+   "hy": 1072,
+   "tx": 928,
+   "ty": 950
+  },
+  {
+   "name": "tail3",
+   "parent": "tail2",
+   "hx": 928,
+   "hy": 950,
+   "tx": 800,
+   "ty": 868
+  }
+ ],
+ "face": [
+  {
+   "slot": "eye_L",
+   "x0": 550,
+   "y0": 243,
+   "w": 128,
+   "h": 178,
+   "states": [
+    "open",
+    "half",
+    "squint",
+    "focus",
+    "closed",
+    "happy"
+   ]
+  },
+  {
+   "slot": "eye_R",
+   "x0": 731,
+   "y0": 274,
+   "w": 92,
+   "h": 170,
+   "states": [
+    "open",
+    "half",
+    "squint",
+    "focus",
+    "closed",
+    "happy"
+   ]
+  },
+  {
+   "slot": "mouth",
+   "x0": 629,
+   "y0": 371,
+   "w": 141,
+   "h": 126,
+   "states": [
+    "smile",
+    "closed",
+    "flat",
+    "o"
+   ]
+  }
+ ]
+}

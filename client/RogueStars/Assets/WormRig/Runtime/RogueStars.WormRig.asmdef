@@ -1,0 +1,14 @@
+{
+    "name": "RogueStars.WormRig",
+    "rootNamespace": "RogueStars.WormRig",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
