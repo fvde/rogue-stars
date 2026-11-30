@@ -18,6 +18,8 @@ Published as the "Rogue Stars Backlog" artifact; keep this file and the artifact
 | F3 | **Permanent tile improvements** | Idea, needs spec | A special run event: pay a high price, or beat an extra-strong miniboss, to make a tile type slightly better forever (for example a bit more loot or a better chest chance on that tile). Needs: which tiles, how strong, how it stacks, how it shows on the board, a cap, how it relates to the Laboratory. |
 | F5 | **Genes** | "Coming soon" | Breeding genes and the Gene Lab. Parked until the rest of breeding is settled. |
 | F6 | **Weather and the worm visiting the plaza** | Idea (City doc section 7) | Not built. |
+| F7 | **Run combat backgrounds and boss layouts** | Idea, needs spec + art | Enemy fights in a run get their own backgrounds (per biome), and boss fights exciting large layouts (owner, 2026-12-01). |
+| F8 | **Actually curved planets** | Idea, needs spec + art | The planets should really look curved (owner, 2026-12-01). |
 
 ## 2. Known and deferred topics
 
