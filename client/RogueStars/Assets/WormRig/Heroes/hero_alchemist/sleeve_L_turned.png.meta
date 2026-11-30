@@ -154,7 +154,7 @@ TextureImporter:
     physicsShape: []
     bones:
     - name: upper_L
-      guid: 095fd83b70c3142619613da400a754f8
+      guid: a00b60593a5c34fc08100b0818a9186c
       position: {x: 101.0367, y: 73.068794, z: 0}
       rotation: {x: 0, y: 0, z: -0.9657708, w: 0.25939706}
       length: 40.283478
@@ -163,7 +163,7 @@ TextureImporter:
         serializedVersion: 2
         rgba: 4294967295
     - name: fore_L
-      guid: acfadf1d5edc143c18a595c83a8d8ecd
+      guid: e1e4221fdaf3c48548e1cd1fa607a50f
       position: {x: 40.28348, y: 0.0000037440218, z: 0}
       rotation: {x: 0, y: 0, z: 0.0058198916, w: 0.9999831}
       length: 39.49219

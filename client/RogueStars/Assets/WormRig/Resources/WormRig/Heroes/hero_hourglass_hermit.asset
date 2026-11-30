@@ -202,21 +202,5 @@ MonoBehaviour:
     springLength: 0.6015625
     bob: 0
     period: 0
-  - name: prop_hourglass
-    sprite: {fileID: 21300000, guid: f5ae7b965df564a18ab5b3762f37d0c7, type: 3}
-    kind: 0
-    bone: hand_R
-    bones: []
-    localPosition: {x: 0.20230184, y: 0.23769528, z: 0}
-    localRotation: 14.381395
-    spriteOffset: {x: 0, y: 0, z: 0}
-    spriteRotation: 0
-    sortingOrder: 66
-    stiffness: 0
-    damping: 0
-    maxAngle: 0
-    springLength: 0
-    bob: 0
-    period: 0
   hideAntennae: 1
   arms: []

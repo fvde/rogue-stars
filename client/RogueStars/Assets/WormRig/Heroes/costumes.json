@@ -539,17 +539,6 @@
      "stiffness": 260,
      "damping": 0.35,
      "maxAngle": 10
-    },
-    {
-     "name": "prop_hourglass",
-     "file": "prop_hourglass.png",
-     "kind": "rigid",
-     "bone": "hand_R",
-     "x": 995,
-     "y": 640,
-     "scale": 1.6,
-     "rot": 0,
-     "order": 66
     }
    ]
   },
