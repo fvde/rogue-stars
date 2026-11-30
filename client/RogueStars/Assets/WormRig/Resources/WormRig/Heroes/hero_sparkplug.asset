@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: RogueStars.WormRig::RogueStars.WormRig.WormHeroSkin
   heroId: hero_sparkplug
   layers:
-  - name: torso
-    sprite: {fileID: 21300000, guid: 7dc7301a078de452fa1f311ec7d89db0, type: 3}
+  - name: coat
+    sprite: {fileID: 21300000, guid: d6f049d7467064787913699c7e6d9ea9, type: 3}
     kind: 1
     bone: 
     bones:
@@ -27,7 +27,7 @@ MonoBehaviour:
     - tail1
     - tail2
     - tail3
-    localPosition: {x: 0.0375, y: 0.98350006, z: 0}
+    localPosition: {x: 0.0375, y: 1.1377001, z: 0}
     localRotation: 0
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
@@ -45,8 +45,8 @@ MonoBehaviour:
     bones:
     - upper_L
     - fore_L
-    localPosition: {x: -0.50275004, y: 1.12975, z: 0}
-    localRotation: -57.6
+    localPosition: {x: -0.43632498, y: 1.1761, z: 0}
+    localRotation: -26.2
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
     sortingOrder: 62
@@ -63,8 +63,8 @@ MonoBehaviour:
     bones:
     - upper_R
     - fore_R
-    localPosition: {x: 0.59375, y: 1.135, z: 0}
-    localRotation: 57.7
+    localPosition: {x: 0.54287505, y: 1.1704249, z: 0}
+    localRotation: 25.75
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
     sortingOrder: 42
@@ -127,7 +127,7 @@ MonoBehaviour:
     kind: 0
     bone: head
     bones: []
-    localPosition: {x: 1.0532501, y: -0.027499968, z: 0}
+    localPosition: {x: 0.83000016, y: -0.027499916, z: 0}
     localRotation: 270
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
@@ -143,15 +143,15 @@ MonoBehaviour:
     kind: 2
     bone: neck
     bones: []
-    localPosition: {x: 0.17681581, y: 0.051876538, z: 0}
+    localPosition: {x: 0.22814359, y: 0.030242858, z: 0}
     localRotation: 183.81409
-    spriteOffset: {x: 0.41087493, y: -0.000000024490056, z: 0}
+    spriteOffset: {x: 0.36284992, y: -0.000000021627542, z: 0}
     spriteRotation: 90
     sortingOrder: -5
     stiffness: 260
     damping: 0.35
     maxAngle: 10
-    springLength: 0.410875
+    springLength: 0.36284998
     bob: 0
     period: 0
   - name: prop_spark

@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: RogueStars.WormRig::RogueStars.WormRig.WormHeroSkin
   heroId: hero_beast_tamer
   layers:
-  - name: torso
-    sprite: {fileID: 21300000, guid: 726ac2a63a3404ebe85ae55198242ab1, type: 3}
+  - name: coat
+    sprite: {fileID: 21300000, guid: 742f23f3f47e940f9a75c12a9c06fd7a, type: 3}
     kind: 1
     bone: 
     bones:
@@ -27,7 +27,7 @@ MonoBehaviour:
     - tail1
     - tail2
     - tail3
-    localPosition: {x: 0.0375, y: 0.8125, z: 0}
+    localPosition: {x: 0.0375, y: 1.09, z: 0}
     localRotation: 0
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
@@ -45,8 +45,8 @@ MonoBehaviour:
     bones:
     - upper_L
     - fore_L
-    localPosition: {x: -0.35025, y: 1.227, z: 0}
-    localRotation: -72.6
+    localPosition: {x: -0.444375, y: 1.1794, z: 0}
+    localRotation: -34.61
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
     sortingOrder: 62
@@ -63,8 +63,8 @@ MonoBehaviour:
     bones:
     - upper_R
     - fore_R
-    localPosition: {x: 0.43975008, y: 1.233, z: 0}
-    localRotation: 72.6
+    localPosition: {x: 0.5550501, y: 1.171225, z: 0}
+    localRotation: 31.44
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
     sortingOrder: 42
@@ -127,7 +127,7 @@ MonoBehaviour:
     kind: 0
     bone: head
     bones: []
-    localPosition: {x: 1.0135002, y: 0.025000047, z: 0}
+    localPosition: {x: 0.8550003, y: -0.002500224, z: 0}
     localRotation: 270
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
@@ -138,12 +138,12 @@ MonoBehaviour:
     springLength: 0
     bob: 0
     period: 0
-  - name: head_dangle
-    sprite: {fileID: 21300000, guid: c6f43f0f9582247529a344d38444c5ad, type: 3}
+  - name: ornament
+    sprite: {fileID: 21300000, guid: fff23b84104d04aa68f6c477508494f5, type: 3}
     kind: 0
     bone: head
     bones: []
-    localPosition: {x: 1.0135002, y: 0.025000047, z: 0}
+    localPosition: {x: 0.48000008, y: 0.35999998, z: 0}
     localRotation: 270
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0

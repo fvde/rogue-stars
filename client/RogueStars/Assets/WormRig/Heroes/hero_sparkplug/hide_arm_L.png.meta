@@ -154,7 +154,7 @@ TextureImporter:
     physicsShape: []
     bones:
     - name: upper_L
-      guid: e2941fd37640947eb847d0710b79cf45
+      guid: 2e44b805f36ed4b9d9360d6fdee9013c
       position: {x: 225, y: 163, z: 0}
       rotation: {x: 0, y: 0, z: -0.9657708, w: 0.25939706}
       length: 87.81799
@@ -163,7 +163,7 @@ TextureImporter:
         serializedVersion: 2
         rgba: 4294967295
     - name: fore_L
-      guid: e39fabe430ee042f08daa6c0f5e467d9
+      guid: e6a595453e2434338a3509448e6a35b6
       position: {x: 87.818, y: 0.000009298325, z: 0}
       rotation: {x: 0, y: 0, z: 0.0058198916, w: 0.9999831}
       length: 86.09297
@@ -174,50 +174,109 @@ TextureImporter:
     spriteID: 5e97eb03825dee720800000000000000
     internalID: 1537655665
     vertices:
+    - {x: 36, y: 0}
+    - {x: 54, y: 0}
+    - {x: 54, y: 18}
+    - {x: 36, y: 18}
     - {x: 72, y: 0}
+    - {x: 72, y: 18}
     - {x: 90, y: 0}
     - {x: 90, y: 18}
-    - {x: 72, y: 18}
-    - {x: 0, y: 108}
+    - {x: 108, y: 0}
+    - {x: 108, y: 18}
+    - {x: 54, y: 36}
+    - {x: 36, y: 36}
+    - {x: 72, y: 36}
+    - {x: 90, y: 36}
+    - {x: 108, y: 36}
+    - {x: 72, y: 54}
+    - {x: 54, y: 54}
+    - {x: 0, y: 90}
+    - {x: 18, y: 90}
     - {x: 18, y: 108}
+    - {x: 0, y: 108}
+    - {x: 36, y: 90}
+    - {x: 36, y: 108}
     - {x: 18, y: 126}
     - {x: 0, y: 126}
-    - {x: 36, y: 108}
     - {x: 36, y: 126}
     - {x: 54, y: 108}
     - {x: 54, y: 126}
-    - {x: 72, y: 108}
-    - {x: 72, y: 126}
     - {x: 18, y: 144}
     - {x: 0, y: 144}
     - {x: 36, y: 144}
     - {x: 54, y: 144}
-    - {x: 72, y: 144}
-    - {x: 90, y: 126}
-    - {x: 90, y: 144}
-    indices: 00000000030000000200000000000000020000000100000004000000070000000600000004000000060000000500000005000000060000000900000005000000090000000800000008000000090000000b000000080000000b0000000a0000000a0000000b0000000d0000000a0000000d0000000c000000070000000f0000000e000000070000000e00000006000000060000000e0000001000000006000000100000000900000009000000100000001100000009000000110000000b0000000b00000011000000120000000b000000120000000d0000000d00000012000000140000000d0000001400000013000000i
+    indices: 000000000300000002000000000000000200000001000000010000000200000005000000010000000500000004000000040000000500000007000000040000000700000006000000060000000700000009000000060000000900000008000000030000000b0000000a000000030000000a00000002000000020000000a0000000c000000020000000c00000005000000050000000c0000000d000000050000000d00000007000000070000000d0000000e000000070000000e000000090000000a000000100000000f0000000a0000000f0000000c00000011000000140000001300000011000000130000001200000012000000130000001600000012000000160000001500000014000000180000001700000014000000170000001300000013000000170000001900000013000000190000001600000016000000190000001b000000160000001b0000001a000000180000001d0000001c000000180000001c00000017000000170000001c0000001e000000170000001e00000019000000190000001e0000001f000000190000001f0000001b000000i
     edges:
     - {x: 0, y: 1}
-    - {x: 1, y: 2}
-    - {x: 2, y: 3}
     - {x: 3, y: 0}
-    - {x: 4, y: 5}
-    - {x: 7, y: 4}
-    - {x: 5, y: 8}
-    - {x: 8, y: 10}
-    - {x: 10, y: 12}
-    - {x: 12, y: 13}
-    - {x: 14, y: 15}
-    - {x: 15, y: 7}
-    - {x: 16, y: 14}
-    - {x: 17, y: 16}
-    - {x: 18, y: 17}
-    - {x: 13, y: 19}
-    - {x: 19, y: 20}
-    - {x: 20, y: 18}
+    - {x: 1, y: 4}
+    - {x: 4, y: 6}
+    - {x: 6, y: 8}
+    - {x: 8, y: 9}
+    - {x: 10, y: 11}
+    - {x: 11, y: 3}
+    - {x: 13, y: 12}
+    - {x: 9, y: 14}
+    - {x: 14, y: 13}
+    - {x: 12, y: 15}
+    - {x: 15, y: 16}
+    - {x: 16, y: 10}
+    - {x: 17, y: 18}
+    - {x: 20, y: 17}
+    - {x: 18, y: 21}
+    - {x: 21, y: 22}
+    - {x: 24, y: 20}
+    - {x: 22, y: 26}
+    - {x: 26, y: 27}
+    - {x: 28, y: 29}
+    - {x: 29, y: 24}
+    - {x: 30, y: 28}
+    - {x: 27, y: 31}
+    - {x: 31, y: 30}
     weights:
+    - 'weight[0]': 0.728493
+      'weight[1]': 0.271507
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7320927
+      'weight[1]': 0.26790732
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7618978
+      'weight[1]': 0.23810218
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7466172
+      'weight[1]': 0.25338277
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
     - 'weight[0]': 0.74332243
       'weight[1]': 0.25667757
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7755837
+      'weight[1]': 0.22441632
       'weight[2]': 0
       'weight[3]': 0
       'boneIndex[0]': 1
@@ -240,8 +299,96 @@ TextureImporter:
       'boneIndex[1]': 0
       'boneIndex[2]': 0
       'boneIndex[3]': 0
-    - 'weight[0]': 0.7755837
-      'weight[1]': 0.22441632
+    - 'weight[0]': 0.71538675
+      'weight[1]': 0.2846133
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.6941897
+      'weight[1]': 0.30581027
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7866056
+      'weight[1]': 0.21339446
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7549167
+      'weight[1]': 0.2450833
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.81505334
+      'weight[1]': 0.18494667
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7860361
+      'weight[1]': 0.21396393
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.72658634
+      'weight[1]': 0.27341366
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.88410074
+      'weight[1]': 0.11589929
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.8606062
+      'weight[1]': 0.13939384
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7493246
+      'weight[1]': 0.25067544
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7493246
+      'weight[1]': 0.25067544
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.748298
+      'weight[1]': 0.25170207
       'weight[2]': 0
       'weight[3]': 0
       'boneIndex[0]': 1
@@ -256,8 +403,16 @@ TextureImporter:
       'boneIndex[1]': 0
       'boneIndex[2]': 0
       'boneIndex[3]': 0
-    - 'weight[0]': 0.748298
-      'weight[1]': 0.25170207
+    - 'weight[0]': 0.82149506
+      'weight[1]': 0.17850497
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7829644
+      'weight[1]': 0.21703558
       'weight[2]': 0
       'weight[3]': 0
       'boneIndex[0]': 1
@@ -274,14 +429,6 @@ TextureImporter:
       'boneIndex[3]': 0
     - 'weight[0]': 0.6933085
       'weight[1]': 0.3066916
-      'weight[2]': 0
-      'weight[3]': 0
-      'boneIndex[0]': 1
-      'boneIndex[1]': 0
-      'boneIndex[2]': 0
-      'boneIndex[3]': 0
-    - 'weight[0]': 0.7829644
-      'weight[1]': 0.21703558
       'weight[2]': 0
       'weight[3]': 0
       'boneIndex[0]': 1
@@ -306,22 +453,6 @@ TextureImporter:
       'boneIndex[3]': 0
     - 'weight[0]': 0.7205514
       'weight[1]': 0.27944863
-      'weight[2]': 0
-      'weight[3]': 0
-      'boneIndex[0]': 1
-      'boneIndex[1]': 0
-      'boneIndex[2]': 0
-      'boneIndex[3]': 0
-    - 'weight[0]': 0.8185105
-      'weight[1]': 0.18148954
-      'weight[2]': 0
-      'weight[3]': 0
-      'boneIndex[0]': 1
-      'boneIndex[1]': 0
-      'boneIndex[2]': 0
-      'boneIndex[3]': 0
-    - 'weight[0]': 0.70771354
-      'weight[1]': 0.29228643
       'weight[2]': 0
       'weight[3]': 0
       'boneIndex[0]': 1
@@ -354,30 +485,6 @@ TextureImporter:
       'boneIndex[3]': 0
     - 'weight[0]': 0.6543927
       'weight[1]': 0.3456073
-      'weight[2]': 0
-      'weight[3]': 0
-      'boneIndex[0]': 1
-      'boneIndex[1]': 0
-      'boneIndex[2]': 0
-      'boneIndex[3]': 0
-    - 'weight[0]': 0.6460869
-      'weight[1]': 0.35391316
-      'weight[2]': 0
-      'weight[3]': 0
-      'boneIndex[0]': 1
-      'boneIndex[1]': 0
-      'boneIndex[2]': 0
-      'boneIndex[3]': 0
-    - 'weight[0]': 0.68959415
-      'weight[1]': 0.31040585
-      'weight[2]': 0
-      'weight[3]': 0
-      'boneIndex[0]': 1
-      'boneIndex[1]': 0
-      'boneIndex[2]': 0
-      'boneIndex[3]': 0
-    - 'weight[0]': 0.6061745
-      'weight[1]': 0.3938255
       'weight[2]': 0
       'weight[3]': 0
       'boneIndex[0]': 1

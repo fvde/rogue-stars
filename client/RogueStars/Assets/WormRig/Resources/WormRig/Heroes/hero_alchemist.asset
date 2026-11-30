@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: RogueStars.WormRig::RogueStars.WormRig.WormHeroSkin
   heroId: hero_alchemist
   layers:
-  - name: torso
-    sprite: {fileID: 21300000, guid: c41ef252dd98b415bb6c8415ab6cac45, type: 3}
+  - name: coat
+    sprite: {fileID: 21300000, guid: 0d9313b0c508f4914af8c5b18c03eb8d, type: 3}
     kind: 1
     bone: 
     bones:
@@ -27,7 +27,7 @@ MonoBehaviour:
     - tail1
     - tail2
     - tail3
-    localPosition: {x: 0.0375, y: 0.93649995, z: 0}
+    localPosition: {x: 0.0375, y: 1.128775, z: 0}
     localRotation: 0
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
@@ -45,8 +45,8 @@ MonoBehaviour:
     bones:
     - upper_L
     - fore_L
-    localPosition: {x: -0.31375, y: 1.20075, z: 0}
-    localRotation: -65.8
+    localPosition: {x: -0.45364997, y: 1.181625, z: 0}
+    localRotation: -30.21
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
     sortingOrder: 62
@@ -63,8 +63,8 @@ MonoBehaviour:
     bones:
     - upper_R
     - fore_R
-    localPosition: {x: 0.40375, y: 1.2060001, z: 0}
-    localRotation: 65.8
+    localPosition: {x: 0.56112504, y: 1.1761999, z: 0}
+    localRotation: 29.3
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
     sortingOrder: 42
@@ -127,7 +127,7 @@ MonoBehaviour:
     kind: 0
     bone: head
     bones: []
-    localPosition: {x: 0.9019999, y: 0.040000018, z: 0}
+    localPosition: {x: 0.8424999, y: 0.034999795, z: 0}
     localRotation: 270
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
@@ -138,12 +138,12 @@ MonoBehaviour:
     springLength: 0
     bob: 0
     period: 0
-  - name: head_dangle
-    sprite: {fileID: 21300000, guid: 05577e1cc234a49f1969470bdb136bc9, type: 3}
+  - name: ornament
+    sprite: {fileID: 21300000, guid: 0d59db2a387504640a511e95fe87461f, type: 3}
     kind: 0
     bone: head
     bones: []
-    localPosition: {x: 0.9019999, y: 0.040000018, z: 0}
+    localPosition: {x: 0.45500022, y: 0.36000007, z: 0}
     localRotation: 270
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
@@ -154,4 +154,20 @@ MonoBehaviour:
     springLength: 0
     bob: 0
     period: 0
+  - name: prop_orb
+    sprite: {fileID: 21300000, guid: 3b8e77e8d8e534552ae92456867c4564, type: 3}
+    kind: 3
+    bone: Base
+    bones: []
+    localPosition: {x: -0.75, y: 1.74, z: 0}
+    localRotation: 0
+    spriteOffset: {x: 0, y: 0, z: 0}
+    spriteRotation: 0
+    sortingOrder: -3
+    stiffness: 0
+    damping: 0
+    maxAngle: 0
+    springLength: 0
+    bob: 0.04
+    period: 2.2
   hideAntennae: 1

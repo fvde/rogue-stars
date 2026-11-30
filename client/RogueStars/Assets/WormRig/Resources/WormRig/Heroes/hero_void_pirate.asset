@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: RogueStars.WormRig::RogueStars.WormRig.WormHeroSkin
   heroId: hero_void_pirate
   layers:
-  - name: torso
-    sprite: {fileID: 21300000, guid: 7334951da1f8d43afb4f2c63b0eaaf10, type: 3}
+  - name: coat
+    sprite: {fileID: 21300000, guid: 2757209bd4901430fb70e10824c44d7f, type: 3}
     kind: 1
     bone: 
     bones:
@@ -27,7 +27,7 @@ MonoBehaviour:
     - tail1
     - tail2
     - tail3
-    localPosition: {x: 0.0375, y: 0.9025, z: 0}
+    localPosition: {x: 0.0375, y: 1.1005, z: 0}
     localRotation: 0
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
@@ -45,8 +45,8 @@ MonoBehaviour:
     bones:
     - upper_L
     - fore_L
-    localPosition: {x: -0.45525002, y: 1.1497501, z: 0}
-    localRotation: -57.7
+    localPosition: {x: -0.43949997, y: 1.17585, z: 0}
+    localRotation: -31.51
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
     sortingOrder: 62
@@ -63,8 +63,8 @@ MonoBehaviour:
     bones:
     - upper_R
     - fore_R
-    localPosition: {x: 0.54600006, y: 1.155, z: 0}
-    localRotation: 57.7
+    localPosition: {x: 0.546075, y: 1.1704249, z: 0}
+    localRotation: 29.9
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
     sortingOrder: 42
@@ -127,7 +127,7 @@ MonoBehaviour:
     kind: 0
     bone: head
     bones: []
-    localPosition: {x: 1.0379999, y: -0.027500054, z: 0}
+    localPosition: {x: 0.9674998, y: 0.004999968, z: 0}
     localRotation: 270
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
@@ -143,15 +143,15 @@ MonoBehaviour:
     kind: 2
     bone: neck
     bones: []
-    localPosition: {x: 0.27671912, y: 0.058536656, z: 0}
+    localPosition: {x: 0.3156743, y: 0.03607828, z: 0}
     localRotation: 183.81409
-    spriteOffset: {x: 0.57474995, y: -0.00000003425777, z: 0}
+    spriteOffset: {x: 0.52072495, y: -0.00000003103763, z: 0}
     spriteRotation: 90
     sortingOrder: -5
     stiffness: 260
     damping: 0.35
     maxAngle: 10
-    springLength: 0.57475
+    springLength: 0.52072495
     bob: 0
     period: 0
   hideAntennae: 1

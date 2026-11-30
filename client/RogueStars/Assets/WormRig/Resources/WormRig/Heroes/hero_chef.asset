@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: RogueStars.WormRig::RogueStars.WormRig.WormHeroSkin
   heroId: hero_chef
   layers:
-  - name: torso
-    sprite: {fileID: 21300000, guid: 5bffa0a70872a47e8a459dd085fd6a26, type: 3}
+  - name: coat
+    sprite: {fileID: 21300000, guid: f3a1589094dfd42ce8ae8287dcc0be72, type: 3}
     kind: 1
     bone: 
     bones:
@@ -27,7 +27,7 @@ MonoBehaviour:
     - tail1
     - tail2
     - tail3
-    localPosition: {x: 0.0375, y: 0.89949995, z: 0}
+    localPosition: {x: 0.0375, y: 1.09, z: 0}
     localRotation: 0
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
@@ -45,8 +45,8 @@ MonoBehaviour:
     bones:
     - upper_L
     - fore_L
-    localPosition: {x: -0.41324997, y: 1.19325, z: 0}
-    localRotation: -61.3
+    localPosition: {x: -0.4482, y: 1.175675, z: 0}
+    localRotation: -28.89
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
     sortingOrder: 62
@@ -63,8 +63,8 @@ MonoBehaviour:
     bones:
     - upper_R
     - fore_R
-    localPosition: {x: 0.50375, y: 1.19875, z: 0}
-    localRotation: 61.4
+    localPosition: {x: 0.55587494, y: 1.167475, z: 0}
+    localRotation: 27.13
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
     sortingOrder: 42
@@ -127,7 +127,7 @@ MonoBehaviour:
     kind: 0
     bone: head
     bones: []
-    localPosition: {x: 0.96800005, y: -0.01999996, z: 0}
+    localPosition: {x: 0.93000025, y: -0.027499946, z: 0}
     localRotation: 270
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0

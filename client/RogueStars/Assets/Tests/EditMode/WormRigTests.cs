@@ -181,8 +181,8 @@ namespace RogueStars.Client.Tests
                 var costume = WormHeroSkin.Load(id);
                 Assert.That(costume, Is.Not.Null, id);
                 Assert.That(costume.layers.Where(l => l.kind != WormHeroSkin.Kind.Reorder).All(l => l.sprite != null), Is.True, id + ": every layer has its sprite");
-                Assert.That(costume.hideAntennae, Is.EqualTo(id != "hero_glacier_monk"), id + ": headwear hides the antennae");
-                Assert.That(costume.layers.Any(l => l.kind == WormHeroSkin.Kind.Skinned && l.name == "torso") && costume.layers.Any(l => l.name == "sleeve_L") && costume.layers.Any(l => l.name == "sleeve_R"), Is.True,
+                Assert.That(costume.hideAntennae, Is.True, id + ": headwear hides the antennae");
+                Assert.That(costume.layers.Any(l => l.kind == WormHeroSkin.Kind.Skinned && l.name == "coat") && costume.layers.Any(l => l.name == "sleeve_L") && costume.layers.Any(l => l.name == "sleeve_R"), Is.True,
                     id + ": the garment bends with the body");
                 Assert.That(UiWormRig.ShowsRig(id), Is.True, id);
             }
@@ -199,14 +199,14 @@ namespace RogueStars.Client.Tests
                 var bones = worm.GetComponentsInChildren<Transform>(true).GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
                 Assert.That(bones["costume_head"].parent.name, Is.EqualTo("head"), "the hat on the head bone");
                 Assert.That(bones["costume_prop_ladle"].parent.name, Is.EqualTo("hand_R"), "the ladle in the right hand");
-                Assert.That(bones["costume_torso"].GetComponents<Component>().Any(c => c.GetType().Name == "SpriteSkin"), Is.True, "the garment is skinned");
+                Assert.That(bones["costume_coat"].GetComponents<Component>().Any(c => c.GetType().Name == "SpriteSkin"), Is.True, "the garment is skinned");
                 Assert.That(bones["eye_L"].gameObject.activeSelf && bones["mouth"].gameObject.activeSelf, Is.True,
                     "the base face keeps animating");
                 Assert.That(worm.GetComponent<WormBlink>().enabled, Is.True);
                 Assert.That(bones["part_antenna_L"].gameObject.activeSelf || bones["part_antenna_R"].gameObject.activeSelf, Is.False, "the hat hides the antennae");
                 int head = bones["part_head"].GetComponent<SpriteRenderer>().sortingOrder;
                 Assert.That(bones["costume_head"].GetComponentInChildren<SpriteRenderer>().sortingOrder, Is.LessThan(head), "the chef hat behind the head");
-                Assert.That(bones["costume_torso"].GetComponent<SpriteRenderer>().sortingOrder, Is.LessThan(head), "the head in front of the coat");
+                Assert.That(bones["costume_coat"].GetComponent<SpriteRenderer>().sortingOrder, Is.LessThan(head), "the head in front of the coat");
                 Assert.That(bones["part_body"].GetComponent<SpriteRenderer>().sprite.name, Is.EqualTo("hide_body"), "the body under the garment is hidden");
 
                 var body = bones["part_body"].GetComponent<SpriteRenderer>();

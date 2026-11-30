@@ -1,16 +1,17 @@
-"""Hero costumes for the rigged worm (Assets/WormRig): the owner's costume layers (head / body / back / props, drawn tightly
-cropped, not on the rig's canvases) are fitted onto the rig as data, never repainted.
+"""Hero costumes for the rigged worm (Assets/WormRig): the owner's costume sheets (redrawn for the rig: hat, hat ornament,
+back, a front-facing coat without sleeves, two sleeve tubes, props) are fitted onto the rig as data, never repainted.
 
-  import <dir>   copies <dir>/<hero_id>/<hero_id>_<layer>.png into Assets/WormRig/Heroes/<hero_id>/<layer>.png, with splits
-                 only (no pixel is redrawn): stray scraps of neighbouring pieces at the crop edge are dropped; hoods and the
-                 knight's helmet (HOODS) split into head_back.png (dark interior, behind the head) and head_front.png
-                 (shell); the piece dangling from a hat (DANGLES) into head_dangle.png (in front of the head, the hat
-                 behind it); the body garment into torso.png and its near sleeve (SLEEVES) sleeve_L.png, mirrored as
-                 sleeve_R.png for the other arm (cut crumbs dropped).
-  fit            per costumes.json: a hood shell's pixels inside the face window go behind the head (the face is never
-                 covered); hide_<part>.png are copies of the base body / arms with the pixels under the garment hidden
-                 (the costume swaps them in; same bones and weights, so no worm shows through the garment in any clip).
-                 Garment pieces are never warped: one uniform scale each.
+  import <sheets dir> <old pieces dir>
+                 keys and splits the sheets (SHEETS / PIECES below) into Assets/WormRig/Heroes/<hero_id>/<layer>.png.
+                 Only alpha changes: a flat white background is keyed by a flood fill from the cell borders through light
+                 pixels (the pieces' dark outlines stop it) with the soft edge un-mixed from white (no halo); face holes
+                 enclosed by hoods and helmets are keyed the same way; a hat's drawn head-hole ring (dark pixels around
+                 the transparent hole, not touching the hat's coloured pixels) goes transparent. Props the sheets draw
+                 worse are taken from the first delivery (OLD_PROPS, scraps at the crop edge dropped).
+  fit            per costumes.json: a hood or helmet drawn in front of the head keeps its pixels inside the face window
+                 behind the head (the face is never covered); hide_<part>.png are copies of the base body / arms with the
+                 pixels under the coat and sleeves hidden (the costume swaps them in; same bones and weights, so no worm
+                 shows through in any clip). Pieces are never warped: one uniform scale each.
   check          rest-pose check: face pixels covered by any layer (must be 0).
   preview [out]  composites every hero's rest pose (base parts + costume layers placed by costumes.json) into one sheet,
                  for quick fitting without Unity (Editor/WormHeroSkins renders the real clips).
@@ -18,12 +19,13 @@ cropped, not on the rig's canvases) are fitted onto the rig as data, never repai
 Placement (Assets/WormRig/Heroes/costumes.json, read by Editor/WormHeroSkins): per layer the piece's centre x, y in rig
 master px (worm_rig.json, y down), scale (master px per source px), rot (degrees, counter-clockwise), sorting order
 (base parts: antennae 0/10, body 20, hand_R 30, arm_R 40, hand_L 50, arm_L 60, head 70, face 71-73) and how it rides the
-rig: rigid on a bone (hats, hoods, a prop in a hand), skinned (the torso on the body bones, a sleeve on its arm bones,
-skin weights sampled from that base part so it moves exactly like it), spring (a cape swinging from a hinge on a bone),
-float (a prop bobbing beside the worm), replace (a hide_<part> copy swapped in) or reorder (a base part's sorting
-order; unused since the owner put the head in front of the coat). Headwear (any layer on the head bone) hides the antennae.
+rig: rigid on a bone (hats, hoods, a prop in a hand), skinned (the coat on the body bones, a sleeve tube on its arm
+bones, skin weights sampled from that base part so it moves exactly like it), spring (a cape swinging from a hinge on a
+bone), float (a prop bobbing beside the worm), replace (a hide_<part> copy swapped in) or reorder (a base part's sorting
+order; unused). Headwear (any layer on the head bone) hides the antennae. Back to front: back, sleeves, coat, hat / hood
+inside, head, face, hood or helmet frame, hat ornament.
 
-Run: arch -arm64 ~/AI/ComfyUI/.venv/bin/python tools/art/worm_hero_costumes.py import <dir> | fit | check | preview [out]
+Run: arch -arm64 ~/AI/ComfyUI/.venv/bin/python tools/art/worm_hero_costumes.py import <sheets> <old> | fit | check | preview [out]
 """
 import json
 import pathlib
@@ -38,66 +40,110 @@ RIG_DIR = ROOT / 'client/RogueStars/Assets/WormRig'
 OUT = RIG_DIR / 'Heroes'
 CONFIG = OUT / 'costumes.json'
 RIG = json.loads((RIG_DIR / 'worm_rig.json').read_text())
-HOODS = {'hero_hourglass_hermit', 'hero_noodle_ninja', 'hero_star_knight'}
 
-# Cut lines (source px of the delivered piece, x right / y down): polygons around the near sleeve of a body garment and
-# around the small piece dangling from a hat (drawn in front of the head
-# while the hat is behind it). Pixels inside a polygon move to the new layer; nothing is redrawn.
-SLEEVES = {  # (image-left sleeve → arm_L, image-right sleeve), each with its shoulder cap / pad / pauldron: nothing
-    # of a sleeve stays on the torso. The far (right) sleeve of these three-quarter views is only a sliver, so arm_R wears
-    # the near sleeve mirrored; the far cut is kept as sleeve_far.png (unused, shown in the cut sheets).
-    'hero_alchemist': ([(14, 70), (48, 70), (68, 88), (62, 130), (14, 132)], [(205, 75), (170, 75), (158, 95), (166, 132), (205, 134)]),
-    'hero_beast_tamer': ([(0, 55), (24, 55), (40, 72), (38, 122), (0, 122)], [(156, 55), (132, 55), (120, 72), (122, 122), (156, 122)]),
-    'hero_chef': ([(0, 45), (40, 45), (60, 70), (62, 100), (58, 128), (36, 136), (0, 136)], [(163, 55), (144, 55), (136, 80), (138, 145), (163, 145)]),
-    'hero_glacier_monk': ([(0, 85), (46, 85), (68, 102), (64, 142), (0, 146)], [(192, 85), (170, 85), (158, 102), (164, 142), (192, 142)]),
-    'hero_hourglass_hermit': ([(0, 55), (32, 55), (46, 90), (40, 132), (0, 136)], [(152, 80), (138, 80), (134, 110), (140, 142), (152, 142)]),
-    'hero_noodle_ninja': ([(0, 45), (46, 45), (58, 75), (42, 110), (38, 196), (0, 196)], [(168, 55), (150, 55), (144, 90), (152, 132), (168, 132)]),
-    'hero_sparkplug': ([(0, 25), (38, 25), (52, 55), (48, 105), (36, 152), (0, 152)], [(162, 35), (140, 35), (134, 70), (138, 156), (162, 156)]),
-    'hero_star_knight': ([(0, 10), (72, 10), (76, 60), (56, 80), (50, 115), (0, 115)], [(163, 10), (120, 10), (116, 60), (138, 92), (140, 112), (163, 112)]),
-    'hero_void_pirate': ([(0, 30), (44, 30), (60, 55), (42, 95), (38, 140), (0, 140)], [(168, 25), (140, 25), (132, 70), (148, 95), (150, 130), (168, 130)]),
+# The sheets: (file, key). 'white' = flat white background to key; 'alpha' = real alpha.
+SHEETS = {'nine': ('all_nine_heroes_variant_2.png', 'white'), 'alchemist': ('prism_alchemist_variant_3.png', 'alpha')}
+# Per hero and layer: (sheet, box x0, y0, x1, y1 in sheet px). Sleeve tubes: the sheet's left one rides arm_L.
+PIECES = {
+    'hero_alchemist': {'head': ('alchemist', 51, 15, 395, 332), 'ornament': ('alchemist', 589, 79, 681, 273),
+                       'coat': ('alchemist', 42, 409, 392, 760), 'sleeve_L': ('alchemist', 499, 469, 699, 704),
+                       'sleeve_R': ('alchemist', 982, 469, 1180, 705), 'prop_orb': ('alchemist', 75, 844, 358, 1167)},
+    'hero_glacier_monk': {'head': ('nine', 439, 14, 564, 153), 'ornament': ('nine', 612, 44, 647, 122),
+                          'coat': ('nine', 432, 157, 581, 279), 'sleeve_L': ('nine', 596, 173, 672, 259),
+                          'sleeve_R': ('nine', 722, 173, 798, 260)},
+    'hero_star_knight': {'head': ('nine', 849, 7, 983, 141), 'back': ('nine', 1104, 14, 1241, 149),
+                         'coat': ('nine', 858, 152, 976, 282), 'sleeve_L': ('nine', 1003, 162, 1090, 259),
+                         'sleeve_R': ('nine', 1135, 162, 1221, 259)},
+    'hero_beast_tamer': {'head': ('nine', 19, 424, 167, 554), 'ornament': ('nine', 206, 441, 238, 525),
+                         'coat': ('nine', 38, 559, 156, 690), 'sleeve_L': ('nine', 191, 579, 268, 671),
+                         'sleeve_R': ('nine', 308, 580, 385, 671)},
+    'hero_chef': {'head': ('nine', 432, 428, 572, 549), 'coat': ('nine', 455, 557, 575, 689),
+                  'sleeve_L': ('nine', 609, 579, 677, 657), 'sleeve_R': ('nine', 720, 579, 790, 657)},
+    'hero_hourglass_hermit': {'head': ('nine', 852, 425, 988, 564), 'back': ('nine', 1111, 427, 1240, 559),
+                              'coat': ('nine', 878, 565, 980, 691), 'sleeve_L': ('nine', 1016, 581, 1091, 673),
+                              'sleeve_R': ('nine', 1147, 581, 1222, 673)},
+    'hero_noodle_ninja': {'head': ('nine', 17, 842, 164, 995), 'coat': ('nine', 37, 988, 171, 1113),
+                          'sleeve_L': ('nine', 192, 996, 267, 1086), 'sleeve_R': ('nine', 314, 996, 388, 1085)},
+    'hero_sparkplug': {'head': ('nine', 435, 841, 569, 965), 'back': ('nine', 687, 848, 814, 971),
+                       'coat': ('nine', 441, 980, 575, 1112), 'sleeve_L': ('nine', 598, 1000, 676, 1087),
+                       'sleeve_R': ('nine', 722, 1000, 798, 1087)},
+    'hero_void_pirate': {'head': ('nine', 842, 841, 991, 963), 'back': ('nine', 1100, 846, 1245, 1005),
+                         'coat': ('nine', 856, 982, 993, 1126), 'sleeve_L': ('nine', 1021, 1002, 1092, 1084),
+                         'sleeve_R': ('nine', 1142, 1002, 1212, 1084)},
 }
-DANGLES = {
-    'hero_alchemist': [(14, 152), (62, 152), (62, 196), (14, 196)],
-    'hero_beast_tamer': [(44, 196), (82, 196), (82, 246), (44, 246)],
-}
+# Face holes to key inside these pieces (hoods and open helmets drawn as frames around the face).
+FRAMES = {'hero_glacier_monk', 'hero_hourglass_hermit', 'hero_noodle_ninja', 'hero_star_knight'}
+# Props kept from the first delivery (larger, same look): <old dir>/<hero>/<hero>_<name>.png
+OLD_PROPS = {'hero_beast_tamer': ['prop_alien_pet'], 'hero_chef': ['prop_ladle'], 'hero_glacier_monk': ['back', 'prop_prayer_beads'],
+             'hero_hourglass_hermit': ['prop_hourglass'], 'hero_noodle_ninja': ['prop_throwing_star'], 'hero_sparkplug': ['prop_spark']}
 
 
-def poly_mask(shape, poly):
-    from PIL import ImageDraw
-    m = Image.new('L', (shape[1], shape[0]), 0)
-    ImageDraw.Draw(m).polygon(poly, fill=255)
-    return np.array(m) > 0
+def key_white(rgb):
+    """(alpha 0..1, colour) of a sheet on a flat white background: background = light, unsaturated pixels connected to
+    the border or the 3×3 cell lines; a 2 px band of the pieces next to it is un-mixed from white."""
+    mx, mn = rgb.max(-1), rgb.min(-1)
+    light = (mn > 200) & (mx - mn < 30)
+    lab, _ = ndi.label(light)
+    H, W = light.shape
+    seeds = set(np.unique(np.r_[lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+    for k in (1, 2):
+        v, u = int(k * H / 3), int(k * W / 3)
+        seeds |= set(np.unique(lab[max(0, v - 3):v + 3])) | set(np.unique(lab[:, max(0, u - 3):u + 3]))
+    seeds.discard(0)
+    bg = np.isin(lab, list(seeds))
+    return unmix(rgb, bg, mn)
 
 
-def crop(rgba):
-    """The piece's own bounding box (+2 px): a cut-out layer does not carry the whole garment canvas."""
-    ys, xs = np.where(rgba[..., 3] > 0)
-    return Image.fromarray(rgba[max(0, ys.min() - 2):ys.max() + 3, max(0, xs.min() - 2):xs.max() + 3])
+def unmix(rgb, bg, mn):
+    fg = ndi.binary_opening(~bg, iterations=1)
+    band = fg & ndi.binary_dilation(bg, iterations=2)
+    whiteness = np.clip((mn - 60) / (255 - 60), 0, 1)
+    alpha = np.where(fg, 1.0, 0.0)
+    alpha = np.where(band, np.clip(1 - whiteness, 0, 1) ** 0.8, alpha)
+    alpha = np.where(band & (alpha < 0.15), 0, alpha)
+    a3 = np.maximum(alpha, 1e-3)[..., None]
+    col = np.where(band[..., None], np.clip((rgb - (1 - a3) * 255) / a3, 0, 255), rgb)
+    return alpha, col
 
 
-def tidy(rgba, keep=0.015):
-    """Drops crumbs a cut leaves behind: components smaller than `keep` of the largest one."""
-    lab, n = ndi.label(rgba[..., 3] > 16)
-    if n <= 1:
+def key_face_hole(rgba):
+    """A frame's enclosed light face hole (and its soft rim) becomes transparent, un-mixed like the outer background."""
+    rgb = rgba[..., :3].astype(float)
+    mx, mn = rgb.max(-1), rgb.min(-1)
+    light = (mn > 200) & (mx - mn < 30) & (rgba[..., 3] > 0)
+    lab, n = ndi.label(light)
+    if n == 0:
         return rgba
     sizes = ndi.sum(np.ones(lab.shape), lab, range(1, n + 1))
-    small = np.isin(lab, 1 + np.where(sizes < keep * sizes.max())[0])
-    small = ndi.binary_dilation(small, iterations=1) & ~ndi.binary_dilation(np.isin(lab, 1 + np.where(sizes >= keep * sizes.max())[0]), iterations=1)
+    hole = lab == int(np.argmax(sizes)) + 1
+    if sizes.max() < 300:
+        return rgba
+    alpha, col = unmix(rgb, hole | (rgba[..., 3] == 0), mn)
     out = rgba.copy()
-    out[small] = 0
+    out[..., :3] = col.astype(np.uint8)
+    out[..., 3] = np.minimum(rgba[..., 3], (alpha * 255).astype(np.uint8))
     return out
 
 
-def cut(rgba, poly):
-    """(inside, rest) of a polygon cut, both without the crumbs the cut line leaves."""
-    m = poly_mask(rgba.shape, poly)
-    inside, rest = rgba.copy(), rgba.copy()
-    inside[~m] = 0
-    rest[m] = 0
-    kept = tidy(inside, 0.1)
-    back = (inside[..., 3] > 0) & (kept[..., 3] == 0)  # crumbs of the cut piece stay where they were
-    rest[back] = inside[back]
-    return kept, tidy(rest)
+def drop_head_ring(rgba):
+    """A hat's drawn head-hole ring: dark pixels around the enclosed transparent hole that do not touch the hat's own
+    coloured pixels go transparent (alpha only)."""
+    a = rgba[..., 3] > 32
+    hole = ndi.binary_fill_holes(a) & ~a
+    lab, n = ndi.label(hole)
+    if n == 0:
+        return rgba
+    sizes = ndi.sum(np.ones(lab.shape), lab, range(1, n + 1))
+    hole = lab == int(np.argmax(sizes)) + 1
+    rgb = rgba[..., :3].astype(float)
+    dark = a & (rgb.max(-1) < 70)
+    coloured = a & ~dark
+    near_hole = ndi.binary_dilation(hole, iterations=8)
+    ring = dark & near_hole & ~ndi.binary_dilation(coloured, iterations=3)
+    ring = ndi.binary_dilation(ring, iterations=1) & dark
+    out = rgba.copy()
+    out[ring, 3] = 0
+    return out
 
 
 def main_piece(rgba):
@@ -116,59 +162,47 @@ def main_piece(rgba):
             continue
         if sl[1].start == 0 or sl[1].stop == w:
             drop |= lab == i
-    # the soft rim of a dropped scrap (alpha <= 16) goes with it
     drop = ndi.binary_dilation(drop, iterations=2) & ~ndi.binary_dilation(lab == main, iterations=1)
     out = rgba.copy()
     out[drop] = 0
     return out
 
 
-def hood_split(rgba):
-    """(interior, shell): the hood's dark inside (thick dark region, thin outlines opened away) vs the rest."""
-    f = rgba.astype(float)
-    lum = 0.3 * f[..., 0] + 0.59 * f[..., 1] + 0.11 * f[..., 2]
-    dark = (lum < 80) & (rgba[..., 3] > 128)
-    core = ndi.binary_opening(dark, iterations=5)
-    lab, n = ndi.label(core)
-    k = int(np.argmax(ndi.sum(core, lab, range(1, n + 1)))) + 1
-    m = ndi.binary_fill_holes(ndi.binary_dilation(lab == k, iterations=5) & dark)
-    inner, shell = rgba.copy(), rgba.copy()
-    inner[~m] = 0
-    shell[m] = 0
-    return inner, shell
-
-
-def do_import(src):
-    src = pathlib.Path(src)
-    for hero_dir in sorted(p for p in src.iterdir() if p.is_dir()):
-        hero = hero_dir.name
+def do_import(sheets_dir, old_dir):
+    sheets_dir, old_dir = pathlib.Path(sheets_dir), pathlib.Path(old_dir)
+    keyed = {}
+    for name, (f, how) in SHEETS.items():
+        rgba = np.array(Image.open(sheets_dir / f).convert('RGBA'))
+        if how == 'white':
+            alpha, col = key_white(rgba[..., :3].astype(float))
+            rgba = np.dstack([col, alpha * 255]).astype(np.uint8)
+        keyed[name] = rgba
+    for hero, pieces in PIECES.items():
         dst = OUT / hero
         dst.mkdir(parents=True, exist_ok=True)
-        for f in sorted(hero_dir.glob(f'{hero}_*.png')):
-            layer = f.stem[len(hero) + 1:]
-            rgba = main_piece(np.array(Image.open(f).convert('RGBA')))
-            if layer == 'head' and hero in HOODS:
-                inner, shell = hood_split(rgba)
-                Image.fromarray(inner).save(dst / 'head_back.png')
-                Image.fromarray(shell).save(dst / 'head_front.png')
-                print(hero, 'head -> head_back + head_front')
-                continue
-            if layer == 'head' and hero in DANGLES:
-                dangle, rgba = cut(rgba, DANGLES[hero])
-                Image.fromarray(dangle).save(dst / 'head_dangle.png')  # same canvas as the hat: same placement
-                print(hero, 'head -> head + head_dangle')
-            if layer == 'body' and hero in SLEEVES:
-                Image.fromarray(rgba).save(dst / 'garment.png')  # uncut: what the coat covers, sleeves included
-                left, rgba = cut(rgba, SLEEVES[hero][0])
-                far, rgba = cut(rgba, SLEEVES[hero][1])
-                crop(left).save(dst / 'sleeve_L.png')
-                crop(left).transpose(Image.FLIP_LEFT_RIGHT).save(dst / 'sleeve_R.png')  # mirrored for the right arm
-                crop(far).save(dst / 'sleeve_far.png')
-                Image.fromarray(rgba).save(dst / 'torso.png')
-                print(hero, 'body -> torso + sleeve_L (+ mirrored sleeve_R) + sleeve_far')
-                continue
-            Image.fromarray(rgba).save(dst / f'{layer}.png')
-            print(hero, layer)
+        for old in dst.glob('*.png'):  # the first delivery's cuts are gone
+            old.unlink()
+            pathlib.Path(str(old) + '.meta').unlink(missing_ok=True)
+        for layer, (sheet, x0, y0, x1, y1) in pieces.items():
+            src = keyed[sheet]
+            P = 6
+            box = src[max(0, y0 - P):y1 + P, max(0, x0 - P):x1 + P].copy()
+            # only components that lie mostly inside the box (no neighbouring piece's edge)
+            lab, n = ndi.label(box[..., 3] > 0)
+            inner = np.zeros(lab.shape, bool); inner[P:-P, P:-P] = True
+            keep = [i for i in range(1, n + 1) if (inner & (lab == i)).sum() > 0.6 * (lab == i).sum()]
+            box[~np.isin(lab, keep)] = 0
+            if layer == 'head' and hero in FRAMES:
+                box = key_face_hole(box)
+            if layer == 'head' and sheet == 'alchemist':
+                box = drop_head_ring(box)
+            ys, xs = np.where(box[..., 3] > 0)
+            box = box[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+            Image.fromarray(box).save(dst / f'{layer}.png')
+        for name in OLD_PROPS.get(hero, []):
+            rgba = main_piece(np.array(Image.open(old_dir / hero / f'{hero}_{name}.png').convert('RGBA')))
+            Image.fromarray(rgba).save(dst / f'{name}.png')
+        print(hero, ', '.join(sorted(p.stem for p in dst.glob('*.png'))))
 
 
 # ---- fit: hood windows and the hidden copies of the base parts -------------------------------------------------------------
@@ -398,8 +432,8 @@ def preview(out, only=None):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) >= 3 and sys.argv[1] == 'import':
-        do_import(sys.argv[2])
+    if len(sys.argv) >= 4 and sys.argv[1] == "import":
+        do_import(sys.argv[2], sys.argv[3])
     elif len(sys.argv) >= 2 and sys.argv[1] == 'fit':
         fit(sys.argv[2:])
     elif len(sys.argv) >= 2 and sys.argv[1] == 'check':
