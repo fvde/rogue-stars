@@ -154,6 +154,38 @@ MonoBehaviour:
     springLength: 0
     bob: 0
     period: 0
+  - name: head
+    sprite: {fileID: 21300000, guid: 457539fe60fc6401fb3c138579eea91c, type: 3}
+    kind: 0
+    bone: head
+    bones: []
+    localPosition: {x: 0.62175, y: 0.0751, z: 0}
+    localRotation: 270
+    spriteOffset: {x: 0, y: 0, z: 0}
+    spriteRotation: 0
+    sortingOrder: 70
+    stiffness: 0
+    damping: 0
+    maxAngle: 0
+    springLength: 0
+    bob: 0
+    period: 0
+  - name: head
+    sprite: {fileID: 0}
+    kind: 4
+    bone: 
+    bones: []
+    localPosition: {x: 0, y: 0, z: 0}
+    localRotation: 0
+    spriteOffset: {x: 0, y: 0, z: 0}
+    spriteRotation: 0
+    sortingOrder: 0
+    stiffness: 0
+    damping: 0
+    maxAngle: 0
+    springLength: 0
+    bob: 0
+    period: 0
   - name: prop_prayer_beads
     sprite: {fileID: 21300000, guid: bff5ddc41abd14b288c0d30afd64e13d, type: 3}
     kind: 3
@@ -170,5 +202,5 @@ MonoBehaviour:
     springLength: 0
     bob: 0.04
     period: 2.2
-  hideAntennae: 0
+  hideAntennae: 1
   arms: []

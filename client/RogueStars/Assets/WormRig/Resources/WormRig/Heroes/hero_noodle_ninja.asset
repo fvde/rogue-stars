@@ -154,32 +154,32 @@ MonoBehaviour:
     springLength: 0
     bob: 0
     period: 0
-  - name: head_back
-    sprite: {fileID: 21300000, guid: c3eec90a9abab4a7689deb5d10388af4, type: 3}
+  - name: head
+    sprite: {fileID: 21300000, guid: 926b2fd3ca1194edab5e5b9a65958a45, type: 3}
     kind: 0
     bone: head
     bones: []
-    localPosition: {x: 0.6249999, y: -0.07750007, z: 0}
+    localPosition: {x: 0.56014997, y: -0.41389996, z: 0}
     localRotation: 270
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
-    sortingOrder: 62
+    sortingOrder: 70
     stiffness: 0
     damping: 0
     maxAngle: 0
     springLength: 0
     bob: 0
     period: 0
-  - name: head_front
-    sprite: {fileID: 21300000, guid: 3c2bf6040d2894726bfe08f90b1f6f6b, type: 3}
-    kind: 0
-    bone: head
+  - name: head
+    sprite: {fileID: 0}
+    kind: 4
+    bone: 
     bones: []
-    localPosition: {x: 0.6249999, y: -0.07750007, z: 0}
-    localRotation: 270
+    localPosition: {x: 0, y: 0, z: 0}
+    localRotation: 0
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
-    sortingOrder: 75
+    sortingOrder: 0
     stiffness: 0
     damping: 0
     maxAngle: 0
