@@ -125,7 +125,7 @@ namespace RogueStars.Rules.Systems
 
         /// <summary>
         /// Stats of a part: level-1 stats × (1 + forge%) + per-level stats × (level − 1), plus socketed runes. Awakened parts use their
-        /// def's awakened stats (×1.4 level-1 values).
+        /// def's awakened stats (×2 level-1 values).
         /// </summary>
         public static StatBlock PartStats(GameState s, ContentDb c, PartItem p)
         {

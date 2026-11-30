@@ -131,7 +131,7 @@ namespace RogueStars.Client.PlayTests
 
             // 6. the laboratory: a synergy skill node waiting for its signature's level unlock (no packages any more)
             _svc.DevSetFlag(Features.DevUnlockAllFlag, true);
-            foreach (var n in new[] { "lab_atk_1", "lab_hp_1", "lab_def_1", "lab_alien_power_1" }) _svc.State.Lab.Entries[n] = new LabEntry { Level = 2 };
+            foreach (var n in new[] { "lab_atk_1", "lab_hp_1", "lab_def_1", "lab_def_3" }) _svc.State.Lab.Entries[n] = new LabEntry { Level = 2 };
             _app.Open("laboratory");
             yield return Wait(0.8f);
             ((LaboratoryScreen)_app.Router.Current).NodeModal("res_bulwark");

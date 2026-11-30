@@ -45,7 +45,7 @@ namespace RogueStars.Rules.Systems
             return v;
         }
 
-        /// <summary>Worm stats from level + talents + talent stat perks (no parts/hero/mount).</summary>
+        /// <summary>Worm stats from level + talents + completed tiers (+5% ATK/DEF/HP each) + talent stat perks (no parts/hero/mount).</summary>
         public static StatBlock WormBaseStats(GameState s, ContentDb c)
         {
             var w = c.WormConfig;
@@ -65,7 +65,9 @@ namespace RogueStars.Rules.Systems
                     int ranks = done ? btn.MaxRank : Rank(s, btn.Key);
                     if (ranks > 0) b.Add(new StatMod(btn.PerRank.Stat, btn.PerRank.Flat * ranks, btn.PerRank.Percent * ranks));
                 }
-                if (done && tier.Perk != null && tier.Perk.Kind == TalentPerkKinds.Stat) b.Add(tier.Perk.Stat);
+                if (!done) continue;
+                b.AddAll(tier.CompletionStats);
+                if (tier.Perk != null && tier.Perk.Kind == TalentPerkKinds.Stat) b.Add(tier.Perk.Stat);
             }
             return b;
         }

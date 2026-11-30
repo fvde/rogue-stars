@@ -59,16 +59,17 @@ public class PartsTests
     [Fact]
     public void Stats_SlotCoreTimesRarity_PlusRoleStat_PageExamples()
     {
-        // Firebrand Blaster: +85 ATK, +13 per level → +1 372 ATK at 100; +10% fire damage → +30% at 100; awakened ×1.4: 120 / 18, +14% → +42%
+        // Firebrand Blaster: +85 ATK, +13 per level → +1 372 ATK at 100; +10% fire damage → +30% at 100; awakened ×2 (owner 2026-11-30): 170 / 25, +20% → +60%
         var f = C.PartsConfig.Defs[Blaster];
         Assert.Equal(85, PartsSystem.DefStats(C, f, 1).Value(StatId.Atk), 6);
         Assert.Equal(13, f.StatsPerLevel.Single(m => m.Stat == StatId.Atk).Flat, 6);
         Assert.Equal(1372, PartsSystem.DefStats(C, f, 100).Value(StatId.Atk), 6);
         Assert.Equal(10, PartsSystem.DefStats(C, f, 1).Value(StatId.FireDamage), 6);
         Assert.Equal(30, PartsSystem.DefStats(C, f, 100).Value(StatId.FireDamage), 6);
-        Assert.Equal(120, PartsSystem.DefStats(C, f, 1, true).Value(StatId.Atk), 6);
-        Assert.Equal(14, PartsSystem.DefStats(C, f, 1, true).Value(StatId.FireDamage), 6);
-        Assert.Equal(42, PartsSystem.DefStats(C, f, 100, true).Value(StatId.FireDamage), 6);
+        Assert.Equal(170, PartsSystem.DefStats(C, f, 1, true).Value(StatId.Atk), 6);
+        Assert.Equal(25, f.AwakenedStatsPerLevel.Single(m => m.Stat == StatId.Atk).Flat, 6);
+        Assert.Equal(20, PartsSystem.DefStats(C, f, 1, true).Value(StatId.FireDamage), 6);
+        Assert.Equal(60, PartsSystem.DefStats(C, f, 100, true).Value(StatId.FireDamage), 6);
         // a Common +3% crit chance → +9% at its cap 10 (Scrap Keen Claw: ATK 15 + 3 crit chance)
         var claw = C.PartsConfig.Defs["c_arm_keen"];
         Assert.Equal(15, PartsSystem.DefStats(C, claw, 1).Value(StatId.Atk), 6);
@@ -308,7 +309,7 @@ public class PartsTests
         Assert.Equal(1, a.Awaken);
         Assert.Equal(70, s.Wallet.Get(ProgressionCurrencies.PartAwakenCores));
         Assert.Equal("Starburst Blaster", PartsSystem.DisplayName(C, a));
-        Assert.Equal(120 + 10 * 18, PartsSystem.PartStats(s, C, a).Value(StatId.Atk), 6);
+        Assert.Equal(170 + 10 * 25, PartsSystem.PartStats(s, C, a).Value(StatId.Atk), 6);
         Assert.True(PartsSystem.PartStats(s, C, a).Value(StatId.Atk) > atk);
         Assert.Equal(C.PartsConfig.Defs[Blaster].AwakenedSkillIds.Take(4), PartsSystem.PartSkills(C, a)); // the rung still decides how many
         Assert.Contains("already", Fail(e, ref s, new PartAwaken { Uid = p.Uid }));

@@ -91,6 +91,7 @@ namespace RogueStars.Sim
             if (S.City.PriorityCurrency != Currencies.Biomass) Exec(new CitySetPriority { Currency = Currencies.Biomass });
             if (S.City.Buildings.Any(b => CitySystem.ChancesReady(b) >= 1)) Exec(new CityPop());
             SpeedUpTimers();
+            if (Hoarding) return; // "spend only when stuck": collect, but build / dig / upgrade only in a spend pass
 
             // Dig as soon as the next dig is affordable (saved for: DigReserve).
             var patch = S.City.DigPatchId == null ? NextDigPatch() : null;
@@ -405,24 +406,35 @@ namespace RogueStars.Sim
         private const int WormPatienceDays = 5;
         private long _lastWormUpgradeMs;
 
-        /// <summary>Next node: lowest level first (spread), stat nodes before skill nodes (power), shallow rows first.</summary>
+        /// <summary>
+        /// Next node: the cheapest next level first (costs grow with depth and level, so this spreads levels and opens deeper
+        /// tiers once the shallow ones cost more), stat nodes before skill nodes on a tie (power), then shallow rows, then id.
+        /// </summary>
         private LabResearchDef NextResearch() => C.LabResearch.Values
             .Where(d => LaboratorySystem.BlockReason(S, C, d) == null)
-            .OrderBy(d => LaboratorySystem.Entry(S, d.Id).Level).ThenBy(d => d.Kind == LabNodeKind.Stat ? 0 : 1).ThenBy(d => d.Tier)
+            .OrderBy(d => LaboratorySystem.NextDataCost(S, C, d)).ThenBy(d => d.Kind == LabNodeKind.Stat ? 0 : 1).ThenBy(d => d.Tier)
             .ThenBy(d => d.Id, StringComparer.Ordinal).FirstOrDefault();
 
-        private bool LabDataShort => Unlocked(Features.Laboratory) && LaboratorySystem.Running(S) < LaboratorySystem.Slots(S, C)
-                                     && Bal(Currencies.Data) < LaboratorySystem.NextDataCost(S, C);
+        private bool LabDataShort
+        {
+            get
+            {
+                if (!Unlocked(Features.Laboratory) || LaboratorySystem.Running(S) >= LaboratorySystem.Slots(S, C)) return false;
+                var next = NextResearch();
+                return next != null && Bal(Currencies.Data) < LaboratorySystem.NextDataCost(S, C, next);
+            }
+        }
 
         private void Lab()
         {
             if (!Unlocked(Features.Laboratory)) return;
             foreach (var kv in S.Lab.Entries.OrderBy(k => k.Key, StringComparer.Ordinal).ToList())
                 if (kv.Value.ResearchingLevel > 0 && Now >= LaboratorySystem.ReadyAtMs(S, kv.Key)) Exec(new LabCollect { ResearchId = kv.Key });
+            if (Hoarding) return;
             for (int guard = 0; guard < 4 && LaboratorySystem.Running(S) < LaboratorySystem.Slots(S, C); guard++)
             {
                 var next = NextResearch();
-                if (next == null || Bal(Currencies.Data) < LaboratorySystem.NextDataCost(S, C)) return;
+                if (next == null || Bal(Currencies.Data) < LaboratorySystem.NextDataCost(S, C, next)) return;
                 if (!Ok(new LabResearch { ResearchId = next.Id })) return;
             }
         }
@@ -433,6 +445,7 @@ namespace RogueStars.Sim
 
         private void Gacha()
         {
+            if (Hoarding) return;
             // Diamond shop: daily token packs are the cheapest tokens (40–50 Diamonds per pull).
             foreach (var id in new[] { "daily_alien_tokens", "daily_part_tokens", "daily_blueprint_tokens" })
             {

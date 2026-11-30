@@ -115,7 +115,7 @@ public class RunIntegrationTests
         var def = e.Content.LabResearch["res_burning_soul"];
         Assert.Equal("build the Laboratory in the City", e.Execute(ref s, new LabResearch { ResearchId = def.Id }, T0).Error);
         string lab = TestHelpers.WithLaboratory(e, s);
-        long nominal = LaboratorySystem.NextNominalMs(s, e.Content);
+        long nominal = LaboratorySystem.NextNominalMs(s, e.Content, def);
         Assert.True(e.Execute(ref s, new LabResearch { ResearchId = def.Id }, T0).Ok);
         var t1 = TimerSystem.Find(s, LaboratorySystem.TimerKind, def.Id)!;
         Assert.Equal((long)Math.Ceiling(nominal / 1.1), t1.DurationMs); // Laboratory level 1: +10% speed
@@ -128,8 +128,8 @@ public class RunIntegrationTests
         CitySystem.Building(s, lab).Level = 10;
         double pct = CitySystem.ResearchSpeedPct(s, e.Content);
         Assert.Equal(20, pct, 6);
-        long nominal2 = LaboratorySystem.NextNominalMs(s, e.Content);
-        Assert.True(nominal2 > nominal, "every research makes the next one longer");
+        long nominal2 = LaboratorySystem.NextNominalMs(s, e.Content, def);
+        Assert.True(nominal2 > nominal, "a node's next level takes longer");
         Assert.True(e.Execute(ref s, new LabResearch { ResearchId = def.Id }, ready + 10 * Min).Ok);
         var t2 = TimerSystem.Find(s, LaboratorySystem.TimerKind, def.Id)!;
         Assert.Equal((long)Math.Ceiling(nominal2 / (1 + pct / 100.0)), t2.DurationMs);

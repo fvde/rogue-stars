@@ -46,6 +46,29 @@ namespace RogueStars.Rules.Content
         /// <summary>Biomass cost of completing this tier (rank-up) once every button is capped.</summary>
         public long RankUpCost;
         public TalentPerk Perk;
+        /// <summary>Stats every completed tier grants on top of its perk (owner 2026-11-30: +5% ATK, DEF and HP of the worm's base stats).</summary>
+        public List<StatMod> CompletionStats = new List<StatMod>();
+
+        /// <summary>What completing the tier gives, in words: "+5% ATK, DEF, HP" plus the perk, if any.</summary>
+        public string RewardText()
+        {
+            var text = CompletionText(CompletionStats);
+            if (Perk == null) return text;
+            return text.Length > 0 ? text + " · " + Perk.Description : Perk.Description;
+        }
+
+        /// <summary>"+5% ATK, DEF, HP" when every stat has the same percent, else each stat on its own.</summary>
+        public static string CompletionText(List<StatMod> stats)
+        {
+            if (stats.Count == 0) return "";
+            bool same = true;
+            foreach (var m in stats) same &= m.Flat == 0 && m.Percent == stats[0].Percent;
+            var names = new List<string>();
+            foreach (var m in stats) names.Add(same ? Short(m.Stat) : "+" + (m.Percent != 0 ? m.Percent + "% " : m.Flat + " ") + Short(m.Stat));
+            return same ? "+" + stats[0].Percent + "% " + string.Join(", ", names) : string.Join(", ", names);
+        }
+
+        private static string Short(StatId s) => s == StatId.Atk ? "ATK" : s == StatId.Def ? "DEF" : s == StatId.Hp ? "HP" : s.ToString();
     }
 
     [Serializable]
@@ -78,6 +101,9 @@ namespace RogueStars.Rules.Content
         /// <summary>Worm level curve, base stats, talent road and power weights (Progression).</summary>
         public readonly WormConfig WormConfig = new WormConfig();
 
+        /// <summary>Percent ATK, DEF and HP each completed talent tier gives (of the worm's base stats).</summary>
+        public const double TalentTierPct = 5;
+
         partial void BuildWorm()
         {
             var w = WormConfig;
@@ -103,7 +129,10 @@ namespace RogueStars.Rules.Content
             w.MilestoneStats.Add(new StatMod(StatId.Atk, 0, 3));
             w.MilestoneStats.Add(new StatMod(StatId.Def, 0, 3));
 
-            // Talent road: 60 tiers, ~one tier per worm level band, perks cycle through the five perk types.
+            // Talent road: 60 tiers, ~one tier per worm level band. Every completed tier gives +5% ATK, DEF and HP (owner 2026-11-30:
+            // "make completion of a tier noticeably strong"); the extra perks keep their places in the cycle of five: Stamina, run
+            // coins, and every 10th tier a draft reroll. The Speed and crit-chance perks are gone and the +2% ATK perk is folded into
+            // the +5% (same stat).
             for (int t = 0; t < 60; t++)
             {
                 double scale = 1 + t * 0.35;
@@ -113,16 +142,15 @@ namespace RogueStars.Rules.Content
                 tier.Buttons.Add(new TalentButton { Key = "hp", PerRank = new StatMod(StatId.Hp, Math.Round(15 * scale)), MaxRank = maxRank, CostBase = cost });
                 tier.Buttons.Add(new TalentButton { Key = "atk", PerRank = new StatMod(StatId.Atk, Math.Round(3 * scale, 1)), MaxRank = maxRank, CostBase = cost });
                 tier.Buttons.Add(new TalentButton { Key = "def", PerRank = new StatMod(StatId.Def, Math.Round(1.5 * scale, 1)), MaxRank = maxRank, CostBase = cost });
+                tier.CompletionStats.Add(new StatMod(StatId.Atk, 0, TalentTierPct));
+                tier.CompletionStats.Add(new StatMod(StatId.Def, 0, TalentTierPct));
+                tier.CompletionStats.Add(new StatMod(StatId.Hp, 0, TalentTierPct));
                 switch (t % 5)
                 {
                     case 0: tier.Perk = new TalentPerk { Kind = TalentPerkKinds.StaminaCap, Value = 5, Description = "+5 max Stamina" }; break;
                     case 1: tier.Perk = new TalentPerk { Kind = TalentPerkKinds.RunCoinsPercent, Value = 4, Description = "+4% run coins" }; break;
-                    case 2: tier.Perk = new TalentPerk { Kind = TalentPerkKinds.Stat, Stat = new StatMod(StatId.Speed, 3), Description = "+3 Speed" }; break;
-                    case 3: tier.Perk = new TalentPerk { Kind = TalentPerkKinds.Stat, Stat = new StatMod(StatId.CritChance, 0.5), Description = "+0.5% crit chance" }; break;
-                    default:
-                        tier.Perk = t % 10 == 4
-                            ? new TalentPerk { Kind = TalentPerkKinds.DraftRerolls, Value = 1, Description = "+1 draft reroll per run" }
-                            : new TalentPerk { Kind = TalentPerkKinds.Stat, Stat = new StatMod(StatId.Atk, 0, 2), Description = "+2% ATK" };
+                    case 4:
+                        if (t % 10 == 4) tier.Perk = new TalentPerk { Kind = TalentPerkKinds.DraftRerolls, Value = 1, Description = "+1 draft reroll per run" };
                         break;
                 }
                 w.TalentTiers.Add(tier);

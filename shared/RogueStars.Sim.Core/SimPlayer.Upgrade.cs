@@ -11,6 +11,7 @@ namespace RogueStars.Sim
     {
         private void UpgradeAll()
         {
+            if (Hoarding) return;
             UseTime(Timing.Upgrades);
             Worm();
             Parts();

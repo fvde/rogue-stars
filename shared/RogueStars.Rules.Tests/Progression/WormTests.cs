@@ -60,10 +60,17 @@ public class WormTests
             Ok(e, ref s, new WormTalentUpgrade { Button = b.Key, Ranks = b.MaxRank });
             Assert.Contains("cap", Fail(e, ref s, new WormTalentUpgrade { Button = b.Key }));
         }
-        var hpBefore = WormSystem.WormBaseStats(s, C).Value(StatId.Hp);
+        var before = WormSystem.WormBaseStats(s, C);
         Ok(e, ref s, new WormTalentTierUp());
         Assert.Equal(1, s.Worm.TalentTiersDone);
-        Assert.Equal(hpBefore, WormSystem.WormBaseStats(s, C).Value(StatId.Hp), 6); // completed tier keeps its stats
+        // a completed tier keeps its stats and adds +5% ATK, DEF and HP (owner 2026-11-30)
+        var after = WormSystem.WormBaseStats(s, C);
+        foreach (var st in new[] { StatId.Hp, StatId.Atk, StatId.Def })
+        {
+            Assert.Equal(before.Flat[st], after.Flat[st], 6);
+            Assert.Equal(before.Value(st) * 1.05, after.Value(st), 6);
+        }
+        Assert.Equal("+5% ATK, DEF, HP · +5 max Stamina", tier.RewardText());
         // Tier 0 perk = stamina cap, applied through the economy regen-bonus provider.
         Assert.Equal(TalentPerkKinds.StaminaCap, tier.Perk.Kind);
         e.Settle(s, TestHelpers.T0 + 1000);

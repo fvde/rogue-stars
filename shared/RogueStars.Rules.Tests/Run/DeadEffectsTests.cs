@@ -348,7 +348,7 @@ public class DeadEffectsTests
     }
 
     /// <summary>
-    /// Loot Luck (lab Salvage Algorithms, Salvage Yard, the Salvage Yard / Blueprint Relay collection) used to be read by nothing.
+    /// Loot Luck (Salvage Yard, the Salvage Yard / Blueprint Relay collection) used to be read by nothing.
     /// It is the % chance of a bonus item on every run loot roll: 100 points double every roll, 10 points add items on some runs.
     /// </summary>
     [Fact]
@@ -365,21 +365,6 @@ public class DeadEffectsTests
         int more = 0;
         for (long seed = 1; seed <= 12; seed++) if (LootRun(30, seed).items > LootRun(0, seed).items) more++;
         Assert.InRange(more, 1, 11); // a chance, not a sure thing
-    }
-
-    /// <summary>The lab node reaches the worm: Salvage Algorithms Lv5 = 10 loot-luck points in the loadout.</summary>
-    [Fact]
-    public void SalvageAlgorithms_GivesLootLuckPoints()
-    {
-        var node = C.LabNode("lab_loot_luck")!;
-        Assert.Equal(LabNodeKind.Stat, node.Kind);
-        var e = TestHelpers.Engine();
-        var s = TestHelpers.NewPlayer(e);
-        double before = e.BuildLoadout(s, TestHelpers.T0).WormStats.Value(StatId.LootLuck);
-        s.Lab.Entries["lab_loot_luck"] = new LabEntry { Level = 5, Enabled = true };
-        double after = e.BuildLoadout(s, TestHelpers.T0).WormStats.Value(StatId.LootLuck);
-        Assert.Equal(10, after - before, 6);
-        Assert.Contains("bonus loot chance", node.Description);
     }
 
     // ---- drones came back as sidekicks (sidekick pass); enemy summons are the bosses' guards ------------------------

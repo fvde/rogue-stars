@@ -418,6 +418,7 @@ namespace RogueStars.Client.Screens
             Kit.Ribbon(body, "Talent tier " + (tier.Index + 1), new Color32(0x8A, 0x5A, 0x3C, 255), 76);
             bool levelOk = State.Worm.Level >= tier.RequiredWormLevel;
             if (!levelOk) Note(body, "Requires worm level " + tier.RequiredWormLevel);
+            Ui.Label(body, "Complete the tier: " + tier.RewardText(), 24, Theme.Gold, TextAnchor.MiddleCenter, "TierReward");
             var row = Ui.Row(body, 330, 12, null, 0, "TalentCards");
             bool allCapped = true;
             foreach (var b in tier.Buttons)
@@ -452,12 +453,13 @@ namespace RogueStars.Client.Screens
                 allCapped && levelOk && State.Wallet.CanAfford(Currencies.Biomass, tier.RankUpCost));
         }
 
+        /// <summary>The tier's glyph: its perk's, or "%" for a tier whose reward is the +5% ATK / DEF / HP alone.</summary>
         private static string PerkGlyph(TalentPerk p) =>
-            p == null ? "" : p.Kind == TalentPerkKinds.StaminaCap ? "ST" : p.Kind == TalentPerkKinds.RunCoinsPercent ? "$" : p.Kind == TalentPerkKinds.DraftRerolls ? "RR" :
+            p == null ? "%" : p.Kind == TalentPerkKinds.StaminaCap ? "ST" : p.Kind == TalentPerkKinds.RunCoinsPercent ? "$" : p.Kind == TalentPerkKinds.DraftRerolls ? "RR" :
             p.Stat != null && StatLook.TryGetValue(p.Stat.Stat, out var l) ? l.abbr : "+";
 
         private static Color PerkColor(TalentPerk p) =>
-            p == null ? Theme.Border : p.Kind == TalentPerkKinds.StaminaCap ? Theme.Warn : p.Kind == TalentPerkKinds.RunCoinsPercent ? Theme.Hex(0xE3C567) :
+            p == null ? Theme.Gold : p.Kind == TalentPerkKinds.StaminaCap ? Theme.Warn : p.Kind == TalentPerkKinds.RunCoinsPercent ? Theme.Hex(0xE3C567) :
             p.Kind == TalentPerkKinds.DraftRerolls ? Theme.Purple : p.Stat != null && StatLook.TryGetValue(p.Stat.Stat, out var l) ? l.color : Theme.Blue;
 
         private sealed class TrackItem { public int Level; public string Kind, Title, Text, Glyph; public Color Color; public bool Done; }
@@ -477,7 +479,7 @@ namespace RogueStars.Client.Screens
             var items = new List<TrackItem>();
             foreach (var t in cfg.TalentTiers)
                 if (t.RequiredWormLevel >= lo && t.RequiredWormLevel <= hi)
-                    items.Add(new TrackItem { Level = t.RequiredWormLevel, Kind = "tier", Title = "Tier " + (t.Index + 1), Text = t.Perk != null ? t.Perk.Description : "", Done = t.Index < ci,
+                    items.Add(new TrackItem { Level = t.RequiredWormLevel, Kind = "tier", Title = "Tier " + (t.Index + 1), Text = t.RewardText(), Done = t.Index < ci,
                         Glyph = PerkGlyph(t.Perk), Color = PerkColor(t.Perk) });
             if (cfg.MilestoneEvery > 0)
                 for (int l = cfg.MilestoneEvery; l <= hi; l += cfg.MilestoneEvery)

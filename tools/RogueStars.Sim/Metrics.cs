@@ -93,13 +93,20 @@ public static class Metrics
     public static int LabDone(GameState s) => s.Lab.Entries.Values.Sum(e => e.Level);
     public static int LabTotal(ContentDb c) => c.LabResearch.Values.Sum(d => d.Levels.Count);
 
-    /// <summary>Share of the tree's nominal research hours completed (the k-th research takes LabTuning.Hours(k)).</summary>
+    /// <summary>Share of the tree's nominal research hours completed (level L of a tier-t node takes LabTuning.Hours(t, L)).</summary>
     public static double LabHoursPct(GameState s, ContentDb c)
     {
-        int defaults = c.LabResearch.Values.Count(d => d.DefaultResearched);
-        int done = Math.Max(0, LabDone(s) - defaults), total = LabTotal(c) - defaults;
         double h = 0, all = 0;
-        for (int k = 0; k < total; k++) { all += c.LabTuning.Hours(k); if (k < done) h += c.LabTuning.Hours(k); }
+        foreach (var d in c.LabResearch.Values)
+        {
+            int have = LaboratorySystem.Entry(s, d.Id).Level;
+            for (int lv = d.DefaultResearched ? 2 : 1; lv <= d.Levels.Count; lv++)
+            {
+                double x = c.LabTuning.Hours(d.Tier, lv);
+                all += x;
+                if (lv <= have) h += x;
+            }
+        }
         return all <= 0 ? 0 : 100.0 * h / all;
     }
 

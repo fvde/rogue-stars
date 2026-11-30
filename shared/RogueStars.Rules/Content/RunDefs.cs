@@ -983,10 +983,10 @@ namespace RogueStars.Rules.Content
     }
 
     /// <summary>
-    /// Laboratory node (one tree, four branches; docs/design/GDD.md §5). Skill nodes: level N unlocks/upgrades the draft-pool
+    /// Laboratory node (one tree, five branches; docs/design/GDD.md §5). Skill nodes: level N unlocks/upgrades the draft-pool
     /// skill Levels[N-1].SkillId. Stat nodes: level N gives Levels[N-1].Stats to the loadout. Level 1 needs the prerequisites
-    /// (any or all of <see cref="Requires"/>); higher levels need the previous level. Time and Data cost do not depend on the
-    /// node but on how many levels the player has researched so far (<see cref="LabTuningDef"/>).
+    /// (any or all of <see cref="Requires"/>, each at level 1); higher levels need the previous level. Time and Data cost depend
+    /// on the node's <see cref="Tier"/> and the level being researched (<see cref="LabTuningDef"/>).
     /// </summary>
     [Serializable]
     public sealed class LabResearchDef
@@ -995,9 +995,9 @@ namespace RogueStars.Rules.Content
         public string Name;
         public string Description;
         public LabNodeKind Kind;
-        /// <summary>UI grouping: "offense", "defense", "elements", "command".</summary>
+        /// <summary>UI grouping: "offense", "defense", "vitality", "elements", "command".</summary>
         public string Branch;
-        /// <summary>Depth in the branch (1 = root row).</summary>
+        /// <summary>Depth in the tree (1 = root row; 1 + the deepest prerequisite's tier): sets the research cost and time.</summary>
         public int Tier = 1;
         public List<LabLevelDef> Levels = new List<LabLevelDef>();
         public bool DefaultResearched;
@@ -1009,25 +1009,42 @@ namespace RogueStars.Rules.Content
     }
 
     /// <summary>
-    /// Laboratory pacing. The k-th research level a player starts (k = levels researched or running, beyond the default
-    /// ones) takes <c>BaseHours × Growth^k</c> nominal hours and costs <c>ceil(DataBase × hours^DataExponent)</c> Data,
-    /// whatever the node: every research makes the next one longer and dearer. Durations are shortened by the Laboratory building boon
-    /// (CitySystem.ResearchSpeedPct, Laboratory levels).
-    /// Sizing (docs/design/GDD.md §5, docs/balance/progression-report.md): ~28.7k nominal hours and ~93k Data in total.
+    /// Laboratory pacing (owner, 2026-11-30): a research's cost depends on the node's depth (tier) and the level researched, not
+    /// on how much the player has researched before. Level L of a tier-t node takes <c>TierHours[t] × LevelMult[L]</c> nominal
+    /// hours and costs <c>TierData[t] × LevelMult[L]</c> Data, both rounded to player-friendly numbers (<see cref="NiceData"/>,
+    /// <see cref="NiceHours"/>). Durations are shortened by the Laboratory building boon (CitySystem.ResearchSpeedPct).
+    /// Sizing (docs/design/GDD.md §5): the whole tree ≈ 107k Data and ≈ 25k nominal hours, 60% of it in tiers 8–10.
     /// </summary>
     [Serializable]
     public sealed class LabTuningDef
     {
-        public double BaseHours = 1.5;
-        public double Growth = 1.0355;
-        /// <summary>Data cost of the k-th research: DataBase × Hours(k)^DataExponent (early research relatively dearer).</summary>
-        public double DataBase = 14, DataExponent = 0.75;
+        /// <summary>Nominal hours of level 1 per tier (index 0 = tier 1; deeper tiers use the last entry).</summary>
+        public double[] TierHours = { 1, 2, 4, 7, 12, 20, 35, 60, 100, 160 };
+        /// <summary>Data of level 1 per tier (index 0 = tier 1).</summary>
+        public double[] TierData = { 10, 16, 24, 40, 60, 100, 160, 250, 400, 650 };
+        /// <summary>Cost multiplier per level researched (index 0 = level 1).</summary>
+        public double[] LevelMult = { 1, 1.5, 2, 2.5, 3 };
         /// <summary>At most this many research slots (the Laboratory building: 1, +1 at 5★ and 10★).</summary>
         public int MaxSlots = 3;
         /// <summary>Research started while the first slot is busy takes this many times longer (1: every Laboratory slot is equal).</summary>
         public double AnnexDurationMult = 1;
 
-        public double Hours(int k) => BaseHours * Math.Pow(Growth, Math.Max(0, k));
-        public long DataCost(int k) => (long)Math.Ceiling(DataBase * Math.Pow(Hours(k), DataExponent) - 1e-9);
+        private static double At(double[] table, int index) => table[Math.Max(0, Math.Min(table.Length - 1, index))];
+
+        /// <summary>Nominal hours of researching <paramref name="level"/> (1-based) of a node at <paramref name="tier"/>.</summary>
+        public double Hours(int tier, int level) => NiceHours(At(TierHours, tier - 1) * At(LevelMult, level - 1));
+
+        /// <summary>Data cost of researching <paramref name="level"/> (1-based) of a node at <paramref name="tier"/>.</summary>
+        public long DataCost(int tier, int level) => NiceData(At(TierData, tier - 1) * At(LevelMult, level - 1));
+
+        /// <summary>Round Data: whole numbers below 10, then steps of 5 (below 100), 10 (below 1 000), 50 (below 10 000), 100.</summary>
+        public static long NiceData(double x)
+        {
+            double step = x < 10 ? 1 : x < 100 ? 5 : x < 1000 ? 10 : x < 10000 ? 50 : 100;
+            return Math.Max(1, (long)(Math.Floor(x / step + 0.5) * step));
+        }
+
+        /// <summary>Round hours: quarter hours below 4 h, whole hours above.</summary>
+        public static double NiceHours(double h) => h < 4 ? Math.Max(0.25, Math.Floor(h * 4 + 0.5) / 4) : Math.Floor(h + 0.5);
     }
 }

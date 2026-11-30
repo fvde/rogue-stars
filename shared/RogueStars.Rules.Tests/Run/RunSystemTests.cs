@@ -587,12 +587,12 @@ public class LaboratoryTests
         s.Wallet.Add(Currencies.Data, 5000);
         Assert.Equal(0, LaboratorySystem.ResearchIndex(s, e.Content));
         Assert.True(RunTestKit.Exec(e, ref s, new LabResearch { ResearchId = "res_burning_soul" }).Ok);
-        Assert.Equal(5000 - tuning.DataCost(0), s.Wallet.Get(Currencies.Data));
+        Assert.Equal(5000 - tuning.DataCost(1, 1), s.Wallet.Get(Currencies.Data)); // tier 1, level 1
         Assert.Equal(1, LaboratorySystem.ResearchIndex(s, e.Content));
         Assert.Contains("busy", RunTestKit.Exec(e, ref s, new LabResearch { ResearchId = "lab_atk_1" }).Error); // one slot
         Assert.False(RunTestKit.Exec(e, ref s, new LabCollect { ResearchId = "res_burning_soul" }).Ok); // not ready
         long ready = LaboratorySystem.ReadyAtMs(s, "res_burning_soul");
-        Assert.Equal(TestHelpers.T0 + LaboratorySystem.DurationMs(s, e.Content, (long)Math.Round(tuning.Hours(0) * 3_600_000)), ready);
+        Assert.Equal(TestHelpers.T0 + LaboratorySystem.DurationMs(s, e.Content, (long)Math.Round(tuning.Hours(1, 1) * 3_600_000)), ready);
         Assert.True(RunTestKit.Exec(e, ref s, new LabCollect { ResearchId = "res_burning_soul" }, ready).Ok);
         Assert.Contains("lab_burning_soul", e.BuildLoadout(s, ready).DraftPoolSkillIds);
 
@@ -601,12 +601,12 @@ public class LaboratoryTests
         Assert.False(RunTestKit.Exec(e, ref s, new LabToggle { ResearchId = "res_overload", Enabled = true }, ready).Ok);
         Assert.True(RunTestKit.Exec(e, ref s, new LabToggle { ResearchId = "res_burning_soul", Enabled = true }, ready).Ok);
 
-        // upgrade to level 2, finished with a City timer speed-up (Diamonds); the 2nd research is longer and pricier
+        // upgrade to level 2, finished with a City timer speed-up (Diamonds); level 2 is longer and pricier
         s.Wallet.Add(Currencies.Diamonds, 100_000);
         long data = s.Wallet.Get(Currencies.Data);
         Assert.True(RunTestKit.Exec(e, ref s, new LabResearch { ResearchId = "res_burning_soul" }, ready).Ok);
-        Assert.Equal(data - tuning.DataCost(1), s.Wallet.Get(Currencies.Data));
-        Assert.True(tuning.Hours(1) > tuning.Hours(0));
+        Assert.Equal(data - tuning.DataCost(1, 2), s.Wallet.Get(Currencies.Data));
+        Assert.True(tuning.Hours(1, 2) > tuning.Hours(1, 1));
         var timer = TimerSystem.Find(s, LaboratorySystem.TimerKind, "res_burning_soul")!;
         Assert.True(RunTestKit.Exec(e, ref s, new TimerSpeedUp { TimerId = timer.Id, Method = SpeedUpMethod.Diamonds }, ready).Ok);
         Assert.True(RunTestKit.Exec(e, ref s, new LabCollect { ResearchId = "res_burning_soul" }, ready).Ok);
@@ -618,7 +618,7 @@ public class LaboratoryTests
     }
 
     [Fact]
-    public void Tree_PrerequisitesAnyAndAll_StatNodesFeedTheLoadout()
+    public void Tree_PrerequisitesAtLevelOne_StatNodesFeedTheLoadout_CostByTierAndLevel()
     {
         var e = TestHelpers.Engine();
         var s = TestHelpers.NewPlayer(e);
@@ -634,21 +634,45 @@ public class LaboratoryTests
                 Assert.True(RunTestKit.Exec(e, ref s, new LabCollect { ResearchId = id }, t).Ok);
             }
         }
-        // Row 2 needs any row-1 node of the branch at level 2.
-        Assert.Contains("prerequisites", RunTestKit.Exec(e, ref s, new LabResearch { ResearchId = "lab_def_1" }, t).Error);
-        Research("lab_hp_1", 1);
-        Assert.Contains("prerequisites", RunTestKit.Exec(e, ref s, new LabResearch { ResearchId = "lab_def_1" }, t).Error);
+        // A deeper node opens once the node above it has level 1 (owner, 2026-11-30).
+        Assert.Contains("prerequisites", RunTestKit.Exec(e, ref s, new LabResearch { ResearchId = "lab_hp_3" }, t).Error);
         double hpBefore = e.BuildLoadout(s, t).WormStats.Percent.TryGetValue(StatId.Hp, out var hb) ? hb : 0;
         Research("lab_hp_1", 1);
-        Assert.Equal(hpBefore + 1, e.BuildLoadout(s, t).WormStats.Percent[StatId.Hp], 6); // +1% per level
-        Research("lab_def_1", 1);
+        Assert.Equal(hpBefore + 1, e.BuildLoadout(s, t).WormStats.Percent[StatId.Hp], 6); // tier 1: +1% per level
+        var tier2 = e.Content.LabNode("lab_hp_3")!;
+        Assert.Equal(2, tier2.Tier);
+        Assert.True(LaboratorySystem.PrerequisitesMet(s, e.Content, tier2));
+        Assert.False(LaboratorySystem.PrerequisitesMet(s, e.Content, e.Content.LabNode("lab_hp_4")!)); // the other chain
+        // cost by tier and next level, whatever was researched before
+        Assert.Equal(e.Content.LabTuning.DataCost(2, 1), LaboratorySystem.NextDataCost(s, e.Content, tier2));
+        Assert.Equal(e.Content.LabTuning.DataCost(1, 2), LaboratorySystem.NextDataCost(s, e.Content, e.Content.LabNode("lab_hp_1")!));
+        Assert.True(e.Content.LabTuning.DataCost(2, 1) > e.Content.LabTuning.DataCost(1, 1));
+        Research("lab_hp_3", 1);
+        Assert.Equal(hpBefore + 2, e.BuildLoadout(s, t).WormStats.Percent[StatId.Hp], 6);
         // Stat nodes cannot be toggled.
         Assert.Contains("only skill", RunTestKit.Exec(e, ref s, new LabToggle { ResearchId = "lab_hp_1", Enabled = false }, t).Error);
         // Capstones need all prerequisites.
-        var cap = e.Content.LabResearch["lab_damage_reduction"];
+        var cap = e.Content.LabResearch["res_shatter"];
         Assert.True(cap.RequireAll);
+        Assert.All(cap.Requires, r => Assert.Equal(1, r.Level));
         Assert.False(LaboratorySystem.PrerequisitesMet(s, e.Content, cap));
-        Assert.Equal(e.Content.LabTuning.DataCost(LaboratorySystem.ResearchIndex(s, e.Content)), LaboratorySystem.NextDataCost(s, e.Content));
+    }
+
+    [Fact]
+    public void Tree_RemovedNodes_IgnoredOnLoad_RunningResearchStopped()
+    {
+        var e = TestHelpers.Engine();
+        var s = TestHelpers.NewPlayer(e);
+        TestHelpers.WithLaboratory(e, s);
+        // an old save: crit and alien power nodes researched, a removed node still researching
+        s.Lab.Entries["lab_crit_chance"] = new LabEntry { Level = 3, Enabled = true };
+        s.Lab.Entries["lab_alien_power_1"] = new LabEntry { Level = 0, ResearchingLevel = 1, ReadyAtMs = TestHelpers.T0 + 1000 };
+        e.Settle(s, TestHelpers.T0);
+        Assert.Equal(0, s.Lab.Entries["lab_alien_power_1"].ResearchingLevel);
+        Assert.Equal(0, LaboratorySystem.Running(s));
+        var lo = e.BuildLoadout(s, TestHelpers.T0);
+        Assert.False(lo.WormStats.Percent.ContainsKey(StatId.CritChance));
+        Assert.Equal(0, LaboratorySystem.ResearchIndex(s, e.Content));
     }
 
     [Fact]
@@ -674,26 +698,24 @@ public class LaboratoryTests
         CitySystem.Building(s, lab).Level = 10;
         Assert.Equal(20, CitySystem.ResearchSpeedPct(s, e.Content), 6);
         for (int i = 0; i < 3; i++)
-            Assert.True(RunTestKit.Exec(e, ref s, new LabResearch { ResearchId = new[] { "lab_hp_1", "lab_atk_1", "lab_alien_power_1" }[i] }, t).Ok);
+            Assert.True(RunTestKit.Exec(e, ref s, new LabResearch { ResearchId = new[] { "lab_hp_1", "lab_atk_1", "lab_def_1" }[i] }, t).Ok);
         Assert.Contains("busy", RunTestKit.Exec(e, ref s, new LabResearch { ResearchId = "res_burning_soul" }, t).Error);
     }
 
     /// <summary>
     /// The laboratory's size (docs/design/GDD.md §5): even perfect play with one slot (all 3 ad speed-ups at the start of
     /// every timer = ×0.85³, the daily free speed-up every day, the strongest Laboratory building boon) cannot finish the
-    /// tree in 365 days. (With the Research Annex from day 1 it now could: the skill tuning pass removed Treasure Sense and
-    /// Drone Bay, 10 research levels; the owner adds lab skills later, which restores that guard.)
+    /// tree in 365 days; without the boon one slot needs well over a year.
     /// </summary>
     [Fact]
     public void Tree_CannotBeFinishedInYearOne_EvenWithPerfectPlay()
     {
         var c = ContentDb.Default;
-        int levels = c.LabResearch.Values.Sum(d => d.Levels.Count - (d.DefaultResearched ? 1 : 0));
-        double total = 0;
-        for (int k = 0; k < levels; k++) total += c.LabTuning.Hours(k);
-        // ≈ 1.5–2 years of perfect play with one slot and no building boon (36 nodes after the skill tuning pass removed Treasure
-        // Sense and Drone Bay; the owner adds lab skills later)
-        Assert.InRange(total, 20_000, 32_000);
+        double total = 0; long data = 0;
+        foreach (var d in c.LabResearch.Values)
+            for (int lv = d.DefaultResearched ? 2 : 1; lv <= d.Levels.Count; lv++) { total += c.LabTuning.Hours(d.Tier, lv); data += c.LabTuning.DataCost(d.Tier, lv); }
+        Assert.InRange(total, 20_000, 32_000); // ≈ 25k nominal hours
+        Assert.InRange(data, 90_000, 130_000); // ≈ 107k Data
 
         var lab = c.Blueprints["bp_laboratory"];
         var boon = lab.Boons.Single(b => b.Kind == BoonKind.ResearchSpeedPct);
@@ -703,17 +725,14 @@ public class LaboratoryTests
         // Nominal research hours one slot clears in a year at best.
         double oneSlot = 365 * (24 + freeHoursPerDay) * (1 + maxBoon / 100.0) / ads;
         Assert.True(total > oneSlot, $"tree {total:0} h vs one slot {oneSlot:0} h");
-        // A second slot needs a 5★ Laboratory (a single Mythic: months of pulls, City design "Mythic pace").
-        // Without the building boon one slot needs about two years.
         double plain = 365 * (24 + freeHoursPerDay) / ads;
-        Assert.InRange(total / plain, 1.35, 2.3); // ≈ 1.4 years with 36 nodes (≈ 2 with 38)
+        Assert.InRange(total / plain, 1.2, 2.3);
     }
 
     [Fact]
-    public void Tree_Has38NodesInFourBranches_MixingStatsAndSkills_NoPackages()
+    public void Tree_OnlyAtkDefHpStatNodes_60Nodes200PctEach_TierIsDepth()
     {
         var c = ContentDb.Default;
-        Assert.Equal(38, c.LabResearch.Count); // 36 + the Mythic nodes Plague and Shatter (owner, 2026-11-26); the six packages went (biome design)
         Assert.DoesNotContain(c.LabResearch.Values, d => d.Branch == "packages");
         // the synergy skill nodes hang off the stat nodes and wait for their signature's level unlock (Combo is a start synergy)
         Assert.Null(c.LabNode("res_chain_strikes")!.RequiresFeature);
@@ -722,21 +741,40 @@ public class LaboratoryTests
         Assert.Equal(Features.SignatureCounter, c.LabNode("res_retaliation")!.RequiresFeature);
         Assert.Equal(Features.SignatureCounter, c.LabNode("res_bulwark")!.RequiresFeature);
         Assert.Equal(Features.SignatureAlien, c.LabNode("res_pack_tactics")!.RequiresFeature);
-        Assert.All(c.LabResearch.Values, d => Assert.All(d.Requires, r => Assert.NotNull(c.LabNode(r.ResearchId))));
-        foreach (var branch in new[] { "offense", "defense", "elements", "command" })
+        // stat nodes: ATK / DEF / HP percent (20 nodes each, +200% maxed) plus the three element damage nodes
+        var elements = new[] { StatId.FireDamage, StatId.IceDamage, StatId.LightningDamage, StatId.PoisonDamage, StatId.BleedDamage };
+        foreach (var stat in new[] { StatId.Atk, StatId.Def, StatId.Hp })
         {
-            var nodes = c.LabResearch.Values.Where(d => d.Branch == branch).ToList();
-            Assert.Contains(nodes, d => d.Kind == LabNodeKind.Stat);
-            Assert.Contains(nodes, d => d.Kind == LabNodeKind.Skill);
+            var nodes = c.LabResearch.Values.Where(d => d.Kind == LabNodeKind.Stat && d.Levels[0].Stats.Any(m => m.Stat == stat)).ToList();
+            Assert.Equal(20, nodes.Count);
+            Assert.Equal(200, nodes.Sum(d => d.Levels[^1].Stats.Single().Percent), 6);
+            Assert.All(nodes, d => Assert.All(d.Levels, lv => Assert.Equal(Math.Round(lv.Stats[0].Percent), lv.Stats[0].Percent)));
+            // deeper nodes give more per level
+            Assert.True(nodes.Where(d => d.Tier == 10).All(d => d.Levels[0].Stats[0].Percent > nodes.First(n => n.Tier == 1).Levels[0].Stats[0].Percent));
         }
+        foreach (var d in c.LabResearch.Values.Where(d => d.Kind == LabNodeKind.Stat))
+            Assert.All(d.Levels, lv => Assert.All(lv.Stats, m => Assert.True(m.Stat is StatId.Atk or StatId.Def or StatId.Hp || elements.Contains(m.Stat), d.Id + " " + m.Stat)));
+        Assert.Equal(3, c.LabResearch.Values.Count(d => d.Kind == LabNodeKind.Stat && d.Levels[0].Stats.All(m => elements.Contains(m.Stat))));
+        foreach (var branch in new[] { "offense", "defense", "vitality", "elements", "command" })
+            Assert.Contains(c.LabResearch.Values, d => d.Branch == branch);
         foreach (var d in c.LabResearch.Values)
         {
-            foreach (var r in d.Requires) Assert.NotNull(c.LabNode(r.ResearchId));
-            if (d.Kind == LabNodeKind.Stat)
-                foreach (var lv in d.Levels) Assert.All(lv.Stats, m => Assert.InRange(m.Flat + m.Percent, 1, 10));
-            else foreach (var lv in d.Levels) Assert.NotNull(c.Skill(lv.SkillId));
-            if (d.Tier > 1) Assert.NotEmpty(d.Requires);
+            foreach (var r in d.Requires) { Assert.NotNull(c.LabNode(r.ResearchId)); Assert.Equal(1, r.Level); }
+            if (d.Kind == LabNodeKind.Skill) foreach (var lv in d.Levels) Assert.NotNull(c.Skill(lv.SkillId));
+            // the tier is the depth: 1 + the deepest prerequisite's tier (it prices the research)
+            Assert.Equal(d.Requires.Count == 0 ? 1 : 1 + d.Requires.Max(r => c.LabNode(r.ResearchId)!.Tier), d.Tier);
         }
+        // research cost and time: round numbers, growing with tier and level
+        for (int t = 1; t <= 10; t++)
+            for (int lv = 1; lv <= ContentDb.LabLevels; lv++)
+            {
+                long data = c.LabTuning.DataCost(t, lv);
+                Assert.True(data < 10 || data % 5 == 0, $"tier {t} lv {lv}: {data}");
+                double h = c.LabTuning.Hours(t, lv);
+                Assert.Equal(h < 4 ? Math.Round(h * 4) / 4 : Math.Round(h), h, 6);
+                if (lv > 1) Assert.True(data > c.LabTuning.DataCost(t, lv - 1) && h > c.LabTuning.Hours(t, lv - 1));
+                if (t > 1) Assert.True(data > c.LabTuning.DataCost(t - 1, lv) && h > c.LabTuning.Hours(t - 1, lv));
+            }
     }
 
     [Fact]

@@ -78,7 +78,8 @@ public static class Endless
         if (mount != null && mount.Level < mc.MaxLevel(mount.Stars)) r[4] = Per(mc.LevelFuelCosts[mount.Level], Currencies.Fuel, frontier);
 
         int darkMax = (int)s.Counter(RunSystem.DarkSideMaxCounter);
-        if (darkMax >= 1 && Metrics.LabDone(s) < Metrics.LabTotal(c)) r[5] = Per(LaboratorySystem.NextDataCost(s, c), Currencies.Data, c.DarkSideLevel(darkMax));
+        if (darkMax >= 1 && Metrics.LabDone(s) < Metrics.LabTotal(c)) r[5] = Per(c.LabResearch.Values.Where(d => LaboratorySystem.Entry(s, d.Id).Level < d.Levels.Count)
+            .Min(d => LaboratorySystem.NextDataCost(s, c, d)), Currencies.Data, c.DarkSideLevel(darkMax));
         return r;
     }
 

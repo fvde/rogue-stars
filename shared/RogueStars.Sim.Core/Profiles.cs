@@ -51,6 +51,11 @@ namespace RogueStars.Sim
         public long DiamondReserve;
         /// <summary>Completes building/lab/breeding timers with Diamonds.</summary>
         public bool RushesTimers;
+        /// <summary>
+        /// "Spend only when stuck": hoards every resource (no worm, part, hero, mount, Lab, pull or City spending) until a main
+        /// campaign run is lost, then spends everything in one pass and retries (SimPlayer.StuckLog records each failure).
+        /// </summary>
+        public bool HoardsUntilStuck;
         public bool IsSpender => BuysNoAds || MonthlyBudgetCents > 0;
 
         public static readonly SpendProfile F2P = new() { Name = "F2P", DiamondRefillsPerDay = 1, DiamondReserve = 300 };
@@ -64,9 +69,11 @@ namespace RogueStars.Sim
             Name = "Whale", BuysNoAds = true, BuysDailyDiamonds = true, BuysMonthlyPass = true, BuysSeasonPass = true,
             MonthlyBudgetCents = 30_000, DiamondRefillsPerDay = 5, DiamondReserve = 0, RushesTimers = true,
         };
+        /// <summary>F2P that spends only after failing a campaign level (progression review); not part of <see cref="All"/>.</summary>
+        public static readonly SpendProfile Stuck = new() { Name = "Stuck", DiamondRefillsPerDay = 1, DiamondReserve = 300, HoardsUntilStuck = true };
         public static readonly SpendProfile[] All = { F2P, Dolphin, Whale };
 
-        public static SpendProfile ByName(string n) => All.First(p => p.Name.Equals(n, StringComparison.OrdinalIgnoreCase));
+        public static SpendProfile ByName(string n) => All.Append(Stuck).First(p => p.Name.Equals(n, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>

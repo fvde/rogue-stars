@@ -818,7 +818,7 @@ namespace RogueStars.Client.Screens
             Modal("Awaken " + pv.NameBefore, b =>
             {
                 Ui.Label(b, pv.NameBefore + "  →  " + pv.NameAfter, Theme.FontLarge, Theme.Warn, TextAnchor.MiddleCenter).name = "AwakenNames";
-                Note(b, "Once per part. Level, ladder step, runes and Forge are kept; level-1 stats ×1.4 and all five skills become their awakened versions.");
+                Note(b, "Once per part. Level, ladder step, runes and Forge are kept; level-1 stats ×2 and all five skills become their awakened versions.");
                 var stats = Ui.Column(b, 2, 0, null, "AwakenStats");
                 var keys = new List<StatId>();
                 foreach (var k in pv.StatsAfter.Flat.Keys) if (!keys.Contains(k)) keys.Add(k);
