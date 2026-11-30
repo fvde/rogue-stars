@@ -475,6 +475,9 @@ namespace RogueStars.Client.Screens
                 var life = spaceBack.gameObject.AddComponent<HubSpaceLife>(); // rebuilt with the centre
                 life.Back = spaceBack; life.Front = spaceFront; life.Scale = _s; life.Height = _h;
                 life.Planet = new Vector2(540, cy); life.Radius = size / 2; life.Invasion = Sky == ArtCatalog.SkyInvasion;
+                // the worm's body (its art is square, the figure about the middle 60% of its width)
+                float wy = top + (WormSize - WormShown / 2) * k, ws = WormShown * k;
+                life.Worm = new Rect(538.5f - ws * 0.3f, wy - ws / 2, ws * 0.6f, ws);
             }
             if (parts) PlanetAmbient(cy, size);
             BuildCrashSite(cy, size * 0.33f); // the fireplace, the saucer and the Launch Pod (from the Aliens unlock)

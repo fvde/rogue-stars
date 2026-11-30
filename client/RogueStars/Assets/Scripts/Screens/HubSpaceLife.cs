@@ -26,6 +26,11 @@ namespace RogueStars.Client.Screens
         public Vector2 Planet;
         public float Radius = 370;
         public bool Invasion;
+        /// <summary>
+        /// The worm standing on the planet (same units as <see cref="Planet"/>): no ship flies or lands across it (owner,
+        /// 2026-12-01: ships in front of the planet passed behind the worm), so every path keeps clear of it.
+        /// </summary>
+        public Rect Worm;
 
         private System.Random _rng;
         private float _nextComet, _nextShip, _nextInvader, _time;
@@ -109,19 +114,35 @@ namespace RogueStars.Client.Screens
         {
             var art = ArtCatalog.HubSpace(Ships[_rng.Next(Ships.Length)]);
             if (art == null) return;
+            // a landing spot on the planet's upper face, beside the worm, reached on a curve that never crosses it
+            Vector2 spot = default, from = default, c1 = default, c2 = default;
+            bool found = false;
+            for (int attempt = 0; attempt < 24 && !found; attempt++)
+            {
+                float ang = R(-55, 55) * Mathf.Deg2Rad;
+                spot = Planet + new Vector2(Mathf.Sin(ang) * Radius * 0.55f, -Mathf.Cos(ang) * Radius * 0.42f);
+                from = Offscreen();
+                c1 = Bend(from, spot, 0.3f);
+                c2 = Bend(from, spot, 0.75f) + new Vector2(0, -R(60, 140));
+                found = Clear(from, c1, c2, spot, 190);
+            }
+            if (!found) return; // no clear way this time: the next ship tries again
             _shipBusy = true;
-            // a landing spot on the planet's upper face
-            float ang = R(-55, 55) * Mathf.Deg2Rad;
-            var spot = Planet + new Vector2(Mathf.Sin(ang) * Radius * 0.55f, -Mathf.Cos(ang) * Radius * 0.42f);
-            var from = Offscreen();
-            var land = NewMover(Front, art, "Ship", from, Bend(from, spot, 0.3f), Bend(from, spot, 0.75f) + new Vector2(0, -R(60, 140)), spot,
-                R(4.5f, 6.5f), 190, 70, new Color(0.55f, 0.95f, 1f, 0.7f), 0.035f, ArtNose);
+            var land = NewMover(Front, art, "Ship", from, c1, c2, spot, R(4.5f, 6.5f), 190, 70, new Color(0.55f, 0.95f, 1f, 0.7f), 0.035f, ArtNose);
             land.Hold = R(2f, 4f);
             land.Done = () =>
             {
-                var to = Offscreen();
-                var up = NewMover(Front, art, "Ship", spot, spot + new Vector2(0, -R(120, 220)), Bend(spot, to, 0.6f), to,
-                    R(3.5f, 5f), 70, 200, new Color(0.55f, 0.95f, 1f, 0.75f), 0.03f, ArtNose);
+                Vector2 to = default, u1 = default, u2 = default;
+                bool ok = false;
+                for (int attempt = 0; attempt < 24 && !ok; attempt++)
+                {
+                    to = Offscreen();
+                    u1 = spot + new Vector2(0, -R(120, 220));
+                    u2 = Bend(spot, to, 0.6f);
+                    ok = Clear(spot, u1, u2, to, 200);
+                }
+                if (!ok) { u1 = spot + new Vector2(spot.x < Worm.center.x ? -200 : 200, -60); to = new Vector2(spot.x < Worm.center.x ? -220 : Width + 220, spot.y - 300); u2 = Vector2.Lerp(u1, to, 0.5f); }
+                var up = NewMover(Front, art, "Ship", spot, u1, u2, to, R(3.5f, 5f), 70, 200, new Color(0.55f, 0.95f, 1f, 0.75f), 0.03f, ArtNose);
                 up.Rt.SetSiblingIndex(0);
                 up.Done = () => _shipBusy = false;
             };
@@ -133,10 +154,29 @@ namespace RogueStars.Client.Screens
             var art = ArtCatalog.HubSpace(Invaders[_rng.Next(Invaders.Length)]);
             if (art == null || portal == null) return;
             var from = Pos(portal);
-            var near = Planet + new Vector2(R(-Radius, Radius) * 0.8f, R(-Radius * 0.6f, Radius * 0.2f));
-            var to = Offscreen();
-            NewMover(Front, art, "Invader", from, Vector2.Lerp(from, near, 0.5f) + new Vector2(R(-120, 120), R(-80, 80)), near, to,
-                R(3.5f, 5f), 20, 150, new Color(1f, 0.35f, 0.85f, 0.7f), 0.035f, ArtNose);
+            for (int attempt = 0; attempt < 24; attempt++)
+            {
+                var near = Planet + new Vector2(R(-Radius, Radius) * 0.8f, R(-Radius * 0.6f, Radius * 0.2f));
+                var to = Offscreen();
+                var c1 = Vector2.Lerp(from, near, 0.5f) + new Vector2(R(-120, 120), R(-80, 80));
+                if (!Clear(from, c1, near, to, 150)) continue;
+                NewMover(Front, art, "Invader", from, c1, near, to, R(3.5f, 5f), 20, 150, new Color(1f, 0.35f, 0.85f, 0.7f), 0.035f, ArtNose);
+                return;
+            }
+        }
+
+        /// <summary>A flight curve keeps the ship (of <paramref name="size"/>) clear of the worm all the way.</summary>
+        public bool Clear(Vector2 p0, Vector2 p1, Vector2 p2, Vector2 p3, float size)
+        {
+            if (Worm.width <= 0) return true;
+            var keep = new Rect(Worm.xMin - size * 0.45f, Worm.yMin - size * 0.45f, Worm.width + size * 0.9f, Worm.height + size * 0.9f);
+            for (int i = 0; i <= 48; i++)
+            {
+                float t = i / 48f, u = 1 - t;
+                var p = u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3;
+                if (keep.Contains(p)) return false;
+            }
+            return true;
         }
 
         private void PlacePortals()

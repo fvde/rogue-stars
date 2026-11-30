@@ -66,12 +66,33 @@ namespace RogueStars.Client.Tests
         [Test]
         public void AFixedPath_HasTheBossAtItsEnd_AndTheBarShowsTheWay()
         {
-            var run = StartRun(4, BoardShape.Fixed);
+            var run = StartRun(9, BoardShape.Fixed);
             Assert.That(run.BossTile, Is.EqualTo(run.BoardEnd));
             var world = Open().World;
             Assert.That(world.BossTileDrawn, Is.EqualTo(run.BossTile));
-            Assert.That(RunPresentation.BossClock(C, run).Fill, Is.EqualTo(0f).Within(1e-4f), "the worm is at the start");
-            Assert.That(RunPresentation.ApproachText(run), Does.StartWith("Boss in "));
+            var clock = RunPresentation.BossClock(C, run);
+            Assert.That(clock.Fill, Is.EqualTo(0f).Within(1e-4f), "the worm is at the start");
+            Assert.That(RunPresentation.ApproachText(run), Does.StartWith("Boss in ").And.EndWith(" tiles"));
+            Assert.That(clock.DistanceText, Does.EndWith("tiles to the boss"));
+            // the minibosses' lairs on the path, marked on the bar where they stand
+            var lairs = run.Tiles.FindAll(t => t.TileId == "miniboss");
+            Assert.That(lairs.Count, Is.EqualTo(C.RunTuning.MinibossesPerRun));
+            Assert.That(clock.Markers.Count, Is.EqualTo(lairs.Count));
+            foreach (var m in clock.Markers) Assert.That(m.At, Is.InRange(0.05f, 0.98f));
+        }
+
+        [Test]
+        public void HomeShips_FlyClearOfTheWorm()
+        {
+            var go = new GameObject("Life");
+            try
+            {
+                var life = go.AddComponent<HubSpaceLife>();
+                life.Worm = new Rect(480, 300, 120, 200);
+                Assert.That(life.Clear(new Vector2(0, 400), new Vector2(300, 400), new Vector2(700, 400), new Vector2(1080, 400), 100), Is.False, "straight across the worm");
+                Assert.That(life.Clear(new Vector2(0, 900), new Vector2(300, 900), new Vector2(700, 900), new Vector2(1080, 900), 100), Is.True, "well below it");
+            }
+            finally { Object.DestroyImmediate(go); }
         }
 
         [Test]

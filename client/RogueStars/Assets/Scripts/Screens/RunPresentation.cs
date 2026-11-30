@@ -43,6 +43,8 @@ namespace RogueStars.Client.Screens
         public string RollText;
         /// <summary>"Boss in 23" (steps to the boss's tile, RunSystem.StepsToBoss), "Boss here!" on the worm's tile; null without one.</summary>
         public string ApproachText;
+        /// <summary>A fixed path: "42 tiles to the boss", written on the bar (null otherwise).</summary>
+        public string DistanceText;
         public readonly List<BossClockMarker> Markers = new List<BossClockMarker>();
     }
 
@@ -109,6 +111,19 @@ namespace RogueStars.Client.Screens
                 : run.Awakening / 100.0;
             var info = new BossClockInfo { Fill = (float)Math.Max(0, Math.Min(1, fill)), RollText = RunScreen.RollText(c, run), ApproachText = ApproachText(run) };
             if (run.Mode == RunMode.Burrow) return info; // floors have no minibosses
+            if (run.Shape == BoardShape.Fixed && run.BossTile >= 0 && run.BossTile < run.Tiles.Count && run.Tiles[run.BossTile].X > 0)
+            {
+                // a fixed path: the bar is the way to the boss — its lairs where they stand on the path, the tiles still to go
+                float end = run.Tiles[run.BossTile].X;
+                int here = run.Tiles[run.Position].X;
+                var onPath = run.Tiles.FindAll(t => t.TileId == "miniboss");
+                onPath.Sort((a, b) => a.X.CompareTo(b.X));
+                foreach (var t in onPath)
+                    info.Markers.Add(new BossClockMarker { At = t.X / end, Passed = t.Cleared || t.X < here });
+                int steps = RunSystem.StepsToBoss(run);
+                if (steps > 0) info.DistanceText = steps + (steps == 1 ? " tile" : " tiles") + " to the boss";
+                return info;
+            }
             var level = c.RunLevel(run.LevelId);
             bool lairs = level != null && level.FixedTiles.Exists(ft => ft.TileId == "miniboss");
             int n = lairs ? c.RunTuning.MinibossesPerRun : 0;
@@ -121,7 +136,7 @@ namespace RogueStars.Client.Screens
         public static string ApproachText(ActiveRun run)
         {
             int steps = RunSystem.StepsToBoss(run);
-            return steps < 0 ? null : steps == 0 ? "Boss here!" : "Boss in " + steps;
+            return steps < 0 ? null : steps == 0 ? "Boss here!" : "Boss in " + steps + (run.Shape == BoardShape.Fixed ? " tiles" : "");
         }
 
         // ---- skill tray ---------------------------------------------------------------------------

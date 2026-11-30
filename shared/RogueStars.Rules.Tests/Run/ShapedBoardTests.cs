@@ -91,6 +91,13 @@ public class ShapedBoardTests(ITestOutputHelper output)
             Assert.All(tiles, t => Assert.NotNull(t.TileId));
             Assert.All(tiles, t => Assert.Equal(look, t.Look));
             if (shape == BoardShape.Fixed) Assert.DoesNotContain(tiles, t => C.BoardTiles.TryGetValue(t.TileId, out var d) && d.Category == TileCategory.BossTile);
+            // minibosses stand on the path on both shapes: the run's lairs, on tiles every way passes
+            if (level.FixedTiles.Any(f => f.TileId == "miniboss"))
+            {
+                var lairs = tiles.Where(t => t.TileId == "miniboss").ToList();
+                Assert.Equal(C.RunTuning.MinibossesPerRun, lairs.Count);
+                Assert.All(lairs, l => Assert.Contains(l.Id, mainPath));
+            }
             int forks = tiles.Count(t => t.Next.Count > 1);
             forkCounts.Add(forks);
 

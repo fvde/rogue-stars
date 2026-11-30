@@ -180,6 +180,14 @@ namespace RogueStars.Client.Screens
                 rt.pivot = new Vector2(0.5f, 0.5f);
                 rt.sizeDelta = new Vector2(10, 42);
             }
+            if (!string.IsNullOrEmpty(info.DistanceText))
+            {
+                // a fixed path: how far the boss still is, on the bar itself
+                var dist = Ui.Display(track, info.DistanceText, 22, Color.white, TextAnchor.MiddleCenter, "BossDistance");
+                dist.textWrappingMode = TextWrappingModes.NoWrap;
+                dist.raycastTarget = false;
+                Ui.Stretch(dist.rectTransform);
+            }
             var boss = Ui.Display(row, "BOSS", 30, BossPink, TextAnchor.MiddleRight, "BossLabel");
             boss.textWrappingMode = TextWrappingModes.NoWrap;
             Ui.Size(boss, 90, 44, 0);
