@@ -1,0 +1,1740 @@
+fileFormatVersion: 2
+guid: 71c64ec1f4c6b4e0387bac44a0be82d4
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -542335825286145414
+    second: sleeve_R_turned_0
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 182.64839
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: sleeve_R_turned_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 141
+        height: 149
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a7ad9d8b07c3978f0800000000000000
+      internalID: -542335825286145414
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones:
+    - name: upper_R
+      guid: 4cb3c4ae5bbe3436684eaaf4e37456a9
+      position: {x: 38.84703, y: 78.0251, z: 0}
+      rotation: {x: 0, y: 0, z: -0.26979488, w: 0.9629178}
+      length: 39.547176
+      parentId: -1
+      color:
+        serializedVersion: 2
+        rgba: 4294967295
+    - name: fore_R
+      guid: 51e9f57dfd98d47e6a670610c5fb15ba
+      position: {x: 39.547176, y: 0.000002175053, z: 0}
+      rotation: {x: 0, y: 0, z: 0.0029702398, w: 0.9999955}
+      length: 39.938026
+      parentId: 0
+      color:
+        serializedVersion: 2
+        rgba: 4294967295
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 1537655665
+    vertices:
+    - {x: 72, y: 8}
+    - {x: 80, y: 8}
+    - {x: 80, y: 16}
+    - {x: 72, y: 16}
+    - {x: 88, y: 8}
+    - {x: 88, y: 16}
+    - {x: 96, y: 8}
+    - {x: 96, y: 16}
+    - {x: 104, y: 8}
+    - {x: 104, y: 16}
+    - {x: 64, y: 16}
+    - {x: 72, y: 24}
+    - {x: 64, y: 24}
+    - {x: 80, y: 24}
+    - {x: 88, y: 24}
+    - {x: 96, y: 24}
+    - {x: 104, y: 24}
+    - {x: 112, y: 16}
+    - {x: 112, y: 24}
+    - {x: 56, y: 24}
+    - {x: 64, y: 32}
+    - {x: 56, y: 32}
+    - {x: 72, y: 32}
+    - {x: 80, y: 32}
+    - {x: 88, y: 32}
+    - {x: 96, y: 32}
+    - {x: 104, y: 32}
+    - {x: 112, y: 32}
+    - {x: 120, y: 24}
+    - {x: 120, y: 32}
+    - {x: 64, y: 40}
+    - {x: 56, y: 40}
+    - {x: 72, y: 40}
+    - {x: 80, y: 40}
+    - {x: 88, y: 40}
+    - {x: 96, y: 40}
+    - {x: 104, y: 40}
+    - {x: 112, y: 40}
+    - {x: 120, y: 40}
+    - {x: 48, y: 40}
+    - {x: 56, y: 48}
+    - {x: 48, y: 48}
+    - {x: 64, y: 48}
+    - {x: 72, y: 48}
+    - {x: 80, y: 48}
+    - {x: 88, y: 48}
+    - {x: 96, y: 48}
+    - {x: 104, y: 48}
+    - {x: 112, y: 48}
+    - {x: 120, y: 48}
+    - {x: 128, y: 40}
+    - {x: 128, y: 48}
+    - {x: 40, y: 48}
+    - {x: 48, y: 56}
+    - {x: 40, y: 56}
+    - {x: 56, y: 56}
+    - {x: 64, y: 56}
+    - {x: 72, y: 56}
+    - {x: 80, y: 56}
+    - {x: 88, y: 56}
+    - {x: 96, y: 56}
+    - {x: 104, y: 56}
+    - {x: 112, y: 56}
+    - {x: 120, y: 56}
+    - {x: 128, y: 56}
+    - {x: 32, y: 56}
+    - {x: 40, y: 64}
+    - {x: 32, y: 64}
+    - {x: 48, y: 64}
+    - {x: 56, y: 64}
+    - {x: 64, y: 64}
+    - {x: 72, y: 64}
+    - {x: 80, y: 64}
+    - {x: 88, y: 64}
+    - {x: 96, y: 64}
+    - {x: 104, y: 64}
+    - {x: 112, y: 64}
+    - {x: 120, y: 64}
+    - {x: 128, y: 64}
+    - {x: 24, y: 64}
+    - {x: 32, y: 72}
+    - {x: 24, y: 72}
+    - {x: 40, y: 72}
+    - {x: 48, y: 72}
+    - {x: 56, y: 72}
+    - {x: 64, y: 72}
+    - {x: 72, y: 72}
+    - {x: 80, y: 72}
+    - {x: 88, y: 72}
+    - {x: 96, y: 72}
+    - {x: 104, y: 72}
+    - {x: 112, y: 72}
+    - {x: 120, y: 72}
+    - {x: 128, y: 72}
+    - {x: 16, y: 72}
+    - {x: 24, y: 80}
+    - {x: 16, y: 80}
+    - {x: 32, y: 80}
+    - {x: 40, y: 80}
+    - {x: 48, y: 80}
+    - {x: 56, y: 80}
+    - {x: 64, y: 80}
+    - {x: 72, y: 80}
+    - {x: 80, y: 80}
+    - {x: 88, y: 80}
+    - {x: 96, y: 80}
+    - {x: 104, y: 80}
+    - {x: 112, y: 80}
+    - {x: 120, y: 80}
+    - {x: 128, y: 80}
+    - {x: 8, y: 80}
+    - {x: 16, y: 88}
+    - {x: 8, y: 88}
+    - {x: 24, y: 88}
+    - {x: 32, y: 88}
+    - {x: 40, y: 88}
+    - {x: 48, y: 88}
+    - {x: 56, y: 88}
+    - {x: 64, y: 88}
+    - {x: 72, y: 88}
+    - {x: 80, y: 88}
+    - {x: 88, y: 88}
+    - {x: 96, y: 88}
+    - {x: 104, y: 88}
+    - {x: 112, y: 88}
+    - {x: 120, y: 88}
+    - {x: 16, y: 96}
+    - {x: 8, y: 96}
+    - {x: 24, y: 96}
+    - {x: 32, y: 96}
+    - {x: 40, y: 96}
+    - {x: 48, y: 96}
+    - {x: 56, y: 96}
+    - {x: 64, y: 96}
+    - {x: 72, y: 96}
+    - {x: 80, y: 96}
+    - {x: 88, y: 96}
+    - {x: 96, y: 96}
+    - {x: 104, y: 96}
+    - {x: 16, y: 104}
+    - {x: 8, y: 104}
+    - {x: 24, y: 104}
+    - {x: 32, y: 104}
+    - {x: 40, y: 104}
+    - {x: 48, y: 104}
+    - {x: 56, y: 104}
+    - {x: 64, y: 104}
+    - {x: 72, y: 104}
+    - {x: 80, y: 104}
+    - {x: 88, y: 104}
+    - {x: 16, y: 112}
+    - {x: 8, y: 112}
+    - {x: 24, y: 112}
+    - {x: 32, y: 112}
+    - {x: 40, y: 112}
+    - {x: 48, y: 112}
+    - {x: 56, y: 112}
+    - {x: 64, y: 112}
+    - {x: 72, y: 112}
+    - {x: 16, y: 120}
+    - {x: 8, y: 120}
+    - {x: 24, y: 120}
+    - {x: 32, y: 120}
+    - {x: 40, y: 120}
+    - {x: 48, y: 120}
+    - {x: 56, y: 120}
+    indices: 0000000003000000020000000000000002000000010000000100000002000000050000000100000005000000040000000400000005000000070000000400000007000000060000000600000007000000090000000600000009000000080000000a0000000c0000000b0000000a0000000b00000003000000030000000b0000000d000000030000000d00000002000000020000000d0000000e000000020000000e00000005000000050000000e0000000f000000050000000f00000007000000070000000f0000001000000007000000100000000900000009000000100000001200000009000000120000001100000013000000150000001400000013000000140000000c0000000c00000014000000160000000c000000160000000b0000000b00000016000000170000000b000000170000000d0000000d00000017000000180000000d000000180000000e0000000e00000018000000190000000e000000190000000f0000000f000000190000001a0000000f0000001a00000010000000100000001a0000001b000000100000001b00000012000000120000001b0000001d000000120000001d0000001c000000150000001f0000001e000000150000001e00000014000000140000001e0000002000000014000000200000001600000016000000200000002100000016000000210000001700000017000000210000002200000017000000220000001800000018000000220000002300000018000000230000001900000019000000230000002400000019000000240000001a0000001a00000024000000250000001a000000250000001b0000001b00000025000000260000001b000000260000001d00000027000000290000002800000027000000280000001f0000001f000000280000002a0000001f0000002a0000001e0000001e0000002a0000002b0000001e0000002b00000020000000200000002b0000002c000000200000002c00000021000000210000002c0000002d000000210000002d00000022000000220000002d0000002e000000220000002e00000023000000230000002e0000002f000000230000002f00000024000000240000002f0000003000000024000000300000002500000025000000300000003100000025000000310000002600000026000000310000003300000026000000330000003200000034000000360000003500000034000000350000002900000029000000350000003700000029000000370000002800000028000000370000003800000028000000380000002a0000002a00000038000000390000002a000000390000002b0000002b000000390000003a0000002b0000003a0000002c0000002c0000003a0000003b0000002c0000003b0000002d0000002d0000003b0000003c0000002d0000003c0000002e0000002e0000003c0000003d0000002e0000003d0000002f0000002f0000003d0000003e0000002f0000003e00000030000000300000003e0000003f000000300000003f00000031000000310000003f0000004000000031000000400000003300000041000000430000004200000041000000420000003600000036000000420000004400000036000000440000003500000035000000440000004500000035000000450000003700000037000000450000004600000037000000460000003800000038000000460000004700000038000000470000003900000039000000470000004800000039000000480000003a0000003a00000048000000490000003a000000490000003b0000003b000000490000004a0000003b0000004a0000003c0000003c0000004a0000004b0000003c0000004b0000003d0000003d0000004b0000004c0000003d0000004c0000003e0000003e0000004c0000004d0000003e0000004d0000003f0000003f0000004d0000004e0000003f0000004e000000400000004f00000051000000500000004f000000500000004300000043000000500000005200000043000000520000004200000042000000520000005300000042000000530000004400000044000000530000005400000044000000540000004500000045000000540000005500000045000000550000004600000046000000550000005600000046000000560000004700000047000000560000005700000047000000570000004800000048000000570000005800000048000000580000004900000049000000580000005900000049000000590000004a0000004a000000590000005a0000004a0000005a0000004b0000004b0000005a0000005b0000004b0000005b0000004c0000004c0000005b0000005c0000004c0000005c0000004d0000004d0000005c0000005d0000004d0000005d0000004e0000005e000000600000005f0000005e0000005f00000051000000510000005f0000006100000051000000610000005000000050000000610000006200000050000000620000005200000052000000620000006300000052000000630000005300000053000000630000006400000053000000640000005400000054000000640000006500000054000000650000005500000055000000650000006600000055000000660000005600000056000000660000006700000056000000670000005700000057000000670000006800000057000000680000005800000058000000680000006900000058000000690000005900000059000000690000006a000000590000006a0000005a0000005a0000006a0000006b0000005a0000006b0000005b0000005b0000006b0000006c0000005b0000006c0000005c0000005c0000006c0000006d0000005c0000006d0000005d0000006e000000700000006f0000006e0000006f00000060000000600000006f0000007100000060000000710000005f0000005f00000071000000720000005f000000720000006100000061000000720000007300000061000000730000006200000062000000730000007400000062000000740000006300000063000000740000007500000063000000750000006400000064000000750000007600000064000000760000006500000065000000760000007700000065000000770000006600000066000000770000007800000066000000780000006700000067000000780000007900000067000000790000006800000068000000790000007a000000680000007a00000069000000690000007a0000007b000000690000007b0000006a0000006a0000007b0000007c0000006a0000007c0000006b0000006b0000007c0000007d0000006b0000007d0000006c000000700000007f0000007e000000700000007e0000006f0000006f0000007e000000800000006f000000800000007100000071000000800000008100000071000000810000007200000072000000810000008200000072000000820000007300000073000000820000008300000073000000830000007400000074000000830000008400000074000000840000007500000075000000840000008500000075000000850000007600000076000000850000008600000076000000860000007700000077000000860000008700000077000000870000007800000078000000870000008800000078000000880000007900000079000000880000008900000079000000890000007a0000007a000000890000008a0000007a0000008a0000007b0000007f0000008c0000008b0000007f0000008b0000007e0000007e0000008b0000008d0000007e0000008d00000080000000800000008d0000008e000000800000008e00000081000000810000008e0000008f000000810000008f00000082000000820000008f000000900000008200000090000000830000008300000090000000910000008300000091000000840000008400000091000000920000008400000092000000850000008500000092000000930000008500000093000000860000008600000093000000940000008600000094000000870000008700000094000000950000008700000095000000880000008c00000097000000960000008c000000960000008b0000008b00000096000000980000008b000000980000008d0000008d00000098000000990000008d000000990000008e0000008e000000990000009a0000008e0000009a0000008f0000008f0000009a0000009b0000008f0000009b00000090000000900000009b0000009c000000900000009c00000091000000910000009c0000009d000000910000009d00000092000000920000009d0000009e000000920000009e0000009300000097000000a00000009f000000970000009f00000096000000960000009f000000a100000096000000a10000009800000098000000a1000000a200000098000000a20000009900000099000000a2000000a300000099000000a30000009a0000009a000000a3000000a40000009a000000a40000009b0000009b000000a4000000a50000009b000000a50000009c000000i
+    edges:
+    - {x: 0, y: 1}
+    - {x: 3, y: 0}
+    - {x: 1, y: 4}
+    - {x: 4, y: 6}
+    - {x: 6, y: 8}
+    - {x: 8, y: 9}
+    - {x: 10, y: 3}
+    - {x: 12, y: 10}
+    - {x: 9, y: 17}
+    - {x: 17, y: 18}
+    - {x: 19, y: 12}
+    - {x: 21, y: 19}
+    - {x: 18, y: 28}
+    - {x: 28, y: 29}
+    - {x: 31, y: 21}
+    - {x: 29, y: 38}
+    - {x: 39, y: 31}
+    - {x: 41, y: 39}
+    - {x: 38, y: 50}
+    - {x: 50, y: 51}
+    - {x: 52, y: 41}
+    - {x: 54, y: 52}
+    - {x: 51, y: 64}
+    - {x: 65, y: 54}
+    - {x: 67, y: 65}
+    - {x: 64, y: 78}
+    - {x: 79, y: 67}
+    - {x: 81, y: 79}
+    - {x: 78, y: 93}
+    - {x: 94, y: 81}
+    - {x: 96, y: 94}
+    - {x: 93, y: 109}
+    - {x: 109, y: 108}
+    - {x: 110, y: 96}
+    - {x: 112, y: 110}
+    - {x: 124, y: 123}
+    - {x: 108, y: 125}
+    - {x: 125, y: 124}
+    - {x: 127, y: 112}
+    - {x: 137, y: 136}
+    - {x: 123, y: 138}
+    - {x: 138, y: 137}
+    - {x: 140, y: 127}
+    - {x: 148, y: 147}
+    - {x: 136, y: 149}
+    - {x: 149, y: 148}
+    - {x: 151, y: 140}
+    - {x: 157, y: 156}
+    - {x: 147, y: 158}
+    - {x: 158, y: 157}
+    - {x: 159, y: 160}
+    - {x: 160, y: 151}
+    - {x: 161, y: 159}
+    - {x: 162, y: 161}
+    - {x: 163, y: 162}
+    - {x: 164, y: 163}
+    - {x: 156, y: 165}
+    - {x: 165, y: 164}
+    weights:
+    - 'weight[0]': 0.6431078
+      'weight[1]': 0.3568922
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.6818106
+      'weight[1]': 0.3181894
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.6431078
+      'weight[1]': 0.3568922
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.58821553
+      'weight[1]': 0.41178444
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.6818106
+      'weight[1]': 0.3181894
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.69924164
+      'weight[1]': 0.3007584
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7412902
+      'weight[1]': 0.2587098
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.758876
+      'weight[1]': 0.24112399
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.77005965
+      'weight[1]': 0.22994037
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.807023
+      'weight[1]': 0.19297706
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.52025765
+      'weight[1]': 0.47974232
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.54282546
+      'weight[1]': 0.45717457
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.52025765
+      'weight[1]': 0.47974232
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.62745
+      'weight[1]': 0.37255
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7185075
+      'weight[1]': 0.28149247
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.8033949
+      'weight[1]': 0.19660509
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.8565343
+      'weight[1]': 0.14346571
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.8091458
+      'weight[1]': 0.19085424
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.86685085
+      'weight[1]': 0.13314912
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.5
+      'weight[1]': 0.5
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.5228478
+      'weight[1]': 0.47715226
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.50784796
+      'weight[1]': 0.49215204
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.54822785
+      'weight[1]': 0.4517722
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.6438409
+      'weight[1]': 0.35615906
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.74303126
+      'weight[1]': 0.25696877
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.84088624
+      'weight[1]': 0.15911382
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.9215416
+      'weight[1]': 0.07845845
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.90977466
+      'weight[1]': 0.09022536
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7771749
+      'weight[1]': 0.22282514
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.86792773
+      'weight[1]': 0.13207228
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.509806
+      'weight[1]': 0.49019408
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.5002396
+      'weight[1]': 0.49976036
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.5525434
+      'weight[1]': 0.44745663
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.66745555
+      'weight[1]': 0.33254445
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.79895955
+      'weight[1]': 0.20104049
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.88038975
+      'weight[1]': 0.11961022
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.92762494
+      'weight[1]': 0.07237508
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.903946
+      'weight[1]': 0.09605396
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.864084
+      'weight[1]': 0.13591596
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.5356094
+      'weight[1]': 0.46439055
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.54715276
+      'weight[1]': 0.4528472
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.60913384
+      'weight[1]': 0.39086616
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.50031203
+      'weight[1]': 0.49968797
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.5431649
+      'weight[1]': 0.45683512
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7195341
+      'weight[1]': 0.28046593
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.8291659
+      'weight[1]': 0.17083411
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.87907165
+      'weight[1]': 0.12092838
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.85113835
+      'weight[1]': 0.14886168
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.8600533
+      'weight[1]': 0.13994674
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.81988245
+      'weight[1]': 0.18011755
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.77951825
+      'weight[1]': 0.22048175
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7788545
+      'weight[1]': 0.22114554
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.6175586
+      'weight[1]': 0.3824414
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.68604136
+      'weight[1]': 0.31395862
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.71733594
+      'weight[1]': 0.28266406
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.68135303
+      'weight[1]': 0.318647
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.57268137
+      'weight[1]': 0.42731866
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.5
+      'weight[1]': 0.5
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.63888067
+      'weight[1]': 0.36111936
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7461622
+      'weight[1]': 0.2538378
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7476786
+      'weight[1]': 0.25232142
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.75578916
+      'weight[1]': 0.24421085
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.746609
+      'weight[1]': 0.25339103
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7614656
+      'weight[1]': 0.23853439
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7351286
+      'weight[1]': 0.2648714
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7169765
+      'weight[1]': 0.2830235
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.82425636
+      'weight[1]': 0.17574368
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.80177265
+      'weight[1]': 0.19822732
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.84446645
+      'weight[1]': 0.15553352
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.82024246
+      'weight[1]': 0.17975752
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7123569
+      'weight[1]': 0.28764307
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.5775223
+      'weight[1]': 0.42247772
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.5235492
+      'weight[1]': 0.47645083
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.6030883
+      'weight[1]': 0.39691165
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.6451576
+      'weight[1]': 0.35484242
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.66525507
+      'weight[1]': 0.3347449
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.68444777
+      'weight[1]': 0.3155522
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.68638575
+      'weight[1]': 0.31361428
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7062769
+      'weight[1]': 0.29372317
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7944611
+      'weight[1]': 0.20553891
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.88998973
+      'weight[1]': 0.11001022
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.8431306
+      'weight[1]': 0.15686944
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.90415376
+      'weight[1]': 0.095846295
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.89957464
+      'weight[1]': 0.10042539
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.8412012
+      'weight[1]': 0.15879878
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7457255
+      'weight[1]': 0.25427455
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.59775513
+      'weight[1]': 0.40224487
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.50936913
+      'weight[1]': 0.4906309
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.5201772
+      'weight[1]': 0.47982287
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.5851395
+      'weight[1]': 0.4148605
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.61580914
+      'weight[1]': 0.3841909
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.63885844
+      'weight[1]': 0.36114156
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.6575154
+      'weight[1]': 0.34248456
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.6553076
+      'weight[1]': 0.3446924
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.80355877
+      'weight[1]': 0.19644126
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.8697331
+      'weight[1]': 0.13026692
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.8303251
+      'weight[1]': 0.16967487
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.9148794
+      'weight[1]': 0.08512061
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.9387385
+      'weight[1]': 0.0612615
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.8613192
+      'weight[1]': 0.13868083
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.8073274
+      'weight[1]': 0.19267263
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.68752056
+      'weight[1]': 0.31247947
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.63659203
+      'weight[1]': 0.36340794
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.53257424
+      'weight[1]': 0.46742576
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.53257424
+      'weight[1]': 0.46742576
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.5851395
+      'weight[1]': 0.4148605
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.61580914
+      'weight[1]': 0.3841909
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.63885844
+      'weight[1]': 0.36114156
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.6575154
+      'weight[1]': 0.34248456
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.6553076
+      'weight[1]': 0.3446924
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.82805973
+      'weight[1]': 0.17194025
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.8198647
+      'weight[1]': 0.18013532
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.81825626
+      'weight[1]': 0.18174374
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.8570602
+      'weight[1]': 0.14293982
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.8905465
+      'weight[1]': 0.1094535
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.8857356
+      'weight[1]': 0.11426445
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.8403989
+      'weight[1]': 0.15960112
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7520931
+      'weight[1]': 0.24790692
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.69606334
+      'weight[1]': 0.30393666
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.63659203
+      'weight[1]': 0.36340794
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.63659203
+      'weight[1]': 0.36340794
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.53257424
+      'weight[1]': 0.46742576
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.5851395
+      'weight[1]': 0.4148605
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.61580914
+      'weight[1]': 0.3841909
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.63885844
+      'weight[1]': 0.36114156
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.6575154
+      'weight[1]': 0.34248456
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.80635846
+      'weight[1]': 0.19364154
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.80002296
+      'weight[1]': 0.19997704
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.82378894
+      'weight[1]': 0.17621107
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.83068013
+      'weight[1]': 0.16931991
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.8322976
+      'weight[1]': 0.16770239
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7919715
+      'weight[1]': 0.2080285
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.73349077
+      'weight[1]': 0.2665092
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.66442484
+      'weight[1]': 0.3355752
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.65651464
+      'weight[1]': 0.3434854
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.65651464
+      'weight[1]': 0.3434854
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.53257424
+      'weight[1]': 0.46742576
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.53257424
+      'weight[1]': 0.46742576
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.61580914
+      'weight[1]': 0.3841909
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 1
+      'boneIndex[1]': 0
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.79155225
+      'weight[1]': 0.20844777
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.79155225
+      'weight[1]': 0.20844777
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7808364
+      'weight[1]': 0.21916363
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.78900516
+      'weight[1]': 0.21099485
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.79235315
+      'weight[1]': 0.20764683
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7539864
+      'weight[1]': 0.24601361
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7212378
+      'weight[1]': 0.27876225
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.69826883
+      'weight[1]': 0.30173114
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.65651464
+      'weight[1]': 0.3434854
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.65651464
+      'weight[1]': 0.3434854
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.65651464
+      'weight[1]': 0.3434854
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.73721236
+      'weight[1]': 0.26278767
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.79155225
+      'weight[1]': 0.20844777
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7468805
+      'weight[1]': 0.2531195
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.74414456
+      'weight[1]': 0.25585544
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.76781297
+      'weight[1]': 0.23218702
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7358277
+      'weight[1]': 0.26417232
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.71524763
+      'weight[1]': 0.28475234
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.69826883
+      'weight[1]': 0.30173114
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.69826883
+      'weight[1]': 0.30173114
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.73721236
+      'weight[1]': 0.26278767
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.73721236
+      'weight[1]': 0.26278767
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.74414456
+      'weight[1]': 0.25585544
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.74414456
+      'weight[1]': 0.25585544
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.74414456
+      'weight[1]': 0.25585544
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.7358277
+      'weight[1]': 0.26417232
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    - 'weight[0]': 0.71524763
+      'weight[1]': 0.28475234
+      'weight[2]': 0
+      'weight[3]': 0
+      'boneIndex[0]': 0
+      'boneIndex[1]': 1
+      'boneIndex[2]': 0
+      'boneIndex[3]': 0
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable: {}
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

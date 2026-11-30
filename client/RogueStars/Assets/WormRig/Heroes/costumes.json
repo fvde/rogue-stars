@@ -23,169 +23,41 @@
      "y": 679.71,
      "scale": 2.1,
      "rot": 0,
-     "order": 65
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -52.41,
-     "kind": "rigid",
-     "x": 403.82,
-     "y": 663.11,
-     "scale": 1.89,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_upper",
-     "file": "sleeve_L_upper.png",
-     "half": "upper",
-     "bone": "upper_L",
-     "order": 62
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -52.41,
-     "kind": "rigid",
-     "x": 403.82,
-     "y": 663.11,
-     "scale": 1.89,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_lower",
-     "file": "sleeve_L_lower.png",
-     "half": "lower",
-     "bone": "fore_L",
-     "order": 63
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -52.41,
-     "kind": "rigid",
-     "x": 403.82,
-     "y": 663.11,
-     "scale": 1.89,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_cuff",
-     "file": "sleeve_L_cuff.png",
-     "half": "cuff",
-     "bone": "hand_L",
      "order": 64
     },
     {
-     "turnFrom": "sleeve_R.png",
-     "turn": 47.45,
-     "kind": "rigid",
-     "x": 839.43,
-     "y": 666.63,
-     "scale": 1.93,
+     "name": "sleeve_L",
+     "file": "sleeve_L_turned.png",
+     "turnFrom": "sleeve_L.png",
+     "turn": -44.26,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 432.34,
+     "y": 625.6,
+     "scale": 2.18,
      "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_upper",
-     "file": "sleeve_R_upper.png",
-     "half": "upper",
-     "bone": "upper_R",
-     "order": 42
+     "order": 65
     },
     {
+     "name": "sleeve_R",
+     "file": "sleeve_R_turned.png",
      "turnFrom": "sleeve_R.png",
-     "turn": 47.45,
-     "kind": "rigid",
-     "x": 839.43,
-     "y": 666.63,
-     "scale": 1.93,
+     "turn": 38.9,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 813.32,
+     "y": 629.72,
+     "scale": 2.19,
      "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_lower",
-     "file": "sleeve_R_lower.png",
-     "half": "lower",
-     "bone": "fore_R",
-     "order": 43
-    },
-    {
-     "turnFrom": "sleeve_R.png",
-     "turn": 47.45,
-     "kind": "rigid",
-     "x": 839.43,
-     "y": 666.63,
-     "scale": 1.93,
-     "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_cuff",
-     "file": "sleeve_R_cuff.png",
-     "half": "cuff",
-     "bone": "hand_R",
-     "order": 44
+     "order": 65
     },
     {
      "name": "body",
@@ -204,28 +76,42 @@
      "kind": "replace"
     },
     {
-     "name": "head",
-     "file": "head_fit.png",
-     "fitFrom": "head.png",
-     "window": "head_window.png",
-     "kind": "rigid",
-     "bone": "head",
-     "x": 625,
-     "y": 300,
-     "scale": 2.5,
-     "rot": 0,
-     "order": 75
+     "name": "hand_R",
+     "kind": "reorder",
+     "order": 67
     },
     {
-     "name": "head_window",
-     "file": "head_window.png",
+     "name": "hand_L",
+     "kind": "reorder",
+     "order": 68
+    },
+    {
      "kind": "rigid",
      "bone": "head",
      "x": 625,
-     "y": 300,
+     "y": 255,
      "scale": 2.5,
      "rot": 0,
-     "order": 67
+     "splitFrom": "head.png",
+     "inset": 18,
+     "name": "head_back",
+     "file": "head_back.png",
+     "part": "back",
+     "order": 62
+    },
+    {
+     "kind": "rigid",
+     "bone": "head",
+     "x": 625,
+     "y": 255,
+     "scale": 2.5,
+     "rot": 0,
+     "splitFrom": "head.png",
+     "inset": 18,
+     "name": "head_front",
+     "file": "head_front.png",
+     "part": "front",
+     "order": 75
     },
     {
      "name": "prop_potion",
@@ -236,7 +122,7 @@
      "y": 640,
      "scale": 1.5,
      "rot": 0,
-     "order": 25
+     "order": 66
     }
    ]
   },
@@ -263,169 +149,41 @@
      "y": 689.15,
      "scale": 2.01,
      "rot": 0,
-     "order": 65
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -51.74,
-     "kind": "rigid",
-     "x": 411.79,
-     "y": 669.15,
-     "scale": 2.16,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_upper",
-     "file": "sleeve_L_upper.png",
-     "half": "upper",
-     "bone": "upper_L",
-     "order": 62
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -51.74,
-     "kind": "rigid",
-     "x": 411.79,
-     "y": 669.15,
-     "scale": 2.16,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_lower",
-     "file": "sleeve_L_lower.png",
-     "half": "lower",
-     "bone": "fore_L",
-     "order": 63
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -51.74,
-     "kind": "rigid",
-     "x": 411.79,
-     "y": 669.15,
-     "scale": 2.16,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_cuff",
-     "file": "sleeve_L_cuff.png",
-     "half": "cuff",
-     "bone": "hand_L",
      "order": 64
     },
     {
-     "turnFrom": "sleeve_R.png",
-     "turn": 41.17,
-     "kind": "rigid",
-     "x": 836.49,
-     "y": 666.55,
-     "scale": 2.21,
+     "name": "sleeve_L",
+     "file": "sleeve_L_turned.png",
+     "turnFrom": "sleeve_L.png",
+     "turn": -39.57,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 427.33,
+     "y": 633.96,
+     "scale": 2.25,
      "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_upper",
-     "file": "sleeve_R_upper.png",
-     "half": "upper",
-     "bone": "upper_R",
-     "order": 42
+     "order": 65
     },
     {
+     "name": "sleeve_R",
+     "file": "sleeve_R_turned.png",
      "turnFrom": "sleeve_R.png",
-     "turn": 41.17,
-     "kind": "rigid",
-     "x": 836.49,
-     "y": 666.55,
-     "scale": 2.21,
+     "turn": 29.51,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 821.74,
+     "y": 632.49,
+     "scale": 2.31,
      "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_lower",
-     "file": "sleeve_R_lower.png",
-     "half": "lower",
-     "bone": "fore_R",
-     "order": 43
-    },
-    {
-     "turnFrom": "sleeve_R.png",
-     "turn": 41.17,
-     "kind": "rigid",
-     "x": 836.49,
-     "y": 666.55,
-     "scale": 2.21,
-     "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_cuff",
-     "file": "sleeve_R_cuff.png",
-     "half": "cuff",
-     "bone": "hand_R",
-     "order": 44
+     "order": 65
     },
     {
      "name": "body",
@@ -444,28 +202,25 @@
      "kind": "replace"
     },
     {
+     "name": "hand_R",
+     "kind": "reorder",
+     "order": 67
+    },
+    {
+     "name": "hand_L",
+     "kind": "reorder",
+     "order": 68
+    },
+    {
      "name": "head",
      "file": "head.png",
      "kind": "rigid",
      "bone": "head",
-     "x": 620,
-     "y": 205,
-     "scale": 2.5,
+     "x": 590,
+     "y": 180,
+     "scale": 3.38,
      "rot": 0,
-     "order": 67
-    },
-    {
-     "name": "prop_alien_pet",
-     "file": "prop_alien_pet.png",
-     "kind": "float",
-     "bone": "Base",
-     "x": 270,
-     "y": 420,
-     "scale": 1.4,
-     "rot": 0,
-     "order": -3,
-     "bob": 16,
-     "period": 2.2
+     "order": 75
     }
    ]
   },
@@ -492,169 +247,41 @@
      "y": 691.23,
      "scale": 2.19,
      "rot": 0,
-     "order": 65
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -59.66,
-     "kind": "rigid",
-     "x": 414.79,
-     "y": 672.21,
-     "scale": 2.11,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_upper",
-     "file": "sleeve_L_upper.png",
-     "half": "upper",
-     "bone": "upper_L",
-     "order": 62
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -59.66,
-     "kind": "rigid",
-     "x": 414.79,
-     "y": 672.21,
-     "scale": 2.11,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_lower",
-     "file": "sleeve_L_lower.png",
-     "half": "lower",
-     "bone": "fore_L",
-     "order": 63
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -59.66,
-     "kind": "rigid",
-     "x": 414.79,
-     "y": 672.21,
-     "scale": 2.11,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_cuff",
-     "file": "sleeve_L_cuff.png",
-     "half": "cuff",
-     "bone": "hand_L",
      "order": 64
     },
     {
-     "turnFrom": "sleeve_R.png",
-     "turn": 57.51,
-     "kind": "rigid",
-     "x": 827.24,
-     "y": 673.32,
-     "scale": 2.14,
+     "name": "sleeve_L",
+     "file": "sleeve_L_turned.png",
+     "turnFrom": "sleeve_L.png",
+     "turn": -48.94,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 428.32,
+     "y": 642.29,
+     "scale": 2.09,
      "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_upper",
-     "file": "sleeve_R_upper.png",
-     "half": "upper",
-     "bone": "upper_R",
-     "order": 42
+     "order": 65
     },
     {
+     "name": "sleeve_R",
+     "file": "sleeve_R_turned.png",
      "turnFrom": "sleeve_R.png",
-     "turn": 57.51,
-     "kind": "rigid",
-     "x": 827.24,
-     "y": 673.32,
-     "scale": 2.14,
+     "turn": 52.1,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 797.78,
+     "y": 642.9,
+     "scale": 2.36,
      "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_lower",
-     "file": "sleeve_R_lower.png",
-     "half": "lower",
-     "bone": "fore_R",
-     "order": 43
-    },
-    {
-     "turnFrom": "sleeve_R.png",
-     "turn": 57.51,
-     "kind": "rigid",
-     "x": 827.24,
-     "y": 673.32,
-     "scale": 2.14,
-     "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_cuff",
-     "file": "sleeve_R_cuff.png",
-     "half": "cuff",
-     "bone": "hand_R",
-     "order": 44
+     "order": 65
     },
     {
      "name": "body",
@@ -673,15 +300,25 @@
      "kind": "replace"
     },
     {
+     "name": "hand_R",
+     "kind": "reorder",
+     "order": 67
+    },
+    {
+     "name": "hand_L",
+     "kind": "reorder",
+     "order": 68
+    },
+    {
      "name": "head",
      "file": "head.png",
      "kind": "rigid",
      "bone": "head",
      "x": 622,
-     "y": 150,
-     "scale": 2.5,
+     "y": 160,
+     "scale": 2.34,
      "rot": 0,
-     "order": 67
+     "order": 75
     },
     {
      "name": "prop_ladle",
@@ -692,7 +329,7 @@
      "y": 690,
      "scale": 1.6,
      "rot": 0,
-     "order": 25
+     "order": 66
     }
    ]
   },
@@ -719,169 +356,41 @@
      "y": 679.92,
      "scale": 1.86,
      "rot": 0,
-     "order": 65
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -50.85,
-     "kind": "rigid",
-     "x": 411.12,
-     "y": 667.8,
-     "scale": 1.97,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_upper",
-     "file": "sleeve_L_upper.png",
-     "half": "upper",
-     "bone": "upper_L",
-     "order": 62
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -50.85,
-     "kind": "rigid",
-     "x": 411.12,
-     "y": 667.8,
-     "scale": 1.97,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_lower",
-     "file": "sleeve_L_lower.png",
-     "half": "lower",
-     "bone": "fore_L",
-     "order": 63
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -50.85,
-     "kind": "rigid",
-     "x": 411.12,
-     "y": 667.8,
-     "scale": 1.97,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_cuff",
-     "file": "sleeve_L_cuff.png",
-     "half": "cuff",
-     "bone": "hand_L",
      "order": 64
     },
     {
-     "turnFrom": "sleeve_R.png",
-     "turn": 48.61,
-     "kind": "rigid",
-     "x": 832.63,
-     "y": 667.02,
-     "scale": 2.0,
+     "name": "sleeve_L",
+     "file": "sleeve_L_turned.png",
+     "turnFrom": "sleeve_L.png",
+     "turn": -42.87,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 434.63,
+     "y": 635.98,
+     "scale": 2.12,
      "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_upper",
-     "file": "sleeve_R_upper.png",
-     "half": "upper",
-     "bone": "upper_R",
-     "order": 42
+     "order": 65
     },
     {
+     "name": "sleeve_R",
+     "file": "sleeve_R_turned.png",
      "turnFrom": "sleeve_R.png",
-     "turn": 48.61,
-     "kind": "rigid",
-     "x": 832.63,
-     "y": 667.02,
-     "scale": 2.0,
+     "turn": 37.93,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 819.0,
+     "y": 636.13,
+     "scale": 2.03,
      "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_lower",
-     "file": "sleeve_R_lower.png",
-     "half": "lower",
-     "bone": "fore_R",
-     "order": 43
-    },
-    {
-     "turnFrom": "sleeve_R.png",
-     "turn": 48.61,
-     "kind": "rigid",
-     "x": 832.63,
-     "y": 667.02,
-     "scale": 2.0,
-     "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_cuff",
-     "file": "sleeve_R_cuff.png",
-     "half": "cuff",
-     "bone": "hand_R",
-     "order": 44
+     "order": 65
     },
     {
      "name": "body",
@@ -898,6 +407,16 @@
      "name": "arm_R",
      "file": "",
      "kind": "replace"
+    },
+    {
+     "name": "hand_R",
+     "kind": "reorder",
+     "order": 67
+    },
+    {
+     "name": "hand_L",
+     "kind": "reorder",
+     "order": 68
     },
     {
      "name": "prop_prayer_beads",
@@ -937,169 +456,41 @@
      "y": 695.0,
      "scale": 2.17,
      "rot": 0,
-     "order": 65
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -55.47,
-     "kind": "rigid",
-     "x": 413.73,
-     "y": 671.83,
-     "scale": 2.18,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_upper",
-     "file": "sleeve_L_upper.png",
-     "half": "upper",
-     "bone": "upper_L",
-     "order": 62
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -55.47,
-     "kind": "rigid",
-     "x": 413.73,
-     "y": 671.83,
-     "scale": 2.18,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_lower",
-     "file": "sleeve_L_lower.png",
-     "half": "lower",
-     "bone": "fore_L",
-     "order": 63
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -55.47,
-     "kind": "rigid",
-     "x": 413.73,
-     "y": 671.83,
-     "scale": 2.18,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_cuff",
-     "file": "sleeve_L_cuff.png",
-     "half": "cuff",
-     "bone": "hand_L",
      "order": 64
     },
     {
-     "turnFrom": "sleeve_R.png",
-     "turn": 50.52,
-     "kind": "rigid",
-     "x": 832.9,
-     "y": 667.95,
-     "scale": 2.18,
+     "name": "sleeve_L",
+     "file": "sleeve_L_turned.png",
+     "turnFrom": "sleeve_L.png",
+     "turn": -48.62,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 450.49,
+     "y": 633.33,
+     "scale": 2.6,
      "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_upper",
-     "file": "sleeve_R_upper.png",
-     "half": "upper",
-     "bone": "upper_R",
-     "order": 42
+     "order": 65
     },
     {
+     "name": "sleeve_R",
+     "file": "sleeve_R_turned.png",
      "turnFrom": "sleeve_R.png",
-     "turn": 50.52,
-     "kind": "rigid",
-     "x": 832.9,
-     "y": 667.95,
-     "scale": 2.18,
+     "turn": 42.35,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 803.83,
+     "y": 629.44,
+     "scale": 2.51,
      "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_lower",
-     "file": "sleeve_R_lower.png",
-     "half": "lower",
-     "bone": "fore_R",
-     "order": 43
-    },
-    {
-     "turnFrom": "sleeve_R.png",
-     "turn": 50.52,
-     "kind": "rigid",
-     "x": 832.9,
-     "y": 667.95,
-     "scale": 2.18,
-     "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_cuff",
-     "file": "sleeve_R_cuff.png",
-     "half": "cuff",
-     "bone": "hand_R",
-     "order": 44
+     "order": 65
     },
     {
      "name": "body",
@@ -1118,28 +509,42 @@
      "kind": "replace"
     },
     {
-     "name": "head",
-     "file": "head_fit.png",
-     "fitFrom": "head.png",
-     "window": "head_window.png",
-     "kind": "rigid",
-     "bone": "head",
-     "x": 625,
-     "y": 290,
-     "scale": 2.6,
-     "rot": 0,
-     "order": 75
+     "name": "hand_R",
+     "kind": "reorder",
+     "order": 67
     },
     {
-     "name": "head_window",
-     "file": "head_window.png",
+     "name": "hand_L",
+     "kind": "reorder",
+     "order": 68
+    },
+    {
      "kind": "rigid",
      "bone": "head",
      "x": 625,
-     "y": 290,
+     "y": 262,
      "scale": 2.6,
      "rot": 0,
-     "order": 67
+     "splitFrom": "head.png",
+     "inset": 18,
+     "name": "head_back",
+     "file": "head_back.png",
+     "part": "back",
+     "order": 62
+    },
+    {
+     "kind": "rigid",
+     "bone": "head",
+     "x": 625,
+     "y": 262,
+     "scale": 2.6,
+     "rot": 0,
+     "splitFrom": "head.png",
+     "inset": 18,
+     "name": "head_front",
+     "file": "head_front.png",
+     "part": "front",
+     "order": 75
     },
     {
      "name": "back",
@@ -1164,7 +569,7 @@
      "y": 640,
      "scale": 1.6,
      "rot": 0,
-     "order": 25
+     "order": 66
     }
    ]
   },
@@ -1191,169 +596,41 @@
      "y": 695.0,
      "scale": 2.29,
      "rot": 0,
-     "order": 65
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -46.95,
-     "kind": "rigid",
-     "x": 410.42,
-     "y": 668.5,
-     "scale": 1.93,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_upper",
-     "file": "sleeve_L_upper.png",
-     "half": "upper",
-     "bone": "upper_L",
-     "order": 62
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -46.95,
-     "kind": "rigid",
-     "x": 410.42,
-     "y": 668.5,
-     "scale": 1.93,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_lower",
-     "file": "sleeve_L_lower.png",
-     "half": "lower",
-     "bone": "fore_L",
-     "order": 63
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -46.95,
-     "kind": "rigid",
-     "x": 410.42,
-     "y": 668.5,
-     "scale": 1.93,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_cuff",
-     "file": "sleeve_L_cuff.png",
-     "half": "cuff",
-     "bone": "hand_L",
      "order": 64
     },
     {
-     "turnFrom": "sleeve_R.png",
-     "turn": 45.65,
-     "kind": "rigid",
-     "x": 829.78,
-     "y": 671.99,
-     "scale": 1.97,
+     "name": "sleeve_L",
+     "file": "sleeve_L_turned.png",
+     "turnFrom": "sleeve_L.png",
+     "turn": -37.96,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 427.22,
+     "y": 640.16,
+     "scale": 1.96,
      "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_upper",
-     "file": "sleeve_R_upper.png",
-     "half": "upper",
-     "bone": "upper_R",
-     "order": 42
+     "order": 65
     },
     {
+     "name": "sleeve_R",
+     "file": "sleeve_R_turned.png",
      "turnFrom": "sleeve_R.png",
-     "turn": 45.65,
-     "kind": "rigid",
-     "x": 829.78,
-     "y": 671.99,
-     "scale": 1.97,
+     "turn": 39.21,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 805.58,
+     "y": 642.9,
+     "scale": 2.1,
      "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_lower",
-     "file": "sleeve_R_lower.png",
-     "half": "lower",
-     "bone": "fore_R",
-     "order": 43
-    },
-    {
-     "turnFrom": "sleeve_R.png",
-     "turn": 45.65,
-     "kind": "rigid",
-     "x": 829.78,
-     "y": 671.99,
-     "scale": 1.97,
-     "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_cuff",
-     "file": "sleeve_R_cuff.png",
-     "half": "cuff",
-     "bone": "hand_R",
-     "order": 44
+     "order": 65
     },
     {
      "name": "body",
@@ -1372,28 +649,42 @@
      "kind": "replace"
     },
     {
-     "name": "head",
-     "file": "head_fit.png",
-     "fitFrom": "head.png",
-     "window": "head_window.png",
-     "kind": "rigid",
-     "bone": "head",
-     "x": 650,
-     "y": 290,
-     "scale": 2.4,
-     "rot": 0,
-     "order": 75
+     "name": "hand_R",
+     "kind": "reorder",
+     "order": 67
     },
     {
-     "name": "head_window",
-     "file": "head_window.png",
+     "name": "hand_L",
+     "kind": "reorder",
+     "order": 68
+    },
+    {
      "kind": "rigid",
      "bone": "head",
-     "x": 650,
-     "y": 290,
+     "x": 645,
+     "y": 262,
      "scale": 2.4,
      "rot": 0,
-     "order": 67
+     "splitFrom": "head.png",
+     "inset": 18,
+     "name": "head_back",
+     "file": "head_back.png",
+     "part": "back",
+     "order": 62
+    },
+    {
+     "kind": "rigid",
+     "bone": "head",
+     "x": 645,
+     "y": 262,
+     "scale": 2.4,
+     "rot": 0,
+     "splitFrom": "head.png",
+     "inset": 18,
+     "name": "head_front",
+     "file": "head_front.png",
+     "part": "front",
+     "order": 75
     },
     {
      "name": "prop_throwing_star",
@@ -1433,169 +724,41 @@
      "y": 694.46,
      "scale": 2.36,
      "rot": 0,
-     "order": 65
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -46.93,
-     "kind": "rigid",
-     "x": 408.22,
-     "y": 666.62,
-     "scale": 1.95,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_upper",
-     "file": "sleeve_L_upper.png",
-     "half": "upper",
-     "bone": "upper_L",
-     "order": 62
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -46.93,
-     "kind": "rigid",
-     "x": 408.22,
-     "y": 666.62,
-     "scale": 1.95,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_lower",
-     "file": "sleeve_L_lower.png",
-     "half": "lower",
-     "bone": "fore_L",
-     "order": 63
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -46.93,
-     "kind": "rigid",
-     "x": 408.22,
-     "y": 666.62,
-     "scale": 1.95,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_cuff",
-     "file": "sleeve_L_cuff.png",
-     "half": "cuff",
-     "bone": "hand_L",
      "order": 64
     },
     {
-     "turnFrom": "sleeve_R.png",
-     "turn": 43.04,
-     "kind": "rigid",
-     "x": 831.47,
-     "y": 671.93,
-     "scale": 1.97,
+     "name": "sleeve_L",
+     "file": "sleeve_L_turned.png",
+     "turnFrom": "sleeve_L.png",
+     "turn": -41.24,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 423.47,
+     "y": 647.18,
+     "scale": 1.87,
      "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_upper",
-     "file": "sleeve_R_upper.png",
-     "half": "upper",
-     "bone": "upper_R",
-     "order": 42
+     "order": 65
     },
     {
+     "name": "sleeve_R",
+     "file": "sleeve_R_turned.png",
      "turnFrom": "sleeve_R.png",
-     "turn": 43.04,
-     "kind": "rigid",
-     "x": 831.47,
-     "y": 671.93,
-     "scale": 1.97,
+     "turn": 38.14,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 814.17,
+     "y": 651.9,
+     "scale": 1.91,
      "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_lower",
-     "file": "sleeve_R_lower.png",
-     "half": "lower",
-     "bone": "fore_R",
-     "order": 43
-    },
-    {
-     "turnFrom": "sleeve_R.png",
-     "turn": 43.04,
-     "kind": "rigid",
-     "x": 831.47,
-     "y": 671.93,
-     "scale": 1.97,
-     "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_cuff",
-     "file": "sleeve_R_cuff.png",
-     "half": "cuff",
-     "bone": "hand_R",
-     "order": 44
+     "order": 65
     },
     {
      "name": "body",
@@ -1614,15 +777,25 @@
      "kind": "replace"
     },
     {
+     "name": "hand_R",
+     "kind": "reorder",
+     "order": 67
+    },
+    {
+     "name": "hand_L",
+     "kind": "reorder",
+     "order": 68
+    },
+    {
      "name": "head",
      "file": "head.png",
      "kind": "rigid",
      "bone": "head",
-     "x": 620,
-     "y": 200,
-     "scale": 2.6,
+     "x": 640,
+     "y": 180,
+     "scale": 3.24,
      "rot": 0,
-     "order": 67
+     "order": 75
     },
     {
      "name": "back",
@@ -1663,169 +836,41 @@
      "y": 695.0,
      "scale": 2.32,
      "rot": 0,
-     "order": 65
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -50.82,
-     "kind": "rigid",
-     "x": 408.78,
-     "y": 666.67,
-     "scale": 2.09,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_upper",
-     "file": "sleeve_L_upper.png",
-     "half": "upper",
-     "bone": "upper_L",
-     "order": 62
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -50.82,
-     "kind": "rigid",
-     "x": 408.78,
-     "y": 666.67,
-     "scale": 2.09,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_lower",
-     "file": "sleeve_L_lower.png",
-     "half": "lower",
-     "bone": "fore_L",
-     "order": 63
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -50.82,
-     "kind": "rigid",
-     "x": 408.78,
-     "y": 666.67,
-     "scale": 2.09,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_cuff",
-     "file": "sleeve_L_cuff.png",
-     "half": "cuff",
-     "bone": "hand_L",
      "order": 64
     },
     {
-     "turnFrom": "sleeve_R.png",
-     "turn": 51.6,
-     "kind": "rigid",
-     "x": 830.71,
-     "y": 668.55,
-     "scale": 2.14,
+     "name": "sleeve_L",
+     "file": "sleeve_L_turned.png",
+     "turnFrom": "sleeve_L.png",
+     "turn": -40.96,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 429.49,
+     "y": 632.51,
+     "scale": 2.25,
      "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_upper",
-     "file": "sleeve_R_upper.png",
-     "half": "upper",
-     "bone": "upper_R",
-     "order": 42
+     "order": 65
     },
     {
+     "name": "sleeve_R",
+     "file": "sleeve_R_turned.png",
      "turnFrom": "sleeve_R.png",
-     "turn": 51.6,
-     "kind": "rigid",
-     "x": 830.71,
-     "y": 668.55,
-     "scale": 2.14,
+     "turn": 42.34,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 809.03,
+     "y": 633.77,
+     "scale": 2.31,
      "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_lower",
-     "file": "sleeve_R_lower.png",
-     "half": "lower",
-     "bone": "fore_R",
-     "order": 43
-    },
-    {
-     "turnFrom": "sleeve_R.png",
-     "turn": 51.6,
-     "kind": "rigid",
-     "x": 830.71,
-     "y": 668.55,
-     "scale": 2.14,
-     "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_cuff",
-     "file": "sleeve_R_cuff.png",
-     "half": "cuff",
-     "bone": "hand_R",
-     "order": 44
+     "order": 65
     },
     {
      "name": "body",
@@ -1844,28 +889,25 @@
      "kind": "replace"
     },
     {
-     "name": "head",
-     "file": "head_fit.png",
-     "fitFrom": "head.png",
-     "window": "head_window.png",
-     "kind": "rigid",
-     "bone": "head",
-     "x": 622,
-     "y": 210,
-     "scale": 2.6,
-     "rot": 0,
-     "order": 75
+     "name": "hand_R",
+     "kind": "reorder",
+     "order": 67
     },
     {
-     "name": "head_window",
-     "file": "head_window.png",
+     "name": "hand_L",
+     "kind": "reorder",
+     "order": 68
+    },
+    {
+     "name": "head",
+     "file": "head.png",
      "kind": "rigid",
      "bone": "head",
-     "x": 622,
-     "y": 210,
-     "scale": 2.6,
+     "x": 652,
+     "y": 195,
+     "scale": 3.64,
      "rot": 0,
-     "order": 67
+     "order": 75
     },
     {
      "name": "back",
@@ -1906,169 +948,41 @@
      "y": 683.33,
      "scale": 2.16,
      "rot": 0,
-     "order": 65
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -55.63,
-     "kind": "rigid",
-     "x": 411.22,
-     "y": 667.33,
-     "scale": 2.02,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_upper",
-     "file": "sleeve_L_upper.png",
-     "half": "upper",
-     "bone": "upper_L",
-     "order": 62
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -55.63,
-     "kind": "rigid",
-     "x": 411.22,
-     "y": 667.33,
-     "scale": 2.02,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_lower",
-     "file": "sleeve_L_lower.png",
-     "half": "lower",
-     "bone": "fore_L",
-     "order": 63
-    },
-    {
-     "turnFrom": "sleeve_L.png",
-     "turn": -55.63,
-     "kind": "rigid",
-     "x": 411.22,
-     "y": 667.33,
-     "scale": 2.02,
-     "rot": 0,
-     "elbow": [
-      424,
-      664
-     ],
-     "wrist": [
-      375.9304501312813,
-      692.9131926508909
-     ],
-     "axis": [
-      -0.86,
-      0.5
-     ],
-     "overlap": 16,
-     "name": "sleeve_L_cuff",
-     "file": "sleeve_L_cuff.png",
-     "half": "cuff",
-     "bone": "hand_L",
      "order": 64
     },
     {
-     "turnFrom": "sleeve_R.png",
-     "turn": 55.03,
-     "kind": "rigid",
-     "x": 830.92,
-     "y": 668.19,
-     "scale": 2.06,
+     "name": "sleeve_L",
+     "file": "sleeve_L_turned.png",
+     "turnFrom": "sleeve_L.png",
+     "turn": -45.51,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 433.65,
+     "y": 630.73,
+     "scale": 2.21,
      "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_upper",
-     "file": "sleeve_R_upper.png",
-     "half": "upper",
-     "bone": "upper_R",
-     "order": 42
+     "order": 65
     },
     {
+     "name": "sleeve_R",
+     "file": "sleeve_R_turned.png",
      "turnFrom": "sleeve_R.png",
-     "turn": 55.03,
-     "kind": "rigid",
-     "x": 830.92,
-     "y": 668.19,
-     "scale": 2.06,
+     "turn": 45.22,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 808.86,
+     "y": 631.45,
+     "scale": 2.25,
      "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_lower",
-     "file": "sleeve_R_lower.png",
-     "half": "lower",
-     "bone": "fore_R",
-     "order": 43
-    },
-    {
-     "turnFrom": "sleeve_R.png",
-     "turn": 55.03,
-     "kind": "rigid",
-     "x": 830.92,
-     "y": 668.19,
-     "scale": 2.06,
-     "rot": 0,
-     "elbow": [
-      818,
-      667
-     ],
-     "wrist": [
-      867.2212134677088,
-      696.6554842069695
-     ],
-     "axis": [
-      0.86,
-      0.51
-     ],
-     "overlap": 16,
-     "name": "sleeve_R_cuff",
-     "file": "sleeve_R_cuff.png",
-     "half": "cuff",
-     "bone": "hand_R",
-     "order": 44
+     "order": 65
     },
     {
      "name": "body",
@@ -2087,15 +1001,25 @@
      "kind": "replace"
     },
     {
+     "name": "hand_R",
+     "kind": "reorder",
+     "order": 67
+    },
+    {
+     "name": "hand_L",
+     "kind": "reorder",
+     "order": 68
+    },
+    {
      "name": "head",
      "file": "head.png",
      "kind": "rigid",
      "bone": "head",
-     "x": 630,
-     "y": 170,
-     "scale": 2.4,
+     "x": 635,
+     "y": 190,
+     "scale": 3.0,
      "rot": 0,
-     "order": 67
+     "order": 75
     },
     {
      "name": "back",

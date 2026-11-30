@@ -4,11 +4,9 @@ repainted.
 
   import <dir>   copies <dir>/<hero_id>/*.png into Assets/WormRig/Heroes/<hero_id>/ under the layer names (NAMES); the
                  previous rounds' files there are removed.
-  fit            per costumes.json: a hood drawn in front of the head keeps its pixels inside the face window behind the
-                 head (the face is never covered); hide_body.png is a copy of the base body with the pixels under the
-                 body piece hidden (the costume swaps it in; same bones and weights, so no worm shows through in any
-                 clip). The base arms (and their grey rings) are switched off under the sleeves; the hands come out of the cuffs. Pieces are
-                 never warped: one uniform scale each.
+  fit            per costumes.json: hide_body.png is a copy of the base body with the pixels under the body piece hidden
+                 (the costume swaps it in; same bones and weights, so no worm shows through in any clip). Pieces are
+                 never warped: one uniform scale each; the only cut is the hood's layering split (no pixel removed).
   check          rest-pose check: face pixels covered by any layer (must be 0).
   preview [out]  composites every hero's rest pose (base parts + costume layers placed by costumes.json) into one sheet,
                  for quick fitting without Unity (Editor/WormHeroSkins renders the real clips).
@@ -16,12 +14,14 @@ repainted.
 Placement (Assets/WormRig/Heroes/costumes.json, read by Editor/WormHeroSkins): per layer the piece's centre x, y in rig
 master px (worm_rig.json, y down), scale (master px per source px), rot (degrees, counter-clockwise), sorting order
 (base parts: antennae 0/10, body 20, hand_R 30, arm_R 40, hand_L 50, arm_L 60, head 70, face 71-73) and how it rides the
-rig: rigid on a bone (hats, hoods, a prop in a hand; a sleeve tube is turned to its arm and split across the arm into an
-upper-arm, a forearm and a cuff part on the upper, fore and hand bones, so the hand always comes out of the cuff),
-skinned (the body piece on the body bones, skin weights sampled from the base body so it moves exactly like it), spring (a cape swinging from a hinge on a
-bone), float (a prop bobbing beside the worm), replace (a hide_<part> copy swapped in, or no file: the part is off) or
-reorder (a base part's sorting order; unused). Headwear (any layer on the head bone) hides the antennae. Back to front:
-back, hand, sleeve, body piece, hat, head, face, hood frame.
+rig: rigid on a bone (headwear, a prop in the right hand), skinned (the body piece on the body bones; a whole sleeve,
+turned so its axis lies along its arm in the base rest pose, on the upper/fore bones; skin weights sampled from the base
+part so it moves exactly like it), spring (a cape swinging from a hinge on a bone), float (a prop bobbing beside the
+worm), replace (a hide_<part> copy swapped in, or no file: the part is off, e.g. the base arms under the sleeves) or
+reorder (a base part's sorting order: the hands drawn over the cuffs). Headwear: hoods sit around the head (a layering
+split, `splitFrom`: the near rim in front of the head, the rest behind; no pixel removed), caps sit whole in front of the
+head over its round top, leaving the face free. Headwear (any layer on the head bone) hides the antennae. Back to front:
+back, hood, coat, sleeves, hands, head, face, cap / hood rim.
 
 Run: arch -arm64 ~/AI/ComfyUI/.venv/bin/python tools/art/worm_hero_costumes.py import <dir> | fit | check | preview [out]
 """
@@ -59,7 +59,7 @@ def do_import(src):
         print(hero, ', '.join(sorted(p.stem for p in dst.glob('*.png'))))
 
 
-# ---- fit: hood windows and the hidden copies of the base parts -------------------------------------------------------------
+# ---- fit: the hidden copy of the base body -------------------------------------------------------------
 
 PAD = 400  # master canvas margin
 SOCKETS = {'arm_L': (500, 620), 'arm_R': (744, 622)}  # the arms' shoulder rings (upper bone heads)
@@ -138,35 +138,29 @@ def hide_parts(hero, layers):
         print(hero, f'hide_{part}.png', int(hide.sum()), 'px hidden')
 
 
-def face_window():
-    """The face's window (master canvas): the convex hull of every eye and mouth state, grown by 10 px."""
-    from scipy.spatial import ConvexHull
-    from PIL import ImageDraw
-    f = face_mask()
-    ys, xs = np.where(f)
-    pts = np.c_[xs, ys]
-    hull = pts[ConvexHull(pts).vertices]
-    img = Image.new('L', (f.shape[1], f.shape[0]), 0)
-    ImageDraw.Draw(img).polygon([tuple(map(int, p)) for p in hull], fill=255)
-    return ndi.binary_dilation(np.array(img) > 0, iterations=10)
+def turn(hero, l):
+    """A whole sleeve turned once so its axis lies along its arm (a rotation of the whole piece)."""
+    img = Image.open(OUT / hero / l['turnFrom']).convert('RGBA')
+    img.rotate(l['turn'], resample=Image.BICUBIC, expand=True).save(OUT / hero / l['file'])
 
 
-def window_split(hero, l):
-    """A hood shell drawn in front of the head must not cover the face: the shell's pixels inside the face window are
-    split off (head_front_window.png, drawn behind the head) so the hood's rim passes behind the face."""
-    src = np.array(Image.open(OUT / hero / l['fitFrom']).convert('RGBA'))
+def head_split(hero, l):
+    """Approach A, the head sits inside the hat: a layering split, no pixel removed. The hat's pixels left of the head's
+    left outline (moved `inset` px into the head) are drawn in front of the head (the near rim), the rest behind it."""
+    src = np.array(Image.open(OUT / hero / l['splitFrom']).convert('RGBA'))
     h, w = src.shape[:2]
     vv, uu = np.mgrid[0:h, 0:w]
     mx, my = to_master(l, w, h, uu + 0.5, vv + 0.5)
-    win = face_window()
-    inside = win[np.clip(np.round(my).astype(int) + PAD, 0, win.shape[0] - 1),
-                 np.clip(np.round(mx).astype(int) + PAD, 0, win.shape[1] - 1)]
-    front, back = src.copy(), src.copy()
-    front[inside] = 0
-    back[~inside] = 0
-    Image.fromarray(front).save(OUT / hero / l['file'])
-    Image.fromarray(back).save(OUT / hero / l['window'])
-    print(hero, l['file'], '+', l['window'], int((inside & (src[..., 3] > 0)).sum()), 'px behind the head')
+    head = master_mask('head')
+    rows = np.arange(head.shape[0])
+    left = np.full(head.shape[0], -1e9)
+    has = head.any(1)
+    left[has] = head[has].argmax(1) - PAD  # the head's leftmost pixel per row (master x)
+    yi = np.clip(np.round(my).astype(int) + PAD, 0, head.shape[0] - 1)
+    front = mx < left[yi] + l.get('inset', 18)
+    out = src.copy()
+    out[~front if l['part'] == 'front' else front] = 0
+    Image.fromarray(out).save(OUT / hero / l['file'])
 
 
 def fit(only=None):
@@ -174,25 +168,10 @@ def fit(only=None):
         if only and h['hero'] not in only:
             continue
         for l in h['layers']:
-            if l.get('window'):
-                window_split(h['hero'], l)
             if l.get('turnFrom'):
-                # a sleeve tube turned once to its arm's angle and split across the arm at the elbow and at the wrist: the
-                # upper part rides the upper-arm bone, the lower part the forearm bone and the cuff the hand bone (so the
-                # hand always comes out of it), each overlapping the next
-                img = Image.open(OUT / h['hero'] / l['turnFrom']).convert('RGBA')
-                img = np.array(img.rotate(l['turn'], resample=Image.BICUBIC, expand=True))
-                H, Wd = img.shape[:2]
-                vv, uu = np.mgrid[0:H, 0:Wd]
-                s = l.get('scale', 1)
-                mx, my = l['x'] + (uu + 0.5 - Wd / 2) * s, l['y'] + (vv + 0.5 - H / 2) * s
-                ax, ay = l['axis']
-                te = (mx - l['elbow'][0]) * ax + (my - l['elbow'][1]) * ay
-                tw = (mx - l['wrist'][0]) * ax + (my - l['wrist'][1]) * ay
-                ov = l['overlap']
-                keep = {'upper': te <= ov, 'lower': (te >= -ov) & (tw <= 0), 'cuff': tw >= -ov}[l['half']]
-                img[~keep] = 0
-                Image.fromarray(img).save(OUT / h['hero'] / l['file'])
+                turn(h['hero'], l)
+            if l.get('splitFrom'):
+                head_split(h['hero'], l)
         hide_parts(h['hero'], h['layers'])
 
 
@@ -269,6 +248,35 @@ def placed(layer, hero):
     return layer.get('order', 0), img, round(layer['x'] - img.width / 2), round(layer['y'] - img.height / 2)
 
 
+def bone(name):
+    return next(b for b in RIG['bones'] if b['name'] == name)
+
+
+def angle(b):
+    return np.degrees(np.arctan2(-(b['ty'] - b['hy']), b['tx'] - b['hx']))
+
+
+def posed_hand(t, part, arms):
+    """A base hand moved to the hero's arm rest pose: turned with the arm and set at the sleeve's cuff end."""
+    if part is None or not part['name'].startswith('hand_'):
+        return t
+    side = part['name'][-1]
+    arm = next((a for a in arms if a['side'] == side), None)
+    if arm is None:
+        return t
+    order, img, x, y = t
+    up, hb = bone('upper_' + side), bone('hand_' + side)
+    delta = arm['angle'] - angle(up)
+    a = np.radians(arm['angle'])
+    px, py = up['hx'] + arm['length'] * np.cos(a), up['hy'] - arm['length'] * np.sin(a)
+    pad = max(img.size)
+    big = Image.new('RGBA', (img.width + 2 * pad, img.height + 2 * pad))
+    big.alpha_composite(img, (pad, pad))
+    cx, cy = hb['hx'] - x + pad, hb['hy'] - y + pad
+    big = big.rotate(delta, resample=Image.BICUBIC, center=(cx, cy))
+    return order, big, round(px - cx), round(py - cy)
+
+
 def compose(hero=None, cfg=None):
     layers = base_layers()
     if hero:
@@ -278,7 +286,8 @@ def compose(hero=None, cfg=None):
         reorder = {l['name']: l['order'] for l in hl if l.get('kind') == 'reorder'}
         hide_ant = any(l.get('bone') == 'head' for l in hl)
         parts = RIG['parts']
-        layers = [(reorder.get(p['name'], o), Image.open(OUT / hero / swap[p['name']]).convert('RGBA') if p['name'] in swap else img, x, y)
+        arms = cfg[hero].get('arms', [])
+        layers = [posed_hand((reorder.get(p['name'], o), Image.open(OUT / hero / swap[p['name']]).convert('RGBA') if p['name'] in swap else img, x, y), p, arms)
                   for (o, img, x, y), p in zip(layers[:len(parts)], parts)
                   if not (hide_ant and p['name'].startswith('antenna')) and p['name'] not in off] + layers[len(parts):]
         layers += [placed(l, hero) for l in hl if l.get('kind') not in ('replace', 'reorder')]

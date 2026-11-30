@@ -62,6 +62,16 @@ namespace RogueStars.WormRig
         [Tooltip("Headwear: the antennae (sprites, springs, tip glows) are off.")]
         public bool hideAntennae;
 
+        /// <summary>The hero's arm rest pose (matching its sleeves as drawn), per side "L" / "R" (see <see cref="WormCostume.Arm"/>).</summary>
+        [System.Serializable]
+        public sealed class ArmRest
+        {
+            public string side;
+            public float baseUpper, baseFore, upperRest, foreRest, upperLength, foreLength;
+        }
+
+        public ArmRest[] arms;
+
         static readonly string[] Antennae = { "part_antenna_L", "part_antenna_R", "glowAL", "glowAR" };
         static readonly string[] AntennaBones = { "antL1", "antL2", "antR1", "antR2" };
 
@@ -162,6 +172,22 @@ namespace RogueStars.WormRig
                 tinted.Add(sr);
             }
             costume.targets = tinted.ToArray();
+            var poses = new List<WormCostume.Arm>();
+            if (arms != null)
+                foreach (ArmRest a in arms)
+                {
+                    bones.TryGetValue("upper_" + a.side, out Transform upper);
+                    bones.TryGetValue("fore_" + a.side, out Transform fore);
+                    bones.TryGetValue("hand_" + a.side, out Transform hand);
+                    var arm = new WormCostume.Arm
+                    {
+                        upper = upper, fore = fore, hand = hand, baseUpper = a.baseUpper, baseFore = a.baseFore,
+                        upperRest = a.upperRest, foreRest = a.foreRest, upperLength = a.upperLength, foreLength = a.foreLength,
+                    };
+                    poses.Add(arm);
+                }
+            costume.arms = poses.ToArray();
+            costume.Step(0); // the hero's arm rest pose right away (before the first animated frame)
             costume.bobs = floats.ToArray();
         }
 
