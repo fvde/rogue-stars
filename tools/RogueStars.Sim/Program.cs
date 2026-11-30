@@ -6,6 +6,7 @@ using RogueStars.Sim;
 //        --quests [--days 8] [--seeds 5]: first-days state per profile (levels, counters, quest points claimed) for the quest reachability check
 //        --run-quests [--days 240] [--seeds 3]: runs / days to finish the first Run Quest chain per profile and policy
 //        --unlocks [--days 30] [--seeds 3]: onboarding unlock day/level per feature (Casual, Active ~1 h/day, Hardcore binge)
+//        --progression-review [--days 365] [--seeds 3] [--out dir]: daily Power by source (Shapley), invested currency, marginal value
 //        [--out docs/balance] [--label after] [--quiet] [--variant no_lab_stats,old_biomass]
 var opts = Args.Parse(args);
 if (opts.Has("reward-table"))
@@ -13,6 +14,22 @@ if (opts.Has("reward-table"))
     // Content-only: the endless reward table (docs/design/economy-model.md); --variant alpha_X to try another α.
     var rc = opts.Has("variant") ? Variants.Create(opts.Str("variant", "")) : SimContent.Create();
     Console.WriteLine(Endless.RewardTable(rc, 100, 250, 500, 1000, 2000));
+    return;
+}
+if (opts.Has("progression-rules"))
+{
+    // Content-only: per-step cost / raw power tables of every worm power source (progression_rules_*.csv) and the threat curve.
+    string ro = opts.Str("out", "docs/balance/data/progression-review");
+    Directory.CreateDirectory(ro);
+    ProgressionReview.RulesTables(SimContent.Create(), ro);
+    File.WriteAllText(Path.Combine(ro, "progression_threat.csv"), ProgressionReview.Threat(SimContent.Create(), 600));
+    return;
+}
+if (opts.Has("progression-review"))
+{
+    // Worm progression review: daily Power split by source (Shapley), invested currency per source, marginal value per step.
+    ProgressionReview.Run(opts.Str("profiles", "Casual:F2P,Active:F2P,Active:Whale"), opts.Int("days", 365), opts.Int("seeds", 3),
+        opts.Str("out", "docs/balance/data/progression-review"));
     return;
 }
 if (opts.Has("counter-rates"))
