@@ -12,7 +12,7 @@ namespace RogueStars.Client.Screens
 {
     /// <summary>
     /// The whole laboratory as one research tree (L1). Rows = dependency depth (a node sits one row below its deepest
-    /// prerequisite, across branches); columns = one lane per branch (offense, defense, elements, command),
+    /// prerequisite, across branches); columns = one lane per branch (offense, defense, vitality, elements, command),
     /// each lane as wide as its fullest row. Nodes snap to a grid, so the gaps between grid columns and rows are free
     /// channels for the connecting lines. Inside a lane, rows are ordered by the barycentre of their prerequisites and
     /// dependants (a few sweeps) to cut crossings. Coordinates: top-left origin, y down, in UI units.
@@ -29,9 +29,9 @@ namespace RogueStars.Client.Screens
         /// <summary>Every prerequisite edge (from prerequisite to node), across branches too.</summary>
         public readonly List<KeyValuePair<string, string>> Edges = new List<KeyValuePair<string, string>>();
 
-        private static readonly string[] BranchOrder = { "offense", "defense", "elements", "command" };
+        private static readonly string[] BranchOrder = { "offense", "defense", "vitality", "elements", "command" };
 
-        /// <summary>Branches in the GDD order (offense, defense, elements, command), unknown ones after them (no package lane: signatures unlock by level).</summary>
+        /// <summary>Branches in the GDD order (offense, defense, vitality, elements, command), unknown ones after them (no package lane: signatures unlock by level).</summary>
         public static List<string> Branches(ContentDb c)
         {
             var list = new List<string>();
@@ -179,11 +179,11 @@ namespace RogueStars.Client.Screens
     public enum LabNodeState { Locked, Available, Researching, Researched, Maxed }
 
     /// <summary>
-    /// Laboratory (L1): header (Data, next cost/time, slots, Research Annex), active research slots (timers, speed-ups,
+    /// Laboratory (L1): header (Data, slots, building), active research slots (timers, speed-ups,
     /// collect) and the whole research tree in a pannable view (both directions) over the lab wall, dimmed (owner review
-    /// 2026-11-29: "noisy, background too stark"). Each branch lane has its ribbon (Offense red, Defense blue, Elements green,
-    /// Command purple). Nodes are kit v3 cards, large and readable without shortcuts: a kit icon in a hexagon, the full name,
-    /// the next effect in words and a state line ("Locked", "Available · Level 0/5", "Researching" + timer, "Researched",
+    /// 2026-11-29: "noisy, background too stark"). Each branch lane has its ribbon (Offense red, Defense blue, Vitality pink,
+    /// Elements green, Command purple). Nodes are kit v3 cards, large and readable without shortcuts: a kit icon in a hexagon, the
+    /// full name, the next effect in words and a state line ("Locked", "Available · Level 0/5 · 10 Data", "Researching" + timer, "Researched",
     /// "Maxed"); the frame says the state too (locked: dark plain; available: blue with a gold glow; researching: blue with a purple
     /// pulse and progress; researched / maxed: steel with a green / gold check). Lines connect every prerequisite (gold = all
     /// needed, thin = any one; outlined, dim until met). Tapping a node opens its detail (effect now/next, requirement rows,
@@ -283,10 +283,8 @@ namespace RogueStars.Client.Screens
         /// <summary>Everything the header shows except the Data balance (a live chip).</summary>
         private string HeaderKey(bool full)
         {
-            long cost = LaboratorySystem.NextDataCost(State, Content);
             var st = BuildingStatus(State, Content, out bool active);
-            return K(full, LaboratorySystem.Slots(State, Content), LaboratorySystem.Running(State), cost, LaboratorySystem.NextDurationMs(State, Content),
-                State.Wallet.CanAfford(Currencies.Data, cost), st, active,
+            return K(full, LaboratorySystem.Slots(State, Content), LaboratorySystem.Running(State), st, active,
                 full ? K(CitySystem.ResearchSpeedPct(State, Content), LaboratorySystem.ActiveSkillIds(State, Content).Count) : "");
         }
 
@@ -298,10 +296,8 @@ namespace RogueStars.Client.Screens
             LiveCurrencyChip(top, Currencies.Data, () => App.Bar.ShowCurrency(Currencies.Data), "DataChip");
             Kit.Pill(top, "Slots " + running + "/" + slots, running >= slots ? Theme.Warn : Theme.Good, Theme.OnAccent, "SlotsPill", 44);
             Ui.Spacer(top);
-            long cost = LaboratorySystem.NextDataCost(State, Content);
-            string where = running >= slots ? " · all slots busy" : "";
-            KeyValue(card, "Next research", Fmt.Num(cost) + " Data · " + Fmt.Duration(LaboratorySystem.NextDurationMs(State, Content)) + where,
-                State.Wallet.CanAfford(Currencies.Data, cost) ? Theme.Text : Theme.Bad).name = "NextResearch";
+            // research cost by node (owner 2026-11-30): deeper nodes and higher levels cost more Data and time
+            KeyValue(card, "Research", running >= slots ? "all slots busy" : "deeper nodes and higher levels cost more", Theme.Text).name = "NextResearch";
             if (full) KeyValue(card, "Slots", running + "/" + slots + " busy · speed +" + Fmt.Pct(CitySystem.ResearchSpeedPct(State, Content)) + " · draft skills " + LaboratorySystem.ActiveSkillIds(State, Content).Count);
             var st = BuildingStatus(State, Content, out bool active);
             Ui.Label(card, st, Theme.FontSmall, active ? Theme.Good : Theme.Warn).name = "LabBuilding";
@@ -373,13 +369,14 @@ namespace RogueStars.Client.Screens
         /// <summary>The scrim over the lab wall: deep navy, so the tree reads first.</summary>
         public static readonly Color Scrim = new Color(0.05f, 0.04f, 0.13f, 0.74f);
 
-        /// <summary>A branch's ribbon colour (01 ribbon_&lt;colour&gt;): Offense red, Defense blue, Elements green, Command purple.</summary>
+        /// <summary>A branch's ribbon colour (01 ribbon_&lt;colour&gt;): Offense red, Defense blue, Vitality pink, Elements green, Command purple.</summary>
         public static string LaneRibbon(string branch)
         {
             switch (branch)
             {
                 case "offense": return "red";
                 case "defense": return "blue";
+                case "vitality": return "pink";
                 case "elements": return "green";
                 case "command": return "purple";
                 default: return "cyan";
@@ -471,7 +468,7 @@ namespace RogueStars.Client.Screens
         private string NodeKey(LabResearchDef def)
         {
             var e = LaboratorySystem.Entry(State, def.Id);
-            return K(NodeState(State, Content, def), e.Level, e.TimerId, FaceLine(def));
+            return K(NodeState(State, Content, def), e.Level, e.TimerId, FaceLine(def), CostLine(def));
         }
 
         private void Edges(RectTransform canvas, LabTreeLayout layout)
@@ -610,6 +607,10 @@ namespace RogueStars.Client.Screens
             }
         }
 
+        /// <summary>The Data cost of the node's next level ("40 Data"), or "" when maxed.</summary>
+        public string CostLine(LabResearchDef def) =>
+            LaboratorySystem.Entry(State, def.Id).Level >= def.Levels.Count ? "" : Fmt.Num(LaboratorySystem.NextDataCost(State, Content, def)) + " Data";
+
         /// <summary>A node's state line in words: "Locked", "Available · Level 0/5", "Researching Level 2", "Researched · Level 1/5", "Maxed · Level 5/5".</summary>
         public static string StateLine(LabNodeState state, int level, int max, int researching)
         {
@@ -713,7 +714,9 @@ namespace RogueStars.Client.Screens
             name.maxVisibleLines = 2;
             var effect = NodeText(rt, FaceLine(def), 25, locked ? new Color(0.7f, 0.72f, 0.82f, 1) : Theme.Cream, "Effect", 24, 22 + hexSize * 0.875f + 8, w - 24, h - 66, TextAlignmentOptions.TopLeft);
             KitLabel.Fit(effect, 19);
-            var line = NodeText(rt, StateLine(state, e.Level, def.Levels.Count, e.ResearchingLevel), 23, StateColor(state), "StateLine", 24, h - 62, w - 24, h - 24, TextAlignmentOptions.MidlineLeft);
+            string stateText = StateLine(state, e.Level, def.Levels.Count, e.ResearchingLevel);
+            if (state == LabNodeState.Available || state == LabNodeState.Researched) stateText += " · " + CostLine(def);
+            var line = NodeText(rt, stateText, 23, StateColor(state), "StateLine", 24, h - 62, w - 24, h - 24, TextAlignmentOptions.MidlineLeft);
             KitLabel.Fit(line, 18);
 
             switch (state)
@@ -842,7 +845,7 @@ namespace RogueStars.Client.Screens
             Ui.Chip(row, "Available", null, Theme.Accent, 20, 40);
             Ui.Chip(row, "Researching", null, Theme.Premium, 20, 40);
             Ui.Chip(row, "Locked", Theme.Locked, Theme.TextDim, 20, 40);
-            Note(body, "Drag to explore. Gold lines: every link needed · thin lines: any one. Tap a node for details.");
+            Note(body, "Drag to explore. A node opens once a linked node has level 1 (gold lines: every link needed · thin lines: any one). Deeper nodes give more and cost more. Tap a node for details.");
         }
 
         // ---- node detail ---------------------------------------------------------------------------
@@ -853,11 +856,11 @@ namespace RogueStars.Client.Screens
             if (def == null) return;
             var e = LaboratorySystem.Entry(State, id);
             string block = LaboratorySystem.BlockReason(State, Content, def);
-            long cost = LaboratorySystem.NextDataCost(State, Content);
+            long cost = LaboratorySystem.NextDataCost(State, Content, def);
             bool afford = State.Wallet.CanAfford(Currencies.Data, cost);
             Modal(def.Name, b =>
             {
-                Ui.Label(b, (def.Kind == LabNodeKind.Skill ? "Skill node" : "Stat node") + " · " + LaneName(def.Branch) + " · Lv " + e.Level + "/" + def.Levels.Count,
+                Ui.Label(b, (def.Kind == LabNodeKind.Skill ? "Skill node" : "Stat node") + " · " + LaneName(def.Branch) + " · Tier " + def.Tier + " · Lv " + e.Level + "/" + def.Levels.Count,
                     Theme.FontSmall, NodeColor(def));
                 if (!string.IsNullOrEmpty(def.Description)) Note(b, def.Description);
                 if (e.Level > 0) Ui.Label(b, "Now: " + LevelText(def, e.Level), 24, Theme.Good).name = "EffectNow";
@@ -883,7 +886,7 @@ namespace RogueStars.Client.Screens
                 }
                 else if (e.Level < def.Levels.Count)
                 {
-                    string when = Fmt.Duration(LaboratorySystem.NextDurationMs(State, Content));
+                    string when = Fmt.Duration(LaboratorySystem.NextDurationMs(State, Content, def));
                     string reason = block != null ? BlockText(block, def) : !afford ? "Needs " + Fmt.Num(cost - State.Wallet.Get(Currencies.Data)) + " more Data" : null;
                     var btn = Ui.ButtonWithReason(b, "Research Lv " + (e.Level + 1) + "\n<size=22>" + Fmt.Num(cost) + " Data · " + when + "</size>",
                         () => Run(new LabResearch { ResearchId = id }, _ => Reopen(id)), Theme.Accent, -1, 90, reason == null, reason, 28);

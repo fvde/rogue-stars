@@ -47,7 +47,7 @@ namespace RogueStars.Rules.Content
         /// <summary>Skill ids (Source = Part): Epic 1, Legendary 2, Mythic 5 (active: 3 at Mythic, the 4th at S, the 5th at SS).</summary>
         public List<string> SkillIds = new List<string>();
 
-        /// <summary>Awakened version (Mythic+, once): new name, ×1.4 stats, each skill replaced by its awakened version.</summary>
+        /// <summary>Awakened version (Mythic+, once): new name, ×2 stats, each skill replaced by its awakened version.</summary>
         public string AwakenedName;
         public List<StatMod> AwakenedBaseStats = new List<StatMod>();
         public List<StatMod> AwakenedStatsPerLevel = new List<StatMod>();
@@ -119,7 +119,7 @@ namespace RogueStars.Rules.Content
         /// <summary>Awakening: Mythic or higher, once per part, for AwakenCost Awaken Cores; ×AwakenStatMult level-1 stats.</summary>
         public PartRarity AwakenMinRarity = PartRarity.Mythic;
         public long AwakenCost = 50;
-        public double AwakenStatMult = 1.4;
+        public double AwakenStatMult = 2.0;
         /// <summary>Flat stats grow by this share of their level-1 value per level (rounded to whole numbers).</summary>
         public double FlatGrowth = 0.15;
         /// <summary>Percentage stats grow linearly from their level-1 value to this multiple at the part's max level.</summary>
@@ -212,7 +212,7 @@ namespace RogueStars.Rules.Content
             p.Forge.Add(new ForgeStep { Diamonds = 900, GearCores = 1200, BonusPercent = 15 });
             p.AwakenMinRarity = PartRarity.Mythic;
             p.AwakenCost = 50;
-            p.AwakenStatMult = 1.4;
+            p.AwakenStatMult = 2.0; // owner 2026-11-30: awakening doubles the level-1 stats (was ×1.4)
             p.ReplicateMythics = 3;
             p.ReplicateOre = 5000;
 

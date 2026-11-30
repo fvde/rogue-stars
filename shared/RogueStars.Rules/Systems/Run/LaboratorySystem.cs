@@ -7,8 +7,8 @@ namespace RogueStars.Rules.Systems
 {
     /// <summary>
     /// Laboratory (GDD §5): one tree of skill nodes (draft-pool skills, toggleable) and stat nodes (loadout bonuses).
-    /// Research costs Data and time; the k-th research level started takes LabTuning.Hours(k) (exponential in k), shortened
-    /// by CitySystem.ResearchSpeedPct. Research is locked until the Laboratory building (Mythic) is placed; its slots
+    /// Research costs Data and time by the node's tier and the level researched (LabTuning.DataCost / Hours(tier, level), owner
+    /// 2026-11-30), shortened by CitySystem.ResearchSpeedPct. A node unlocks once its prerequisites have level 1. Research is locked until the Laboratory building (Mythic) is placed; its slots
     /// (CitySystem.ResearchSlots: 1, +1 at 5★ and 10★) need it staffed. A research started while the first slot is busy is flagged
     /// InAnnex (×AnnexDurationMult, 1 since the City redesign).
     /// Research runs on a City <see cref="TimerSystem"/> timer (kind "lab_research"), so TimerSpeedUp (Diamonds / ad /
@@ -40,9 +40,10 @@ namespace RogueStars.Rules.Systems
         }
 
         /// <summary>
-        /// Saved states may hold nodes that content no longer has (the skill tuning pass removed Treasure Sense and Drone Bay):
+        /// Saved states may hold nodes that content no longer has (the skill tuning pass removed Treasure Sense and Drone Bay; the
+        /// 2026-11-30 Lab pass the crit / counter / dodge / combo / DR / shield / rage / status / boss / loot / alien / mount nodes):
         /// they are ignored everywhere (sorted content ids drive the tree), and a research still running on one is stopped so it
-        /// never blocks a slot. Its researched levels stay counted in the research index (the Data was spent).
+        /// never blocks a slot. No refund (pre-release).
         /// </summary>
         public static void StopRemovedResearch(CommandContext ctx)
         {
@@ -93,24 +94,40 @@ namespace RogueStars.Rules.Systems
         public static LabEntry Entry(GameState state, string researchId) =>
             state.Lab.Entries.TryGetValue(researchId, out var e) ? e : new LabEntry();
 
-        /// <summary>
-        /// Research index k: levels researched or running beyond the default ones. The next research is the k-th and
-        /// takes LabTuning.Hours(k) / costs LabTuning.DataCost(k), whatever the node.
-        /// </summary>
+        /// <summary>Research levels researched or running beyond the default ones, on nodes the content still has (statistics).</summary>
         public static int ResearchIndex(GameState state, ContentDb content)
         {
             int k = 0;
             foreach (var kv in state.Lab.Entries)
             {
-                k += kv.Value.Level + (kv.Value.ResearchingLevel > 0 ? 1 : 0);
                 var def = content.LabNode(kv.Key);
-                if (def != null && def.DefaultResearched) k--;
+                if (def == null) continue;
+                k += kv.Value.Level + (kv.Value.ResearchingLevel > 0 ? 1 : 0);
+                if (def.DefaultResearched) k--;
             }
             return Math.Max(0, k);
         }
 
-        /// <summary>Data cost of the next research.</summary>
-        public static long NextDataCost(GameState state, ContentDb content) => content.LabTuning.DataCost(ResearchIndex(state, content));
+        /// <summary>The level the next research of a node would reach (1-based).</summary>
+        public static int NextLevel(GameState state, LabResearchDef def) => Entry(state, def.Id).Level + 1;
+
+        /// <summary>Data cost of the node's next research level (by its tier and that level).</summary>
+        public static long NextDataCost(GameState state, ContentDb content, LabResearchDef def) =>
+            content.LabTuning.DataCost(def.Tier, NextLevel(state, def));
+
+        /// <summary>Data the player has put into the tree so far (researched and running levels beyond the default ones).</summary>
+        public static long DataSpent(GameState state, ContentDb content)
+        {
+            long data = 0;
+            foreach (var kv in state.Lab.Entries)
+            {
+                var def = content.LabNode(kv.Key);
+                if (def == null) continue;
+                int top = Math.Max(kv.Value.Level, kv.Value.ResearchingLevel);
+                for (int lv = def.DefaultResearched ? 2 : 1; lv <= top; lv++) data += content.LabTuning.DataCost(def.Tier, lv);
+            }
+            return data;
+        }
 
         /// <summary>Running research count.</summary>
         public static int Running(GameState state)
@@ -138,18 +155,18 @@ namespace RogueStars.Rules.Systems
             return main >= Math.Max(1, content.RunTuning.LabSlots);
         }
 
-        /// <summary>Nominal duration of the next research (before the building boon), Annex multiplier included.</summary>
-        public static long NextNominalMs(GameState state, ContentDb content)
+        /// <summary>Nominal duration of the node's next research level (before the building boon), Annex multiplier included.</summary>
+        public static long NextNominalMs(GameState state, ContentDb content, LabResearchDef def)
         {
-            double h = content.LabTuning.Hours(ResearchIndex(state, content));
+            double h = content.LabTuning.Hours(def.Tier, NextLevel(state, def));
             if (NextInAnnex(state, content)) h *= content.LabTuning.AnnexDurationMult;
             return (long)Math.Round(h * 3_600_000);
         }
 
-        /// <summary>Duration of the next research after building boons (what LabResearch starts).</summary>
-        public static long NextDurationMs(GameState state, ContentDb content) => DurationMs(state, content, NextNominalMs(state, content));
+        /// <summary>Duration of the node's next research level after building boons (what LabResearch starts).</summary>
+        public static long NextDurationMs(GameState state, ContentDb content, LabResearchDef def) => DurationMs(state, content, NextNominalMs(state, content, def));
 
-        /// <summary>True if level 1 of the node may be started (prerequisites: any / all of def.Requires).</summary>
+        /// <summary>True if level 1 of the node may be started (prerequisites: any / all of def.Requires, each at its level — 1).</summary>
         public static bool PrerequisitesMet(GameState state, ContentDb content, LabResearchDef def)
         {
             if (def.Requires.Count == 0) return true;
@@ -210,10 +227,10 @@ namespace RogueStars.Rules.Systems
             GameEngine.Require(cmd.ResearchId != null && c.LabResearch.TryGetValue(cmd.ResearchId, out def), "unknown research");
             string block = BlockReason(s, c, def);
             GameEngine.Require(block == null, block);
-            long data = NextDataCost(s, c);
+            long data = NextDataCost(s, c, def);
             GameEngine.Require(s.Wallet.CanAfford(Currencies.Data, data), "not enough data");
             bool annex = NextInAnnex(s, c);
-            long duration = NextDurationMs(s, c);
+            long duration = NextDurationMs(s, c, def);
             s.Wallet.TrySpend(Currencies.Data, data);
             var entry = Entry(s, cmd.ResearchId);
             entry.ResearchingLevel = entry.Level + 1;

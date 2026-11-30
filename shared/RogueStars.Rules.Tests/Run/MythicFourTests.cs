@@ -243,10 +243,10 @@ public class MythicFourTests
         {
             var d = C.LabNode(node)!;
             Assert.Equal(LabNodeKind.Skill, d.Kind);
-            Assert.Equal(5, d.Tier);
+            Assert.InRange(d.Tier, 5, 6); // capstones of their branch (Plague 5, Shatter 6)
             Assert.True(d.RequireAll);
             Assert.Equal(2, d.Requires.Count);
-            Assert.All(d.Requires, r => Assert.Equal(3, r.Level));
+            Assert.All(d.Requires, r => Assert.Equal(1, r.Level)); // owner 2026-11-30: deeper nodes open at level 1
             Assert.Equal(new[] { skill }, d.Levels.Select(l => l.SkillId));
             var s = C.Skill(skill)!;
             Assert.Equal((Rarity.Mythic, SkillSource.Laboratory), (s.Rarity, s.Source));

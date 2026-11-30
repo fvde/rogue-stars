@@ -28,7 +28,7 @@ if (opts.Has("progression-rules"))
 if (opts.Has("progression-review"))
 {
     // Worm progression review: daily Power split by source (Shapley), invested currency per source, marginal value per step.
-    ProgressionReview.Run(opts.Str("profiles", "Casual:F2P,Active:F2P,Active:Whale"), opts.Int("days", 365), opts.Int("seeds", 3),
+    ProgressionReview.Run(opts.Str("profiles", "Casual:F2P,Active:F2P,Active:Whale,Active:Stuck"), opts.Int("days", 365), opts.Int("seeds", 3),
         opts.Str("out", "docs/balance/data/progression-review"));
     return;
 }

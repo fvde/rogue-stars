@@ -7,7 +7,7 @@ Hero and Mount Mechanics page (rev 2); engine rules in [skill-conventions.md](sk
 - **Heroes:** 1★ Trait + Ability, 3★ a number, 5★ / 7★ clauses, 10★ capstone. Not tied to a synergy. Hero level and stars only raise
   worm stats, one shared budget for every hero (HP 100 / ATK 10 +5% at 1★, ×1 … ×2.85 by star, +10 HP / +2 ATK per level).
 - **Mounts:** a vehicle on a reload, no stats: one passive + one active (a shot every N rounds, from round 1), texts at 1★ / 3★ /
-  5★ / A3 / A5. Damage = % of the worm's ATK × (1 + mount damage %): +5% at each step between (2★, 4★, A1, A2, A4), +1% per Fuel level, + the collection (+1% per star / awakening of every owned mount) and lab Hangar Tuning.
+  5★ / A3 / A5. Damage = % of the worm's ATK × (1 + mount damage %): +5% at each step between (2★, 4★, A1, A2, A4), +1% per Fuel level, + the collection (+1% per star / awakening of every owned mount).
   Rider link: the mount's statuses are the worm's and its crits fire the worm's on-crit skills (base crit damage: no stats).
 
 ## Heroes

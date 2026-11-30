@@ -243,7 +243,7 @@ namespace RogueStars.Client.PlayTests
             _app.Open("laboratory");
             yield return Wait(0.3f);
             yield return Shot("23_laboratory_tree");
-            ((LaboratoryScreen)_app.Router.Current).NodeModal("lab_boss_damage");
+            ((LaboratoryScreen)_app.Router.Current).NodeModal("lab_hp_9");
             yield return Wait(0.3f);
             yield return Shot("24_lab_node");
             Ui.Clear(_app.ModalLayer);

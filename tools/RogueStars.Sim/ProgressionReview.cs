@@ -11,8 +11,9 @@ namespace RogueStars.Sim;
 /// Worm progression review (--progression-review): bots play the real rules for --days; at the end of every day the worm's
 /// Power score is split by source with an exact Shapley attribution over the power formula (WormSystem.ComputePower), next to
 /// what each source has absorbed so far (currency invested, derived from the state) and the marginal power per currency of
-/// the next step of the leveled sources. Writes progression_daily.csv (one row per profile × seed × day) and
-/// progression_threat.csv (the campaign threat curve per main level) into --out.
+/// the next step of the leveled sources. Writes progression_daily.csv (one row per profile × seed × day),
+/// progression_threat.csv (the campaign threat curve per main level) and, for "spend only when stuck" profiles
+/// (SpendProfile.Stuck), progression_stuck.csv (every lost frontier level and its spend pass) into --out.
 /// </summary>
 public static class ProgressionReview
 {
@@ -58,6 +59,7 @@ public static class ProgressionReview
         }
         var jobs = prof.SelectMany(p => Enumerable.Range(1, seeds).Select(seed => (p.t, p.s, seed: (long)seed))).ToList();
         var rows = new ConcurrentDictionary<(string, long), List<string>>();
+        var stuck = new ConcurrentDictionary<(string, long), List<string>>();
         string header = null;
         var sw = System.Diagnostics.Stopwatch.StartNew();
         Parallel.ForEach(jobs, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, j =>
@@ -72,15 +74,38 @@ public static class ProgressionReview
                 list.Add(j.t.Name + " " + j.s.Name + "," + j.seed + "," + line);
             }
             rows[(j.t.Name + " " + j.s.Name, j.seed)] = list;
+            if (j.s.HoardsUntilStuck) stuck[(j.t.Name + " " + j.s.Name, j.seed)] = StuckRows(p, j.t.Name + " " + j.s.Name, j.seed);
             Console.WriteLine($"done {j.t.Name} {j.s.Name} seed {j.seed}: {sw.Elapsed.TotalSeconds:0}s, main level {p.S.Counter(Requirements.MainLevelCounter)}, power {p.Power}");
         });
         Directory.CreateDirectory(outDir);
         var sb = new StringBuilder("profile,seed," + header + "\n");
         foreach (var kv in rows.OrderBy(k => k.Key.Item1).ThenBy(k => k.Key.Item2)) foreach (var l in kv.Value) sb.Append(l).Append('\n');
         File.WriteAllText(Path.Combine(outDir, "progression_daily.csv"), sb.ToString());
+        if (!stuck.IsEmpty)
+        {
+            var st = new StringBuilder("profile,seed,day,level,power_before,power_after," + string.Join(",", SimPlayer.StuckSources.Select(x => "gain_" + x))
+                + "," + string.Join(",", SimPlayer.StuckSources.Select(x => "spent_" + x)) + ",retry_won,retry_day\n");
+            foreach (var kv in stuck.OrderBy(k => k.Key.Item1).ThenBy(k => k.Key.Item2)) foreach (var l in kv.Value) st.Append(l).Append('\n');
+            File.WriteAllText(Path.Combine(outDir, "progression_stuck.csv"), st.ToString());
+        }
         File.WriteAllText(Path.Combine(outDir, "progression_threat.csv"), Threat(SimContent.Create(), 600));
         RulesTables(SimContent.Create(), outDir);
         Console.WriteLine($"wrote {outDir}/progression_daily.csv and progression_threat.csv in {sw.Elapsed.TotalSeconds:0}s");
+    }
+
+    /// <summary>One CSV row per stuck event: Power before / after, Power gain and currency spent per source, the retry's result.</summary>
+    private static List<string> StuckRows(SimPlayer p, string profile, long seed)
+    {
+        var list = new List<string>();
+        foreach (var e in p.StuckLog)
+        {
+            var gains = SimPlayer.StuckSources.Select(src => e.Spends.Where(x => x.source == src).Sum(x => x.powerGain).ToString(CultureInfo.InvariantCulture));
+            var spent = SimPlayer.StuckSources.Select(src => "\"" + string.Join(";", e.Spends.Where(x => x.source == src).SelectMany(x => x.spent)
+                .Select(kv => kv.Key + ":" + kv.Value)) + "\"");
+            list.Add(string.Join(",", profile, seed, e.Day, e.Level, e.PowerBefore, e.PowerAfter, string.Join(",", gains), string.Join(",", spent),
+                e.RetryWon == null ? "" : e.RetryWon.Value ? "1" : "0", e.RetryWon == null ? "" : e.RetryDay.ToString()));
+        }
+        return list;
     }
 
     /// <summary>Threat position, enemy multiplier (with the early-level ease on HP / ATK) and reward scale per main level.</summary>
@@ -130,14 +155,15 @@ public static class ProgressionReview
         }
         Write("worm_levels", sb);
 
-        sb = new StringBuilder("tier,req_worm_level,max_rank,rank_cost_first,rank_cost_last,tier_biomass_total,raw_power_tier,hp_per_rank,atk_per_rank,def_per_rank,perk\n");
+        sb = new StringBuilder("tier,req_worm_level,max_rank,rank_cost_first,rank_cost_last,tier_biomass_total,raw_power_tier,hp_per_rank,atk_per_rank,def_per_rank,completion_pct,perk\n");
         foreach (var t in w.TalentTiers)
         {
             long tot = t.RankUpCost; double raw = 0;
             foreach (var b in t.Buttons) { for (int r = 0; r < b.MaxRank; r++) tot += b.RankCost(r); raw += RawPower(c, ProgressionUtil.Scaled(new[] { b.PerRank }, b.MaxRank)); }
             var b0 = t.Buttons[0];
             sb.Append(string.Join(",", t.Index + 1, t.RequiredWormLevel, b0.MaxRank, b0.RankCost(0), b0.RankCost(b0.MaxRank - 1), tot, F(raw),
-                F(t.Buttons[0].PerRank.Flat), F(t.Buttons[1].PerRank.Flat), F(t.Buttons[2].PerRank.Flat), "\"" + t.Perk?.Description + "\"")).Append('\n');
+                F(t.Buttons[0].PerRank.Flat), F(t.Buttons[1].PerRank.Flat), F(t.Buttons[2].PerRank.Flat),
+                F(t.CompletionStats.Count > 0 ? t.CompletionStats[0].Percent : 0), "\"" + t.Perk?.Description + "\"")).Append('\n');
         }
         Write("talents", sb);
 
@@ -161,16 +187,27 @@ public static class ProgressionReview
             sb.Append(string.Join(",", ru.Id, ru.Stat, ru.IsPercent, F(ru.BaseValue), string.Join(",", pc.RuneRarityMultipliers.Select(m => F(ru.BaseValue * m))))).Append('\n');
         Write("runes", sb);
 
-        sb = new StringBuilder("k,hours,data,data_cum\n");
-        long dcum = 0; int total = c.LabResearch.Values.Sum(d => d.Levels.Count) - c.LabResearch.Values.Count(d => d.DefaultResearched);
-        for (int k = 0; k < total; k++) { dcum += c.LabTuning.DataCost(k); sb.Append(string.Join(",", k + 1, F(c.LabTuning.Hours(k)), c.LabTuning.DataCost(k), dcum)).Append('\n'); }
+        // research cost by tier × level (owner 2026-11-30: depth + level, not the research count), with the tree's node counts
+        sb = new StringBuilder("tier,level,hours,data,nodes,stat_nodes\n");
+        int maxTier = c.LabResearch.Values.Max(d => d.Tier);
+        for (int t = 1; t <= maxTier; t++)
+            for (int lv = 1; lv <= ContentDb.LabLevels; lv++)
+                sb.Append(string.Join(",", t, lv, F(c.LabTuning.Hours(t, lv)), c.LabTuning.DataCost(t, lv), c.LabResearch.Values.Count(d => d.Tier == t && d.Levels.Count >= lv),
+                    c.LabResearch.Values.Count(d => d.Tier == t && d.Kind == LabNodeKind.Stat))).Append('\n');
         Write("lab_research", sb);
-        sb = new StringBuilder("node,name,kind,branch,tier,levels,default,stat_lv5,power_weighted\n");
+        sb = new StringBuilder("node,name,kind,branch,tier,levels,default,stat,per_level,stat_max,power_weighted,data_total,hours_total,requires\n");
         foreach (var d in c.LabResearch.Values.OrderBy(d => d.Branch).ThenBy(d => d.Tier).ThenBy(d => d.Id, StringComparer.Ordinal))
         {
-            string st = d.Kind == LabNodeKind.Stat ? string.Join(" ", d.Levels[^1].Stats.Select(m => m.Stat + (m.Percent != 0 ? " +" + m.Percent + "%" : " +" + m.Flat))) : "";
+            string st = d.Kind == LabNodeKind.Stat ? string.Join(" ", d.Levels[^1].Stats.Select(m => m.Stat.ToString()).Distinct()) : "";
+            var first = d.Kind == LabNodeKind.Stat ? d.Levels[0].Stats[0] : null;
+            string per = first == null ? "" : first.Percent != 0 ? "+" + F(first.Percent) + "%" : "+" + F(first.Flat);
+            var last = d.Kind == LabNodeKind.Stat ? d.Levels[^1].Stats[0] : null;
+            string max = last == null ? "" : last.Percent != 0 ? "+" + F(last.Percent) + "%" : "+" + F(last.Flat);
             bool weighted = d.Kind == LabNodeKind.Stat && d.Levels[^1].Stats.Any(m => w.PowerWeights.ContainsKey(m.Stat));
-            sb.Append(string.Join(",", d.Id, "\"" + d.Name + "\"", d.Kind, d.Branch, d.Tier, d.Levels.Count, d.DefaultResearched, "\"" + st + "\"", weighted)).Append('\n');
+            long data = 0; double hours = 0;
+            for (int lv = d.DefaultResearched ? 2 : 1; lv <= d.Levels.Count; lv++) { data += c.LabTuning.DataCost(d.Tier, lv); hours += c.LabTuning.Hours(d.Tier, lv); }
+            string req = string.Join(d.RequireAll ? " + " : " / ", d.Requires.Select(r => r.ResearchId));
+            sb.Append(string.Join(",", d.Id, "\"" + d.Name + "\"", d.Kind, d.Branch, d.Tier, d.Levels.Count, d.DefaultResearched, st, per, max, weighted, data, F(hours), "\"" + req + "\"")).Append('\n');
         }
         Write("lab_nodes", sb);
 
@@ -271,9 +308,7 @@ public static class ProgressionReview
         A("inv_diamonds_forge", forgeDia);
         A("inv_gear_forge", forgeGear);
         A("inv_cores_awaken", eq.Count(x => x.Awaken > 0) * c.PartsConfig.AwakenCost);
-        int k = LaboratorySystem.ResearchIndex(s, c);
-        long data = 0; for (int i = 0; i < k; i++) data += c.LabTuning.DataCost(i);
-        A("inv_data_lab", data);
+        A("inv_data_lab", LaboratorySystem.DataSpent(s, c));
         long hxp = 0; foreach (var h in s.Heroes.Owned.Values) for (int l = 1; l < h.Level; l++) hxp += c.HeroConfig.LevelXpCosts[l];
         A("inv_heroxp_heroes", hxp);
         A("inv_shards_heroes", s.Heroes.Owned.Values.Sum(h => c.ShardStars.TotalTo(h.Stars)));
@@ -347,7 +382,8 @@ public static class ProgressionReview
         if (mount != null && mount.Level < c.MountConfig.MaxLevel(mount.Stars))
             mountLv = Delta(GMount, x => x.MountPct += c.MountConfig.DamagePctPerLevel * w.PowerPerMountStat) / c.MountConfig.LevelFuelCosts[mount.Level] * 1000;
         A("mg_mount_level_per_1k_fuel", mountLv);
-        A("next_lab_data_cost", c.LabTuning.DataCost(k));
+        var open = c.LabResearch.Values.Where(d => LaboratorySystem.Entry(s, d.Id).Level < d.Levels.Count && (LaboratorySystem.Entry(s, d.Id).Level > 0 || LaboratorySystem.PrerequisitesMet(s, c, d))).ToList();
+        A("next_lab_data_cost", open.Count == 0 ? double.NaN : open.Min(d => LaboratorySystem.NextDataCost(s, c, d)));
 
         // gross flows of every tracked currency (SimPlayer) and real money
         for (int i = 0; i < SimPlayer.Tracked.Length; i++)
@@ -388,7 +424,9 @@ public static class ProgressionReview
                 int ranks = done ? btn.MaxRank : WormSystem.Rank(s, btn.Key);
                 if (ranks > 0) g[2].Add(new StatMod(btn.PerRank.Stat, btn.PerRank.Flat * ranks, btn.PerRank.Percent * ranks));
             }
-            if (done && tier.Perk != null && tier.Perk.Kind == TalentPerkKinds.Stat) g[2].Add(tier.Perk.Stat);
+            if (!done) continue;
+            foreach (var m in tier.CompletionStats) g[2].Add(m);
+            if (tier.Perk != null && tier.Perk.Kind == TalentPerkKinds.Stat) g[2].Add(tier.Perk.Stat);
         }
         foreach (var m in LaboratorySystem.StatBonuses(s, c)) g[3].Add(m);
         foreach (var slot in PartsSystem.AllSlots)

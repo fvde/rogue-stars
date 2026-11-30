@@ -4,8 +4,10 @@
     dotnet run --project tools/RogueStars.Sim -c Release -- --progression-review --days 730 --seeds 5 --out <dir>
     python3 tools/RogueStars.Sim/progression_review.py <dir>
 
-Reads <dir>/progression_daily.csv, progression_threat.csv and progression_rules_*.csv; writes <dir>/index.html plus the
-aggregated tables review_checkpoints.csv, review_levels.csv, review_value.csv and review_spend.csv.
+Reads <dir>/progression_daily.csv, progression_threat.csv, progression_rules_*.csv and, when present,
+progression_stuck.csv (the "spend only when stuck" profile, Active:Stuck) and <dir>/before/progression_daily.csv (a previous
+run, shown as before → after); writes <dir>/index.html plus the aggregated tables review_checkpoints.csv, review_levels.csv,
+review_value.csv, review_spend.csv, review_compare.csv and review_stuck.csv.
 Medians are over seeds; "power at level n" is the Power score at the end of the day the level was first cleared.
 """
 import csv, math, statistics as st, sys, collections, html, os
@@ -18,7 +20,8 @@ GNAME = {"base": "Base worm", "worm_levels": "Worm levels", "talents": "Talents"
 GCOL = {"base": "--c-base", "worm_levels": "--c-worm", "talents": "--c-tal", "lab": "--c-lab", "parts": "--c-parts", "part_levels": "--c-plv",
         "runes": "--c-rune", "part_skills": "--c-psk", "heroes": "--c-hero", "mounts": "--c-mount", "aliens": "--c-alien"}
 PROFILES = ["Casual F2P", "Active F2P", "Active Whale"]
-PCOL = {"Casual F2P": "--p1", "Active F2P": "--p2", "Active Whale": "--p3"}
+STUCK = "Active Stuck"  # "spend only when stuck" (Active time, F2P, hoards until a campaign level is lost)
+PCOL = {"Casual F2P": "--p1", "Active F2P": "--p2", "Active Whale": "--p3", STUCK: "--p4"}
 DAYS = [1, 3, 7, 14, 30, 60, 90, 180, 365, 730]
 LEVELS = [5, 10, 25, 50, 75, 100, 150, 200, 250, 300, 350, 400, 450]
 
@@ -42,7 +45,8 @@ threat = {int(r['level']): r for r in rd('progression_threat.csv')}
 rules = {n: rd(f'progression_rules_{n}.csv') for n in ['worm_levels', 'talents', 'parts', 'runes', 'lab_research', 'lab_nodes', 'stars', 'hero_mount_levels', 'aliens']}
 by = collections.defaultdict(dict)
 for r in daily: by[(r['profile'], int(r['seed']))][int(r['day'])] = r
-seeds = {p: sorted(s for (pp, s) in by if pp == p) for p in PROFILES}
+seeds = {p: sorted(s for (pp, s) in by if pp == p) for p in PROFILES + [STUCK]}
+HAS_STUCK = len(seeds[STUCK]) > 0
 NSEEDS = len(seeds[PROFILES[0]]); NDAYS = max(by[(PROFILES[0], seeds[PROFILES[0]][0])])
 
 
@@ -266,7 +270,10 @@ ch_mg = line_chart(mg_series, 'account day (Active F2P)', 'Power per 1 000 of it
 R = rules
 wl = {int(r['level']): r for r in R['worm_levels']}
 tal = {int(r['tier']): r for r in R['talents']}
-labr = R['lab_research']; lab_total_data = int(labr[-1]['data_cum']); lab_hours = sum(fl(r['hours']) for r in labr)
+labr = R['lab_research']
+lab_cost = {(int(r['tier']), int(r['level'])): (fl(r['hours']), int(r['data'])) for r in labr}
+lab_maxtier = max(t for t, _ in lab_cost)
+lab_total_data = sum(int(r['data_total']) for r in R['lab_nodes']); lab_hours = sum(fl(r['hours_total']) for r in R['lab_nodes'])
 lab_stat = [r for r in R['lab_nodes'] if r['kind'] == 'Stat']; lab_weighted = [r for r in lab_stat if r['power_weighted'] == 'True']
 parts = {r['name']: r for r in R['parts']}
 stars = {int(r['stars']): r for r in R['stars']}
@@ -360,13 +367,13 @@ SOURCES = f'''
 <table class="src"><thead><tr><th>Source</th><th>Gives</th><th>Scaling per step</th><th>Cost per step</th><th>Cap</th><th>Unlock</th></tr></thead><tbody>
 <tr><td><b>Base worm</b></td><td>HP 900, ATK 90, DEF 20, Speed 100, Crit 5%, Crit dmg 50% = 690 power</td><td>–</td><td>–</td><td>–</td><td>start</td></tr>
 <tr><td><b>Worm levels</b></td><td>flat HP/ATK/DEF; +3% HP/ATK/DEF every 25 levels</td><td>+25 HP, +5 ATK, +2.5 DEF = 18.75 raw power per level</td><td>Biomass 80·L<sup>1.5</sup>·1.01<sup>L</sup>: L10 {fmt(fl(wl[10]['biomass_to_next']))}, L50 {fmt(fl(wl[50]['biomass_to_next']))}, L100 {fmt(fl(wl[100]['biomass_to_next']))}, L200 {fmt(fl(wl[200]['biomass_to_next']))}, L300 {fmt(fl(wl[300]['biomass_to_next']))}</td><td>500 (Σ {fmt(fl(wl[500]['biomass_cum']))} Biomass)</td><td>main level 3</td></tr>
-<tr><td><b>Talents</b></td><td>3 buttons (HP/ATK/DEF) per tier + a tier perk (stamina cap, run coins %, +3 speed, +0.5% crit, +2% ATK or a draft reroll)</td><td>per rank: HP 15·s, ATK 3·s, DEF 1.5·s with s = 1 + 0.35·(tier−1); 5→15 ranks per button</td><td>Biomass; tier 1 {fmt(fl(tal[1]['tier_biomass_total']))}, tier 10 {fmt(fl(tal[10]['tier_biomass_total']))}, tier 20 {fmt(fl(tal[20]['tier_biomass_total']))}, tier 60 {fmt(fl(tal[60]['tier_biomass_total']))} (all ranks + rank-up)</td><td>60 tiers; tier t needs worm level 3 + 8·(t−1)</td><td>main level 3</td></tr>
+<tr><td><b>Talents</b></td><td>3 buttons (HP/ATK/DEF) per tier; <b>each completed tier +5% ATK, +5% DEF, +5% HP</b>, plus every 5th tier +5 max Stamina / +4% run coins / (every 10th) a draft reroll</td><td>per rank: HP 15·s, ATK 3·s, DEF 1.5·s with s = 1 + 0.35·(tier−1); 5→15 ranks per button</td><td>Biomass; tier 1 {fmt(fl(tal[1]['tier_biomass_total']))}, tier 10 {fmt(fl(tal[10]['tier_biomass_total']))}, tier 20 {fmt(fl(tal[20]['tier_biomass_total']))}, tier 60 {fmt(fl(tal[60]['tier_biomass_total']))} (all ranks + rank-up)</td><td>60 tiers; tier t needs worm level 3 + 8·(t−1)</td><td>main level 3</td></tr>
 <tr><td><b>Part rarity</b> (6 slots)</td><td>slot core stat × rarity (1.0/1.7/2.4/3.6/5.6) + role stat; Mythic: synergy stat instead of the role stat</td><td>avg raw power per part at level 1: Common {parts['Common']['raw_power_lv1_avg']}, Rare {parts['Rare']['raw_power_lv1_avg']}, Epic {fl(parts['Epic']['raw_power_lv1_avg']):.0f}, Legendary {fl(parts['Legendary']['raw_power_lv1_avg']):.0f}, Mythic {fl(parts['Mythic']['raw_power_lv1_avg']):.0f}</td><td>Parts pulls (tokens/Diamonds), boss first clears (Rare/Epic), Dark Side 5% Legendary; Mythic ladder: copies + other Mythics + Metal + Ore (2.2k → 17.1k per step)</td><td>Mythic SS</td><td>main level 1</td></tr>
 <tr><td><b>Part levels</b></td><td>flat stats +15% of level-1 value per level; % stats linear to 3× at cap</td><td>avg raw power per part at cap: Common {fl(parts['Common']['raw_power_cap_avg']):.0f}, Legendary {fl(parts['Legendary']['raw_power_cap_avg']):.0f}, Mythic SS {fl(parts['Mythic SS']['raw_power_cap_avg']):.0f}</td><td>Ore 30·L<sup>1.4</sup> + Gear Cores 2·(L−9)<sup>1.25</sup> from L10; one Mythic to 100: {fmt(fl(parts['Mythic SS']['ore_to_cap']))} Ore, {fmt(fl(parts['Mythic SS']['gear_to_cap']))} Gear Cores</td><td>by rarity: 10/20/30/50, Mythic 70 → SS 100</td><td>main level 1</td></tr>
 <tr><td><b>Part skills</b></td><td>meta skills: Epic 1, Legendary 2, Mythic 3, S 4, SS 5 per part</td><td>Power counts <b>120 per skill</b>, flat at every stage</td><td>comes with rarity / ladder step</td><td>30 (6 × SS)</td><td>main level 1</td></tr>
 <tr><td><b>Runes</b></td><td>% HP/ATK/DEF or flat crit/speed/combo/… per socket</td><td>×1 / 2.2 / 4 / 6.5 / 10 by rune rarity (Fury rune: +2% → +20% ATK)</td><td>run loot; 3 → 1 merges</td><td>slots: Rare/Epic 1, Legendary 2, Mythic 3, S 4, SS 5 (+Forge, max 5)</td><td>main level 28</td></tr>
-<tr><td><b>Forge / Awakening</b></td><td>Forge: +1 rune slot and +10% / +15% part level-1 stats; Awakening: ×1.4 level-1 stats, awakened skills</td><td>2 Forge steps per part; Awakening once</td><td>Forge 300 + 900 Diamonds, 400 + 1 200 Gear Cores; Awaken 50 Awaken Cores</td><td>–</td><td>Forge main level 50</td></tr>
-<tr><td><b>Laboratory</b></td><td>36 nodes: {len(lab_stat)} stat nodes, of which only {len(lab_weighted)} move Power (HP/ATK/DEF %, crit, crit dmg, combo, counter, dodge, DR); skill nodes add draft-pool skills (no Power)</td><td>stat node level n = n × step (e.g. +1% ATK per level, +5% at 5)</td><td>Data 14·h<sup>0.75</sup> and h = 1.5 h × 1.0355<sup>k</sup> for the k-th research; whole tree {len(labr)} researches = {fmt(lab_total_data)} Data, {fmt(lab_hours)} h nominal</td><td>5 levels per node</td><td>Laboratory blueprint (pulled) + building</td></tr>
+<tr><td><b>Forge / Awakening</b></td><td>Forge: +1 rune slot and +10% / +15% part level-1 stats; Awakening: <b>×2</b> level-1 stats (was ×1.4), awakened skills</td><td>2 Forge steps per part; Awakening once</td><td>Forge 300 + 900 Diamonds, 400 + 1 200 Gear Cores; Awaken 50 Awaken Cores</td><td>–</td><td>Forge main level 50</td></tr>
+<tr><td><b>Laboratory</b></td><td>{len(R['lab_nodes'])} nodes: {len(lab_stat)} stat nodes, {len(lab_weighted)} of them ATK / DEF / HP % (move Power: +200% each when maxed), 3 element damage nodes; skill nodes add draft-pool skills (no Power)</td><td>ATK / DEF / HP node level n = n × 1% (tiers 1–3), 2% (4–7), 3% (8–10)</td><td>by node tier and level: Data {fmt(lab_cost[(1,1)][1])} (tier 1 lv 1) … {fmt(lab_cost[(lab_maxtier,5)][1])} (tier {lab_maxtier} lv 5), {fmt(lab_cost[(1,1)][0])} h … {fmt(lab_cost[(lab_maxtier,5)][0])} h; whole tree {fmt(lab_total_data)} Data, {fmt(lab_hours)} h nominal</td><td>5 levels per node; a node opens when its prerequisite has level 1</td><td>Laboratory blueprint (pulled) + building</td></tr>
 <tr><td><b>Hero</b></td><td>HP +100 & +5%, ATK +10 & +5% at 1★, ×(1 + star %); +10 HP, +2 ATK per level; collection +0.3% HP/ATK per star owned; trait skills (2 at 1★ → ~4.4 at 10★)</td><td>star bonus 0 / 10 / 22 / 36 / 52 / 70 / 92 / 118 / 148 / 185%</td><td>shards 50/50/50/100/100/100/100/150/150/150 (1 000 to 10★); Hero XP 40·L<sup>1.6</sup> (Σ to 110: {fmt(fl(hml[110]['hero_xp_cum']))})</td><td>10★, level 10 + 10·★ (110)</td><td>main level 18</td></tr>
 <tr><td><b>Mount</b></td><td>no stats; Power adds (8% + 0.2 × mount damage %) of the worm's stat power; weapon skills (2 active)</td><td>mount damage +5% at 2/4/6/7/9★, +1% per level</td><td>same shard table; Fuel 50·L<sup>1.5</sup> (Σ to 120: {fmt(fl(hml[120]['mount_fuel_cum']))})</td><td>10★, level 20 + 10·★ (120) → 36.8% of stat power</td><td>main level 26</td></tr>
 <tr><td><b>Alien squad</b></td><td>no stats; each squad alien adds (1 + 0.25·rarity + 0.25·(★−1))% of the worm's stat power</td><td>Common 1★ 1% → Mythic 10★ 4.25% per alien</td><td>same shard table</td><td>3 squad seats (Launch Pod workers) → max ≈ 12.75%</td><td>main level 6</td></tr>
@@ -376,29 +383,367 @@ SOURCES = f'''
 fit_txt = f"Power ≈ {a:.0f} × M<sup>{b:.2f}</sup>"
 def pl(L): return fmt(lvl[L]['pooled_power']) if L in lvl and not math.isnan(lvl[L]['pooled_power']) else '–'
 d3, d730 = C('Active F2P', 3, 'mg_worm_level_per_1k_biomass'), C('Active F2P', 730, 'mg_worm_level_per_1k_biomass')
-FINDINGS = [
-    f"<b>Expected Power per level</b> (median of all profiles when the level is first cleared): level 10 ≈ {pl(10)}, 25 ≈ {pl(25)}, 50 ≈ {pl(50)}, 100 ≈ {pl(100)}, 200 ≈ {pl(200)}, 300 ≈ {pl(300)}, 400 ≈ {pl(400)}. From level 30 on it follows {fit_txt} (M = enemy threat multiplier), i.e. roughly ×1.5 Power per ×2 enemy strength.",
-    f"<b>Part levels are the backbone.</b> They are 30–44% of Power from day 14 on for every profile (Shapley share), and Ore is the binding currency until the parts reach their level cap. Active F2P has all six parts at Mythic SS level 100 around day {next((d for d in range(1, NDAYS+1) if at('Active F2P', d, 'part_level_avg') >= 99.9), '–')}; after that Ore piles up ({fmt(at('Active F2P', 730, 'earned_ore')-at('Active F2P', 730, 'spent_ore'))} unspent at day 730, whale {fmt(at('Active Whale', 730, 'earned_ore')-at('Active Whale', 730, 'spent_ore'))}).",
-    f"<b>Power does not keep pace with the enemies, and it does not have to.</b> From level 30 on, the power players clear a level with grows as {fit_txt} of the enemy multiplier M. Keeping the level-30 ratio would need {fmt(lvl[300]['parity_power'])} Power at level 300; players clear it with about {fmt(lvl[300]['pooled_power'])}. The in-run build (drafts, Lab skills, part % stats such as fire damage, mount and alien damage) carries the rest, and the Power formula weights none of that. Power is a weak predictor of progress late on.",
-    f"<b>At the same level, every profile has about the same Power.</b> Level 100: Casual {fmt(lvl[100]['Casual F2P power'])}, Active F2P {fmt(lvl[100]['Active F2P power'])}, whale {fmt(lvl[100]['Active Whale power'])}. Money buys speed rather than a stronger worm per level: the whale reaches level 300 on day {fmt(lvl[300]['Active Whale day'])} against day {fmt(lvl[300]['Active F2P day'])} for Active F2P, with {fmt(C('Active Whale',365,'power')/C('Active F2P',365,'power')*100-100)}% more Power at day 365 and {fmt(C('Active Whale',730,'power')/C('Active F2P',730,'power')*100-100)}% at day 730 (${fmt(C('Active Whale',730,'spent_usd'))} spent). The caps (parts SS 100, full Lab, hero 10★) compress the gap in year two.",
-    f"<b>Part skills dominate the first weeks, then fade.</b> 120 Power per skill is {min(C(p,7,'share_part_skills') for p in PROFILES):.0f}–{max(C(p,7,'share_part_skills') for p in PROFILES):.0f}% of Power at day 7 (a single Mythic adds 360) but only {C('Active F2P',730,'share_part_skills'):.0f}% by day 730, because the 120 never scales. Early Power jumps from a pulled Epic/Mythic outweigh weeks of worm levels.",
-    f"<b>The Laboratory is a dead zone for Power.</b> The full tree ({fmt(lab_total_data)} Data, {fmt(lab_hours)} h) gives {C('Active Whale',365,'share_lab'):.0f}% of Power; only {len(lab_weighted)} of its {len(lab_stat)} stat nodes touch a weighted stat. The whale finishes the tree by about day {next((d for d in range(1, NDAYS+1) if at('Active Whale', d, 'lab_done') >= 182), '–')} and then earns Data with no sink ({fmt(at('Active Whale',730,'earned_data')-at('Active Whale',730,'inv_data_lab'))} unspent by day 730; Active F2P {fmt(at('Active F2P',730,'earned_data')-at('Active F2P',730,'inv_data_lab'))}). Its real value is run skills, which Power does not show.",
-    f"<b>The City takes as much Biomass as the worm and adds no Power.</b> At day 180 Active F2P has put {pct(C('Active F2P',180,'inv_biomass_city'), at('Active F2P',180,'spent_biomass'))} of its Biomass into the City, against {pct(C('Active F2P',180,'inv_biomass_worm_levels'), at('Active F2P',180,'spent_biomass'))} into worm levels and {pct(C('Active F2P',180,'inv_biomass_talents'), at('Active F2P',180,'spent_biomass'))} into talents. Its payoff is indirect (production, squad seats, Lab), so the Power curve is lower than the Biomass income suggests.",
-    f"<b>Talents beat worm levels on Biomass 3–20×, but are gated by them.</b> A talent rank gives {C('Active F2P',14,'mg_talent_per_1k_biomass'):.1f} Power per 1k Biomass at day 14 against {C('Active F2P',14,'mg_worm_level_per_1k_biomass'):.1f} for a worm level. Tier t needs worm level 3 + 8·(t−1), so most of the time talents are blocked and Biomass goes into levels. By day 730 a worm level is worth {C('Active F2P',730,'mg_worm_level_per_1k_biomass'):.2f} Power per 1k Biomass ({d3/d730:.0f}× less than on day 3) and worm levels cost ≥ {fmt(fl(wl[140]['biomass_to_next']))} each.",
-    f"<b>Alien squad and mount shares are small and flat.</b> The squad is {C('Active F2P',180,'share_aliens'):.0f}% of Power at day 180 with 3 aliens at {C('Active F2P',180,'squad_stars_avg'):.0f}★ (the formula caps at ≈13% of stat power), the mount {C('Active F2P',180,'share_mounts'):.0f}–{C('Active F2P',730,'share_mounts'):.0f}%. Every alien species is at 10★ for F2P by about day 365 (20 000 shards in total), after which alien income has no Power use.",
-    f"<b>Casual F2P stalls for weeks from level ~70.</b> Its longest gaps without a new level run {', '.join(f'{s[0]} days at level {s[1]}' for s in sorted(st_cas, reverse=True)[:3])} (5 seeds). Days per level rise to {fmt(band_days('Casual F2P', 75, 100)/25, 1)} in levels 75–100. Active F2P's worst gaps are {', '.join(f'{s[0]} days (level {s[1]})' for s in sorted(st_act, reverse=True)[:2])}; the whale's {', '.join(f'{s[0]} days (level {s[1]})' for s in sorted(st_wh, reverse=True)[:2])}.",
-    f"<b>Fresh Mythics are weaker in stats than Legendaries.</b> A level-1 Mythic averages {fl(parts['Mythic']['raw_power_lv1_avg']):.0f} raw stat power against {fl(parts['Legendary']['raw_power_lv1_avg']):.0f} for a Legendary (the synergy stat replacing the role stat is often an unweighted damage %). The Mythic's Power comes from its skills and its level cap 70 → 100; climbing S → SS changes no base stat.",
-]
+FINDINGS = []  # filled after the comparison / stuck sections are computed (see "findings" below)
+
+# ---- 0 · before → after (a previous run in <dir>/before) ----------------------------------------------------
+BD = os.path.join(D, 'before')
+HAS_BEFORE = os.path.exists(os.path.join(BD, 'progression_daily.csv'))
+bby = collections.defaultdict(dict)
+if HAS_BEFORE:
+    for r in csv.DictReader(open(os.path.join(BD, 'progression_daily.csv'))): bby[(r['profile'], int(r['seed']))][int(r['day'])] = r
+bseeds = {p: sorted(s for (pp, s) in bby if pp == p) for p in PROFILES + [STUCK]}
+
+def first_in(byx, p, s, L):
+    for d in sorted(byx[(p, s)]):
+        if fl(byx[(p, s)][d]['main_level']) >= L: return d
+    return None
+
+def level_stat(byx, sd, p, L):
+    """(median day, median power) the level is first cleared, NaN unless most seeds get there."""
+    ds, ps = [], []
+    for s in sd[p]:
+        d = first_in(byx, p, s, L)
+        if d is not None: ds.append(d); ps.append(fl(byx[(p, s)][d]['power']))
+    return (med(ds), med(ps)) if sd[p] and len(ds) * 2 > len(sd[p]) else (math.nan, math.nan)
+
+def at_in(byx, sd, p, d, k):
+    v = [fl(byx[(p, s)][d][k]) for s in sd[p] if d in byx[(p, s)] and k in byx[(p, s)][d]]
+    return med(v) if v else math.nan
+
+def share_in(byx, sd, p, d, g):
+    v = [100 * fl(byx[(p, s)][d]['pw_' + g]) / fl(byx[(p, s)][d]['power']) for s in sd[p] if d in byx[(p, s)]]
+    return med(v) if v else math.nan
+
+def arrow(b, a, d=0, pctsign=''):
+    if math.isnan(b) and math.isnan(a): return '–'
+    cls = '' if math.isnan(b) or math.isnan(a) else ('up' if a > b else 'down' if a < b else '')
+    return f'<span class="mut">{fmt(b, d) if not math.isnan(b) else "–"}{pctsign}</span> → <b class="{cls}">{fmt(a, d) if not math.isnan(a) else "–"}{pctsign}</b>'
+
+CMP_LEVELS = [10, 25, 50, 100, 150, 200, 300, 400, 500]
+CMP_DAYS = [30, 90, 180, 365, 730]
+cmp_rows = []
+COMPARE_HTML = ''
+if HAS_BEFORE:
+    for p in PROFILES:
+        for L in CMP_LEVELS:
+            bd, bp = level_stat(bby, bseeds, p, L); ad, ap = level_stat(by, seeds, p, L)
+            cmp_rows.append({'profile': p, 'metric': f'level {L}', 'day_before': bd, 'day_after': ad, 'power_before': bp, 'power_after': ap})
+        for d in CMP_DAYS:
+            if d > NDAYS: continue
+            row = {'profile': p, 'metric': f'day {d}', 'level_before': at_in(bby, bseeds, p, d, 'main_level'), 'level_after': at(p, d, 'main_level'),
+                   'power_before': at_in(bby, bseeds, p, d, 'power'), 'power_after': at(p, d, 'power')}
+            for g in GROUPS: row['share_' + g + '_before'] = share_in(bby, bseeds, p, d, g); row['share_' + g + '_after'] = share_in(by, seeds, p, d, g)
+            cmp_rows.append(row)
+    keys = []
+    for r in cmp_rows:
+        for k in r:
+            if k not in keys: keys.append(k)
+    with open(os.path.join(D, 'review_compare.csv'), 'w', newline='') as f:
+        w = csv.DictWriter(f, fieldnames=keys); w.writeheader()
+        for r in cmp_rows: w.writerow({k: (round(v, 4) if isinstance(v, float) and not math.isnan(v) else ('' if isinstance(v, float) else v)) for k, v in r.items()})
+
+    def t_cmp_levels():
+        h = ['<div class="tw"><table><thead><tr><th>Main level</th>' + ''.join(f'<th>{esc(p)}<br><span class="mut">Power at first clear</span></th><th>{esc(p)}<br><span class="mut">day</span></th>' for p in PROFILES) + '</tr></thead><tbody>']
+        for L in CMP_LEVELS:
+            cells = ''
+            for p in PROFILES:
+                r = next(x for x in cmp_rows if x['profile'] == p and x['metric'] == f'level {L}')
+                cells += f'<td>{arrow(r["power_before"], r["power_after"])}</td><td>{arrow(r["day_before"], r["day_after"])}</td>'
+            h.append(f'<tr><td>{L}</td>{cells}</tr>')
+        h.append('</tbody></table></div>')
+        return ''.join(h)
+
+    def t_cmp_days():
+        h = ['<div class="tw"><table><thead><tr><th>Day</th>' + ''.join(f'<th>{esc(p)}<br><span class="mut">main level</span></th><th>{esc(p)}<br><span class="mut">Power</span></th>' for p in PROFILES) + '</tr></thead><tbody>']
+        for d in CMP_DAYS:
+            if d > NDAYS: continue
+            cells = ''
+            for p in PROFILES:
+                r = next(x for x in cmp_rows if x['profile'] == p and x['metric'] == f'day {d}')
+                cells += f'<td>{arrow(r["level_before"], r["level_after"])}</td><td>{arrow(r["power_before"], r["power_after"])}</td>'
+            h.append(f'<tr><td>{d}</td>{cells}</tr>')
+        h.append('</tbody></table></div>')
+        return ''.join(h)
+
+    def t_cmp_share():
+        days = [d for d in (90, 365, 730) if d <= NDAYS]
+        h = ['<div class="tw"><table><thead><tr><th>Source</th>' + ''.join(f'<th>{esc(p)}<br><span class="mut">day {d}</span></th>' for p in PROFILES for d in days) + '</tr></thead><tbody>']
+        for g in GROUPS:
+            cells = ''
+            for p in PROFILES:
+                for d in days:
+                    r = next(x for x in cmp_rows if x['profile'] == p and x['metric'] == f'day {d}')
+                    cells += f'<td>{arrow(r["share_" + g + "_before"], r["share_" + g + "_after"], 0, "%")}</td>'
+            h.append(f'<tr><td><i class="sw" style="background:var({GCOL[g]})"></i>{esc(GNAME[g])}</td>{cells}</tr>')
+        h.append('</tbody></table></div>')
+        return ''.join(h)
+
+    cmp_series = []
+    for p in PROFILES:
+        cmp_series.append({'name': p + ' before', 'color': PCOL[p], 'dash': True, 'w': 1.5,
+                           'pts': [(L, level_stat(bby, bseeds, p, L)[1]) for L in range(5, 801, 5) if not math.isnan(level_stat(bby, bseeds, p, L)[1])]})
+        cmp_series.append({'name': p + ' after', 'color': PCOL[p], 'pts': [(r['level'], r[p + ' power']) for r in lvl_rows if not math.isnan(r[p + ' power']) and r['level'] % 5 == 0]})
+    ch_cmp = line_chart(cmp_series, 'main level (first clear)', 'Power when first cleared', logy=True, ymin=1000, ymax=1e6,
+                        xticks=[0, 100, 200, 300, 400, 500, 600, 700, 800], aria='Power at first clear by main level, before (dashed) and after (solid) the progression changes')
+    day_series = []
+    for p in PROFILES:
+        day_series.append({'name': p + ' before', 'color': PCOL[p], 'dash': True, 'w': 1.5, 'pts': [(d, at_in(bby, bseeds, p, d, 'main_level')) for d in range(1, NDAYS + 1) if (d <= 30 or d % 5 == 0)]})
+        day_series.append({'name': p + ' after', 'color': PCOL[p], 'pts': [(d, at(p, d, 'main_level')) for d in range(1, NDAYS + 1) if (d <= 30 or d % 5 == 0)]})
+    ch_cmp_days = line_chart(day_series, 'account day', 'main level (median)', aria='Main level by account day, before (dashed) and after (solid)')
+    COMPARE_HTML = f'''<section id="compare"><div class="eyebrow">0 · before → after</div><h2>What the owner's changes 1–3 did</h2>
+<p>Same profiles, seeds and days, simulated on the previous rules (<span class="mut">grey, left of the arrow</span>) and on the new ones (<b>bold</b>):
+(1) awakening ×2 level-1 stats instead of ×1.4; (2) every completed talent tier +5% ATK, DEF and HP, no Speed / crit perks; (3) a Laboratory of ATK / DEF / HP stat nodes only (+200% each over 60 nodes, plus the element damage nodes),
+research priced by node depth and level, deeper nodes open at level 1. Green = higher, red = lower.</p>
+<h3>Main level by account day</h3>{ch_cmp_days}
+{t_cmp_days()}
+<h3>Power per campaign level</h3>{ch_cmp}
+{t_cmp_levels()}
+<h3>Contribution by source (Shapley share of Power)</h3>{t_cmp_share()}
+<p class="mut">Data: <code>before/progression_daily.csv</code> (previous rules) and <code>progression_daily.csv</code>; per-metric values in <code>review_compare.csv</code>.</p></section>'''
+
+# ---- talents in full detail ------------------------------------------------------------------------------------
+def t_talents():
+    h = ['<div class="wrap"><table><thead><tr><th>Tier</th><th>Worm lv</th><th>Ranks</th><th>Biomass / rank</th><th>Tier total</th><th>HP / rank</th><th>ATK / rank</th><th>DEF / rank</th>'
+         '<th>Power (ranks)</th><th>Power / 1k Biomass</th><th>Completion</th><th>Perk</th><th>Σ completion</th></tr></thead><tbody>']
+    tot = 0
+    for r in R['talents']:
+        tot += fl(r['completion_pct'])
+        h.append(f'<tr><td class=num>{r["tier"]}</td><td class=num>{r["req_worm_level"]}</td><td class=num>{r["max_rank"]}</td>'
+                 f'<td class=num>{int(r["rank_cost_first"]):,} → {int(r["rank_cost_last"]):,}</td><td class=num>{int(r["tier_biomass_total"]):,}</td>'
+                 f'<td class=num>{fl(r["hp_per_rank"]):.0f}</td><td class=num>{fl(r["atk_per_rank"]):.1f}</td><td class=num>{fl(r["def_per_rank"]):.1f}</td>'
+                 f'<td class=num>{fl(r["raw_power_tier"]):,.0f}</td><td class=num>{1000 * fl(r["raw_power_tier"]) / fl(r["tier_biomass_total"]):.2f}</td>'
+                 f'<td>+{fl(r["completion_pct"]):.0f}% ATK, DEF, HP</td><td>{esc(r["perk"])}</td><td class=num>+{tot:.0f}%</td></tr>')
+    h.append('</tbody></table></div>')
+    return ''.join(h)
+
+tal_share = {p: C(p, NDAYS, 'share_talents') for p in PROFILES}
+TALENTS_HTML = f'''<section id='talents-detail'><h2>Talents in full detail</h2><p>Every talent tier from the rules (<code>progression_rules_talents.csv</code>): the worm level that unlocks it, ranks, Biomass per rank (first → last), the tier's total Biomass, stats per rank, the raw Power of the ranks (stats × weights), Power per 1,000 Biomass,
+the <b>completion bonus</b> (owner 2026-11-30: +5% ATK, +5% DEF, +5% HP for every completed tier) and the extra perk. The +3 Speed and +0.5% crit chance perks are gone and the +2% ATK perk is folded into the +5%; Stamina, run coins and the draft reroll keep their places.
+The completion bonus is a percent: it adds to every other percent source and multiplies the worm's whole flat stat (base, levels, talent ranks, parts, hero), so its Power grows with the build; in the sim talents (ranks + completion) are {tal_share["Casual F2P"]:.0f}% / {tal_share["Active F2P"]:.0f}% / {tal_share["Active Whale"]:.0f}% of Power on day {NDAYS} (Casual / Active F2P / whale).</p>
+{t_talents()}</section>'''
+
+# ---- laboratory in full detail -------------------------------------------------------------------------------
+lab_nodes = R['lab_nodes']; lab_by_id = {r['node']: r for r in lab_nodes}
+BRANCH_ORDER = ['offense', 'defense', 'vitality', 'elements', 'command']
+STATN = {'Atk': 'ATK', 'Def': 'DEF', 'Hp': 'HP', 'FireDamage': 'element damage'}
+
+def req_names(r):
+    if not r['requires']: return '–'
+    sep = ' + ' if ' + ' in r['requires'] else ' / '
+    ids = r['requires'].split(sep)
+    return (' and ' if sep == ' + ' else ' or ').join(esc(lab_by_id[i]['name']) if i in lab_by_id else esc(i) for i in ids)
+
+def t_lab_nodes():
+    h = ['<div class="wrap scroll"><table><thead><tr><th>Node</th><th>Id</th><th>Branch</th><th>Tier</th><th>Kind</th><th>Stat</th><th>Per level</th><th>At level 5</th><th>Data (all levels)</th><th>Hours (all levels)</th><th>Opens after (level 1)</th></tr></thead><tbody>']
+    rows = sorted(lab_nodes, key=lambda r: (BRANCH_ORDER.index(r['branch']) if r['branch'] in BRANCH_ORDER else 9, int(r['tier']), r['kind'] != 'Stat', r['node']))
+    for r in rows:
+        stat = STATN.get(r['stat'].split(' ')[0], r['stat']) if r['kind'] == 'Stat' else ('Mythic skill' if r['levels'] == '1' else 'draft skill')
+        h.append(f'<tr><td>{esc(r["name"])}</td><td><code>{esc(r["node"])}</code></td><td>{esc(r["branch"])}</td><td class=num>{r["tier"]}</td><td>{r["kind"]}{" (default)" if r["default"] == "True" else ""}</td>'
+                 f'<td>{esc(stat)}</td><td class=num>{esc(r["per_level"])}</td><td class=num>{esc(r["stat_max"])}</td><td class=num>{int(r["data_total"]):,}</td><td class=num>{fl(r["hours_total"]):,.0f}</td><td>{req_names(r)}</td></tr>')
+    h.append('</tbody></table></div>')
+    return ''.join(h)
+
+def t_lab_cost():
+    h = ['<div class="wrap"><table><thead><tr><th>Tier</th><th>Nodes (stat)</th><th>ATK / DEF / HP per level</th>' + ''.join(f'<th>Level {lv}<br><span class="mut">Data · hours</span></th>' for lv in range(1, 6)) + '<th>Whole tier<br><span class="mut">Data · hours</span></th></tr></thead><tbody>']
+    for t in range(1, lab_maxtier + 1):
+        tn = [r for r in lab_nodes if int(r['tier']) == t]
+        st_n = [r for r in tn if r['kind'] == 'Stat' and r['stat'] in ('Atk', 'Def', 'Hp')]
+        per = st_n[0]['per_level'] if st_n else '–'
+        h.append(f'<tr><td class=num>{t}</td><td class=num>{len(tn)} ({sum(1 for r in tn if r["kind"] == "Stat")})</td><td class=num>{esc(per)}</td>' +
+                 ''.join(f'<td class=num>{lab_cost[(t, lv)][1]:,} · {lab_cost[(t, lv)][0]:g} h</td>' for lv in range(1, 6)) +
+                 f'<td class=num>{sum(int(r["data_total"]) for r in tn):,} · {sum(fl(r["hours_total"]) for r in tn):,.0f} h</td></tr>')
+    h.append('</tbody></table></div>')
+    return ''.join(h)
+
+lab_levels_total = sum(int(r['levels']) for r in lab_nodes)
+def lab_done_day(p):
+    return next((d for d in range(1, NDAYS + 1) if at(p, d, 'lab_done') >= lab_levels_total), None)
+lab_stat_pct = {k: sum(fl(r['stat_max'].strip('+%')) for r in lab_nodes if r['kind'] == 'Stat' and r['stat'] == k) for k in ('Atk', 'Def', 'Hp')}
+LAB_HTML = f'''<section id='lab-detail'><h2>Laboratory in full detail</h2>
+<p>Every node (<code>progression_rules_lab_nodes.csv</code>). Owner pass 2026-11-30: stat nodes give only <b>ATK, DEF and HP</b> (plus the three element damage nodes); crit, crit damage, counter, dodge, combo, damage reduction, shield power, rage gain, status chance, boss damage, loot luck, alien power and mount power nodes are gone; the skill nodes stay.
+{sum(1 for r in lab_nodes if r['kind'] == 'Stat' and r['stat'] in ('Atk', 'Def', 'Hp'))} ATK / DEF / HP nodes in two chains of {lab_maxtier} tiers per stat (offense = ATK, defense = DEF, vitality = HP) add up to <b>+{lab_stat_pct['Atk']:.0f}% ATK, +{lab_stat_pct['Def']:.0f}% DEF and +{lab_stat_pct['Hp']:.0f}% HP</b> when maxed; a node opens once the node(s) above it have level 1.
+Cost and time depend only on the node's tier (its depth) and the level researched — table below; the whole tree is {fmt(lab_total_data)} Data and {fmt(lab_hours)} nominal hours ({lab_levels_total} levels).
+In the sim the tree is complete on day {lab_done_day('Active Whale') or '–'} (whale) / {lab_done_day('Active F2P') or '–'} (Active F2P); Casual has {fmt(at('Casual F2P', NDAYS, 'lab_done'))} of {lab_levels_total} levels on day {NDAYS}.</p>
+<h3>Research cost by tier and level</h3>{t_lab_cost()}
+<h3>Every node</h3>{t_lab_nodes()}</section>'''
+
+# ---- 5 · spend only when stuck --------------------------------------------------------------------------------
+STUCK_HTML = ''
+stk_rows = []
+if HAS_STUCK and os.path.exists(os.path.join(D, 'progression_stuck.csv')):
+    stk = list(csv.DictReader(open(os.path.join(D, 'progression_stuck.csv'))))
+    SRC = ['pulls', 'parts', 'worm', 'heroes', 'mounts', 'lab', 'city']
+    SRCN = {'pulls': 'Pulls', 'parts': 'Parts', 'worm': 'Worm & talents', 'heroes': 'Heroes', 'mounts': 'Mounts', 'lab': 'Laboratory', 'city': 'City'}
+    SRCC = {'pulls': '--c-psk', 'parts': '--c-plv', 'worm': '--c-worm', 'heroes': '--c-hero', 'mounts': '--c-mount', 'lab': '--c-lab', 'city': '--c-base'}
+    CURN = {'biomass': 'Biomass', 'ore': 'Ore', 'gear_cores': 'Gear Cores', 'data': 'Data', 'diamonds': 'Diamonds', 'hero_xp': 'Hero XP', 'fuel': 'Fuel',
+            'part_tokens': 'Part tokens', 'alien_tokens': 'Alien tokens', 'blueprint_tokens': 'Blueprint tokens', 'part_awaken_cores': 'Awaken Cores'}
+    for x in stk:
+        x['pb'] = int(x['power_before']); x['pa'] = int(x['power_after']); x['lv'] = int(x['level']); x['d'] = int(x['day'])
+        x['spent'] = x['pa'] > x['pb']
+        x['jump'] = 100 * (x['pa'] / x['pb'] - 1) if x['pb'] else 0
+    sseeds = sorted({int(x['seed']) for x in stk})
+    per_seed = {sd: [x for x in stk if int(x['seed']) == sd] for sd in sseeds}
+
+    def spent_txt(x, src):
+        v = x['spent_' + src].strip('"')
+        if not v: return ''
+        parts_ = []
+        for kv in v.split(';'):
+            k, a = kv.split(':'); parts_.append(f'{fmt(float(a))} {CURN.get(k, k.replace("_", " "))}')
+        return ', '.join(parts_)
+
+    BANDS = [(1, 25), (25, 50), (50, 100), (100, 150), (150, 200), (200, 300), (300, 400), (400, 500), (500, 600), (600, 800), (800, 1200)]
+    band_rows = []
+    for lo, hi in BANDS:
+        per = []
+        for sd in sseeds:
+            if per_seed[sd] and max(x['lv'] for x in per_seed[sd]) >= lo:  # seeds that got this far
+                per.append([x for x in per_seed[sd] if lo <= x['lv'] < hi])
+        allb = [x for bb in per for x in bb]
+        if not allb: continue
+        sp = [x for x in allb if x['spent']]
+        row = {'levels': f'{lo}–{hi - 1}', 'lo': lo, 'hi': hi,
+               'failures_per_seed': med([len(bb) for bb in per]),
+               'with_spend_per_seed': med([sum(1 for x in bb if x['spent']) for bb in per]),
+               'nothing_per_seed': med([sum(1 for x in bb if not x['spent']) for bb in per]),
+               'failures_per_level': med([len(bb) for bb in per]) / (min(hi, max(x['lv'] for x in allb) + 1) - lo),
+               'retry_won_pct': 100 * sum(1 for x in sp if x['retry_won'] == '1') / max(1, sum(1 for x in sp if x['retry_won'] in ('0', '1'))),
+               'retry_won_nothing_pct': 100 * sum(1 for x in allb if not x['spent'] and x['retry_won'] == '1') / max(1, sum(1 for x in allb if not x['spent'] and x['retry_won'] in ('0', '1'))),
+               'jump_median_pct': med([x['jump'] for x in sp]) if sp else math.nan,
+               'jump_p90_pct': sorted(x['jump'] for x in sp)[int(0.9 * (len(sp) - 1))] if sp else math.nan,
+               'seeds': sum(1 for bb in per if bb)}
+        gain = {s_: sum(int(x['gain_' + s_]) for x in sp) for s_ in SRC}
+        tot = sum(max(0, v) for v in gain.values()) or 1
+        for s_ in SRC: row['gain_share_' + s_] = 100 * max(0, gain[s_]) / tot
+        band_rows.append(row)
+    with open(os.path.join(D, 'review_stuck.csv'), 'w', newline='') as f:
+        w = csv.DictWriter(f, fieldnames=[k for k in band_rows[0] if k not in ('lo', 'hi')]); w.writeheader()
+        for r in band_rows: w.writerow({k: (round(v, 4) if isinstance(v, float) and not math.isnan(v) else ('' if isinstance(v, float) else v)) for k, v in r.items() if k not in ('lo', 'hi')})
+
+    def bar_chart(cats, stacks, ylab, aria, colors, names, ymax=None):
+        w, h, ml, mr, mt, mb = 720, 300, 56, 150, 14, 44
+        n = len(cats); bw = (w - ml - mr) / n
+        top = ymax or max(sum(st_[i] for st_ in stacks) for i in range(n)) * 1.08 or 1
+        Y = lambda v: mt + (h - mt - mb) * (1 - v / top)
+        o = [f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="{esc(aria)}" class="chart">']
+        for i in range(6):
+            v = top * i / 5
+            o.append(f'<line x1="{ml}" x2="{w-mr}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" class="grid"/><text x="{ml-6}" y="{Y(v)+4:.1f}" class="tick" text-anchor="end">{fmt(v, 0 if top > 20 else 1)}</text>')
+        for i, c in enumerate(cats):
+            x = ml + i * bw + bw * 0.15; base = 0
+            for j, st_ in enumerate(stacks):
+                v = st_[i]
+                if v <= 0: continue
+                o.append(f'<rect x="{x:.1f}" y="{Y(base+v):.1f}" width="{bw*0.7:.1f}" height="{Y(base)-Y(base+v):.1f}" fill="var({colors[j]})" class="bar"><title>{esc(names[j])} {esc(c)}: {v:.1f}</title></rect>')
+                base += v
+            o.append(f'<text x="{x+bw*0.35:.1f}" y="{h-mb+16}" class="tick" text-anchor="middle">{esc(c)}</text>')
+        o.append(f'<line x1="{ml}" x2="{w-mr}" y1="{h-mb}" y2="{h-mb}" class="axis"/>')
+        o.append(f'<text x="{(ml+w-mr)/2}" y="{h-6}" class="lab" text-anchor="middle">main level of the failure</text>')
+        o.append(f'<text x="14" y="{mt+(h-mt-mb)/2}" class="lab" text-anchor="middle" transform="rotate(-90 14 {mt+(h-mt-mb)/2})">{esc(ylab)}</text>')
+        for j, nm in enumerate(names):
+            o.append(f'<rect x="{w-mr+10}" y="{mt+j*18}" width="10" height="10" fill="var({colors[j]})"/><text x="{w-mr+26}" y="{mt+j*18+9}" class="slab" fill="var(--fg)">{esc(nm)}</text>')
+        o.append('</svg>')
+        return ''.join(o)
+
+    cats = [r['levels'] for r in band_rows]
+    ch_fail = bar_chart(cats, [[r['failures_per_level'] * r['with_spend_per_seed'] / max(1e-9, r['failures_per_seed']) for r in band_rows],
+                               [r['failures_per_level'] * r['nothing_per_seed'] / max(1e-9, r['failures_per_seed']) for r in band_rows]],
+                        'failures per level (median seed)', 'Failures per campaign level, by level range', ['--p4', '--muted'], ['spent, then retried', 'nothing left to spend'])
+    ch_jump = bar_chart(cats, [[r['jump_median_pct'] * r['gain_share_' + s_] / 100 if not math.isnan(r['jump_median_pct']) else 0 for r in band_rows] for s_ in SRC],
+                        'Power jump per failure, % (median)', 'Median Power jump of a spend pass, split by source, per level range', [SRCC[s_] for s_ in SRC], [SRCN[s_] for s_ in SRC])
+
+    def t_bands_stuck():
+        h = ['<div class="tw"><table><thead><tr><th>Levels</th><th>Failures<br><span class="mut">per seed</span></th><th>per level</th><th>with a spend</th><th>nothing to spend</th><th>Power jump<br><span class="mut">median · p90</span></th><th>Retry won<br><span class="mut">after a spend</span></th><th>Retry won<br><span class="mut">nothing spent</span></th>' +
+             ''.join(f'<th>{SRCN[s_]}<br><span class="mut">share of jump</span></th>' for s_ in SRC) + '</tr></thead><tbody>']
+        for r in band_rows:
+            h.append(f'<tr><td>{r["levels"]}</td><td>{fmt(r["failures_per_seed"])}</td><td class="{"hi" if r["failures_per_level"] >= 3 else ""}">{r["failures_per_level"]:.1f}</td><td>{fmt(r["with_spend_per_seed"])}</td><td>{fmt(r["nothing_per_seed"])}</td>'
+                     f'<td>{r["jump_median_pct"]:.1f}% · {r["jump_p90_pct"]:.1f}%</td><td>{r["retry_won_pct"]:.0f}%</td><td>{r["retry_won_nothing_pct"]:.0f}%</td>' +
+                     ''.join(f'<td class="{"lo" if r["gain_share_" + s_] < 1 else ""}">{r["gain_share_" + s_]:.0f}%</td>' for s_ in SRC) + '</tr>')
+        h.append('</tbody></table></div>')
+        return ''.join(h)
+
+    def t_timeline(sd):
+        rows = [x for x in per_seed[sd] if x['spent']]
+        h = [f'<div class="wrap scroll"><table><thead><tr><th>#</th><th>Day</th><th>Level</th><th>Power before → after</th><th>Jump</th><th>Spent on (Power gained · currency)</th><th>Retry</th></tr></thead><tbody>']
+        idx = {id(x): i + 1 for i, x in enumerate(per_seed[sd])}
+        for x in rows:
+            what = '; '.join(f'<b>{SRCN[s_]}</b> {("+" + fmt(float(x["gain_" + s_]))) if x["gain_" + s_] != "0" else "±0"}' + (f' <span class="mut">({spent_txt(x, s_)})</span>' if spent_txt(x, s_) else '')
+                             for s_ in SRC if x['gain_' + s_] != '0' or spent_txt(x, s_))
+            rt = {'1': '<b class="up">won</b>', '0': '<span class="down">lost</span>'}.get(x['retry_won'], '–')
+            h.append(f'<tr><td class=num>{idx[id(x)]}</td><td class=num>{x["d"]}</td><td class=num>{x["lv"]}</td><td class=num>{x["pb"]:,} → {x["pa"]:,}</td><td class=num>{x["jump"]:.1f}%</td><td style="white-space:normal;text-align:left;min-width:320px">{what}</td><td>{rt} <span class="mut">d{x["retry_day"]}</span></td></tr>')
+        h.append('</tbody></table></div>')
+        return ''.join(h)
+
+    def t_stuck_vs():
+        h = ['<div class="tw"><table><thead><tr><th>Day</th><th>Active F2P<br><span class="mut">level · Power</span></th><th>Spend only when stuck<br><span class="mut">level · Power</span></th><th>Stuck: failures so far<br><span class="mut">median seed</span></th></tr></thead><tbody>']
+        for d in [7, 30, 90, 180, 365, 730]:
+            if d > NDAYS: continue
+            nf = med([sum(1 for x in per_seed[sd] if x['d'] <= d) for sd in sseeds])
+            h.append(f'<tr><td>{d}</td><td>{fmt(at("Active F2P", d, "main_level"))} · {fmt(at("Active F2P", d, "power"))}</td><td>{fmt(at(STUCK, d, "main_level"))} · {fmt(at(STUCK, d, "power"))}</td><td>{fmt(nf)}</td></tr>')
+        h.append('</tbody></table></div>')
+        return ''.join(h)
+
+    def t_stuck_levels():
+        h = ['<div class="tw"><table><thead><tr><th>Main level</th><th>Active F2P<br><span class="mut">day · Power</span></th><th>Stuck<br><span class="mut">day · Power</span></th></tr></thead><tbody>']
+        for L in [25, 50, 100, 200, 300, 400, 500, 600]:
+            a_ = level_stat(by, seeds, 'Active F2P', L); s_ = level_stat(by, seeds, STUCK, L)
+            if math.isnan(a_[0]) and math.isnan(s_[0]): continue
+            h.append(f'<tr><td>{L}</td><td>{fmt(a_[0])} · {fmt(a_[1])}</td><td>{fmt(s_[0])} · {fmt(s_[1])}</td></tr>')
+        h.append('</tbody></table></div>')
+        return ''.join(h)
+
+    nfail = med([len(per_seed[sd]) for sd in sseeds]); nspend = med([sum(1 for x in per_seed[sd] if x['spent']) for sd in sseeds])
+    sp_all = [x for x in stk if x['spent'] and x['retry_won'] in ('0', '1')]
+    ns_all = [x for x in stk if not x['spent'] and x['retry_won'] in ('0', '1')]
+    retry_sp = 100 * sum(1 for x in sp_all if x['retry_won'] == '1') / max(1, len(sp_all))
+    retry_ns = 100 * sum(1 for x in ns_all if x['retry_won'] == '1') / max(1, len(ns_all))
+    big = sorted([x for x in stk if x['spent']], key=lambda x: -x['jump'])
+    first_fail = med([per_seed[sd][0]['d'] for sd in sseeds if per_seed[sd]])
+    worst_band = max(band_rows, key=lambda r: r['failures_per_level'])
+    STUCK_SUM = {'nfail': nfail, 'nspend': nspend, 'retry_sp': retry_sp, 'retry_ns': retry_ns, 'worst': worst_band, 'bands': band_rows}
+    STUCK_HTML = f'''<section id="stuck"><div class="eyebrow">5 · sim · new profile</div><h2>Spend only when stuck</h2>
+<p>An Active-time F2P player (4 × 15 min/day, same runs, ads and stamina refills as Active F2P) that <b>hoards every resource</b>: no worm levels or talents, no part levels, pulls, heroes, mounts, Lab research or City building until it <b>loses a main campaign level</b> (the frontier).
+Then it spends everything once, in this order: pulls (new items first), parts, worm &amp; talents, heroes, mounts, Laboratory, City (the bots' usual "best value first" routines), and retries at once if its Power rose; otherwise it retries in a later session.
+Collecting (City production, finished research, quests, mail) is not spending and happens as usual. {len(sseeds)} seeds, {NDAYS} days; every failure is in <code>progression_stuck.csv</code> (day, level, Power before / after, Power gained and currency spent per source, the retry's result).</p>
+<div class="kpis"><div class="kpi"><b>{fmt(nfail)}</b><span>failures in {NDAYS} days (median seed), {nfail / NDAYS:.1f} a day</span></div>
+<div class="kpi"><b>{fmt(nspend)}</b><span>of them with something to spend ({100 * nspend / max(1, nfail):.0f}%)</span></div>
+<div class="kpi"><b>{retry_sp:.0f}%</b><span>retries won after a spend pass ({retry_ns:.0f}% when nothing was left to spend)</span></div>
+<div class="kpi"><b>{fmt(at(STUCK, NDAYS, 'main_level'))}</b><span>main level on day {NDAYS} (Active F2P {fmt(at('Active F2P', NDAYS, 'main_level'))})</span></div></div>
+<h3>Failures per level range</h3>{ch_fail}
+<h3>Power jump per failure</h3><p>Median Power gain of a spend pass (failures that spent something), split by the source that produced it.</p>{ch_jump}
+{t_bands_stuck()}
+<p class="mut">"Per level" is failures ÷ levels in the range (median seed); highlighted ≥ 3. "Retry" is the next attempt at the same level. A spend pass's Laboratory Data shows as Power only when the research is collected later (it counts under the Lab in section 2, not here).</p>
+<h3>Against Active F2P (same time, spends as it goes)</h3>{t_stuck_vs()}{t_stuck_levels()}
+<h3>Failure timeline, seed {sseeds[0]}</h3><p>Every failure of seed {sseeds[0]} that had something to spend ({sum(1 for x in per_seed[sseeds[0]] if x["spent"])} of {len(per_seed[sseeds[0]])}; the others found nothing new to spend and are in the CSV): what each source gained in Power and what it cost, and whether the retry won.</p>
+{t_timeline(sseeds[0])}</section>'''
+
+# ---- findings (computed from the data above) -----------------------------------------------------------------
+def lab_share(p, d): return C(p, d, 'share_lab')
+FINDINGS = []
+if HAS_BEFORE:
+    def cmpv(p, d, k): return next(x for x in cmp_rows if x['profile'] == p and x['metric'] == f'day {d}')[k]
+    FINDINGS.append(f"<b>The owner's changes roughly triple late Power and push every profile far deeper.</b> Active F2P: day 365 level {fmt(cmpv('Active F2P', 365, 'level_before'))} → {fmt(cmpv('Active F2P', 365, 'level_after'))}, day {NDAYS} level {fmt(cmpv('Active F2P', NDAYS, 'level_before'))} → {fmt(cmpv('Active F2P', NDAYS, 'level_after'))} with Power {fmt(cmpv('Active F2P', NDAYS, 'power_before'))} → {fmt(cmpv('Active F2P', NDAYS, 'power_after'))}; whale day {NDAYS} level {fmt(cmpv('Active Whale', NDAYS, 'level_before'))} → {fmt(cmpv('Active Whale', NDAYS, 'level_after'))}; Casual day {NDAYS} level {fmt(cmpv('Casual F2P', NDAYS, 'level_before'))} → {fmt(cmpv('Casual F2P', NDAYS, 'level_after'))}. The first weeks barely change (day 30: {fmt(cmpv('Active F2P', 30, 'level_before'))} → {fmt(cmpv('Active F2P', 30, 'level_after'))}); the gain grows with talent tiers and deep Lab tiers. The campaign threat curve was tuned to the old pace, so the endless levels now pass {fmt(cmpv('Active F2P', NDAYS, 'level_after') / max(1, cmpv('Active F2P', NDAYS, 'level_before')), 1)}× faster for Active F2P by day {NDAYS}: rewards per level, unlock levels and the Dark Side Data curve all arrive earlier.")
+    FINDINGS.append(f"<b>The Laboratory went from a dead zone to a main source.</b> Its Shapley share of Power on day 365 is {cmpv('Casual F2P', 365, 'share_lab_before'):.0f}% → {cmpv('Casual F2P', 365, 'share_lab_after'):.0f}% (Casual), {cmpv('Active F2P', 365, 'share_lab_before'):.0f}% → {cmpv('Active F2P', 365, 'share_lab_after'):.0f}% (Active F2P), {cmpv('Active Whale', 365, 'share_lab_before'):.0f}% → {cmpv('Active Whale', 365, 'share_lab_after'):.0f}% (whale). Every stat node now moves Power (+{lab_stat_pct['Atk']:.0f}% ATK / DEF / HP when maxed). The whale finishes the tree on day {lab_done_day('Active Whale') or '–'}, Active F2P on day {lab_done_day('Active F2P') or '–'} ({fmt(lab_total_data)} Data); after that Data has no sink again ({fmt(at('Active F2P', NDAYS, 'earned_data') - at('Active F2P', NDAYS, 'inv_data_lab'))} unspent by Active F2P on day {NDAYS}). Casual earns too little Data to go deep ({fmt(at('Casual F2P', NDAYS, 'lab_done'))} of {lab_levels_total} levels on day {NDAYS}), so the Lab widens the gap between Casual and Active players.")
+    FINDINGS.append(f"<b>Talent tiers are now a main source late on.</b> Talents are {cmpv('Active F2P', NDAYS, 'share_talents_before'):.0f}% → {cmpv('Active F2P', NDAYS, 'share_talents_after'):.0f}% of Active F2P's Power on day {NDAYS} and {cmpv('Active Whale', NDAYS, 'share_talents_before'):.0f}% → {cmpv('Active Whale', NDAYS, 'share_talents_after'):.0f}% of the whale's: with {fmt(C('Active F2P', NDAYS, 'talent_tier'))} / {fmt(C('Active Whale', NDAYS, 'talent_tier'))} tiers done the completion bonus alone is +{5 * C('Active F2P', NDAYS, 'talent_tier'):.0f}% / +{5 * C('Active Whale', NDAYS, 'talent_tier'):.0f}% ATK, DEF and HP. Percent sources add up (talents + Lab + milestones + runes + hero) and multiply the whole flat stat, parts included — the brief's \"percent of the worm's base stats\" is not how the engine applies it (same as the old +2% ATK perk).")
+    FINDINGS.append(f"<b>Awakening ×2 is a small, late effect.</b> Awakening needs 50 Awaken Cores per part (first one around day 160–300), so it touches one or two parts in year one; part rarity (base stats, where awakening counts) stays at {C('Active F2P', 365, 'share_parts'):.0f}% of Power on day 365 for Active F2P ({cmpv('Active F2P', 365, 'share_parts_before'):.0f}% before).")
+FINDINGS.append(f"<b>Expected Power per level</b> (median of all profiles when the level is first cleared): level 10 ≈ {pl(10)}, 25 ≈ {pl(25)}, 50 ≈ {pl(50)}, 100 ≈ {pl(100)}, 200 ≈ {pl(200)}, 300 ≈ {pl(300)}, 400 ≈ {pl(400)}. From level 30 on it follows {fit_txt} (M = enemy threat multiplier). Keeping the level-30 ratio would need {fmt(lvl[300]['parity_power'])} Power at level 300; players clear it with about {fmt(lvl[300]['pooled_power'])}: the in-run build (drafts, Lab skills, part % stats) carries the rest.")
+FINDINGS.append(f"<b>Part levels are still the backbone.</b> They are {min(C(p, 365, 'share_part_levels') for p in PROFILES):.0f}–{max(C(p, 365, 'share_part_levels') for p in PROFILES):.0f}% of Power on day 365, and Ore stays the binding currency until the parts reach their cap.")
+FINDINGS.append(f"<b>At the same level, the profiles have similar Power; money buys speed.</b> Level 100: Casual {fmt(lvl[100]['Casual F2P power'])}, Active F2P {fmt(lvl[100]['Active F2P power'])}, whale {fmt(lvl[100]['Active Whale power'])}. The whale has {fmt(C('Active Whale',365,'power')/C('Active F2P',365,'power')*100-100)}% more Power than Active F2P on day 365 and {fmt(C('Active Whale',NDAYS,'power')/C('Active F2P',NDAYS,'power')*100-100)}% on day {NDAYS} (${fmt(C('Active Whale',NDAYS,'spent_usd'))} spent).")
+if STUCK_HTML:
+    wb = STUCK_SUM['worst']
+    top_bands = sorted(STUCK_SUM['bands'], key=lambda r: -r['failures_per_level'])[:3]
+    FINDINGS.append(f"<b>Spending only when stuck costs almost nothing.</b> The hoarder fails {fmt(STUCK_SUM['nfail'])} times in {NDAYS} days ({STUCK_SUM['nfail'] / NDAYS:.1f} a day: it tries the frontier every session), but only {fmt(STUCK_SUM['nspend'])} failures find something new to spend, so in practice it spends before almost every retry. It ends on level {fmt(at(STUCK, NDAYS, 'main_level'))} against {fmt(at('Active F2P', NDAYS, 'main_level'))} for Active F2P. Retries win {STUCK_SUM['retry_sp']:.0f}% after a spend pass and {STUCK_SUM['retry_ns']:.0f}% with nothing new to spend: a single pass adds a fraction of a percent of Power, so a level falls to repeated attempts and the slow drip of income, not to one big spend. Failures cluster at levels {', '.join(r['levels'] for r in top_bands)} ({', '.join(f'{r["failures_per_level"]:.1f}' for r in top_bands)} failures per level); a spend pass is worth a median {wb['jump_median_pct']:.1f}% Power there, mostly from {max(SRC, key=lambda s_: wb['gain_share_' + s_]) and SRCN[max(SRC, key=lambda s_: wb['gain_share_' + s_])]}.")
+FINDINGS.append(f"<b>Casual F2P still stalls for weeks.</b> Its longest gaps without a new level run {', '.join(f'{s_[0]} days at level {s_[1]}' for s_ in sorted(st_cas, reverse=True)[:3])}; days per level are {fmt(band_days('Casual F2P', 75, 100)/25, 1)} in levels 75–100.")
 
 css = '''
 :root{--bg:#f6f7f9;--panel:#ffffff;--fg:#1b2330;--muted:#6b7585;--line:#dde2ea;--accent:#2a5bd7;--hi:#fff1d6;
---p1:#c2410c;--p2:#2a5bd7;--p3:#7c3aed;
+--p1:#c2410c;--p2:#2a5bd7;--p3:#7c3aed;--p4:#0f766e;
 --c-base:#9aa3b2;--c-worm:#2f855a;--c-tal:#68d391;--c-lab:#d53f8c;--c-parts:#b7791f;--c-plv:#dd6b20;--c-rune:#f6ad55;--c-psk:#e53e3e;--c-hero:#3182ce;--c-mount:#805ad5;--c-alien:#38b2ac;
 --sans:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11151c;--panel:#181d26;--fg:#e6e9ef;--muted:#97a0ae;--line:#2b3340;--accent:#7aa2ff;--hi:#3a2e14;
---p1:#fb923c;--p2:#7aa2ff;--p3:#c4a1ff;--c-base:#6b7585;--c-worm:#48bb78;--c-tal:#9ae6b4;--c-lab:#f687b3;--c-parts:#d69e2e;--c-plv:#f6893b;--c-rune:#fbd38d;--c-psk:#fc8181;--c-hero:#63b3ed;--c-mount:#b794f4;--c-alien:#4fd1c5;color-scheme:dark}}
+--p1:#fb923c;--p2:#7aa2ff;--p3:#c4a1ff;--p4:#5eead4;--c-base:#6b7585;--c-worm:#48bb78;--c-tal:#9ae6b4;--c-lab:#f687b3;--c-parts:#d69e2e;--c-plv:#f6893b;--c-rune:#fbd38d;--c-psk:#fc8181;--c-hero:#63b3ed;--c-mount:#b794f4;--c-alien:#4fd1c5;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#11151c;--panel:#181d26;--fg:#e6e9ef;--muted:#97a0ae;--line:#2b3340;--accent:#7aa2ff;--hi:#3a2e14;
---p1:#fb923c;--p2:#7aa2ff;--p3:#c4a1ff;--c-base:#6b7585;--c-worm:#48bb78;--c-tal:#9ae6b4;--c-lab:#f687b3;--c-parts:#d69e2e;--c-plv:#f6893b;--c-rune:#fbd38d;--c-psk:#fc8181;--c-hero:#63b3ed;--c-mount:#b794f4;--c-alien:#4fd1c5;color-scheme:dark}
+--p1:#fb923c;--p2:#7aa2ff;--p3:#c4a1ff;--p4:#5eead4;--c-base:#6b7585;--c-worm:#48bb78;--c-tal:#9ae6b4;--c-lab:#f687b3;--c-parts:#d69e2e;--c-plv:#f6893b;--c-rune:#fbd38d;--c-psk:#fc8181;--c-hero:#63b3ed;--c-mount:#b794f4;--c-alien:#4fd1c5;color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font:15px/1.55 var(--sans);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 64px}
 main{max-width:1180px;margin:0 auto;display:grid;gap:28px}
 h1{font-size:1.9rem;margin:0;text-wrap:balance;letter-spacing:-.01em}h2{font-size:1.3rem;margin:0 0 8px;text-wrap:balance}h3{font-size:1rem;margin:16px 0 6px}
@@ -416,6 +761,12 @@ table.src td,table.src th{white-space:normal;text-align:left;min-width:110px}tab
 ol.find{padding-left:1.4em;display:grid;gap:10px}ol.find li{max-width:95ch}
 .src-note{font-size:.8rem;color:var(--muted);border-left:3px solid var(--line);padding-left:10px}
 code{font:.85em var(--mono)}
+.wrap{overflow-x:auto;max-width:100%}.scroll{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+.scroll thead th{position:sticky;top:0;background:var(--panel)}
+td.num{text-align:right}td.up{color:#15803d}td.down{color:#b91c1c}
+.chart .bar{stroke:none}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:10px 0}.kpi{border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.kpi b{display:block;font-size:1.35rem;font-variant-numeric:tabular-nums}.kpi span{color:var(--muted);font-size:.8rem}
 '''
 
 head = f'''<title>Worm Progression Review</title>
@@ -425,18 +776,22 @@ head = f'''<title>Worm Progression Review</title>
 
 body = f'''<main>
 <header><div class="eyebrow">Rogue Stars · balance review</div><h1>Worm progression: what builds Power, at what cost, and how much each level asks</h1>
-<p>Profiles: Casual F2P (2 × 7.5 min/day), Active F2P (4 × 15 min/day), Active Whale (Active time + $300/month). {NSEEDS} seeds each, {NDAYS} simulated days through the real rules engine
+<p><b>Rules as of the 2026-11-30 owner pass</b>: awakening ×2 level-1 stats, talent tiers +5% ATK/DEF/HP each (no Speed / crit perks), Laboratory with ATK/DEF/HP stat nodes only (+200% each over 60 nodes), research priced by node depth and level, deeper nodes open at level 1 (section 0 compares with the previous run).
+Profiles: Casual F2P (2 × 7.5 min/day), Active F2P (4 × 15 min/day), Active Whale (Active time + $300/month), and <b>Spend only when stuck</b> (Active time, F2P, hoards everything until it loses a campaign level; section 5). {NSEEDS} seeds each, {NDAYS} simulated days through the real rules engine
 (<code>tools/RogueStars.Sim --progression-review</code>). Numbers are medians over seeds. The per-source split of Power is an exact Shapley attribution over
 <code>WormSystem.ComputePower</code> (percent bonuses and the mount/squad shares are shared fairly among the sources they multiply); it reproduces the engine's Power on all {len(daily)} simulated days.</p>
 <p class="src-note">Sources of numbers: <b>rule constants</b> come from <code>ContentDb</code> (dumped to <code>progression_rules_*.csv</code>); <b>sim</b> numbers come from <code>progression_daily.csv</code>.
 "Power at level n" is the Power at the end of the day that level was first cleared (an estimate: the clear may happen earlier that day). "Invested" currency is derived from the state (levels, ranks, research index), not logged spending; "Ore → other" is gross Ore on parts that were later fed or replaced (refunded) and the Replicator.</p></header>
 
 <section><h2>Findings</h2><ol class="find">{''.join(f'<li>{f}</li>' for f in FINDINGS)}</ol></section>
+{COMPARE_HTML}
 
 <section><div class="eyebrow">1 · rule constants</div><h2>Every power source</h2>
 <p>The Power score is Σ stat × weight (HP 0.2, ATK 2, DEF 1.5, Speed 0.5, Crit 20, Crit dmg 3, Dodge 20, Combo 15, Counter 15, DR 25, Life steal 15) + 120 per meta skill + the mount share + the squad share (<code>WormSystem.ComputePower</code>).
-Stats with no weight (element damage, alien/mount power from Lab and City, rage gain, boss damage, shield power, status chance, loot luck) add nothing to Power. "Raw power" below is stats × weights before percent bonuses.</p>
+Stats with no weight (element damage, alien/mount power from City and kits, rage gain, boss damage, shield power, status chance, loot luck) add nothing to Power. Percent bonuses (talent tiers, Lab, milestones, runes, hero) all add up and multiply the worm's whole flat stat (base, levels, talent ranks, parts, hero). "Raw power" below is stats × weights before percent bonuses.</p>
 <div class="tw">{SOURCES}</div></section>
+{TALENTS_HTML}
+{LAB_HTML}
 
 <section><div class="eyebrow">2 · sim</div><h2>Contribution over the journey</h2>
 {ch_power}
@@ -466,8 +821,9 @@ Stats with no weight (element damage, alien/mount power from Lab and City, rage 
 <h3>Average value so far</h3><p>Each source's Power (Shapley) per 1 000 of the currency it has absorbed. Part rarity, skills and runes come from pulls and loot and have no single currency.</p>
 {t_avg()}</section>
 
-<section class="mut"><p>Files next to this page: <code>review_checkpoints.csv</code>, <code>review_levels.csv</code>, <code>review_value.csv</code>, <code>review_spend.csv</code> (aggregated),
-<code>progression_daily.csv</code> (every profile × seed × day), <code>progression_threat.csv</code>, <code>progression_rules_*.csv</code>. Regenerate: <code>dotnet run --project tools/RogueStars.Sim -c Release -- --progression-review --days {NDAYS} --seeds {NSEEDS} --out DIR</code>, then <code>python3 tools/RogueStars.Sim/progression_review.py DIR</code>.</p></section>
+{STUCK_HTML}
+<section class="mut"><p>Files next to this page: <code>review_checkpoints.csv</code>, <code>review_levels.csv</code>, <code>review_value.csv</code>, <code>review_spend.csv</code>, <code>review_compare.csv</code>, <code>review_stuck.csv</code> (aggregated), <code>progression_stuck.csv</code> (every failure of the stuck player),
+<code>progression_daily.csv</code> (every profile × seed × day), <code>progression_threat.csv</code>, <code>progression_rules_*.csv</code>. Regenerate: <code>dotnet run --project tools/RogueStars.Sim -c Release -- --progression-review --days {NDAYS} --seeds {NSEEDS} --out DIR</code>, then <code>python3 tools/RogueStars.Sim/progression_review.py DIR</code> (a previous run in <code>DIR/before/</code> is shown as before → after).</p></section>
 </main>'''
 
 open(OUT, 'w').write(head + body)

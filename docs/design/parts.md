@@ -39,7 +39,7 @@ Content: `Content/ContentDb.Parts.cs` (items, rarities, ladder, runes, Forge), `
   level-1 value to **3×** at the part's max level (a Mythic's at level 100: +10% fire damage → +30%; a Common +3% → +9% at 10). Ore
   per level `30·L^1.4`, Gear Cores `2·(L−9)^1.25` from level 10 (unchanged curves, now up to 100).
 - **No merging.** Nothing merges into a higher rarity. Only Mythics climb: Mythic → +1 → +2 → **S** → S+1 → S+2 → **SS** (final).
-- **Awakening** (once, Mythic or higher, 50 Awaken Cores): a new name, ×1.4 level-1 stats, and each of the five skills becomes its
+- **Awakening** (once, Mythic or higher, 50 Awaken Cores): a new name, ×2 level-1 stats (owner 2026-11-30, was ×1.4), and each of the five skills becomes its
   **awakened version** (same trigger and mechanic, a bigger number, a lower threshold or a twist). The ladder step still decides
   how many are active. An awakened Mythic still climbs as the target; it is never material.
 - **Interplay.** A part never sets a game value absolutely: it shifts it ("2 Heat sooner", "25 less rage"), all sources add up, and

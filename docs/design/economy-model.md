@@ -52,20 +52,21 @@ after the main hero is maxed.
 
 ## Other long-haul curves (content)
 - Worm: 500 levels, Biomass cost `80·L^1.5·1.01^L` (>1 billion Biomass to max), +3% HP/ATK/DEF every 25 levels;
-  60 talent tiers.
+  60 talent tiers; each completed tier +5% ATK / DEF / HP (percent bonuses add up with every other percent source).
 - Parts (`docs/design/parts.md`): 14-step ladder to Mythic SS+2. Below Mythic three parts of a rarity merge into one
   (any def/kind); Mythic+ steps take Legendary+ fodder (fodder points, Legendary = 81 = 1 LE): 2 / 8 / 14 / 24 / 40 /
   70 / 120 / 200 / 340 LE from Mythic to SS+2, own-def copies (Legendary+) 1 / 2 / 3 / 1 for Mythic / S / SS / SS+2 and
   Ore 1.5k ×1.5 per step. Level cap 10 (Common) → 115 (SS+2); Gear Cores from
   part level 10. Five part skills (Epic / Legendary / Mythic / Mythic S / Mythic SS). Awakening: Mythic+, once,
-  50 Awaken Cores.
+  50 Awaken Cores, ×2 level-1 stats (owner 2026-11-30; was ×1.4).
 - Awaken Cores (extremely rare): arena shop (200 Arena Medals, 2 per week), repelled high-tier invasions (top 10
   contributors, 4–25%), Burrow floors 9/10 (1% / 1.5%); no routine source. Measured: ~0.6 per week Casual,
   ~1.2 Active, ~2 Hardcore; first awakening ~day 160–300 (Hardcore/Active), ~day 520–580 (Casual).
 - Arena Medals: 4 per win, 2 per loss, 20–120 per weekly rank (×1–2.5 by league); arena shop: Awaken Core, part
   tokens, Data, Gear Cores.
-- Laboratory: research costs Data; the k-th research level takes h = 1.5 h × 1.0355^k nominal and costs 14 × h^0.75
-  Data (19 … 2 464; ≈ 28.7k h and ≈ 95k Data for the whole tree). Data: Dark Side clears 24 × 1.025^(i−1) × 2.5 (levels 1–150; 60 … 2 400;
+- Laboratory: research costs Data and time by the node's tier (depth) and the level researched: TierData[t] × LevelMult[L]
+  Data and TierHours[t] × LevelMult[L] nominal hours (10 … 1 950 Data, 1 … 480 h; ≈ 107k Data and ≈ 25k h for the whole
+  tree). Stat nodes give only ATK / DEF / HP (+200% each maxed) and element damage. Data: Dark Side clears 24 × 1.025^(i−1) × 2.5 (levels 1–150; 60 … 2 400;
   endless levels past 150 follow threat^α, see "Endless campaign rewards"),
   daily chests 20/day, weekly chest 100, Laboratory unlock 60, arena shop 300 per 50 medals.
 - Biomass: portal runs are the main source — completion (120 + 30·i) × portal scale, loot 45–90 × scale, and the
@@ -207,7 +208,7 @@ the City unlock (`--variant open_blueprint,open_biomass,open_ore` restores 14).
 - Part pacing: `PartMergeRecipe.FodderPoints/SameDefCount/Ore` per rarity; part power: `PartRarityDef.StatMultiplier`,
   `PartsConfig.SkillPowerScale` (0.25; awakened 0.3).
 - Awaken Cores: arena shop price/limit, invasion chances, Burrow rare-drop chances.
-- Laboratory: `LabTuningDef.BaseHours/Growth/DataBase/DataExponent`, `CampaignDef.DarkSideDataBase/Growth`, chest Data.
+- Laboratory: `LabTuningDef.TierData/TierHours/LevelMult`, `ContentDb.LabStatPctPerLevel`, `CampaignDef.DarkSideDataBase/Growth`, chest Data.
 
 ## Early run balance (integration with the Run workstream)
 Runs use the real Progression loadout (the Run fallback worm stats are only a safety net and no longer trigger).

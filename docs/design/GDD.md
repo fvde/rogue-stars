@@ -369,21 +369,28 @@ StatusChance, StatusResist, BossDamage, ElementDamage(per element), AlienPower, 
   tiers only: Common, Legendary, Mythic** (§3.3).
 - Level-up in a run → draft "choose 1 of 3" (rerolls from meta). A hidden legendary pity guarantees a
   Legendary after N level-ups without one. Run skills have prerequisites and family gating (no upgrade chains).
-- **Laboratory:** one branching tree of 38 nodes in four branches (offense, defense, elements, command). **Skill
-  nodes** unlock skills into the run draft pool and upgrade them (toggle on/off for the draft pool); **stat nodes**
-  give permanent loadout bonuses of +1% to +10% per node (HP, ATK, DEF, crit chance/damage, combo, counter, dodge,
-  damage reduction, shield power, rage gain, element damage, status chance, boss damage, alien power, mount power, loot
-  luck). Both kinds are mixed in every branch, so the player chooses between raw stats and new skills; a node of row
-  n+1 needs any node of row n at level 2, capstones need two nodes (all). Five levels per node, except the two **Mythic nodes** (owner, 2026-11-26), one level
-  each, capstones of row 5 (two nodes at level 3): **Plague** (elements; Catalyst Glands + Fallout Cloud) and **Shatter**
-  (offense; Hyper Servos + Frost Nova). Researching one puts its Mythic into the miniboss Mythic choice (see the Mythic
-  skill list at the end of this section).
-  - **Cost:** research costs **Data** (no Biomass/Ore). Every research makes the next one longer: the k-th research
-    level takes h = 1.5 h × 1.0355^k nominal and costs 14·h^0.75 Data (`LabTuningDef`). The whole tree (189 levels
-    beyond the three default ones) is ≈ 30.8k nominal hours and ≈ 100k Data.
+- **Laboratory** (owner pass 2026-11-30): one branching tree in five branches (offense, defense, vitality, elements, command).
+  **Skill nodes** unlock skills into the run draft pool and upgrade them (toggle on/off for the draft pool); **stat nodes**
+  give only **ATK, DEF and HP** (percent) plus the three element damage nodes (Thermal, Volatile, Elemental Mastery) — the
+  crit, crit damage, counter, dodge, combo, damage reduction, shield power, rage gain, status chance, boss damage, loot luck,
+  alien power and mount power nodes are gone ("too hard to balance"). **60 ATK / DEF / HP nodes**, 20 per stat in two
+  chains of ten tiers (offense = ATK, defense = DEF, vitality = HP), add up to **+200% ATK, +200% DEF and +200% HP** when
+  maxed: +1% per level at tiers 1–3, +2% at tiers 4–7, +3% at tiers 8–10 (five levels per node). The skill nodes hang off
+  the chains of their branch (Chain Strikes / Knockout at tier 3, Bloodletting / Bulwark at tier 5, …). **A node unlocks
+  once its prerequisite (any) or prerequisites (all, capstones) have level 1.** The node's tier is its depth (1 + the
+  deepest prerequisite's tier). The two **Mythic nodes** (owner, 2026-11-26) have one level: **Plague** (elements, tier 5;
+  Elemental Mastery + Living Armor) and **Shatter** (offense, tier 6; Myofiber Weave + Frost Nova). Researching one puts its
+  Mythic into the miniboss Mythic choice (see the Mythic skill list at the end of this section). Old saves keep loading:
+  removed nodes are ignored and a research still running on one is stopped (no refund, pre-release).
+  - **Cost:** research costs **Data** (no Biomass/Ore) and time by the node's **tier and level** (not by how much was
+    researched before): level L of a tier-t node costs TierData[t] × LevelMult[L] Data and takes TierHours[t] × LevelMult[L]
+    nominal hours (`LabTuningDef`; TierData 10 / 16 / 24 / 40 / 60 / 100 / 160 / 250 / 400 / 650, TierHours 1 / 2 / 4 / 7 /
+    12 / 20 / 35 / 60 / 100 / 160, LevelMult 1 / 1.5 / 2 / 2.5 / 3), rounded to round numbers (Data in steps of 5 / 10 / 50,
+    hours in quarter hours below 4 h). A tier-1 level costs 10–30 Data and 1–3 h, a tier-10 level 650–1 950 Data and
+    160–480 h. The whole tree is ≈ 107k Data and ≈ 25k nominal hours, 60% of it in tiers 8–10.
   - **Size:** with one slot, all three ad speed-ups per timer (×0.85³) and the daily free speed-up (30 min), the tree
-    takes ≈ 2.1 years; even with the strongest Laboratory building boon (+27%) and a Research Annex from day 1 a
-    year of perfect timing clears at most ≈ 27.5k of the 30.8k hours (checked by `Tree_CannotBeFinishedInYearOne_…`).
+    takes well over a year; even with the strongest Laboratory building boon a year of perfect timing on one slot cannot
+    clear it (checked by `Tree_CannotBeFinishedInYearOne_…`).
   - **Research Annex** (Mythic blueprint): a second, concurrent research slot while two alien workers of 3★ or more
     staff it; research in the Annex takes twice as long.
   - **Data:** Dark Side clears (main source, grows with the Dark Side level), the Laboratory unlock grant and the arena shop
@@ -400,8 +407,9 @@ StatusChance, StatusResist, BossDamage, ElementDamage(per element), AlienPower, 
 
 ## 6. Worm progression (built for years)
 ### 6.1 Worm level
-Biomass raises worm level (base HP/ATK/DEF growth). Talent road with tiers granting perks (stamina cap,
-draft rerolls, run coins, speed).
+Biomass raises worm level (base HP/ATK/DEF growth). Talent road: 60 tiers of HP / ATK / DEF ranks; **completing a tier
+gives +5% ATK, +5% DEF and +5% HP** (owner 2026-11-30) plus, every fifth tier, +5 max Stamina, +4% run coins, or (every
+tenth) a draft reroll. The +3 Speed and +0.5% crit chance perks are gone; the +2% ATK perk is folded into the +5%.
 
 ### 6.2 Body slots and Parts
 Six slots: **Head, Body, Tail, Legs, Left Arm, Right Arm**. Arms are interchangeable: any arm part fits either arm, weapon names

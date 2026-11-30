@@ -328,7 +328,7 @@ namespace RogueStars.Client.Tests
             _f.Service.DevSetFlag(Features.DevUnlockAllFlag, true);
             _f.App.Open("laboratory");
             var screen = (LaboratoryScreen)_f.App.Router.Current;
-            screen.NodeModal("lab_boss_damage");
+            screen.NodeModal("lab_hp_9");
             TMP_Text next = null; int reqs = 0; TMP_Text reason = null;
             foreach (var t in _f.App.ModalLayer.GetComponentsInChildren<TMP_Text>(true))
             {
@@ -336,9 +336,9 @@ namespace RogueStars.Client.Tests
                 if (t.name == "Requirement") reqs++;
                 if (t.name == "DisabledReason") reason = t;
             }
-            Assert.That(next.text, Does.Contain("Boss damage +2%"));
-            Assert.That(next.text, Does.Not.Contain("BossDamage"));
-            Assert.That(reqs, Is.EqualTo(C.LabNode("lab_boss_damage").Requires.Count));
+            Assert.That(next.text, Does.Contain("Health +2%")); // tier 5: +2% per level
+            Assert.That(next.text, Does.Not.Contain("Hp"));
+            Assert.That(reqs, Is.EqualTo(C.LabNode("lab_hp_9").Requires.Count));
             Assert.That(reason, Is.Not.Null, "a locked node says why Research is disabled");
             Assert.That(FindButton(_f.App.ModalLayer, "Research").interactable, Is.False);
         }
@@ -350,7 +350,7 @@ namespace RogueStars.Client.Tests
             _f.Service.DevSetFlag(Features.DevUnlockAllFlag, true);
             GrantCurrency(Currencies.Data, 10_000);
             Assert.That(LaboratoryScreen.NodeState(S, C, C.LabNode("lab_atk_1")), Is.EqualTo(LabNodeState.Available));
-            Assert.That(LaboratoryScreen.NodeState(S, C, C.LabNode("lab_boss_damage")), Is.EqualTo(LabNodeState.Locked));
+            Assert.That(LaboratoryScreen.NodeState(S, C, C.LabNode("lab_atk_5")), Is.EqualTo(LabNodeState.Locked));
             string researched = null;
             foreach (var d in C.LabResearch.Values) if (d.DefaultResearched && d.Levels.Count > 1) researched = d.Id;
             Assert.That(LaboratoryScreen.NodeState(S, C, C.LabNode(researched)), Is.EqualTo(LabNodeState.Researched));
@@ -365,7 +365,7 @@ namespace RogueStars.Client.Tests
                 return false;
             }
             Assert.That(Has("lab_atk_1", "State:Researching") && Has("lab_atk_1", "ResearchingRing") && Has("lab_atk_1", "ResearchBar"), Is.True);
-            Assert.That(Has("lab_boss_damage", "State:Locked") && Has("lab_boss_damage", "LockIcon"), Is.True);
+            Assert.That(Has("lab_atk_5", "State:Locked") && Has("lab_atk_5", "LockIcon"), Is.True);
             Assert.That(Has(researched, "State:Researched") && Has(researched, "CheckBadge"), Is.True);
             Assert.That(Has("lab_hp_1", "State:Available") && Has("lab_hp_1", "AvailableRing"), Is.True);
             // collecting pops the node (synchronous outside play mode) and leaves it at normal scale
@@ -374,7 +374,7 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void Laboratory_ResearchFromTheNodeModal_UsesNextCostAndDuration_AndShowsTheSlot()
+        public void Laboratory_ResearchFromTheNodeModal_UsesTheNodesCostAndDuration_AndShowsTheSlot()
         {
             LabReady();
             _f.Service.DevSetFlag(Features.DevUnlockAllFlag, true);
@@ -390,8 +390,10 @@ namespace RogueStars.Client.Tests
             foreach (var t in screen.Root.GetComponentsInChildren<TMP_Text>(true)) if (t.name == "LabBuilding") lab = t;
             Assert.That(lab.text, Does.Contain("research slot"));
 
-            long cost = LaboratorySystem.NextDataCost(S, C);
-            long duration = LaboratorySystem.NextDurationMs(S, C);
+            var atk1 = C.LabNode("lab_atk_1");
+            long cost = LaboratorySystem.NextDataCost(S, C, atk1);
+            long duration = LaboratorySystem.NextDurationMs(S, C, atk1);
+            Assert.That(cost, Is.EqualTo(C.LabTuning.DataCost(1, 1)), "cost by tier and level");
             long data = S.Wallet.Get(Currencies.Data);
             FindButton(screen.Root, "LabNode:lab_atk_1").onClick.Invoke();
             var research = FindButton(_f.App.ModalLayer, "Research");
@@ -401,7 +403,8 @@ namespace RogueStars.Client.Tests
             Assert.That(e.ResearchingLevel, Is.EqualTo(1));
             Assert.That(S.Wallet.Get(Currencies.Data), Is.EqualTo(data - cost));
             Assert.That(TimerSystem.Get(S, e.TimerId).DurationMs, Is.EqualTo(duration));
-            Assert.That(LaboratorySystem.NextDataCost(S, C), Is.GreaterThan(cost), "every research makes the next dearer");
+            Assert.That(C.LabTuning.DataCost(atk1.Tier, 2), Is.GreaterThan(cost), "the next level is dearer");
+            Assert.That(LaboratorySystem.NextDataCost(S, C, C.LabNode("lab_atk_3")), Is.GreaterThan(cost), "a deeper node is dearer");
             screen.Rebuild();
             bool slotCard = false;
             foreach (var rt in screen.Root.GetComponentsInChildren<RectTransform>(true)) if (rt.name == "ActiveResearch:lab_atk_1") slotCard = true;
@@ -452,11 +455,11 @@ namespace RogueStars.Client.Tests
             Assert.That(FindButton(_f.App.ModalLayer, "Toggle"), Is.Null);
             TMP_Text prereq = null;
             RogueStars.Client.UiKit.Ui.Clear(_f.App.ModalLayer);
-            screen.NodeModal("lab_boss_damage");
+            screen.NodeModal("res_shatter");
             foreach (var t in _f.App.ModalLayer.GetComponentsInChildren<TMP_Text>(true)) if (t.name == "Prereqs") prereq = t;
             Assert.That(prereq.text, Does.Contain("ALL"));
             RogueStars.Client.UiKit.Ui.Clear(_f.App.ModalLayer);
-            screen.NodeModal("lab_crit_chance");
+            screen.NodeModal("res_bloodletting");
             foreach (var t in _f.App.ModalLayer.GetComponentsInChildren<TMP_Text>(true)) if (t.name == "Prereqs") prereq = t;
             Assert.That(prereq.text, Does.Contain("ANY"));
         }

@@ -151,6 +151,11 @@ namespace RogueStars.Sim
                 RunsPlayed++;
                 string k = Key(levelId, mode);
                 _winEma[k] = WinEstimate(k) * 0.7 + (sum.Won ? 0.3 : 0);
+                bool frontier = mode == RunMode.Normal && levelId == MainLevel(MainMax + (sum.Won ? 0 : 1)).Id;
+                if (Spend.HoardsUntilStuck && _pendingRetry != null && levelId == _pendingRetry.LevelId && mode == RunMode.Normal)
+                {
+                    _pendingRetry.RetryWon = sum.Won; _pendingRetry.RetryDay = DayIndex + 1; _pendingRetry = null;
+                }
                 if (sum.Won)
                 {
                     RunsWon++;
@@ -162,6 +167,8 @@ namespace RogueStars.Sim
                     failed.Add(k);
                     if (_failPower.TryGetValue(k, out var fp) && _power < fp * 1.01 && _failDay.GetValueOrDefault(k) == DayIndex) _failCount[k] = _failCount.GetValueOrDefault(k) + 1;
                     else { _failPower[k] = _power; _failCount[k] = 1; _failDay[k] = DayIndex; }
+                    // "spend only when stuck": a lost frontier level triggers the one spend pass, then a retry
+                    if (Spend.HoardsUntilStuck && frontier && StuckSpend(levelId, MainMax + 1)) { failed.Remove(k); _failPower.Remove(k); _failCount.Remove(k); }
                 }
                 if (RunsPlayed % 3 == 0) { UpgradeAll(); RefreshPower(); }
             }

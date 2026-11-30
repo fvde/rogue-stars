@@ -825,7 +825,7 @@ namespace RogueStars.Rules.Systems
 
         /// <summary>
         /// One loot roll (tile loot, event loot, completion rolls). Loot Luck (the worm's <see cref="StatId.LootLuck"/>
-        /// points: lab Salvage Algorithms, Salvage Yard, the Salvage Yard / Blueprint Relay collection) is the % chance of a
+        /// points: Salvage Yard, the Salvage Yard / Blueprint Relay collection) is the % chance of a
         /// bonus roll from the same table (every full 100 points = a sure bonus roll); bonus items never raise Danger.
         /// </summary>
         private static void RollLoot(ContentDb c, ActiveRun run, bool raisesDanger)
