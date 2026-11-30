@@ -182,7 +182,7 @@ namespace RogueStars.Client.Screens
                 var run = State?.Run.Active;
                 if (run == null) return null;
                 string near = RunPresentation.ApproachText(run);
-                return RollText(Content, run) + " · " + (near != null ? near + " · " : "") + "Boss " + Fmt.Whole(run.Awakening) + "% awake · Threat " + run.Threat
+                return RollText(Content, run) + " · " + (near != null ? near + " · " : "") + (run.Shape == BoardShape.Fixed ? "" : "Boss " + Fmt.Whole(run.Awakening) + "% awake · ") + "Threat " + run.Threat
                        + (run.Mode != RunMode.Normal ? " · " + run.Mode : "") + (run.Mode == RunMode.Burrow ? " floor " + run.Floor : "");
             }
         }
@@ -277,7 +277,7 @@ namespace RogueStars.Client.Screens
                 Label = def != null ? Theme.TileLabel(cat) : "",
                 Accent = def != null ? Theme.TileAccent(def) : Theme.Border,
                 Current = t.Id == run.Position,
-                Visited = t.Id != run.Position && run.Trail.Contains(t.Id),
+                Visited = t.Id != run.Position && run.Trail.LastIndexOf(t.Id) >= run.LapStart, // a loop: this lap only
                 Landed = t.TimesResolved > 0,
                 Fork = t.Next.Count > 1,
                 Cleared = t.Cleared,
@@ -379,8 +379,11 @@ namespace RogueStars.Client.Screens
             {
                 _runId = run.RunId; _trailSeen = run.Trail.Count; _rollsSeen = run.Rolls; _battlesSeen = run.BattleCount; _outcomeSeen = run.OutcomeSeq;
                 _bossSeen = run.BossTile;
+                _bossPanned = false;
                 _cam = new Vector2(float.NaN, float.NaN); _camWidth = float.NaN; _camManual = false; _camReturn = -1; _hudShown = null;
             }
+
+            if (run.Phase != RunPhase.Encounter) _camFocus = null;
 
             // What changed since the last build → dice, token hops, landing, then battle and decision.
             var path = new List<int>();
@@ -446,7 +449,20 @@ namespace RogueStars.Client.Screens
                 if (next && !RunFx.Skip) _anim.Wait(_auto ? 0.3f : PreDecisionSeconds);
             }
             else if (!battle) _anim.Call(() => AnimateHud(hudNow));
-            if (bossFrom >= 0 && run.BossTile >= 0 && bossFrom != run.BossTile) GlideBoss(run, bossFrom, run.BossTile);
+            if (run.Shape != BoardShape.Loop && bossFrom >= 0 && run.BossTile >= 0 && bossFrom != run.BossTile) GlideBoss(run, bossFrom, run.BossTile);
+            if (run.Shape == BoardShape.Loop && run.Phase == RunPhase.Encounter && run.EncounterKind == "boss" && !_bossPanned && _world?.Boss != null)
+            {
+                // a loop's boss awakes (owner, 2026-11-30): the camera pans over to it in the middle of the loop, then the fight
+                _bossPanned = true;
+                var focus = _world.BossFocus;
+                _anim.Call(() => { _camFocus = focus; Toast("The boss awakens!"); });
+                if (!RunFx.Skip) _anim.Wait(BossPanSeconds);
+                _anim.Call(() =>
+                {
+                    var r = State?.Run.Active;
+                    if (!_auto && r != null && r.Phase == RunPhase.Encounter && r.EncounterKind == "boss" && Session.InFlight == 0) Run(new RunEncounter());
+                });
+            }
             _anim.Mark(SkipMark); // a tap on the dice finishes everything before this at once
             if (battle)
             {
@@ -781,7 +797,14 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>Where the camera wants to be: the worm's middle on the focal point at the default width.</summary>
-        private Vector2 CameraTarget() => FollowCentre(_tokenPos, _holderSize, DefaultViewWidth(_holderSize));
+        private Vector2 CameraTarget() => _camFocus ?? FollowCentre(_tokenPos, _holderSize, DefaultViewWidth(_holderSize));
+
+        /// <summary>A point the camera eases to instead of the worm (the loop boss rising in the middle); null = follow.</summary>
+        private Vector2? _camFocus;
+        private bool _bossPanned;
+
+        /// <summary>Seconds the camera rests on the loop boss before the fight starts.</summary>
+        public const float BossPanSeconds = 1.4f;
 
         /// <summary>View width now (world units).</summary>
         public float CameraWidth => float.IsNaN(_camWidth) ? DefaultViewWidth(_holderSize) : _camWidth;

@@ -58,6 +58,7 @@ namespace RogueStars.Client.Tests
         private ActiveRun StartRun(int mainLevel = 1)
         {
             var level = C.MainLevel(mainLevel);
+            level.Shape = BoardShape.Endless; // the awakening meter (fixed paths have none)
             Assert.That(_f.Service.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Normal }).Ok, Is.True);
             return S.Run.Active;
         }

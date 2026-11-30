@@ -200,6 +200,11 @@ namespace RogueStars.Rules.Systems
         /// walk until the awakening meter is full); the boss tile moves only when that number changes (an awakening effect).
         /// </summary>
         public int BossColumn = -1;
+        /// <summary>The board's shape (RunBoard.LevelShape): endless, a fixed path to the boss, or a loop.</summary>
+        public BoardShape Shape;
+        /// <summary>Loop boards: laps completed (the worm passed the campsite) and where in <see cref="Trail"/> this lap began.</summary>
+        public int Laps;
+        public int LapStart;
         /// <summary>The open end of the path and the segments generated so far (RunBoard: the board grows ahead of the worm).</summary>
         public int BoardEnd;
         public int BoardSegments;

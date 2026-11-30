@@ -276,6 +276,8 @@ namespace RogueStars.Rules.Content
         /// <summary>Spine tiles per board segment (the board is generated ahead of the worm segment by segment, RunBoard).</summary>
         public int BoardLength = 28;
         public double BranchChance = 0.18;
+        /// <summary>The board's shape, when set (else RunBoard.LevelShape picks it: main levels fixed or loop, others endless).</summary>
+        public BoardShape? Shape;
         public int Dice = 1;
         /// <summary>Hard roll limit (the awakening meter normally brings the boss first, ~23 rolls; was 45 with ~30-roll runs).</summary>
         public int MaxRolls = 36;
@@ -470,6 +472,14 @@ namespace RogueStars.Rules.Content
     }
 
     /// <summary>How a board segment is laid out in 2D (RunBoard layout pass): the path's heading program and the shape of its forks.</summary>
+    /// <summary>
+    /// The shape of a level's board (owner, 2026-11-30). Endless: grows ahead of the worm, the boss comes when the awakening
+    /// meter is full (other portals, Burrow floors). Fixed: one path of a set length with the boss at its end, no awakening.
+    /// Loop: a closed circuit with a campsite at its start; used tiles refill each lap; the boss rises in the middle when the
+    /// meter is full.
+    /// </summary>
+    public enum BoardShape { Endless, Fixed, Loop }
+
     public enum BoardLayoutKind
     {
         /// <summary>Long straight with gentle drift; forks are side loops (one arm runs straight on, the other swings out and back).</summary>
@@ -651,7 +661,21 @@ namespace RogueStars.Rules.Content
         /// <summary>Grid layout: the path keeps its screen-horizontal place (PosX − PosY) within ±GridBand cells.</summary>
         public int GridBand = 8;
         /// <summary>Share of levels laid out as a natural trail (RunBoard.LevelLook); the rest are board-game boards.</summary>
-        public double NaturalLevelShare = 0.4;
+        public double NaturalLevelShare = 0.5;
+        /// <summary>Share of main levels whose board is a loop (RunBoard.LevelShape); the rest are fixed-length paths.</summary>
+        public double LoopLevelShare = 0.5;
+        /// <summary>
+        /// Fixed boards: the path is this many average rolls long (3.5 steps per die: 1 die 75 tiles, 2 dice 145), rounded to 5.
+        /// A typical run is about 25 rolls (owner, 2026-11-30): forced stops (shops, campfires, lairs, quests) end moves early
+        /// and cost about 4 rolls on the way (RunLengthTests, sim --run-length).
+        /// </summary>
+        public int FixedRolls = 21;
+        /// <summary>Fixed boards: the roll limit (the boss comes to the worm at the latest after this roll).</summary>
+        public int FixedMaxRolls = 40;
+        /// <summary>Loop boards: tiles per lap per die (1 die 30, 2 dice 60: a lap every 8–9 rolls).</summary>
+        public int LoopTilesPerDie = 30;
+        /// <summary>Shaped boards: one split per this many tiles (levels with forks only).</summary>
+        public int TrackForkEvery = 14;
         /// <summary>Steps ahead of the worm in which boss awakening actions transform / summon tiles.</summary>
         public int BossActionReach = 30;
 

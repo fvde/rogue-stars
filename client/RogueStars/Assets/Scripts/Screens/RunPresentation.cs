@@ -103,7 +103,11 @@ namespace RogueStars.Client.Screens
         /// </summary>
         public static BossClockInfo BossClock(ContentDb c, ActiveRun run)
         {
-            var info = new BossClockInfo { Fill = (float)Math.Max(0, Math.Min(1, run.Awakening / 100.0)), RollText = RunScreen.RollText(c, run), ApproachText = ApproachText(run) };
+            // a fixed path has no awakening: the bar shows how far along the path to the boss's arena the worm is
+            double fill = run.Shape == BoardShape.Fixed && run.BossTile >= 0 && run.BossTile < run.Tiles.Count && run.Tiles[run.BossTile].X > 0
+                ? (double)run.Tiles[run.Position].X / run.Tiles[run.BossTile].X
+                : run.Awakening / 100.0;
+            var info = new BossClockInfo { Fill = (float)Math.Max(0, Math.Min(1, fill)), RollText = RunScreen.RollText(c, run), ApproachText = ApproachText(run) };
             if (run.Mode == RunMode.Burrow) return info; // floors have no minibosses
             var level = c.RunLevel(run.LevelId);
             bool lairs = level != null && level.FixedTiles.Exists(ft => ft.TileId == "miniboss");

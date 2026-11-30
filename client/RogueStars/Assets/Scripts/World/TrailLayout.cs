@@ -24,10 +24,22 @@ namespace RogueStars.Client.World
         /// is rounded (Chaikin corner cutting, ends fixed) and its tiles are spaced evenly along it, so neighbours keep one
         /// distance on straights and in bends alike (bends run a touch shorter). Each tile turns to the curve's tangent.
         /// </summary>
-        public static void Prepare(IList<RunTile> tiles)
+        public static void Prepare(IList<RunTile> tiles, bool shaped = false)
         {
             Pos.Clear(); Ang.Clear(); Gap.Clear();
             if (tiles == null) return;
+            if (shaped)
+            {
+                // a fixed or loop board (RunTrack): the rules already put every natural tile on its curve, one unit apart, and
+                // turned it along the curve (Dir: compass degrees in ground space, 0 = +Y)
+                foreach (var t in tiles)
+                {
+                    if (t.Look != 1 || t.Segment < 0) continue;
+                    Pos[t] = new Vector2((float)t.PosX, (float)t.PosY);
+                    Ang[t] = Mathf.Repeat(90f - (float)t.Dir + 45f, 90f) - 45f; // a square looks the same every 90°: −45..45
+                }
+                return;
+            }
             var prev = new Dictionary<int, int>();
             var preds = new Dictionary<int, int>();
             foreach (var t in tiles)

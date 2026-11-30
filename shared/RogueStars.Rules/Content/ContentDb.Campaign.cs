@@ -593,6 +593,7 @@ namespace RogueStars.Rules.Content
             if (n < c.SignatureChoiceFromLevel) l.SignatureChoice = false;
             if (n < c.MinibossesFromLevel) { l.FixedTiles.RemoveAll(ft => ft.TileId == "miniboss"); l.ClockMinibosses = false; }
             if (n < c.ForksFromLevel) l.BranchChance = 0;
+            if (n == 1) l.Shape = BoardShape.Fixed; // the tutorial run: one plain path to the boss (loops come with level 2+)
             if (n < c.CampfiresFromLevel) l.FixedTiles.RemoveAll(ft => ft.TileId == "campfire");
         }
 

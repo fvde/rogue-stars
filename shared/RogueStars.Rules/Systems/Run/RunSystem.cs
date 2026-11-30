@@ -217,12 +217,17 @@ namespace RogueStars.Rules.Systems
             run.Threat = level.Threat + (run.Mode == RunMode.Overcharged ? portal.OverchargedThreatBonus : 0);
             run.MinibossOrder = MinibossOrder(level, run.Rng); // a fork: the run's stream (and so its board) is untouched
             run.BoardRng = run.Rng.Fork("board:" + level.Id); // its own stream: the board is the same however early it grows
-            var board = RunBoard.Generate(c, level, run.BoardRng, run);
+            run.Shape = RunBoard.LevelShape(c, level);
+            var board = run.Shape == BoardShape.Endless
+                ? RunBoard.Generate(c, level, run.BoardRng, run)
+                : RunBoard.GenerateShaped(c, level, run.BoardRng, run, run.Shape);
             run.Tiles = board.Tiles;
+            run.Laps = 0;
+            run.LapStart = 0;
             run.BoardEnd = board.EndTile;
             run.BoardSegments = board.Segments;
             run.SetPieces = board.SetPieces;
-            run.BossTile = -1;
+            run.BossTile = run.Shape == BoardShape.Fixed ? board.EndTile : -1; // a fixed path: the boss waits at its end
             run.BossColumn = -1;
             run.StepPenaltyNext = 0;
             run.EncounterKind = null;
@@ -234,7 +239,7 @@ namespace RogueStars.Rules.Systems
             run.BranchOptions.Clear();
             run.Rolls = 0;
             run.AccountLootOffers = 0;
-            run.MaxRolls = level.MaxRolls;
+            run.MaxRolls = run.Shape == BoardShape.Fixed ? Math.Max(level.MaxRolls, c.RunTuning.FixedMaxRolls) : level.MaxRolls;
             run.Dice = Math.Max(1, level.Dice);
             run.BossId = level.BossId;
             run.Awakening = 0;

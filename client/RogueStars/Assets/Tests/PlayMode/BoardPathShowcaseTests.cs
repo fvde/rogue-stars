@@ -68,7 +68,8 @@ namespace RogueStars.Client.PlayTests
             _svc.State.Counters[Requirements.MainLevelCounter] = 30;
             for (int i = 1; i <= 30 && c.MainLevel(i) != null; i++)
                 _svc.State.Run.Levels[c.MainLevelId(i)] = new LevelProgress { Cleared = true, Clears = 1, Feats = new List<bool> { true, true, false } };
-            foreach (int n in new[] { 2, 6, 11, 17 })
+            // shaped boards (2026-11-30): 3 natural loop, 10 strict loop, 9 natural fixed, 12 strict fixed
+            foreach (int n in new[] { 3, 10, 9, 12 })
             {
                 var level = c.MainLevel(n);
                 if (level == null) continue;
@@ -77,6 +78,11 @@ namespace RogueStars.Client.PlayTests
                 Assert.That(start.Ok, Is.True, start.Error);
                 run = _svc.State.Run.Active;
                 var path = MainPath(run);
+                // the whole drawn board (a loop: all of it, its boss in the middle)
+                board = NewBoard();
+                board.Build(run, c, -1, path[0], null, 11 + n);
+                var pb = board.PathBounds;
+                yield return Shot(board, pb.center + new Vector2(0, 1.5f), Mathf.Max(pb.width + 3f, (pb.height + 6f) * W / H), "path_level" + n + "_" + run.Shape.ToString().ToLowerInvariant() + "_all");
                 foreach (int at in new[] { 3, 16, 30 })
                 {
                     if (at >= path.Count) continue;
@@ -145,6 +151,7 @@ namespace RogueStars.Client.PlayTests
             int id = run.Position;
             for (int guard = 0; guard < 400 && id >= 0; guard++)
             {
+                if (list.Contains(id)) break; // a loop: once round
                 list.Add(id);
                 var t = run.Tiles[id];
                 if (t.Next.Count == 0) break;

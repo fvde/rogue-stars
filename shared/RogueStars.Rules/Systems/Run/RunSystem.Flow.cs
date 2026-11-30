@@ -64,6 +64,7 @@ namespace RogueStars.Rules.Systems
                     run.Position = next;
                     run.Trail.Add(next);
                     run.StepsLeft--;
+                    if (run.Shape == BoardShape.Loop && next == 0) NewLap(c, run);
                     if (next == run.BossTile && BossWaits(c, run))
                     {
                         // reaching the boss (the move ends on or passes its tile) starts the fight; the tile's own content is ignored
@@ -138,6 +139,7 @@ namespace RogueStars.Rules.Systems
         /// </summary>
         private static void EnsureBoardAhead(ContentDb c, ActiveRun run, int steps)
         {
+            if (run.Shape != BoardShape.Endless) return; // fixed and loop boards are whole from the start
             var level = Level(c, run);
             int need = steps + c.RunTuning.BoardLookAhead;
             for (int guard = 0; guard < 20 && RunBoard.StepsToEnd(run.Tiles, run.Position, run.BoardEnd) < need; guard++)
@@ -148,6 +150,31 @@ namespace RogueStars.Rules.Systems
                 run.BoardSegments = b.Segments;
                 if (!AccountLootOfferLeft(c, run)) RetireTreasures(c, run);
             }
+        }
+
+        /// <summary>
+        /// A loop board's new lap (the worm steps onto the campsite): every tile used up on the last lap gets a fresh pool tile
+        /// (owner, 2026-11-30), from the board's own stream; the campsite stays.
+        /// </summary>
+        private static void NewLap(ContentDb c, ActiveRun run)
+        {
+            run.Laps++;
+            run.LapStart = run.Trail.Count - 1;
+            var level = Level(c, run);
+            var usedOnce = new HashSet<string>();
+            foreach (var t in run.Tiles)
+                if (!t.Cleared && t.TileId != null && c.BoardTiles.TryGetValue(t.TileId, out var d) && d.Once) usedOnce.Add(t.TileId);
+            foreach (var t in run.Tiles)
+            {
+                if (t.Id == 0) { t.Cleared = false; t.TimesResolved = 0; continue; }
+                if (!t.Cleared) continue;
+                t.TileId = RunBoard.PickPoolTile(c, level.TilePoolId, run.BoardRng, usedOnce, null, run);
+                t.Cleared = false;
+                t.Fixed = false;
+                t.BonusPct = 0;
+                t.TimesResolved = 0;
+            }
+            if (!AccountLootOfferLeft(c, run)) RetireTreasures(c, run);
         }
 
         /// <summary>A fight comes after the move (phase Encounter; the next clear step resolves it with its own battle).</summary>
@@ -335,7 +362,7 @@ namespace RogueStars.Rules.Systems
         /// </summary>
         public static void SyncBoss(ContentDb c, ActiveRun run)
         {
-            if (!BossWaits(c, run) || run.Phase == RunPhase.Encounter) return;
+            if (!BossWaits(c, run) || run.Phase == RunPhase.Encounter || run.Shape != BoardShape.Endless) return;
             double raw = BossColumnFor(c, run);
             bool ahead = run.BossTile >= 0 && run.BossTile < run.Tiles.Count && !run.Trail.Contains(run.BossTile); // never behind the worm
             if (ahead && run.BossColumn >= 0 && Math.Abs(raw - run.BossColumn) < 1) return;
@@ -384,7 +411,7 @@ namespace RogueStars.Rules.Systems
         public static double AwakeningPerRoll(ContentDb c, ActiveRun run)
         {
             var boss = Boss(c, run);
-            return boss == null ? 0 : AwakeningScaled(c, run, boss.AwakenPerRoll);
+            return boss == null || run.Shape == BoardShape.Fixed ? 0 : AwakeningScaled(c, run, boss.AwakenPerRoll);
         }
 
         /// <summary>
@@ -407,6 +434,12 @@ namespace RogueStars.Rules.Systems
         public static int BossRollEstimate(ContentDb c, ActiveRun run)
         {
             if (run.BossFought || Boss(c, run) == null) return Math.Max(run.Rolls, Math.Min(run.MaxRolls, run.Rolls));
+            if (run.Shape == BoardShape.Fixed)
+            {
+                // a fixed path: the rolls the steps left to the boss's arena take at the average roll
+                int steps = StepsToBoss(run);
+                return Math.Min(run.MaxRolls, run.Rolls + (steps <= 0 ? 0 : (int)Math.Ceiling(steps / StepsPerRoll(run) - 1e-9)));
+            }
             double per = AwakeningPerRoll(c, run);
             double left = Math.Max(0, 100 - run.Awakening);
             int more = per <= 0 ? run.MaxRolls : (int)Math.Ceiling(left / per - 1e-9);
@@ -418,7 +451,7 @@ namespace RogueStars.Rules.Systems
         {
             var c = ctx.Content;
             var boss = Boss(c, run);
-            if (boss == null || amount == 0) return;
+            if (boss == null || amount == 0 || run.Shape == BoardShape.Fixed) return; // a fixed path has no awakening clock
             if (amount > 0) amount = AwakeningScaled(c, run, amount);
             run.Awakening = CombatMath.Clamp(run.Awakening + amount, 0, 100);
             while (run.ActionsTriggered < boss.Actions.Count && run.Awakening >= boss.Actions[run.ActionsTriggered].AtMeter)
@@ -1113,6 +1146,17 @@ namespace RogueStars.Rules.Systems
         /// <summary>The run may still offer an account-loot opportunity (RunTuning.MaxAccountLootOffersPerRun).</summary>
         public static bool AccountLootOfferLeft(ContentDb c, ActiveRun run) => run.AccountLootOffers < c.RunTuning.MaxAccountLootOffersPerRun;
 
+        /// <summary>An event with an option that moves the boss's awakening meter or its pace (left out of fixed-path levels).</summary>
+        public static bool TouchesAwakening(ContentDb c, string eventId)
+        {
+            if (eventId == null || !c.RunEvents.TryGetValue(eventId, out var ev)) return false;
+            foreach (var o in ev.Options)
+                foreach (var oc in o.Outcomes)
+                    foreach (var e in oc.Effects)
+                        if (e.Kind == RunEffectKind.Meter || e.Kind == RunEffectKind.AwakenRatePct) return true;
+            return false;
+        }
+
         private static bool IsAccountLootEvent(ContentDb c, string eventId) =>
             eventId != null && c.RunEvents.TryGetValue(eventId, out var ev) && ev.GrantsAccountLoot();
 
@@ -1139,6 +1183,7 @@ namespace RogueStars.Rules.Systems
             {
                 string id = c.RandomRunEvents[i].Id;
                 w[i] = !lootLeft && IsAccountLootEvent(c, id) ? 0
+                    : run.Shape == BoardShape.Fixed && TouchesAwakening(c, id) ? 0
                     : !sigLeft && id == ResonanceEvent ? 0
                     : run.EventsSeen.Contains(id) ? 0 : c.RandomRunEvents[i].Weight;
             }
@@ -1168,6 +1213,7 @@ namespace RogueStars.Rules.Systems
             void Add(string id, double w)
             {
                 if (id == null || run.EventsSeen.Contains(id) || !lootLeft && IsAccountLootEvent(c, id)) return;
+                if (run.Shape == BoardShape.Fixed && TouchesAwakening(c, id)) return; // no awakening clock on a fixed path
                 ids.Add(id);
                 ws.Add(w);
             }

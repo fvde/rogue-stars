@@ -80,7 +80,15 @@ namespace RogueStars.Rules.Systems
 
         private static bool InPool(ActiveRun run, SkillDef s) =>
             s != null && s.Draftable && !s.Signature
+            && !(run.Shape == BoardShape.Fixed && SlowsAwakening(s)) // a fixed path has no awakening clock to slow
             && (s.Source == SkillSource.Run ? FamilyUnlocked(run, s.Family) : run.Loadout.DraftPoolSkillIds.Contains(s.Id));
+
+        /// <summary>A skill that works on the boss's awakening meter (left out of fixed-path levels).</summary>
+        public static bool SlowsAwakening(SkillDef s)
+        {
+            foreach (var t in s.Triggers) if (t.Effect == EffectKind.SlowAwakening) return true;
+            return false;
+        }
 
         /// <summary>
         /// The run pool's synergy lock (signatures pass): run skills of a synergy are in the pool only when it is a starter synergy or

@@ -243,7 +243,7 @@ namespace RogueStars.Client.World
         /// </summary>
         public static bool InWindow(ActiveRun run, RunTile t, int centreDepth)
         {
-            if (t.Segment < 0) return true;
+            if (t.Segment < 0 || run.Shape == BoardShape.Loop) return true; // a loop is drawn whole
             int d = Depth(t);
             return d >= centreDepth - Behind && d <= centreDepth + Ahead;
         }
@@ -403,7 +403,7 @@ namespace RogueStars.Client.World
             var lairs = Lairs(run, content);
 
             var biomeTiles = ArtCatalog.BoardTiles(content.RunLevel(run.LevelId)?.Biome);
-            TrailLayout.Prepare(run.Tiles);
+            TrailLayout.Prepare(run.Tiles, run.Shape != BoardShape.Endless);
             var centre = run.Tiles[Mathf.Clamp(tokenTile, 0, run.Tiles.Count - 1)];
             int cd = Depth(centre);
             var visible = new List<RunTile>();
@@ -584,8 +584,10 @@ namespace RogueStars.Client.World
                 _tiles[t.Id] = view;
             }
 
-            // the boss hovering over its tile (drawn wherever it is: off the window it is simply out of view)
-            if (bossWaits && bossTile >= 0 && bossTile < run.Tiles.Count)
+            // the boss hovering over its tile (drawn wherever it is: off the window it is simply out of view); a loop's boss
+            // stands oversized in the middle of the loop until it is fought (owner, 2026-11-30), dim while it sleeps
+            bool loopBoss = run.Shape == BoardShape.Loop && !run.BossFought && run.BossId != null && content.RunBosses.ContainsKey(run.BossId);
+            if (loopBoss || bossWaits && bossTile >= 0 && bossTile < run.Tiles.Count)
             {
                 var bossGo = new GameObject("Boss") { layer = Layer };
                 bossGo.transform.SetParent(_content.transform, false);
@@ -597,8 +599,25 @@ namespace RogueStars.Client.World
                 var bossBody = Hover(bossGo, IsoArt.BossMarker(content, run.BossId), BossHeight, 0, out var bossShadow, "BossBody");
                 _bossSprites.Add(bossShadow);
                 _bossSprites.Add(bossBody);
-                PlaceBoss(TopOf(run.Tiles[bossTile]), CellOf(run.Tiles[bossTile]));
-                BossTileDrawn = bossTile;
+                if (loopBoss)
+                {
+                    RunBoard.Centre(run.Tiles, out double cx, out double cy);
+                    bossGo.transform.localScale = Vector3.one * LoopBossScale;
+                    ring.enabled = false; // it stands on the ground inside the loop, not on a tile
+                    // its body's middle on the loop's middle (the body hovers HoverLift + its height above its feet)
+                    BossFocus = Cell((float)cx, (float)cy);
+                    PlaceBoss(BossFocus - new Vector2(0, (HoverLift + BossHeight / 2) * LoopBossScale), new Vector2((float)cx, (float)cy));
+                    bool awake = run.Awakening >= 100 - 1e-9 || run.Phase == RunPhase.Encounter && run.EncounterKind == "boss";
+                    float lit = awake ? 1f : Mathf.Lerp(0.45f, 0.85f, (float)(run.Awakening / 100.0));
+                    bossBody.color = new Color(lit, lit, lit, 1);
+                    BossTileDrawn = -1;
+                }
+                else
+                {
+                    PlaceBoss(TopOf(run.Tiles[bossTile]), CellOf(run.Tiles[bossTile]));
+                    BossTileDrawn = bossTile;
+                    BossFocus = TopOf(run.Tiles[bossTile]) + new Vector2(0, HoverLift + BossHeight / 2);
+                }
             }
 
             // the worm
@@ -844,6 +863,11 @@ namespace RogueStars.Client.World
 
         /// <summary>Height of the hovering boss / minibosses (world units; the worm is <see cref="WormHeight"/>).</summary>
         public const float BossHeight = 2.5f, MinibossHeight = 2.0f;
+        /// <summary>Board-local middle of the boss's body (the camera's point when it pans over to the boss).</summary>
+        public Vector2 BossFocus { get; private set; }
+
+        /// <summary>The loop boss's size against a tile boss (it stands in the middle of the loop).</summary>
+        public const float LoopBossScale = 2.6f;
         /// <summary>How high a boss / miniboss floats above its tile (its shadow stays on the tile).</summary>
         public const float HoverLift = 0.55f;
 

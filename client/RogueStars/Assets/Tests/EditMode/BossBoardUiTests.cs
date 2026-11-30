@@ -41,6 +41,7 @@ namespace RogueStars.Client.Tests
             for (int n = 1; n < mainLevel; n++) S.Run.Levels[C.MainLevelId(n)] = new LevelProgress { Cleared = true, Clears = 1 };
             S.Counters[Requirements.MainLevelCounter] = mainLevel - 1;
             var level = C.MainLevel(mainLevel);
+            level.Shape = BoardShape.Endless; // the boss gliding along a growing board (fixed and loop boards: ShapedBoardUiTests)
             Assert.That(_f.Service.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Normal }).Ok, Is.True);
             var run = S.Run.Active;
             if (run.Phase == RunPhase.Signature) { Assert.That(_f.Service.ExecuteNow(new RunPickSignature { SignatureId = run.StartSignatures[0] }).Ok, Is.True); run = S.Run.Active; }

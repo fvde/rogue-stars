@@ -1,0 +1,186 @@
+using System.Text;
+using RogueStars.Rules.Content;
+using RogueStars.Rules.Core;
+using RogueStars.Rules.Systems;
+using Xunit.Abstractions;
+
+namespace RogueStars.Rules.Tests.Run;
+
+/// <summary>
+/// Shaped boards (owner, 2026-11-30): main levels are a quarter each strict / natural × fixed / loop. A fixed path runs a set
+/// length to the boss's arena; a loop closes on its campsite. Tiles keep their space (no overlaps, lanes apart), strict tiles
+/// sit on grid neighbours, natural tiles one unit apart along curves; splits rejoin. Runs on both shapes finish.
+/// </summary>
+public class ShapedBoardTests(ITestOutputHelper output)
+{
+    private static readonly ContentDb C = new();
+
+    private static IEnumerable<LevelDef> MainLevels(int count) => Enumerable.Range(1, count).Select(n => C.MainLevel(n)!);
+
+    [Fact]
+    public void MainLevelsAreAQuarterEachShape()
+    {
+        var counts = new Dictionary<(int, BoardShape), int>();
+        foreach (var l in MainLevels(200))
+        {
+            var key = (RunBoard.LevelLook(C.RunTuning, l), RunBoard.LevelShape(C, l));
+            counts[key] = counts.GetValueOrDefault(key) + 1;
+        }
+        foreach (var kv in counts) output.WriteLine($"{kv.Key}: {kv.Value}");
+        Assert.Equal(4, counts.Count);
+        Assert.All(counts.Values, v => Assert.InRange(v, 30, 70));
+        Assert.Equal(BoardShape.Endless, RunBoard.LevelShape(C, C.RunLevel("the_burrow_3")));
+    }
+
+    [Fact]
+    public void ShapedLengthsFollowTheAverageRoll()
+    {
+        Assert.Equal(75, RunBoard.ShapedLength(C.RunTuning, BoardShape.Fixed, 1));
+        Assert.Equal(145, RunBoard.ShapedLength(C.RunTuning, BoardShape.Fixed, 2));
+        Assert.Equal(30, RunBoard.ShapedLength(C.RunTuning, BoardShape.Loop, 1));
+        Assert.Equal(60, RunBoard.ShapedLength(C.RunTuning, BoardShape.Loop, 2));
+    }
+
+    public static IEnumerable<object[]> Kinds() =>
+        from look in new[] { 0, 1 }
+        from shape in new[] { BoardShape.Fixed, BoardShape.Loop }
+        from dice in new[] { 1, 2 }
+        select new object[] { look, shape, dice };
+
+    /// <summary>A main level of the wanted look, shape and dice (with forks).</summary>
+    private static LevelDef LevelOf(int look, BoardShape shape, int dice) =>
+        MainLevels(200).First(l => RunBoard.LevelLook(C.RunTuning, l) == look && RunBoard.LevelShape(C, l) == shape && l.Dice == dice && l.BranchChance > 0);
+
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public void BoardsKeepTheirShapeAndSpace(int look, BoardShape shape, int dice)
+    {
+        var level = LevelOf(look, shape, dice);
+        int len = RunBoard.ShapedLength(C.RunTuning, shape, dice);
+        var forkCounts = new List<int>();
+        for (ulong seed = 1; seed <= 40; seed++)
+        {
+            var b = RunBoard.GenerateShaped(C, level, new Rng(seed), null, shape);
+            string what = $"{level.Id} seed {seed}";
+            var tiles = b.Tiles;
+            // the default path: fixed = len steps to the arena; loop = len tiles back to the campsite
+            var mainPath = b.MainPath;
+            for (int i = 0; i + 1 < mainPath.Count; i++) Assert.Contains(mainPath[i + 1], tiles[mainPath[i]].Next);
+            int cur = mainPath[^1];
+            if (shape == BoardShape.Fixed)
+            {
+                // the walked length: the longest way to the arena (the splits' long arms) is about the planned length
+                var memo = new Dictionary<int, int>();
+                int Longest(int id) => memo.TryGetValue(id, out int v) ? v : memo[id] = tiles[id].Next.Count == 0 ? 0 : 1 + tiles[id].Next.Max(Longest);
+                Assert.True(Longest(0) >= len * 0.88 && Longest(0) <= len * 1.12, $"{what}: longest {Longest(0)}, default {mainPath.Count - 1}, forks {tiles.Count(t => t.Next.Count > 1)}, tiles {tiles.Count}");
+                Assert.Equal(b.EndTile, cur);
+                Assert.Equal("boss_gate", tiles[cur].TileId);
+                Assert.Equal("start", tiles[0].TileId);
+                // every way leads to the arena; the arena is the only end
+                foreach (var t in tiles) Assert.True(t.Next.Count > 0 || t.Id == b.EndTile, $"{what}: dead end at {t.Id}");
+                Assert.Contains(b.EndTile, RunBoard.Reachable(tiles, 0));
+            }
+            else
+            {
+                Assert.Equal(len, mainPath.Count);
+                Assert.Contains(0, tiles[cur].Next);
+                Assert.Equal("campfire", tiles[0].TileId);
+                foreach (var t in tiles) Assert.Contains(0, RunBoard.Reachable(tiles, t.Id));
+            }
+            Assert.Equal(tiles.Count, RunBoard.Reachable(tiles, 0).Count);
+            Assert.All(tiles, t => Assert.NotNull(t.TileId));
+            Assert.All(tiles, t => Assert.Equal(look, t.Look));
+            if (shape == BoardShape.Fixed) Assert.DoesNotContain(tiles, t => C.BoardTiles.TryGetValue(t.TileId, out var d) && d.Category == TileCategory.BossTile);
+            int forks = tiles.Count(t => t.Next.Count > 1);
+            forkCounts.Add(forks);
+
+            // neighbours: strict on grid neighbours (a hop: two cells on), natural about one unit apart
+            foreach (var t in tiles)
+                foreach (var n in t.Next)
+                {
+                    var o = tiles[n];
+                    double dx = o.PosX - t.PosX, dy = o.PosY - t.PosY, d = Math.Sqrt(dx * dx + dy * dy);
+                    if (look == 0)
+                    {
+                        Assert.Equal(Math.Round(o.PosX), o.PosX);
+                        Assert.Equal(Math.Round(o.PosY), o.PosY);
+                        Assert.True((dx == 0 || dy == 0) && Math.Abs(d - (o.Jump ? 2 : 1)) < 1e-9, $"{what}: {t.Id}→{n} not grid neighbours ({dx},{dy})");
+                    }
+                    else Assert.True(d >= 0.9 && d <= 1.35, $"{what}: {t.Id}→{n} {d:0.00} apart");
+                }
+            // space: tiles that crowd each other are at most two steps apart
+            var near = new Dictionary<int, HashSet<int>>();
+            foreach (var t in tiles)
+            {
+                near.TryAdd(t.Id, new HashSet<int>());
+                foreach (var n in t.Next) { near[t.Id].Add(n); near.TryAdd(n, new HashSet<int>()); near[n].Add(t.Id); }
+            }
+            for (int i = 0; i < tiles.Count; i++)
+                for (int j = i + 1; j < tiles.Count; j++)
+                {
+                    double dx = Math.Abs(tiles[i].PosX - tiles[j].PosX), dy = Math.Abs(tiles[i].PosY - tiles[j].PosY);
+                    bool crowd = look == 0 ? dx < 1.5 && dy < 1.5 : dx * dx + dy * dy < 1.3 * 1.3;
+                    if (!crowd) continue;
+                    bool close = near[i].Contains(j) || near[i].Any(k => near[k].Contains(j));
+                    Assert.True(close, $"{what}: tiles {i} and {j} crowd each other ({tiles[i].PosX:0.0},{tiles[i].PosY:0.0} / {tiles[j].PosX:0.0},{tiles[j].PosY:0.0})");
+                }
+            Dump(level, seed, shape, b);
+        }
+        output.WriteLine($"{level.Id} look {look} {shape} dice {dice}: forks {string.Join(",", forkCounts)}");
+        Assert.True(forkCounts.Average() >= (shape == BoardShape.Loop ? 1 : 3), "too few splits");
+    }
+
+    /// <summary>ROGUESTARS_BOARD_DUMP=dir: one json per board (tile places, links, ids) for a look at the shapes.</summary>
+    private static void Dump(LevelDef level, ulong seed, BoardShape shape, RunBoard.Board b)
+    {
+        var dir = Environment.GetEnvironmentVariable("ROGUESTARS_BOARD_DUMP");
+        if (string.IsNullOrEmpty(dir) || seed > 4) return;
+        Directory.CreateDirectory(dir);
+        var sb = new StringBuilder("[");
+        foreach (var t in b.Tiles)
+            sb.Append($"{(t.Id > 0 ? "," : "")}{{\"x\":{t.PosX:0.###},\"y\":{t.PosY:0.###},\"dir\":{t.Dir:0.#},\"id\":\"{t.TileId}\",\"jump\":{(t.Jump ? 1 : 0)},\"next\":[{string.Join(",", t.Next)}]}}");
+        sb.Append(']');
+        File.WriteAllText(Path.Combine(dir, $"{level.Id}_{shape}_{seed}.json"), sb.ToString());
+    }
+
+    [Theory]
+    [InlineData(BoardShape.Fixed)]
+    [InlineData(BoardShape.Loop)]
+    public void RunsOnShapedBoardsFinish(BoardShape shape)
+    {
+        var c = new ContentDb();
+        var e = RunTestKit.Engine(RunTestKit.Strong(), c);
+        var level = c.MainLevel(1)!;
+        level.Shape = shape; // after the classic boards (they keep the old mechanic tests on endless boards)
+        for (long seed = 1; seed <= 6; seed++)
+        {
+            var s = RunTestKit.StartRun(e, level.Id, seed);
+            var run = s.Run.Active!;
+            Assert.Equal(shape, run.Shape);
+            if (shape == BoardShape.Fixed) Assert.Equal(run.BoardEnd, run.BossTile);
+            int laps = 0, rolls = 0;
+            double maxMeter = 0;
+            for (int i = 0; i < 1500 && s.Run.Active != null; i++)
+            {
+                var a = s.Run.Active;
+                laps = a.Laps; rolls = a.Rolls; maxMeter = Math.Max(maxMeter, a.Awakening);
+                if (shape == BoardShape.Loop) Assert.Equal(0, a.Tiles.Count(t => t.Cleared && t.Id != 0 && a.Trail.LastIndexOf(t.Id) < a.LapStart));
+                var r = RunTestKit.Exec(e, ref s, new RunAutoStep { Farming = true, FarmShops = true });
+                Assert.True(r.Ok, r.Error);
+            }
+            Assert.Null(s.Run.Active);
+            output.WriteLine($"{shape} seed {seed}: rolls {rolls}, laps {laps}, max meter {maxMeter:0}");
+            if (shape == BoardShape.Fixed) Assert.Equal(0, maxMeter);
+            if (shape == BoardShape.Loop) Assert.True(laps >= 1, "the worm never came round");
+        }
+    }
+
+    [Fact]
+    public void FixedPathsDraftNoAwakeningSkills()
+    {
+        var run = new ActiveRun { Shape = BoardShape.Fixed };
+        var calm = C.Skill("gen_calm_mind")!;
+        Assert.True(RunDraft.SlowsAwakening(calm));
+        Assert.Contains(C.RunEvents.Keys, id => RunSystem.TouchesAwakening(C, id));
+    }
+}

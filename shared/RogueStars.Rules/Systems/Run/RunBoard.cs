@@ -72,18 +72,234 @@ namespace RogueStars.Rules.Systems
 
         /// <summary>
         /// The board look of a level (RunTile.Look): 1 = natural trail for about <see cref="RunTuning.NaturalLevelShare"/> of the
-        /// levels (a stable hash of the level id), else 0 = board game. Every segment of the level uses styles of that look.
+        /// levels (a stable hash of the level id), else 0 = board game. Every tile of the level uses that look.
         /// </summary>
-        public static int LevelLook(RunTuning t, LevelDef level)
+        public static int LevelLook(RunTuning t, LevelDef level) =>
+            level == null || string.IsNullOrEmpty(level.Id) ? 0 : (LevelHash(level.Id) & 0xFFFF) / 65536.0 < t.NaturalLevelShare ? 1 : 0;
+
+        /// <summary>
+        /// The board shape of a level: main levels with a boss are a loop for about <see cref="RunTuning.LoopLevelShare"/> of them
+        /// (an independent part of the same hash as the look: strict / natural × fixed / loop, a quarter each), else a fixed
+        /// path; every other level (other portals, Burrow floors) is endless.
+        /// </summary>
+        public static BoardShape LevelShape(ContentDb c, LevelDef level)
         {
-            if (level == null || string.IsNullOrEmpty(level.Id)) return 0;
+            if (level != null && level.Shape.HasValue) return level.Shape.Value;
+            if (level == null || string.IsNullOrEmpty(level.Id) || level.BossId == null) return BoardShape.Endless;
+            var portal = c.Portal(level.PortalId);
+            if (portal == null || portal.Kind != PortalKind.Main) return BoardShape.Endless;
+            return ((LevelHash(level.Id) >> 16) & 0xFFFF) / 65536.0 < c.RunTuning.LoopLevelShare ? BoardShape.Loop : BoardShape.Fixed;
+        }
+
+        private static uint LevelHash(string id)
+        {
             unchecked
             {
                 uint h = 2166136261;
-                foreach (char ch in level.Id) h = (h ^ ch) * 16777619;
+                foreach (char ch in id) h = (h ^ ch) * 16777619;
                 h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
-                return (h & 0xFFFF) / 65536.0 < t.NaturalLevelShare ? 1 : 0;
+                return h;
             }
+        }
+
+        /// <summary>Tiles of a shaped board: fixed = steps from the start to the boss, loop = tiles round the circuit.</summary>
+        public static int ShapedLength(RunTuning t, BoardShape shape, int dice)
+        {
+            dice = Math.Max(1, dice);
+            if (shape == BoardShape.Loop) return t.LoopTilesPerDie * dice;
+            return (int)Math.Round(t.FixedRolls * 3.5 * dice / 5.0) * 5;
+        }
+
+        /// <summary>
+        /// A fixed or loop board (owner, 2026-11-30), laid out by <see cref="RunTrack"/> in the level's look. Fixed: the start, the
+        /// path, the boss's arena at the end (EndTile; no boss tiles, no awakening). Loop: the campsite on the start tile, the
+        /// circuit back to it; the boss's tiles feed its meter. Fixed specials (shops, lairs, campfires) at fractions of every
+        /// stretch of LevelDef.BoardLength tiles (loop: once round), on tiles every path passes; the rest from the pool with a
+        /// mix per stretch (RunTuning.SegmentThemes; RunTile.Segment = the stretch).
+        /// </summary>
+        public static Board GenerateShaped(ContentDb content, LevelDef level, Rng rng, ActiveRun run, BoardShape shape)
+        {
+            var t = content.RunTuning;
+            int look = LevelLook(t, level);
+            bool loop = shape == BoardShape.Loop;
+            int steps = ShapedLength(t, shape, level.Dice);
+            int forks = level.BranchChance > 0 ? Math.Max(1, (int)Math.Round(steps / (double)Math.Max(4, t.TrackForkEvery))) : 0;
+            var track = RunTrack.Build(look == 0, loop, steps, forks, rng);
+            if (!loop)
+            {
+                // the length is what the worm walks: a split's long arm adds steps (players and bots mostly take it, it holds
+                // more), so the default path gives the splits' extra length back (built again, shorter)
+                // a rebuild has its own splits: a few tries, the closest walked length wins
+                int Walked(RunTrack.Track tr) => tr.Main.Count - 1 + RunTrack.Excess(tr);
+                var best = track;
+                int target = steps;
+                for (int i = 0; i < 10 && Math.Abs(Walked(best) - steps) > 3; i++)
+                {
+                    target = Math.Max(20, target - (Walked(track) - steps)); // corrected by the latest build's overshoot
+                    var again = RunTrack.Build(look == 0, false, target, forks, rng);
+                    if (Math.Abs(Walked(again) - steps) < Math.Abs(Walked(best) - steps)) best = again;
+                    track = again;
+                }
+                track = best;
+            }
+
+            var b = new Board();
+            int n = track.Main.Count;
+            int stretches = loop ? 1 : Math.Max(1, (int)Math.Round(n / (double)Math.Max(16, level.BoardLength)));
+            var main = new List<RunTile>();
+            for (int i = 0; i < n; i++)
+            {
+                var tile = Add(b.Tiles, null, i, 0);
+                tile.Segment = Math.Min(stretches - 1, i * stretches / n);
+                main.Add(tile);
+                b.MainPath.Add(tile.Id);
+            }
+            for (int i = 0; i + 1 < n; i++) main[i].Next.Add(main[i + 1].Id);
+            if (loop) main[n - 1].Next.Add(main[0].Id);
+            var inArm = new HashSet<int>();
+            var armTiles = new List<RunTile>();
+            foreach (var d in track.Detours)
+            {
+                for (int i = d.From + 1; i < d.To; i++) inArm.Add(main[i].Id);
+                RunTile prev = main[d.From];
+                var arm = new List<RunTile>();
+                foreach (var _ in d.Pts)
+                {
+                    var tile = Add(b.Tiles, null, d.From + arm.Count + 1, 1);
+                    tile.Segment = main[d.From].Segment;
+                    if (prev == main[d.From])
+                    {
+                        // either arm may be the default (Next[0]): the bend is not always the long way round
+                        if (rng.Chance(0.5)) prev.Next.Insert(0, tile.Id); else prev.Next.Add(tile.Id);
+                    }
+                    else prev.Next.Add(tile.Id);
+                    arm.Add(tile);
+                    prev = tile;
+                }
+                prev.Next.Add(main[d.To].Id);
+                for (int k = 0; k < arm.Count; k++) Lay(arm[k], d.Pts[k], k == 0 ? track.Main[d.From] : d.Pts[k - 1],
+                    k + 1 < arm.Count ? d.Pts[k + 1] : track.Main[d.To], track.Strict);
+                armTiles.AddRange(arm);
+            }
+            for (int i = 0; i < n; i++)
+            {
+                var prevP = i > 0 ? track.Main[i - 1] : loop ? track.Main[n - 1] : track.Main[i];
+                var nextP = i + 1 < n ? track.Main[i + 1] : loop ? track.Main[0] : track.Main[i];
+                Lay(main[i], track.Main[i], prevP, nextP, track.Strict);
+                main[i].Jump = track.Jump.Count > i && track.Jump[i];
+            }
+            foreach (var x in b.Tiles) x.Look = look;
+
+            // the start: a campsite on a loop (every lap passes it), the plain start on a fixed path; the boss's arena at the end
+            var start = main[0];
+            start.TileId = loop ? "campfire" : "start";
+            start.Fixed = true;
+            if (!loop)
+            {
+                var end = main[n - 1];
+                end.TileId = "boss_gate";
+                end.Fixed = true;
+            }
+            b.EndTile = main[n - 1].Id;
+
+            // the default path's stretches: fixed specials and the pool mix per stretch
+            var onTrunk = new HashSet<int>();
+            foreach (var x in main) if (!inArm.Contains(x.Id)) onTrunk.Add(x.Id);
+            onTrunk.Remove(start.Id);
+            onTrunk.Remove(main[n - 1].Id); // fixed: the arena; loop: the tile before the campsite stays a plain tile
+            int lairs = 0;
+            int segments = 0;
+            foreach (var x in b.Tiles) segments = Math.Max(segments, x.Segment + 1);
+            b.Segments = segments;
+            for (int seg = 0; seg < segments; seg++)
+            {
+                var path = new List<RunTile>();
+                foreach (var x in main) if (x.Segment == seg && x != start && (loop || x != main[n - 1])) path.Add(x);
+                var all = new List<RunTile>(path);
+                foreach (var x in armTiles) if (x.Segment == seg) all.Add(x);
+                int last = path.Count - 1;
+                if (last < 0) continue;
+                foreach (var ft in level.FixedTiles)
+                {
+                    if (loop && ft.TileId == "campfire") continue; // the campsite is the start
+                    if (ft.TileId == "miniboss" && lairs >= t.MinibossesPerRun) continue;
+                    int want = Math.Max(0, Math.Min(last, (int)Math.Round(ft.At * last)));
+                    RunTile slot = null;
+                    for (int dd = 0; dd <= last && slot == null; dd++)
+                        foreach (int idx in new[] { want + dd, want - dd })
+                            if (idx >= 0 && idx <= last && onTrunk.Contains(path[idx].Id) && path[idx].TileId == null) { slot = path[idx]; break; }
+                    if (slot == null) continue;
+                    slot.TileId = ft.TileId;
+                    slot.Fixed = true;
+                    if (ft.TileId == "miniboss") lairs++;
+                }
+                // the boss's own tiles feed its meter: loops only (a fixed path has no awakening)
+                BossDef boss = loop && level.BossId != null && content.RunBosses.TryGetValue(level.BossId, out var bd) ? bd : null;
+                if (boss != null && boss.BossTileIds.Count > 0)
+                {
+                    var free = new List<RunTile>();
+                    foreach (var x in all) if (x.TileId == null) free.Add(x);
+                    for (int i = 0; i < boss.BossTileCount && free.Count > 0; i++)
+                    {
+                        int k = rng.Range(0, free.Count);
+                        var x = free[k];
+                        free.RemoveAt(k);
+                        x.TileId = boss.BossTileIds[i % boss.BossTileIds.Count];
+                        x.Fixed = true;
+                    }
+                }
+                var theme = seg == 0 || t.SegmentThemes.Count == 0 ? null : t.SegmentThemes[rng.Range(0, t.SegmentThemes.Count)];
+                var usedOnce = new HashSet<string>();
+                foreach (var x in all)
+                    if (x.TileId != null && content.BoardTiles.TryGetValue(x.TileId, out var def) && def.Once) usedOnce.Add(x.TileId);
+                foreach (var x in all)
+                    if (x.TileId == null) x.TileId = PickPoolTile(content, level.TilePoolId, rng, usedOnce, theme, run);
+                // a run has RunTuning.MinibossesPerRun lairs: a loop (one stretch) or a short path gets the rest spread out
+                if (seg == segments - 1 && level.FixedTiles.Exists(f => f.TileId == "miniboss"))
+                    for (int k = 1; lairs < t.MinibossesPerRun && k <= 4; k++)
+                    {
+                        var ways = new List<RunTile>();
+                        foreach (var x in main) if (onTrunk.Contains(x.Id) && !x.Fixed) ways.Add(x);
+                        if (ways.Count == 0) break;
+                        var slot = ways[(int)((0.68 + 0.5 * k) % 1.0 * (ways.Count - 1))];
+                        slot.TileId = "miniboss";
+                        slot.Fixed = true;
+                        lairs++;
+                    }
+                // a scheduled Run Quest encounter (a loop has one stretch: it counts as the quest's segment)
+                RunSystem.PlaceQuestTile(content, run, loop ? Math.Max(seg, content.QuestTuning.Segment) : seg, path, onTrunk);
+            }
+            return b;
+        }
+
+        /// <summary>Puts a shaped-board tile on its track point, turned along the track (strict: a grid heading; natural: the tangent).</summary>
+        private static void Lay(RunTile tile, RunTrack.P p, RunTrack.P prev, RunTrack.P next, bool strict)
+        {
+            tile.PosX = p.X;
+            tile.PosY = p.Y;
+            tile.Height = 0;
+            var into = p - prev;
+            if (into.Len < 1e-6) into = next - p;
+            if (strict)
+            {
+                int d = into.X > 0.5 ? 1 : into.X < -0.5 ? 3 : into.Y < -0.5 ? 2 : 0;
+                tile.Dir = DirDeg[d];
+            }
+            else
+            {
+                var tan = next - prev;
+                if (tan.Len < 1e-6) tan = into;
+                tile.Dir = Math.Atan2(tan.X, tan.Y) * 180 / Math.PI; // compass: 0 = +Y, 90 = +X
+            }
+        }
+
+        /// <summary>The middle of a loop board (the average of its tiles' places): where the boss rises when it awakes.</summary>
+        public static void Centre(List<RunTile> tiles, out double x, out double y)
+        {
+            x = y = 0;
+            int n = 0;
+            foreach (var t in tiles) { if (t.Segment < 0) continue; x += t.PosX; y += t.PosY; n++; }
+            if (n > 0) { x /= n; y /= n; }
         }
 
         /// <summary>Appends one segment after the open end (new tiles only; nothing behind the worm changes).</summary>
