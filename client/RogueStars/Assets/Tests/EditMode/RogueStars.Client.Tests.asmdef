@@ -2,6 +2,7 @@
     "name": "RogueStars.Client.Tests",
     "rootNamespace": "RogueStars.Client.Tests",
     "references": [
+        "RogueStars.WormRig",
         "RogueStars.Client",
         "RogueStars.Client.Editor",
         "RogueStars.Rules",

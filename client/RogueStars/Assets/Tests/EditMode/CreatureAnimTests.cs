@@ -296,20 +296,22 @@ namespace RogueStars.Client.Tests
         {
             var screen = new BattlePlaybackScreen(Fight());
             _f.App.Router.Push(screen);
-            foreach (int i in new[] { 0, 1, 2 }) Assert.That(screen.AnimOf(i), Is.Not.Null, "fighter " + i + " draws as a creature");
+            foreach (int i in new[] { 1, 2 }) Assert.That(screen.AnimOf(i), Is.Not.Null, "fighter " + i + " draws as a creature");
+            Assert.That(screen.AnimOf(0), Is.Null, "the base worm is the rigged worm (WormRigTests), not a code spine");
+            var worm = screen.RigOf(0).Actor;
             var imp = screen.AnimOf(2);
             Assert.That(imp.Source.enabled, Is.False, "its Image does not draw (the mesh does)");
             Assert.That(imp.VertexCount, Is.LessThanOrEqualTo(150));
-            Assert.That(imp.AimScreen, Is.EqualTo(-1f), "the enemy attacks toward the worm (left)"); Assert.That(screen.AnimOf(0).AimScreen, Is.EqualTo(1f));
+            Assert.That(imp.AimScreen, Is.EqualTo(-1f), "the enemy attacks toward the worm (left)");
             for (int i = 0; i < 30 && !screen.Finished; i++) screen.Frame(1f);
             Assert.That(screen.Finished, Is.True);
-            Assert.That(screen.AnimOf(0).Motion.Played[(int)CreatureClip.Attack], Is.EqualTo(2), "the worm attacked twice");
+            Assert.That(worm.Count(RogueStars.WormRig.WormClip.Whip) + worm.Count(RogueStars.WormRig.WormClip.Headbutt), Is.EqualTo(2), "the worm attacked twice");
             Assert.That(imp.Motion.Played[(int)CreatureClip.Attack], Is.EqualTo(1));
             Assert.That(imp.Motion.Played[(int)CreatureClip.Hit], Is.GreaterThanOrEqualTo(2), "the imp was hit");
-            Assert.That(screen.AnimOf(0).Motion.Played[(int)CreatureClip.Hit], Is.EqualTo(1));
+            Assert.That(worm.Count(RogueStars.WormRig.WormClip.Hit), Is.EqualTo(1));
             Assert.That(screen.AnimOf(1).Motion.Played[(int)CreatureClip.Move], Is.EqualTo(1), "the sidekick's turn hops");
             Assert.That(imp.Motion.Clip, Is.EqualTo(CreatureClip.Death), "the beaten enemy lies down");
-            Assert.That(screen.AnimOf(0).Motion.Played[(int)CreatureClip.Celebrate], Is.EqualTo(1), "victory: the worm celebrates");
+            Assert.That(worm.Current, Is.EqualTo(RogueStars.WormRig.WormClip.Victory), "victory: the worm dances");
             Assert.That(screen.AnimOf(1).Motion.Played[(int)CreatureClip.Celebrate], Is.EqualTo(1), "and its sidekick");
             Assert.That(imp.Motion.Played[(int)CreatureClip.Celebrate], Is.EqualTo(0));
         }
@@ -427,14 +429,9 @@ namespace RogueStars.Client.Tests
             Assert.That(_f.Service.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Normal }).Ok, Is.True);
             _f.App.Router.Push(new RunScreen());
             var screen = (RunScreen)_f.App.Router.Current;
-            var tc = screen.World.TokenCreature;
-            Assert.That(tc, Is.Not.Null, "the worm token is a creature");
-            Assert.That(tc.Motion.ExternalHop, Is.True, "the board hop is its own tween");
-            Assert.That(tc.Motion.Clip, Is.EqualTo(CreatureClip.Idle));
-            screen.World.LiftToken(0.3f);
-            Assert.That(tc.Motion.Clip, Is.EqualTo(CreatureClip.Move), "slithers while hopping");
-            screen.World.LiftToken(0);
-            Assert.That(tc.Motion.Clip, Is.EqualTo(CreatureClip.Idle));
+            // the base worm is the rigged worm on the board (WormRigTests); a hero skin keeps the code-animated sprite
+            Assert.That(screen.World.TokenRig, Is.Not.Null, "the worm token is the rigged worm");
+            Assert.That(screen.World.TokenCreature, Is.Null);
         }
 
         // ---- props and buildings -------------------------------------------------------------------------------------

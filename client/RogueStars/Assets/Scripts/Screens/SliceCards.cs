@@ -1,3 +1,4 @@
+using RogueStars.Client.World.Anim;
 using System;
 using System.Text.RegularExpressions;
 using RogueStars.Client.UiKit;
@@ -145,22 +146,25 @@ namespace RogueStars.Client.Screens
         /// <paramref name="banner"/> (<see cref="KitRun"/>: LEVEL UP <c>banner_worm</c>, MYTHIC! <c>banner_premium</c>, signatures
         /// <c>banner_chapter</c>) the "Ribbon" is that banner, its bottom just above the subtitle, the title in its face.
         /// </summary>
-        public static void Header(RectTransform root, float s, Sprite ribbon, string title, string titleName, string subtitle, float heroY = 520, float ribbonY = 760, string heroId = null, string banner = null)
+        /// <returns>The rigged worm shown as the hero (null: a sprite or no hero).</returns>
+        public static UiWormRig Header(RectTransform root, float s, Sprite ribbon, string title, string titleName, string subtitle, float heroY = 520, float ribbonY = 760, string heroId = null, string banner = null)
         {
-            HeaderCore(root, s, ribbon, title, titleName, subtitle, heroY, ribbonY, heroId);
+            var rig = HeaderCore(root, s, ribbon, title, titleName, subtitle, heroY, ribbonY, heroId);
             var rib = root.Find("Ribbon")?.GetComponent<Image>();
             var t = rib != null ? rib.transform.Find(titleName)?.GetComponent<TMP_Text>() : null;
-            if (banner == null || rib == null || !KitRun.Banner(rib, banner, t, 40 * s)) return;
+            if (banner == null || rib == null || !KitRun.Banner(rib, banner, t, 40 * s)) return rig;
             float w = BannerWidth, h = KitRun.Height(banner, w);
             SliceKit.Place(rib.rectTransform, s, 540, ribbonY + 78 - h / 2, w, h);
+            return rig;
         }
 
         /// <summary>Reference width of a kit v3 title banner in the card overlays.</summary>
         public const float BannerWidth = 880;
 
-        private static void HeaderCore(RectTransform root, float s, Sprite ribbon, string title, string titleName, string subtitle, float heroY, float ribbonY, string heroId)
+        private static UiWormRig HeaderCore(RectTransform root, float s, Sprite ribbon, string title, string titleName, string subtitle, float heroY, float ribbonY, string heroId)
         {
             var hero = ArtCatalog.Hero(heroId);
+            UiWormRig rig = null;
             if (hero != null && heroY > 0)
             {
                 var h = Ui.Panel(root, Color.white, "Hero");
@@ -168,6 +172,7 @@ namespace RogueStars.Client.Screens
                 h.preserveAspect = true;
                 h.raycastTarget = false;
                 SliceKit.Place(h.rectTransform, s, 540, heroY, 440, 440);
+                if (UiWormRig.ShowsRig(heroId)) rig = UiWormRig.Attach(h); // the rigged worm idles over the cards
             }
             var rib = Ui.Panel(root, Color.white, "Ribbon");
             rib.sprite = ribbon;
@@ -181,6 +186,7 @@ namespace RogueStars.Client.Screens
                 var sub = SliceKit.Chunky(root, subtitle, (int)(46 * s), Color.white, TextAnchor.MiddleCenter, "Subtitle");
                 SliceKit.Place(sub.rectTransform, s, 540, ribbonY + 105, 1000, 60);
             }
+            return rig;
         }
 
         /// <summary>

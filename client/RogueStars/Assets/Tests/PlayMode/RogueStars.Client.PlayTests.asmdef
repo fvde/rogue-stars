@@ -2,6 +2,7 @@
     "name": "RogueStars.Client.PlayTests",
     "rootNamespace": "RogueStars.Client.PlayTests",
     "references": [
+        "RogueStars.WormRig",
         "RogueStars.Client",
         "RogueStars.Rules",
         "UnityEngine.UI",

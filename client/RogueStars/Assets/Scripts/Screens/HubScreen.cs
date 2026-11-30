@@ -460,9 +460,12 @@ namespace RogueStars.Client.Screens
             var worm = Ui.Panel(_centre, Color.white, "Worm");
             worm.sprite = ArtCatalog.Hero(State?.Heroes?.Equipped) ?? HudArt.AlienCritter(HubKit.Pink); worm.preserveAspect = true; worm.raycastTarget = false;
             At(worm.rectTransform, 538.5f, top + WormSize * k / 2, WormSize * k, WormSize * k);
-            UiBob.On(worm.rectTransform, 6 * _s, 1.8f);
-            var wormAnim = UiCreature.Attach(worm); // the worm breathes and sways (code spine)
+            // the rigged worm idles on the planet (its own breathing; a hero skin keeps its sprite, the bob and the code spine)
+            var wormRig = worm.sprite != null && UiWormRig.ShowsRig(State?.Heroes?.Equipped) ? UiWormRig.Attach(worm) : null;
+            if (wormRig == null) UiBob.On(worm.rectTransform, 6 * _s, 1.8f);
+            var wormAnim = wormRig == null ? UiCreature.Attach(worm) : null; // the worm breathes and sways (code spine)
             WormTap = HubCreatureTap.Add(worm, wormAnim, _frame, _s, 0.4f); // tap: celebrate + hearts (a body-sized target, clear of the crash-site props)
+            WormTap.Rig = wormRig;
             // C4: the squad wanders around the worm (the City's walkers and social events)
             Squad = HubSquad.Build(_centre, _squadSim, AlienSystem.ActiveSquad(State, Content), Content, new Vector2(540, cy), size * 0.33f, _s);
             if (!parts)

@@ -17,6 +17,8 @@ namespace RogueStars.Client.Screens
         public const float Cooldown = 1.5f;
 
         public UiCreature Creature;
+        /// <summary>The rigged worm instead of a code-animated sprite: a tap hops.</summary>
+        public UiWormRig Rig;
         /// <summary>Where the burst parents (the hub frame) and the scale of its reference px.</summary>
         public RectTransform Layer;
         public float Scale = 1;
@@ -48,6 +50,7 @@ namespace RogueStars.Client.Screens
             _next = now + Cooldown;
             Plays++;
             if (Creature != null) Creature.Play(CreatureClip.Celebrate);
+            if (Rig != null) Rig.Play(RogueStars.WormRig.WormClip.Hop);
             Hearts();
             return true;
         }

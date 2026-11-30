@@ -209,7 +209,7 @@ namespace RogueStars.Client.Screens
         private void StageWorm(RectTransform stage)
         {
             var img = KitV2.Icon(stage, HeaderSprite(State), 245, 16, 587, 667, "WormPortrait");
-            UiCreature.Attach(img);
+            if (!UiWormRig.ShowsRig(State?.Heroes?.Equipped) || UiWormRig.Attach(img) == null) UiCreature.Attach(img);
         }
 
         private void PowerPlate(RectTransform stage, CombatLoadout loadout)
