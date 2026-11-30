@@ -305,7 +305,9 @@ namespace RogueStars.Client.World
 
 
         /// <summary>Natural-trail tiles are drawn smaller (gaps of ground between them).</summary>
-        public const float NaturalTileScale = 0.86f;
+        public const float NaturalTileScale = 0.84f;
+        /// <summary>Board-game tiles: a little space between them too (owner, 2026-11-30), so each reads as its own block.</summary>
+        public const float GridTileScale = 0.92f;
 
         /// <summary>The gap a jump crosses: a dark chasm on the empty cell between the tile before and <paramref name="t"/>.</summary>
         private void Gap(ActiveRun run, RunTile t, int order)
@@ -491,7 +493,7 @@ namespace RogueStars.Client.World
                     // the owner's biome tile blocks (2026-11-30): a random one per cell, each a free-standing block (no plinth);
                     // the tile kind shows as an inset face (plain stone tiles show the art alone)
                     var tile = biomeTiles[(int)(Hash(seed, cell.x, cell.y, 11) * biomeTiles.Count) % biomeTiles.Count];
-                    view.Base = TileBlock(go, tile, order, t.Look == 1 ? NaturalTileScale : 1f);
+                    view.Base = TileBlock(go, tile, order, t.Look == 1 ? NaturalTileScale : GridTileScale);
                     if (t.Jump) Gap(run, t, order);
                     if (face != TileFace.Stone)
                     {
