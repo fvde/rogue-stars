@@ -63,4 +63,14 @@ fetch $HF/black-forest-labs/FLUX.1-schnell/resolve/main/ae.safetensors $M/vae/fl
   || fetch $HF/second-state/FLUX.1-schnell-GGUF/resolve/main/ae.safetensors $M/vae/flux_ae.safetensors \
   || echo "WARN flux VAE not downloaded (Flux workflows unavailable)"
 
+# Later additions (deleted with the other models on 2026-11-30 to free disk; EXTRAS=1 fetches them again).
+# Repo names as last used: verify them and the licences before relying on them (FLUX.1 [dev] Kontext has its own
+# non-commercial model licence).
+if [[ ${EXTRAS:-0} == 1 ]]; then
+  fetch $HF/Lykon/dreamshaper-xl-v2-turbo/resolve/main/DreamShaperXL_Turbo_v2_1.safetensors $M/checkpoints/DreamShaperXL_Turbo_v2_1.safetensors
+  fetch $HF/QuantStack/FLUX.1-Kontext-dev-GGUF/resolve/main/flux1-kontext-dev-Q4_K_S.gguf $M/unet/flux1-kontext-dev-Q4_K_S.gguf
+  # mflux Kontext (edit.py's 23:00 path) lives outside ComfyUI: ~/AI/mflux/kontext-q4, from mflux-community/flux-1-dev-kontext-mflux-q4
+  echo "mflux: arch -arm64 uvx --from huggingface_hub hf download mflux-community/flux-1-dev-kontext-mflux-q4 --local-dir ~/AI/mflux/kontext-q4"
+fi
+
 echo "done: start with  arch -arm64 $COMFY_HOME/.venv/bin/python $COMFY_HOME/main.py --listen 127.0.0.1 --port 8188"
