@@ -170,7 +170,10 @@ namespace RogueStars.Client.Tests
             {
                 var t = run.Tiles[kv.Key];
                 Assert.That((Vector2)kv.Value.Go.transform.localPosition, Is.EqualTo(WorldBoard.TopOf(t)));
-                Assert.That(kv.Value.Base.sortingOrder, Is.EqualTo(Iso.Order(WorldBoard.CellOf(t).x, WorldBoard.CellOf(t).y)));
+                // a natural-trail tile (2026-11-30) is a turned mesh on its curve, drawn in the curve's order
+                if (kv.Value.BaseMesh != null && TrailLayout.TryPos(t, out var g))
+                    Assert.That(kv.Value.BaseMesh.sortingOrder, Is.EqualTo(Iso.Order(g.x, g.y)));
+                else Assert.That(kv.Value.Base.sortingOrder, Is.EqualTo(Iso.Order(WorldBoard.CellOf(t).x, WorldBoard.CellOf(t).y)));
             }
             // set pieces never sit on a path cell
             var cells = new HashSet<Vector2Int>();

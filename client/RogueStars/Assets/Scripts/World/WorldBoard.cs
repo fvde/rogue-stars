@@ -42,6 +42,8 @@ namespace RogueStars.Client.World
         public int Id;
         public GameObject Go;
         public SpriteRenderer Base, Top, Marker, MarkerShadow;
+        /// <summary>A natural-trail tile's turned block (TrailLayout.TileMesh) instead of <see cref="Base"/>.</summary>
+        public MeshRenderer BaseMesh;
         public Color Accent;
         public Vector2 TopCentre;
         public string MarkerId;
@@ -51,6 +53,7 @@ namespace RogueStars.Client.World
         {
             if (Top != null) Top.color = WorldBoard.LandedTint(Accent);
             else if (Base != null) Base.color = WorldBoard.LandedTint(Accent);
+            else if (BaseMesh != null) TrailLayout.Tint(BaseMesh, WorldBoard.LandedTint(Accent));
             if (Marker != null && cleared && WorldBoard.ClearsOnWin(MarkerId))
             {
                 Marker.gameObject.SetActive(false);
@@ -262,11 +265,10 @@ namespace RogueStars.Client.World
         /// </summary>
         public static Vector2 TopOf(RunTile t)
         {
+            // natural trail (2026-11-30): the tile's place on the smoothed curve (TrailLayout)
+            if (TrailLayout.TryPos(t, out var g)) return Iso.Cell(g.x, g.y);
             var c = CellOf(t);
-            if (t.Look != 1) return Iso.Cell(c.x, c.y);
-            // natural trail (2026-11-30): each tile a little off its grid spot (stable per cell)
-            float jx = (Hash(7, c.x, c.y, 21) - 0.5f) * 0.22f, jy = (Hash(7, c.x, c.y, 22) - 0.5f) * 0.22f;
-            return Iso.Cell(c.x + jx, c.y + jy);
+            return Iso.Cell(c.x, c.y);
         }
 
         /// <summary>Grid heading index (0 +Y, 1 +X, 2 −Y, 3 −X) of a one-cell step, or −1 when it is none.</summary>
@@ -310,14 +312,15 @@ namespace RogueStars.Client.World
         public const float GridTileScale = 0.92f;
 
         /// <summary>The gap a jump crosses: a dark chasm on the empty cell between the tile before and <paramref name="t"/>.</summary>
-        private void Gap(ActiveRun run, RunTile t, int order)
+        private void Gap(ActiveRun run, RunTile t)
         {
             RunTile prev = null;
             foreach (var p in run.Tiles) if (p.Next.Contains(t.Id)) { prev = p; break; }
             if (prev == null) return;
             var a = CellOf(prev); var b = CellOf(t);
-            var mid = new Vector2Int((a.x + b.x) / 2, (a.y + b.y) / 2);
-            NewSprite("Gap", IsoArt.Chasm(), Iso.Cell(mid.x, mid.y) - new Vector2(0, Iso.Slab), Iso.Order(mid.x, mid.y) - 2);
+            var mid = new Vector2((a.x + b.x) / 2f, (a.y + b.y) / 2f);
+            var at = (TopOf(prev) + TopOf(t)) / 2f;
+            NewSprite("Gap", IsoArt.Chasm(), at - new Vector2(0, Iso.Slab), Iso.Order(mid.x, mid.y) - 2);
         }
 
         /// <summary>The kind face drawn inset on a biome tile (the tile's own rim stays visible around it).</summary>
@@ -387,6 +390,7 @@ namespace RogueStars.Client.World
             var lairs = Lairs(run, content);
 
             var biomeTiles = ArtCatalog.BoardTiles(content.RunLevel(run.LevelId)?.Biome);
+            TrailLayout.Prepare(run.Tiles);
             var centre = run.Tiles[Mathf.Clamp(tokenTile, 0, run.Tiles.Count - 1)];
             int cd = Depth(centre);
             var visible = new List<RunTile>();
@@ -493,14 +497,21 @@ namespace RogueStars.Client.World
                     // the owner's biome tile blocks (2026-11-30): a random one per cell, each a free-standing block (no plinth);
                     // the tile kind shows as an inset face (plain stone tiles show the art alone)
                     var tile = biomeTiles[(int)(Hash(seed, cell.x, cell.y, 11) * biomeTiles.Count) % biomeTiles.Count];
-                    view.Base = TileBlock(go, tile, order, t.Look == 1 ? NaturalTileScale : GridTileScale);
-                    if (t.Jump) Gap(run, t, order);
+                    if (t.Look == 1 && TrailLayout.TryPos(t, out var gp))
+                    {
+                        // turned along the curve, drawn in the curve's painter order
+                        order = Iso.Order(gp.x, gp.y);
+                        view.BaseMesh = TrailLayout.TileMesh(go, tile, TrailLayout.Angle(t), TrailLayout.Size(t, NaturalTileScale), order, Layer);
+                    }
+                    else view.Base = TileBlock(go, tile, order, GridTileScale);
+                    if (t.Jump) Gap(run, t);
                     if (face != TileFace.Stone)
                     {
                         view.Top = Child(go, "Top", IsoArt.Top(face, PathHeading(t, run.Tiles)), Vector2.zero, order + 1);
                         view.Top.transform.localScale = Vector3.one * TileInset;
                     }
-                    if (landed && view.Top == null) view.Base.color = LandedTint(look.Accent);
+                    if (landed && view.Top == null && view.Base != null) view.Base.color = LandedTint(look.Accent);
+                    else if (landed && view.Top == null && view.BaseMesh != null) TrailLayout.Tint(view.BaseMesh, LandedTint(look.Accent));
                     else if (landed) view.Top.color = LandedTint(look.Accent);
                 }
                 else

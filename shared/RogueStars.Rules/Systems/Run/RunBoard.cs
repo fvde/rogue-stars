@@ -279,7 +279,7 @@ namespace RogueStars.Rules.Systems
         {
             int v = Lateral(x, y);
             double hairpinChance = kind == BoardLayoutKind.Hook ? 0.8 : kind == BoardLayoutKind.Straight ? 0.4 : kind == BoardLayoutKind.Diamonds ? 0.35
-                : kind == BoardLayoutKind.Grid ? 0.5 : kind == BoardLayoutKind.Natural ? 0.25 : 0.55;
+                : kind == BoardLayoutKind.Grid ? 0.5 : kind == BoardLayoutKind.Natural ? 0.35 : 0.55;
             // hairpin: out a, across hb, back a (back ≤ out keeps the quadrant invariant), then hc on (keeps the next run off
             // the U). Two sizes: the wide one (3, 3, 3, 2) and a tight one (2, 2, 2, 2) that fits the short trunk stretches
             // between forks. Right after a fork it may start only along the fork's exit heading.
@@ -330,7 +330,7 @@ namespace RogueStars.Rules.Systems
             else
             {
                 dir = lastDir == 1 ? 0 : 1;
-                bool keep = Hash01(segment, salt++) < (kind == BoardLayoutKind.Straight ? 0.3 : kind == BoardLayoutKind.Grid ? 0.45 : kind == BoardLayoutKind.Natural ? 0.05 : 0.12);
+                bool keep = Hash01(segment, salt++) < (kind == BoardLayoutKind.Straight ? 0.3 : kind == BoardLayoutKind.Grid ? 0.45 : kind == BoardLayoutKind.Natural ? 0 : 0.12);
                 if (keep) dir = lastDir;
             }
             forcedDir = -1;
@@ -345,7 +345,8 @@ namespace RogueStars.Rules.Systems
                 case BoardLayoutKind.ZigZag: lo = 2; hi = 3; break;
                 case BoardLayoutKind.WideCurve: lo = 3; hi = 5; break;
                 case BoardLayoutKind.Grid: lo = 4; hi = 7; break;
-                case BoardLayoutKind.Natural: lo = 1; hi = 2; break;
+                // the trail turns after every run of 2–4: the client smooths those corners into waves and bends (WorldBoard)
+                case BoardLayoutKind.Natural: lo = 2; hi = 4; break;
                 default: lo = 2; hi = 4; break;
             }
             int len = lo + (int)(Hash01(segment, salt++) * (hi - lo + 1));
@@ -359,7 +360,7 @@ namespace RogueStars.Rules.Systems
             for (int i = 0; i < len; i++) plan.Enqueue(dir | (i > 0 || kind == BoardLayoutKind.Natural ? JumpFlag : 0));
             lastDir = dir;
             // a raised section (or the step back down) starts with this run (the board game stays flat)
-            double stepChance = kind == BoardLayoutKind.Grid ? 0 : kind == BoardLayoutKind.Natural ? 0.15 : 0.3;
+            double stepChance = kind == BoardLayoutKind.Grid || kind == BoardLayoutKind.Natural ? 0 : 0.3;
             if (Hash01(segment, salt++) < stepChance) h = h == 0 ? 1 : 0;
             return h;
         }
