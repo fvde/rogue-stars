@@ -30,7 +30,18 @@ namespace RogueStars.Client.World
         /// The home backdrop for a sky state (<see cref="ArtCatalog.SkyStates"/>: day, night, event, invasion): <c>Art/Hub/Scene/sky_&lt;state&gt;</c>,
         /// else the day sky, else the older per-stage / generic sky, else drawn.
         /// </summary>
-        public static Sprite Sky(string state, int stage) => ArtCatalog.HubSceneArt("sky_" + (state ?? ArtCatalog.SkyDay)) ?? ArtCatalog.HubSceneArt("sky_" + ArtCatalog.SkyDay)
+        public static Sprite Sky(string state, int stage)
+        {
+            // the owner's sky sets (2026-11-30): one of the state's variants, picked once per session
+            var vars = ArtCatalog.SkyVariants(state ?? ArtCatalog.SkyDay);
+            if (vars.Count > 0) return vars[SkyPick % vars.Count];
+            return SkyBase(state, stage);
+        }
+
+        /// <summary>The session's sky variant index (random per app start: the home shows a different backdrop each session).</summary>
+        public static int SkyPick = new System.Random().Next(0, 1 << 20);
+
+        private static Sprite SkyBase(string state, int stage) => ArtCatalog.HubSceneArt("sky_" + (state ?? ArtCatalog.SkyDay)) ?? ArtCatalog.HubSceneArt("sky_" + ArtCatalog.SkyDay)
             ?? ArtCatalog.HubSceneArt("sky_stage" + stage) ?? ArtCatalog.HubSceneArt("sky") ?? Drawn("sky", DrawSky);
 
         /// <summary>A soft round glow (white, alpha falling off to the edge) for tinted halos behind props.</summary>

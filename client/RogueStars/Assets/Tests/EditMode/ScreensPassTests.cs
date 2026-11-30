@@ -263,10 +263,11 @@ namespace RogueStars.Client.Tests
         [Test]
         public void Home_ShowsThePlanetByStage_AndStart_WithLongestSurvived()
         {
+            // the planet follows the City (owner, 2026-11-30): stage 1 without buildings, 4 from 12 building levels
             Assert.That(HubScreen.PlanetStage(S), Is.EqualTo(1));
-            S.Counters[Requirements.MainLevelCounter] = 60;
+            S.City.Buildings.Add(new RogueStars.Rules.Systems.CityBuilding { Uid = "t#1", BlueprintId = "bp_biomass_farm", Placed = true, Level = 12 });
             Assert.That(HubScreen.PlanetStage(S), Is.EqualTo(4));
-            S.Counters[Requirements.MainLevelCounter] = 0;
+            S.City.Buildings.Clear();
             var next = RunSystem.NextMainLevel(S, C);
             S.Run.LongestRolls.Add(new LevelRolls { LevelId = next.Id, Rolls = 23 });
             _f.App.Router.Reset(new HubScreen());

@@ -582,7 +582,8 @@ namespace RogueStars.Client.Tests
                 _f.App.Router.Reset(new HubScreen());
                 var hub = (HubScreen)_f.App.Router.Current;
                 Assert.That(hub.Sky, Is.EqualTo(sky));
-                Assert.That(Image(hub.Root, "Sky").sprite, Is.SameAs(ArtCatalog.HubSceneArt("sky_" + sky)), sky);
+                // the state's sky (2026-11-30: one of its variants, picked per session)
+                Assert.That(Image(hub.Root, "Sky").sprite, Is.SameAs(ScreenArt.Sky(sky, HubScreen.PlanetStage(_f.Service.State))).And.Not.Null, sky);
             }
             var root = _f.App.Router.Current.Root;
             Assert.That(Image(Named(root, "Tab:worm"), "Icon").sprite, Is.SameAs(ArtCatalog.HubIcon("tab_worm")));

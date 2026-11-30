@@ -377,7 +377,35 @@ namespace RogueStars.Client.UiKit
         public static Sprite RunIcon(string id) => string.IsNullOrEmpty(id) ? null
             : Load(RunIcons + "/" + id) ?? (id == MaxHpIcon ? SliceHud("heart") : null);
         public const string MaxHpIcon = "max_hp";
-        public static Sprite Planet(int stage) => Load(HubPlanet + "/planet_stage" + Mathf.Clamp(stage, 1, 4)); // owner: the planet stays at the 4 approved stages
+        /// <summary>The home planet's art for a growth stage 1–<see cref="PlanetStages"/> (2026-11-30: ten stages matching the City),
+        /// else the highest imported stage below it.</summary>
+        public static Sprite Planet(int stage)
+        {
+            for (int s = Mathf.Clamp(stage, 1, PlanetStages); s >= 1; s--)
+            {
+                var p = Load(HubPlanet + "/planet_stage" + s);
+                if (p != null) return p;
+            }
+            return null;
+        }
+        public const int PlanetStages = 10;
+
+        /// <summary>The sky variants of a state (<c>Art/Hub/Scene/sky_&lt;state&gt;_NN</c>, 2026-11-30), in order; empty without any.</summary>
+        public static List<Sprite> SkyVariants(string state)
+        {
+            var list = new List<Sprite>();
+            for (int i = 1; i <= 20 && !string.IsNullOrEmpty(state); i++)
+            {
+                var s = Load(HubScene + "/sky_" + state + "_" + i.ToString("00"));
+                if (s == null) break;
+                list.Add(s);
+            }
+            return list;
+        }
+
+        public const string HubSpaceFolder = "Art/Hub/Space";
+        /// <summary>The home space scene's art (ships, orbital objects, invasion portals): <c>Art/Hub/Space/&lt;id&gt;</c>.</summary>
+        public static Sprite HubSpace(string id) => string.IsNullOrEmpty(id) ? null : Load(HubSpaceFolder + "/" + id);
         public const string SkyDay = "day", SkyNight = "night", SkyEvent = "event", SkyInvasion = "invasion";
         public static readonly string[] SkyStates = { SkyDay, SkyNight, SkyEvent, SkyInvasion };
 

@@ -224,6 +224,8 @@ namespace RogueStars.Client.Editor
             { "skills-v4", ("Art/Skills", true) },
             // board tiles (2026-11-30): the owner's iso tile blocks per biome (<biome>_NN; generic_NN = the bonus set), trimmed
             { "board-tiles", ("Art/Board/Tiles", true) },
+            // home space scene (2026-11-30): ships, orbital objects and invasion portals around the planet, trimmed
+            { "hub-space", ("Art/Hub/Space", true) },
             { "currencies", ("Art/Summon/Icons", true) },
             { "currency-icons", ("Art/Summon/Icons", true) },
             { "mounts", ("Art/Slice/Mounts", true) },

@@ -47,11 +47,21 @@ namespace RogueStars.Client.Screens
         /// <summary>The worm's tap target (celebrate + hearts, 1.5 s cooldown).</summary>
         public HubCreatureTap WormTap { get; private set; }
 
-        /// <summary>The home planet's growth stage 1–5 by the main levels cleared (planet_stage1 … 5).</summary>
+        /// <summary>Total City building levels (placed buildings) from which planet stage 2, 3 … 10 shows.</summary>
+        public static readonly int[] PlanetStageLevels = { 1, 6, 12, 20, 30, 45, 65, 90, 120 };
+
+        /// <summary>
+        /// The home planet's growth stage 1–10 (owner, 2026-11-30: the planet follows the City's development): stage 1 the bare
+        /// crash site, then one stage per threshold of total building levels of the placed City buildings
+        /// (<see cref="PlanetStageLevels"/>).
+        /// </summary>
         public static int PlanetStage(GameState s)
         {
-            long lv = s.Counter(Requirements.MainLevelCounter);
-            return lv < 5 ? 1 : lv < 20 ? 2 : lv < 50 ? 3 : lv < 100 ? 4 : 5;
+            int total = 0;
+            if (s?.City?.Buildings != null) foreach (var b in s.City.Buildings) if (b.Placed) total += System.Math.Max(1, b.Level);
+            int stage = 1;
+            foreach (int need in PlanetStageLevels) if (total >= need) stage++;
+            return stage;
         }
 
         /// <summary>The sky state the hub shows (ArtCatalog.SkyStates), set on every build.</summary>
@@ -451,10 +461,19 @@ namespace RogueStars.Client.Screens
             var (k, top) = PlanetGroup();
             float size = PlanetSize * k;
             float cy = top + (WormDrop + PlanetSize / 2) * k;
+            // the sky's life (2026-11-30): comets, landing ships, invasion portals; behind the planet and just over it
+            var spaceBack = Ui.Stretch(Ui.Rect(_centre, "SpaceBack"));
             var planet = Ui.Panel(_centre, Color.white, "Planet");
             planet.sprite = ScreenArt.Planet(PlanetStage(State)); planet.preserveAspect = true; planet.raycastTarget = false;
             // owner 2026-11-29 ("not centred"): the planet art's opaque centre (not its canvas) sits on 540
             At(planet.rectTransform, 540 - (OpaqueCentreX(planet.sprite) - 0.5f) * size, cy, size, size);
+            var spaceFront = Ui.Stretch(Ui.Rect(_centre, "SpaceFront"));
+            if (parts)
+            {
+                var life = spaceBack.gameObject.AddComponent<HubSpaceLife>(); // rebuilt with the centre
+                life.Back = spaceBack; life.Front = spaceFront; life.Scale = _s; life.Height = _h;
+                life.Planet = new Vector2(540, cy); life.Radius = size / 2; life.Invasion = Sky == ArtCatalog.SkyInvasion;
+            }
             if (parts) PlanetAmbient(cy, size);
             BuildCrashSite(cy, size * 0.33f); // the fireplace, the saucer and the Launch Pod (from the Aliens unlock)
             var worm = Ui.Panel(_centre, Color.white, "Worm");
@@ -483,7 +502,7 @@ namespace RogueStars.Client.Screens
         /// </summary>
         private void PlanetAmbient(float cy, float size)
         {
-            var sat = Kit3Art.Get(Kit3Art.Shop + "satellite");
+            var sat = ArtCatalog.HubSpace("orbit_satellite") ?? Kit3Art.Get(Kit3Art.Shop + "satellite");
             if (sat != null)
             {
                 var img = Ui.Panel(_centre, Color.white, "Satellite");
