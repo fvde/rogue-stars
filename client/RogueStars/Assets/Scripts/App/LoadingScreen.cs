@@ -20,13 +20,13 @@ namespace RogueStars.Client.App
         /// <c>_portrait</c>), not shown in game yet.
         /// </summary>
         public const string BackgroundId = "loading_bg";
-        /// <summary>The logo in the upper third. Placeholder: "ROGUE STARS" set in the display font.</summary>
+        /// <summary>The logo in the upper third: the approved worm + "ROGUE STARS" wordmark (owner 2026-11-30).</summary>
         public const string LogoId = "logo";
         /// <summary>
         /// The logo art carries the "ROGUE STARS" wordmark itself. False (an emblem without text): the title stays set in code
         /// under the emblem. Flip to true when the approved logo includes the wordmark.
         /// </summary>
-        public static readonly bool LogoIncludesTitle = false;
+        public static readonly bool LogoIncludesTitle = true;
 
         /// <summary>Tests: replaces the Resources lookup (id → sprite or null).</summary>
         public static Func<string, Sprite> Override;
