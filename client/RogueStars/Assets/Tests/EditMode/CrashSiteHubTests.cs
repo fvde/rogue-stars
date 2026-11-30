@@ -106,10 +106,10 @@ namespace RogueStars.Client.Tests
             var hub = Hub;
             var tap = hub.WormTap;
             Assert.That(tap, Is.Not.Null);
-            Assert.That(tap.Creature, Is.Not.Null);
-            Assert.That(tap.Creature.Motion.Clip, Is.Not.EqualTo(RogueStars.Client.World.Anim.CreatureClip.Celebrate));
+            Assert.That(tap.Rig, Is.Not.Null, "the hub's worm is the rigged worm");
+            Assert.That(tap.Rig.Actor.Count(RogueStars.WormRig.WormClip.Hop), Is.EqualTo(0));
             Assert.That(tap.Tap(10f), Is.True);
-            Assert.That(tap.Creature.Motion.Clip, Is.EqualTo(RogueStars.Client.World.Anim.CreatureClip.Celebrate));
+            Assert.That(tap.Rig.Actor.Count(RogueStars.WormRig.WormClip.Hop), Is.EqualTo(1), "a tap hops");
             Assert.That(tap.Tap(10.5f), Is.False, "cooldown");
             Assert.That(tap.Tap(11.4f), Is.False);
             Assert.That(tap.Tap(11.6f), Is.True);
@@ -139,7 +139,7 @@ namespace RogueStars.Client.Tests
             Assert.That(hub.WormTap.Tap(10f), Is.False);
             Assert.That(hub.WormTap.Plays, Is.EqualTo(0));
             Assert.That(hub.WormTap.GetComponent<Image>().raycastTarget, Is.False, "never eats a tap");
-            Assert.That(hub.WormTap.Creature.Motion.Clip, Is.Not.EqualTo(RogueStars.Client.World.Anim.CreatureClip.Celebrate));
+            Assert.That(hub.WormTap.Rig.Actor.Plays, Is.EqualTo(0));
         }
 
         [Test]

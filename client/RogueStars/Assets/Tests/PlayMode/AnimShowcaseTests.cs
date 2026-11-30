@@ -134,7 +134,7 @@ namespace RogueStars.Client.PlayTests
             board.World.LiftToken(0);
             yield return Wait(0.8f);
             yield return Shot("anim_board_b");
-            _stats.AppendLine("board: token creature vertices = " + board.World.TokenCreature.VertexCount);
+            _stats.AppendLine("board: token creature vertices = " + (board.World.TokenCreature != null ? board.World.TokenCreature.VertexCount.ToString() : "rigged worm"));
 
             // 4. the battle as a frame sequence (15 fps, 8 s): the creatures idle, attack, get hit, die; the worm celebrates
             var battle = Battle(c);

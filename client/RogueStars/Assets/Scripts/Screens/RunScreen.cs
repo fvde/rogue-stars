@@ -420,7 +420,7 @@ namespace RogueStars.Client.Screens
                     var to = WorldBoard.TopOf(toTile);
                     Vector2 cFrom = WorldBoard.CellOf(fromTile), cTo = WorldBoard.CellOf(toTile);
                     bool last = i == path.Count - 1;
-                    _anim.Call(() => _world?.FaceToken(from.x, to.x)); // the worm looks where it is going
+                    _anim.Call(() => { _world?.FaceToken(from.x, to.x); _world?.HopToken(hop / Mathf.Max(0.25f, BoardSpeed)); }); // the worm looks where it is going (the rig hops)
                     _anim.Then(hop, t =>
                     {
                         // board-game hop: eased step, arc, squash at take-off and landing, stretched in the air
@@ -1767,9 +1767,10 @@ namespace RogueStars.Client.Screens
             Canvas.ForceUpdateCanvases();
             // D1: the cards fit above the reroll button on any aspect (16:9 moves the header up / shrinks the cards)
             var lay = SliceCards.Layout(SliceCards.RefHeight(root, s), run.DraftOffer.Count, SliceCards.RerollReserve);
-            SliceCards.Header(root, s, mythic ? SliceCards.RedRibbon : SliceCards.GoldRibbon, mythic ? "MYTHIC!" : "LEVEL UP!", mythic ? "MythicTitle" : "Title",
+            var heroRig = SliceCards.Header(root, s, mythic ? SliceCards.RedRibbon : SliceCards.GoldRibbon, mythic ? "MYTHIC!" : "LEVEL UP!", mythic ? "MythicTitle" : "Title",
                 mythic ? "Miniboss defeated! Take a Mythic skill" : "Select a Skill to learn!", lay.HeroY, lay.RibbonY, State?.Run.Active?.Loadout?.HeroId, mythic ? KitRun.Mythic : KitRun.LevelUp);
             if (mythic) UiPulse.On(root.Find("Ribbon").GetComponent<Image>(), 0.03f, 1.4f, 1f);
+            heroRig?.Play(RogueStars.WormRig.WormClip.BigJump); // a level up is a big moment: the big jump
             float step = lay.Step, y = lay.FirstY;
             foreach (var id in run.DraftOffer)
             {

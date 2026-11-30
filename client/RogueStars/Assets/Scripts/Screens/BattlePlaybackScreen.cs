@@ -7,6 +7,7 @@ using RogueStars.Client.World.Anim;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using RogueStars.WormRig;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -35,6 +36,8 @@ namespace RogueStars.Client.Screens
             public Image SpriteImage;
             /// <summary>The creature's code animation (null: the lettered box, a mount, reduced animation off-screen).</summary>
             public UiCreature Anim;
+            /// <summary>The rigged worm drawn in place of the sprite (the player's base worm; null: sprite + code animation).</summary>
+            public UiWormRig Rig;
             public Color SpriteColor;
             public Color FlashColor = Color.white;
             public Vector2 Home;
@@ -84,6 +87,11 @@ namespace RogueStars.Client.Screens
         private RectTransform _feed;
         private readonly Queue<GameObject> _feedLines = new Queue<GameObject>();
         private FighterView _hero;
+        private int _heroIndex = -1;
+        /// <summary>The worm rig's clip rotation (whip / headbutt / tail slam / cast).</summary>
+        private readonly WormBattleClips _wormClips = new WormBattleClips();
+        /// <summary>The log entry whose attack clip already started ahead of its step (its wind-up), -1 none.</summary>
+        private int _rigPrerolled = -1;
         private int _popupSeq;
 
         /// <summary>Stage height (board px, centred on <see cref="StageCenterY"/>) and a fighter card's size at scale 1.</summary>
@@ -209,6 +217,8 @@ namespace RogueStars.Client.Screens
             _fx = KitV2.Place(d, "BattleFx", 0, StageCenterY - StageH / 2, KitV2.DesignWidth, StageH);
             var mount = _views.Find(v => v.Info.Role == CombatRole.Mount);
             if (mount != null && _hero != null && _hero.Info.Role == CombatRole.Worm) SeatOnMount(_hero, mount.Info.Id);
+            _heroIndex = _views.IndexOf(_hero);
+            RigIntro();
 
             // the top HUD: level, the worm's live HP, ATK / DEF as the board showed them, settings; coins, "Round n", skip
             _hud = BattleHud.Build(d, _ctx.Coins >= 0, ShowMenu, Close, PulseSkip); // T49: a tap on the stats pulses the skip button
@@ -535,6 +545,7 @@ namespace RogueStars.Client.Screens
         private void SeatOnMount(FighterView worm, string mountId)
         {
             var art = ArtCatalog.SliceMount(mountId);
+            worm.Rig?.Actor?.ShowShadow(false); // seated: the saucer is under it, not the ground
             var img = Ui.Panel(worm.Sprite, Color.white, "Mount");
             img.sprite = art ?? HudArt.Mount();
             img.preserveAspect = true;
@@ -650,7 +661,9 @@ namespace RogueStars.Client.Screens
             v.MirrorsWorm = worm && hero != null;
             if (v.MirrorsWorm) SetFlip(v, WormFacing.Flip(StagePosition(BattleSide.Player, 0, 1).x, StagePosition(BattleSide.Enemy, 0, 1).x, false));
             v.SpriteColor = body.color;
-            if (hero != null && f.Role != CombatRole.Mount) { v.Anim = UiCreature.Attach(body); if (v.Anim != null) v.Anim.AimScreen = player ? 1 : -1; }
+            // the player's worm is the rigged worm (a hero skin keeps its own sprite and the code animation: UiWormRig.ShowsRig)
+            if (hero != null && worm && player && UiWormRig.ShowsRig(PlayerHeroId)) v.Rig = UiWormRig.Attach(body);
+            if (v.Rig == null && hero != null && f.Role != CombatRole.Mount) { v.Anim = UiCreature.Attach(body); if (v.Anim != null) v.Anim.AimScreen = player ? 1 : -1; }
             v.FlashColor = hero != null ? new Color(1f, 0.45f, 0.42f) : Color.white; // a sprite cannot get whiter: it flashes red
             if (!worm && f.Role != CombatRole.Mount && hero == null)
             {
@@ -803,6 +816,8 @@ namespace RogueStars.Client.Screens
 
         public override void Frame(float dt)
         {
+            var rig = _hero?.Rig?.Actor;
+            if (rig != null) { rig.Paused = Paused; rig.Speed = RigSpeed; }
             if (_battle == null || Root == null || Paused) return;
             _fires.Tick(dt); // skill tiles play their queued fires, also after the last entry
             if (_autoClose >= 0)
@@ -815,6 +830,7 @@ namespace RogueStars.Client.Screens
             if (Finished) return;
             if (Instant) { PlayAll(); return; }
             _timer += dt;
+            RigPreroll();
             while (_timer >= StepSeconds && !Finished)
             {
                 _timer -= StepSeconds;
@@ -852,6 +868,7 @@ namespace RogueStars.Client.Screens
             bool attack = IsAttack(e.Action);
             if (attack && actor != null && target != null && target != actor) Face(actor, target);
             if (animate && attack && actor != null && target != null && target != actor) Lunge(actor, target, e.Action == BattleAction.Rage);
+            if (animate) RigEntry(e, _next - 1, actor, target);
             switch (e.Action)
             {
                 case BattleAction.Basic:
@@ -1090,6 +1107,7 @@ namespace RogueStars.Client.Screens
         /// <summary>A sidekick's turn: a small hop and a bright flash on its sprite.</summary>
         private void Hop(FighterView v)
         {
+            if (v.Rig != null) { v.Rig.Play(WormClip.Hop, RigQuickHop); return; } // the rig hops by itself
             Clip(v, CreatureClip.Move, null, CreatureEvents.HopSeconds);
             var sprite = v.Sprite;
             var img = v.SpriteImage;
@@ -1192,6 +1210,13 @@ namespace RogueStars.Client.Screens
             }
             v.Dead = true;
             Clip(v, CreatureClip.Death);
+            if (v.Rig != null)
+            {
+                // the rig has no death clip: it flinches, holds the pose and greys out with the card
+                v.Rig.Play(WormClip.Hit);
+                v.Rig.Actor?.FreezeAfter(animate ? WormClipInfo.Length(WormClip.Hit) * 0.5f / RigSpeed : 0);
+                v.Rig.Raw.color = Theme.Locked;
+            }
             v.SpriteImage.color = Theme.Locked;
             var g = v.Group;
             if (!animate) { g.alpha = 0.35f; return; }
@@ -1618,6 +1643,7 @@ namespace RogueStars.Client.Screens
             else if (_endPanel != null) _endPanel.gameObject.SetActive(true);
             foreach (var v in _views)
                 if (!v.Dead && v.Visible && CreatureEvents.End(won, v.Info.Side == BattleSide.Player) is CreatureClip c) Clip(v, c);
+            if (won && _hero != null && !_hero.Dead && _hero.Rig != null) _hero.Rig.Play(WormClip.Victory); // dances on (loops)
         }
 
         /// <summary>Plays a creature clip on a fighter (tests read <see cref="ClipCount"/>); <paramref name="toward"/> sets the direction of attacks.</summary>
@@ -1635,6 +1661,85 @@ namespace RogueStars.Client.Screens
 
         /// <summary>The code animation of fighter <paramref name="index"/> (tests).</summary>
         public UiCreature AnimOf(int index) => View(index)?.Anim;
+
+        /// <summary>The rigged worm of fighter <paramref name="index"/> (tests; null: a sprite).</summary>
+        public UiWormRig RigOf(int index) => View(index)?.Rig;
+
+        // ---- the rigged worm ---------------------------------------------------------------------------------------
+
+        /// <summary>The rig's speed: its clips scaled with ×1 / ×2 / ×3 (<see cref="WormBattleClips.AnimSpeed"/>).</summary>
+        private float RigSpeed => WormBattleClips.AnimSpeed(_speed * TimeScale);
+        /// <summary>Seconds after an entry starts that its blow lands: the lunge's peak (Lunge: out until 0.35 of the beat).</summary>
+        private float ImpactDelay => Beat * 0.35f;
+        /// <summary>A hop for a dodge / a hop of the seated worm starts at its crouch (clip time), not the slow wind-up.</summary>
+        public const float RigQuickHop = 0.12f;
+
+        /// <summary>
+        /// Battle start: the worm's big jump, when the worm has nothing to do while it lasts (else it would be cut mid-air).
+        /// </summary>
+        private void RigIntro()
+        {
+            var rig = _hero?.Rig;
+            if (rig == null || Instant || !Application.isPlaying) return;
+            float seconds = WormClipInfo.Length(WormClip.BigJump) / RigSpeed;
+            int steps = Mathf.CeilToInt(seconds / StepSeconds) + 1;
+            for (int i = 0; i < steps && i < _battle.Log.Count; i++)
+            {
+                var e = _battle.Log[i];
+                if (WormBattleClips.IsWormAttack(e, _heroIndex)) return;
+                if (e.Target == _heroIndex && WormBattleClips.Target(e.Action, e.Dodge) != null) return;
+            }
+            rig.Play(WormClip.BigJump);
+        }
+
+        /// <summary>
+        /// The worm's next entry is an attack: its clip starts ahead of the step so the wind-up plays and the impact lands
+        /// when the lunge does — at most 60% of a step early (85% for the rage cast; the current step's own reaction keeps the rest).
+        /// </summary>
+        private void RigPreroll()
+        {
+            var rig = _hero?.Rig;
+            if (rig == null || Instant || Finished || _rigPrerolled == _next) return;
+            var e = _battle.Log[_next];
+            if (!WormBattleClips.IsWormAttack(e, _heroIndex)) return;
+            var clip = _wormClips.Peek(e.Action, e.Crit);
+            float untilStep = Mathf.Max(0, StepSeconds - _timer);
+            // the rage cast gets most of the step before it (its build-up is the show), other attacks 60%
+            float window = Mathf.Min(WormBattleClips.WindUp(clip, RigSpeed) - ImpactDelay, StepSeconds * (clip == WormClip.Cast ? 0.85f : 0.6f));
+            if (untilStep > window) return;
+            _wormClips.Commit(clip);
+            _rigPrerolled = _next;
+            rig.Play(clip, WormBattleClips.StartTime(clip, untilStep + ImpactDelay, RigSpeed));
+        }
+
+        /// <summary>The rig's clip for a played entry (attack, hit taken, dodge, Last Word, a rewind back to life).</summary>
+        private void RigEntry(BattleLogEntry e, int index, FighterView actor, FighterView target)
+        {
+            var rig = _hero?.Rig;
+            if (rig == null || Instant) return;
+            if (WormBattleClips.IsWormAttack(e, _heroIndex))
+            {
+                if (_rigPrerolled == index) return; // already swinging
+                var clip = _wormClips.Next(e.Action, e.Crit);
+                rig.Play(clip, WormBattleClips.StartTime(clip, ImpactDelay, RigSpeed));
+                return;
+            }
+            if (target != _hero) return;
+            if (e.Action == BattleAction.Loop && e.Stacks > 0) { rig.Raw.color = Color.white; rig.Play(WormClip.BigJump); return; }
+            switch (WormBattleClips.Target(e.Action, e.Dodge))
+            {
+                case WormClip.Hit:
+                    // the knock-back on the frame the hit tween starts shaking (Hit: 0.3 of its 1.1 beats)
+                    rig.Play(WormClip.Hit, 0, WormBattleClips.Delay(WormClip.Hit, Beat * 1.1f * 0.3f, RigSpeed));
+                    break;
+                case WormClip.Hop:
+                    rig.Play(WormClip.Hop, RigQuickHop);
+                    break;
+                case WormClip.BigJump:
+                    rig.Play(WormClip.BigJump);
+                    break;
+            }
+        }
 
         /// <summary>BT5: no stale numbers or banners after the battle ends.</summary>
         private void ClearFx()

@@ -35,11 +35,14 @@ namespace RogueStars.WormRig.Editor
             }
         }
 
-        public static void Capture(string outDir)
+        /// <param name="setup">Changes the worm instance before capturing (a hero skin).</param>
+        /// <param name="only">Clip names to capture (null: all).</param>
+        public static void Capture(string outDir, Action<GameObject> setup = null, string[] only = null)
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var worm = (GameObject)PrefabUtility.InstantiatePrefab(
                 AssetDatabase.LoadAssetAtPath<GameObject>(WormRigBuilder.PrefabPath));
+            setup?.Invoke(worm);
 
             var ground = new GameObject("Ground").AddComponent<SpriteRenderer>();
             var white = new Texture2D(4, 4);
@@ -70,6 +73,7 @@ namespace RogueStars.WormRig.Editor
             var controller = worm.GetComponent<Animator>().runtimeAnimatorController;
             foreach (AnimationClip clip in controller.animationClips)
             {
+                if (only != null && Array.IndexOf(only, clip.name) < 0) continue;
                 string clipDir = Path.Combine(outDir, clip.name);
                 if (Directory.Exists(clipDir)) Directory.Delete(clipDir, true);
                 Directory.CreateDirectory(clipDir);
@@ -85,12 +89,12 @@ namespace RogueStars.WormRig.Editor
                         clip.SampleAnimation(worm, f * dt);
                         WormSpring.StepAll(worm, dt);
                     }
-                blink.ResetState(7, 0.9f);
+                if (blink.enabled) blink.ResetState(7, 0.9f);
                 for (int f = 0; f < count; f++)
                 {
                     clip.SampleAnimation(worm, (f % (frames + (clip.isLooping ? 0 : 1))) * dt);
                     WormSpring.StepAll(worm, dt);
-                    if (idle && f < count - 8) blink.Step(dt);
+                    if (idle && f < count - 8 && blink.enabled) blink.Step(dt);
                     deform();
                     cam.Render();
                     RenderTexture.active = rt;

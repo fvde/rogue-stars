@@ -85,11 +85,11 @@ namespace RogueStars.Client.PlayTests
             var hub = (HubScreen)_app.Router.Current;
             hub.WormTap.Tap(Time.unscaledTime);
             yield return null;
-            hub.WormTap.Creature.Tick(0.3f); // mid-hop (frames are slow in batch mode: drive the clip)
+            hub.WormTap.Creature?.Tick(0.3f); // mid-hop (frames are slow in batch mode: drive the clip)
             yield return ShotNow("hub_worm_celebrate");
             foreach (var kv in hub.Squad.Taps) { kv.Value.Tap(Time.unscaledTime); kv.Value.Creature.Tick(0.25f); break; }
             yield return null;
-            hub.WormTap.Creature.Tick(0.2f);
+            hub.WormTap.Creature?.Tick(0.2f);
             yield return ShotNow("hub_worm_and_alien_celebrate");
         }
 

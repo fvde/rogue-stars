@@ -22,7 +22,7 @@ namespace RogueStars.WormRig.Editor
     public static class WormRigBuilder
     {
         public const string Dir = "Assets/WormRig";
-        public const string PrefabPath = Dir + "/Worm.prefab";
+        public const string PrefabPath = Dir + "/Resources/WormRig/Worm.prefab"; // the game loads Resources "WormRig/Worm"
         public const string ControllerPath = Dir + "/Worm.controller";
         public const string ScenePath = Dir + "/WormRigShowcase.unity";
         public const string ClipDir = Dir + "/Clips";
@@ -123,7 +123,7 @@ namespace RogueStars.WormRig.Editor
 
         // ------------------------------------------------------------------------------------------------ sprites
 
-        static void ConfigureTexture(TextureImporter ti, float ppu)
+        public static void ConfigureTexture(TextureImporter ti, float ppu)
         {
             ti.textureType = TextureImporterType.Sprite;
             ti.spriteImportMode = SpriteImportMode.Single;
@@ -153,7 +153,7 @@ namespace RogueStars.WormRig.Editor
 
         static float Angle(RigBone b) => Mathf.Atan2(-(b.ty - b.hy), b.tx - b.hx) * Mathf.Rad2Deg;
 
-        static void RigSprite(Rig rig, RigPart part)
+        public static void RigSprite(Rig rig, RigPart part)
         {
             string path = $"{Dir}/{part.file}";
             AssetDatabase.ImportAsset(path);

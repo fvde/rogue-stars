@@ -1,3 +1,5 @@
+using UnityEngine.Rendering;
+using RogueStars.WormRig;
 using System;
 using System.Collections.Generic;
 using RogueStars.Client.Screens;
@@ -515,8 +517,12 @@ namespace RogueStars.Client.World
             wormGo.transform.SetParent(body.transform, false);
             _tokenSprite = hero != null ? Fit(wormGo, hero, 2.4f, WormHeight, 0, true, TokenFlip) : Fit(wormGo, IsoArt.Marker("portal"), 1.6f, 1.2f, 0, true);
             _tokenArt = hero;
-            if (Application.isPlaying) { var bob = wormGo.AddComponent<WorldBob>(); bob.Amplitude = 0.035f; bob.Period = 1.6f; }
-            TokenCreature = hero != null ? WorldCreature.Attach(_tokenSprite, true) : null;
+            // the rigged worm stands in for the base worm's sprite (a hero skin keeps its sprite and code animation)
+            TokenRig = hero != null && UiWormRig.ShowsRig(run?.Loadout?.HeroId) ? TokenRigOn(wormGo) : null;
+            if (TokenRig != null) _tokenSprite.enabled = false;
+            if (Application.isPlaying && TokenRig == null) { var bob = wormGo.AddComponent<WorldBob>(); bob.Amplitude = 0.035f; bob.Period = 1.6f; }
+            TokenCreature = hero != null && TokenRig == null ? WorldCreature.Attach(_tokenSprite, true) : null;
+            ApplyTokenFlip();
             PlaceToken(TopOf(run.Tiles[Mathf.Clamp(tokenTile, 0, run.Tiles.Count - 1)]), CellOf(run.Tiles[Mathf.Clamp(tokenTile, 0, run.Tiles.Count - 1)]), Vector2.one);
         }
 
@@ -674,8 +680,44 @@ namespace RogueStars.Client.World
             ApplyTokenFlip();
         }
 
+        /// <summary>The rigged worm on the board (null: the sprite token). Its feet on the token's origin, as tall as the art's worm.</summary>
+        public WormRigActor TokenRig { get; private set; }
+        private SortingGroup _tokenRigSort;
+
+        private WormRigActor TokenRigOn(GameObject holder)
+        {
+            if (!UiWormRig.Available) return null;
+            var go = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("WormRig/Worm"), holder.transform, false);
+            go.name = "WormRig";
+            var actor = go.GetComponent<WormRigActor>() ?? go.AddComponent<WormRigActor>();
+            actor.SetLayer(Layer);
+            actor.ShowShadow(false); // the board's own contact shadow stays
+            float k = WormHeight * UiWormRig.ArtHeight / UiWormRig.RigHeight;
+            go.transform.localScale = new Vector3(k, k, 1);
+            _tokenRigSort = go.AddComponent<SortingGroup>();
+            return actor;
+        }
+
+        /// <summary>
+        /// One hop of the rigged worm across a step of <paramref name="seconds"/>: the clip's airborne part (take-off to
+        /// landing) spans most of the step; the board moves the token underneath it and does not lift it.
+        /// </summary>
+        public void HopToken(float seconds)
+        {
+            if (TokenRig == null) return;
+            const float crouch = 0.12f, airborne = 0.64f - 0.2f; // hop: take-off 0.2 s, landing 0.64 s
+            TokenRig.PlayAtSpeed(WormClip.Hop, crouch, airborne / Mathf.Max(0.05f, seconds * 0.8f));
+        }
+
         private void ApplyTokenFlip()
         {
+            if (TokenRig != null)
+            {
+                // the rig faces right: unmirrored while the (left-facing) art would be mirrored
+                var t = TokenRig.transform;
+                float rk = Mathf.Abs(t.localScale.x);
+                t.localScale = new Vector3(TokenFlip ? rk : -rk, rk, 1);
+            }
             if (_tokenSprite == null || _tokenArt == null) return;
             _tokenSprite.flipX = TokenFlip;
             // the contact point stays on the token's origin (flipX mirrors about the sprite pivot; same maths as Fit)
@@ -692,9 +734,10 @@ namespace RogueStars.Client.World
         {
             if (Token == null) return;
             Token.localPosition = at + new Vector2(0, 0.02f);
-            if (TokenBody != null) TokenBody.localScale = new Vector3(scale.x, scale.y, 1);
+            if (TokenBody != null) TokenBody.localScale = TokenRig != null ? Vector3.one : new Vector3(scale.x, scale.y, 1); // the rig squashes by itself
             int order = Iso.Order(cell.x, cell.y) + 6;
             if (_tokenSprite != null) _tokenSprite.sortingOrder = order;
+            if (_tokenRigSort != null) _tokenRigSort.sortingOrder = order;
             var sh = TokenShadow != null ? TokenShadow.GetComponent<SpriteRenderer>() : null;
             if (sh != null) sh.sortingOrder = order - 1;
         }
@@ -766,7 +809,7 @@ namespace RogueStars.Client.World
         /// <summary>Lifts the worm's body above its shadow (hop arc) without moving the shadow.</summary>
         public void LiftToken(float lift)
         {
-            if (TokenBody != null) TokenBody.localPosition = new Vector3(0, lift, 0);
+            if (TokenBody != null) TokenBody.localPosition = new Vector3(0, TokenRig != null ? 0 : lift, 0); // the rig's hop clip lifts it
             TokenCreature?.Loop(lift > 0.001f ? CreatureClip.Move : CreatureClip.Idle);
         }
 

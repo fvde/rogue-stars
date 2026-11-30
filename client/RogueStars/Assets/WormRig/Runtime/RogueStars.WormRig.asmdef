@@ -1,7 +1,9 @@
 {
     "name": "RogueStars.WormRig",
     "rootNamespace": "RogueStars.WormRig",
-    "references": [],
+    "references": [
+        "Unity.2D.Animation.Runtime"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
