@@ -40,6 +40,16 @@ namespace RogueStars.WormRig.Editor
         {
             public string hero;
             public CostumeLayer[] layers;
+            public CostumeArm[] arms;
+        }
+
+        /// <summary>A hero's arm rest pose from its sleeve as drawn: the axis angle (degrees, counter-clockwise from +x, y up)
+        /// and length (master px) from the shoulder (the upper bone's head) to the cuff end, where the hand sits.</summary>
+        [Serializable]
+        public class CostumeArm
+        {
+            public string side;
+            public float angle, length;
         }
 
         [Serializable]
@@ -80,6 +90,22 @@ namespace RogueStars.WormRig.Editor
                 var skin = ScriptableObject.CreateInstance<WormHeroSkin>();
                 skin.heroId = costume.hero;
                 skin.hideAntennae = costume.layers.Any(l => l.bone == "head"); // headwear: no antennae
+                // the hero's arm rest pose first: rigid pieces on the arm bones are placed against it
+                skin.arms = (costume.arms ?? new CostumeArm[0]).Select(a =>
+                {
+                    Transform upper = all["upper_" + a.side], fore = all["fore_" + a.side], hand = all["hand_" + a.side];
+                    var rest = new WormHeroSkin.ArmRest
+                    {
+                        side = a.side, baseUpper = upper.localEulerAngles.z, baseFore = fore.localEulerAngles.z,
+                        upperRest = (Quaternion.Inverse(upper.parent.rotation) * Quaternion.Euler(0, 0, a.angle)).eulerAngles.z,
+                        foreRest = 0, upperLength = a.length / 2 / rig.ppu, foreLength = a.length / 2 / rig.ppu,
+                    };
+                    upper.localRotation = Quaternion.Euler(0, 0, rest.upperRest);
+                    fore.localRotation = Quaternion.Euler(0, 0, rest.foreRest);
+                    fore.localPosition = new Vector3(rest.upperLength, 0, fore.localPosition.z);
+                    hand.localPosition = new Vector3(rest.foreLength, 0, hand.localPosition.z);
+                    return rest;
+                }).ToArray();
                 skin.layers = costume.layers.Select(l =>
                 {
                     var kind = (WormHeroSkin.Kind)Enum.Parse(typeof(WormHeroSkin.Kind), l.kind, true);
