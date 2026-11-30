@@ -1,0 +1,457 @@
+{
+ "heroes": [
+  {
+   "hero": "hero_alchemist",
+   "layers": [
+    {
+     "name": "body",
+     "file": "body.png",
+     "kind": "skinned",
+     "bones": [
+      "hips",
+      "belly",
+      "chest",
+      "neck"
+     ],
+     "x": 615,
+     "y": 719.5,
+     "scale": 1.76,
+     "rot": 0,
+     "order": 65
+    },
+    {
+     "name": "head",
+     "file": "head.png",
+     "kind": "rigid",
+     "bone": "head",
+     "x": 620,
+     "y": 96.2,
+     "scale": 2.5,
+     "rot": 0,
+     "order": 75
+    }
+   ]
+  },
+  {
+   "hero": "hero_beast_tamer",
+   "layers": [
+    {
+     "name": "body",
+     "file": "body.png",
+     "kind": "skinned",
+     "bones": [
+      "hips",
+      "belly",
+      "chest",
+      "neck"
+     ],
+     "x": 615,
+     "y": 805.5,
+     "scale": 2.2,
+     "rot": 0,
+     "order": 65
+    },
+    {
+     "name": "head",
+     "file": "head.png",
+     "kind": "rigid",
+     "bone": "head",
+     "x": 625,
+     "y": 101.6,
+     "scale": 2.4,
+     "rot": 0,
+     "order": 75
+    },
+    {
+     "name": "prop_alien_pet",
+     "file": "prop_alien_pet.png",
+     "kind": "float",
+     "bone": "Base",
+     "x": 270,
+     "y": 420,
+     "scale": 1.2,
+     "rot": 0,
+     "order": -3,
+     "bob": 16,
+     "period": 2.2
+    }
+   ]
+  },
+  {
+   "hero": "hero_chef",
+   "layers": [
+    {
+     "name": "body",
+     "file": "body.png",
+     "kind": "skinned",
+     "bones": [
+      "hips",
+      "belly",
+      "chest",
+      "neck"
+     ],
+     "x": 615,
+     "y": 773.6,
+     "scale": 2.2,
+     "rot": 0,
+     "order": 65
+    },
+    {
+     "name": "head",
+     "file": "head.png",
+     "kind": "rigid",
+     "bone": "head",
+     "x": 630,
+     "y": 109.8,
+     "scale": 2.4,
+     "rot": 0,
+     "order": 75
+    },
+    {
+     "name": "prop_ladle",
+     "file": "prop_ladle.png",
+     "kind": "rigid",
+     "bone": "hand_R",
+     "x": 948,
+     "y": 784,
+     "scale": 1.6,
+     "rot": 0,
+     "order": 35
+    }
+   ]
+  },
+  {
+   "hero": "hero_glacier_monk",
+   "layers": [
+    {
+     "name": "body",
+     "file": "body.png",
+     "kind": "skinned",
+     "bones": [
+      "hips",
+      "belly",
+      "chest",
+      "neck"
+     ],
+     "x": 615,
+     "y": 788.3,
+     "scale": 1.98,
+     "rot": 0,
+     "order": 65
+    },
+    {
+     "name": "back",
+     "file": "back.png",
+     "kind": "float",
+     "bone": "Base",
+     "x": 360,
+     "y": 470,
+     "scale": 1.4,
+     "rot": 0,
+     "order": -5,
+     "bob": 10,
+     "period": 3.0
+    },
+    {
+     "name": "prop_prayer_beads",
+     "file": "prop_prayer_beads.png",
+     "kind": "float",
+     "bone": "Base",
+     "x": 925,
+     "y": 400,
+     "scale": 1.2,
+     "rot": 0,
+     "order": -3,
+     "bob": 16,
+     "period": 2.2
+    }
+   ]
+  },
+  {
+   "hero": "hero_hourglass_hermit",
+   "layers": [
+    {
+     "name": "body",
+     "file": "body.png",
+     "kind": "skinned",
+     "bones": [
+      "hips",
+      "belly",
+      "chest",
+      "neck"
+     ],
+     "x": 615,
+     "y": 809.9,
+     "scale": 2.2,
+     "rot": 0,
+     "order": 65
+    },
+    {
+     "name": "head_back",
+     "file": "head_back.png",
+     "kind": "rigid",
+     "bone": "head",
+     "x": 598,
+     "y": 313,
+     "scale": 2.6,
+     "rot": 0,
+     "order": 69
+    },
+    {
+     "name": "head_front",
+     "file": "head_front.png",
+     "kind": "rigid",
+     "bone": "head",
+     "x": 598,
+     "y": 313,
+     "scale": 2.6,
+     "rot": 0,
+     "order": 75
+    },
+    {
+     "name": "back",
+     "file": "back.png",
+     "kind": "spring",
+     "bone": "neck",
+     "x": 590,
+     "y": 798.2,
+     "scale": 2.1,
+     "rot": 0,
+     "order": -5,
+     "stiffness": 260,
+     "damping": 0.35,
+     "maxAngle": 10
+    },
+    {
+     "name": "prop_hourglass",
+     "file": "prop_hourglass.png",
+     "kind": "rigid",
+     "bone": "hand_R",
+     "x": 985,
+     "y": 581,
+     "scale": 1.3,
+     "rot": 0,
+     "order": 25
+    }
+   ]
+  },
+  {
+   "hero": "hero_noodle_ninja",
+   "layers": [
+    {
+     "name": "body",
+     "file": "body.png",
+     "kind": "skinned",
+     "bones": [
+      "hips",
+      "belly",
+      "chest",
+      "neck"
+     ],
+     "x": 615,
+     "y": 737.1,
+     "scale": 2.09,
+     "rot": 0,
+     "order": 65
+    },
+    {
+     "name": "head_back",
+     "file": "head_back.png",
+     "kind": "rigid",
+     "bone": "head",
+     "x": 640,
+     "y": 360,
+     "scale": 2.6,
+     "rot": 0,
+     "order": 69
+    },
+    {
+     "name": "head_front",
+     "file": "head_front.png",
+     "kind": "rigid",
+     "bone": "head",
+     "x": 640,
+     "y": 360,
+     "scale": 2.6,
+     "rot": 0,
+     "order": 75
+    },
+    {
+     "name": "prop_throwing_star",
+     "file": "prop_throwing_star.png",
+     "kind": "float",
+     "bone": "Base",
+     "x": 260,
+     "y": 450,
+     "scale": 1.2,
+     "rot": 0,
+     "order": -3,
+     "bob": 16,
+     "period": 2.2
+    }
+   ]
+  },
+  {
+   "hero": "hero_sparkplug",
+   "layers": [
+    {
+     "name": "body",
+     "file": "body.png",
+     "kind": "skinned",
+     "bones": [
+      "hips",
+      "belly",
+      "chest",
+      "neck"
+     ],
+     "x": 615,
+     "y": 742.8,
+     "scale": 2.2,
+     "rot": 0,
+     "order": 65
+    },
+    {
+     "name": "head",
+     "file": "head.png",
+     "kind": "rigid",
+     "bone": "head",
+     "x": 625,
+     "y": 90.7,
+     "scale": 2.6,
+     "rot": 0,
+     "order": 75
+    },
+    {
+     "name": "back",
+     "file": "back.png",
+     "kind": "spring",
+     "bone": "neck",
+     "x": 590,
+     "y": 724.4,
+     "scale": 1.9,
+     "rot": 0,
+     "order": -5,
+     "stiffness": 260,
+     "damping": 0.35,
+     "maxAngle": 10
+    },
+    {
+     "name": "prop_spark",
+     "file": "prop_spark.png",
+     "kind": "float",
+     "bone": "Base",
+     "x": 280,
+     "y": 420,
+     "scale": 1.3,
+     "rot": 0,
+     "order": -3,
+     "bob": 16,
+     "period": 2.2
+    }
+   ]
+  },
+  {
+   "hero": "hero_star_knight",
+   "layers": [
+    {
+     "name": "body",
+     "file": "body.png",
+     "kind": "skinned",
+     "bones": [
+      "hips",
+      "belly",
+      "chest",
+      "neck"
+     ],
+     "x": 615,
+     "y": 763.7,
+     "scale": 2.2,
+     "rot": 0,
+     "order": 65
+    },
+    {
+     "name": "head_back",
+     "file": "head_back.png",
+     "kind": "rigid",
+     "bone": "head",
+     "x": 645,
+     "y": 118,
+     "scale": 2.7,
+     "rot": 0,
+     "order": 69
+    },
+    {
+     "name": "head_front",
+     "file": "head_front.png",
+     "kind": "rigid",
+     "bone": "head",
+     "x": 645,
+     "y": 118,
+     "scale": 2.7,
+     "rot": 0,
+     "order": 75
+    },
+    {
+     "name": "back",
+     "file": "back.png",
+     "kind": "spring",
+     "bone": "neck",
+     "x": 590,
+     "y": 737.0,
+     "scale": 2.0,
+     "rot": 0,
+     "order": -5,
+     "stiffness": 260,
+     "damping": 0.35,
+     "maxAngle": 10
+    }
+   ]
+  },
+  {
+   "hero": "hero_void_pirate",
+   "layers": [
+    {
+     "name": "body",
+     "file": "body.png",
+     "kind": "skinned",
+     "bones": [
+      "hips",
+      "belly",
+      "chest",
+      "neck"
+     ],
+     "x": 615,
+     "y": 760.1,
+     "scale": 2.09,
+     "rot": 0,
+     "order": 65
+    },
+    {
+     "name": "head",
+     "file": "head.png",
+     "kind": "rigid",
+     "bone": "head",
+     "x": 625,
+     "y": 96.8,
+     "scale": 2.4,
+     "rot": 0,
+     "order": 75
+    },
+    {
+     "name": "back",
+     "file": "back.png",
+     "kind": "spring",
+     "bone": "neck",
+     "x": 590,
+     "y": 749.9,
+     "scale": 1.9,
+     "rot": 0,
+     "order": -5,
+     "stiffness": 260,
+     "damping": 0.35,
+     "maxAngle": 10
+    }
+   ]
+  }
+ ]
+}

@@ -517,8 +517,8 @@ namespace RogueStars.Client.World
             wormGo.transform.SetParent(body.transform, false);
             _tokenSprite = hero != null ? Fit(wormGo, hero, 2.4f, WormHeight, 0, true, TokenFlip) : Fit(wormGo, IsoArt.Marker("portal"), 1.6f, 1.2f, 0, true);
             _tokenArt = hero;
-            // the rigged worm stands in for the base worm's sprite (a hero skin keeps its sprite and code animation)
-            TokenRig = hero != null && UiWormRig.ShowsRig(run?.Loadout?.HeroId) ? TokenRigOn(wormGo) : null;
+            // the rigged worm stands in for the base worm's sprite in the hero's costume (a skin without a rig costume keeps its sprite and code animation)
+            TokenRig = hero != null && UiWormRig.ShowsRig(run?.Loadout?.HeroId) ? TokenRigOn(wormGo, run?.Loadout?.HeroId) : null;
             if (TokenRig != null) _tokenSprite.enabled = false;
             if (Application.isPlaying && TokenRig == null) { var bob = wormGo.AddComponent<WorldBob>(); bob.Amplitude = 0.035f; bob.Period = 1.6f; }
             TokenCreature = hero != null && TokenRig == null ? WorldCreature.Attach(_tokenSprite, true) : null;
@@ -684,11 +684,12 @@ namespace RogueStars.Client.World
         public WormRigActor TokenRig { get; private set; }
         private SortingGroup _tokenRigSort;
 
-        private WormRigActor TokenRigOn(GameObject holder)
+        private WormRigActor TokenRigOn(GameObject holder, string heroId)
         {
             if (!UiWormRig.Available) return null;
             var go = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("WormRig/Worm"), holder.transform, false);
             go.name = "WormRig";
+            WormHeroSkin.Load(heroId)?.Apply(go); // the hero's costume layers
             var actor = go.GetComponent<WormRigActor>() ?? go.AddComponent<WormRigActor>();
             actor.SetLayer(Layer);
             actor.ShowShadow(false); // the board's own contact shadow stays

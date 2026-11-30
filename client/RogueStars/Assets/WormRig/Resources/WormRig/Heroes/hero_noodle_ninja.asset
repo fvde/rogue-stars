@@ -1,0 +1,84 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ca18064ba92f4b10bec9d9b105e5ca5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RogueStars.WormRig::RogueStars.WormRig.WormHeroSkin
+  heroId: hero_noodle_ninja
+  layers:
+  - name: body
+    sprite: {fileID: 21300000, guid: 6549215e90f1f4f5e8f8609b2bdc17ee, type: 3}
+    kind: 1
+    bone: 
+    bones:
+    - hips
+    - belly
+    - chest
+    - neck
+    localPosition: {x: 0.0375, y: 0.9972501, z: 0}
+    localRotation: 0
+    spriteOffset: {x: 0, y: 0, z: 0}
+    spriteRotation: 0
+    sortingOrder: 65
+    stiffness: 0
+    damping: 0
+    maxAngle: 0
+    springLength: 0
+    bob: 0
+    period: 0
+  - name: head_back
+    sprite: {fileID: 21300000, guid: 1d82cd471c5b340dc8d88d9ee386ac1f, type: 3}
+    kind: 0
+    bone: head
+    bones: []
+    localPosition: {x: 0.38000023, y: -0.065, z: 0}
+    localRotation: 270
+    spriteOffset: {x: 0, y: 0, z: 0}
+    spriteRotation: 0
+    sortingOrder: 69
+    stiffness: 0
+    damping: 0
+    maxAngle: 0
+    springLength: 0
+    bob: 0
+    period: 0
+  - name: head_front
+    sprite: {fileID: 21300000, guid: d2ee5da6e12b7496e95a1d2a67b14cfc, type: 3}
+    kind: 0
+    bone: head
+    bones: []
+    localPosition: {x: 0.38000023, y: -0.065, z: 0}
+    localRotation: 270
+    spriteOffset: {x: 0, y: 0, z: 0}
+    spriteRotation: 0
+    sortingOrder: 75
+    stiffness: 0
+    damping: 0
+    maxAngle: 0
+    springLength: 0
+    bob: 0
+    period: 0
+  - name: prop_throwing_star
+    sprite: {fileID: 21300000, guid: fcdae783a14574e92a11ef9af55bbf72, type: 3}
+    kind: 3
+    bone: Base
+    bones: []
+    localPosition: {x: -0.85, y: 1.715, z: 0}
+    localRotation: 0
+    spriteOffset: {x: 0, y: 0, z: 0}
+    spriteRotation: 0
+    sortingOrder: -3
+    stiffness: 0
+    damping: 0
+    maxAngle: 0
+    springLength: 0
+    bob: 0.04
+    period: 2.2

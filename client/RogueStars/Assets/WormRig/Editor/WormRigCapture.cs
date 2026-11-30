@@ -69,6 +69,7 @@ namespace RogueStars.WormRig.Editor
 
             Action deform = DeformAction();
             var blink = worm.GetComponent<WormBlink>();
+            var costume = worm.GetComponent<WormCostume>();
             const float dt = 1 / WormClips.Fps;
             var controller = worm.GetComponent<Animator>().runtimeAnimatorController;
             foreach (AnimationClip clip in controller.animationClips)
@@ -90,10 +91,12 @@ namespace RogueStars.WormRig.Editor
                         WormSpring.StepAll(worm, dt);
                     }
                 if (blink.enabled) blink.ResetState(7, 0.9f);
+                if (costume != null) costume.ResetTime();
                 for (int f = 0; f < count; f++)
                 {
                     clip.SampleAnimation(worm, (f % (frames + (clip.isLooping ? 0 : 1))) * dt);
                     WormSpring.StepAll(worm, dt);
+                    if (costume != null) costume.Step(dt);
                     if (idle && f < count - 8 && blink.enabled) blink.Step(dt);
                     deform();
                     cam.Render();

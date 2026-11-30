@@ -172,7 +172,7 @@ namespace RogueStars.Client.Screens
                 h.preserveAspect = true;
                 h.raycastTarget = false;
                 SliceKit.Place(h.rectTransform, s, 540, heroY, 440, 440);
-                if (UiWormRig.ShowsRig(heroId)) rig = UiWormRig.Attach(h); // the rigged worm idles over the cards
+                if (UiWormRig.ShowsRig(heroId)) rig = UiWormRig.Attach(h, heroId); // the rigged worm idles over the cards
             }
             var rib = Ui.Panel(root, Color.white, "Ribbon");
             rib.sprite = ribbon;

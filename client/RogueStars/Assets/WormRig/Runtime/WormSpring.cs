@@ -26,6 +26,12 @@ namespace RogueStars.WormRig
         [Tooltip("Bone length in local units (pivot to tip along the bone's x axis).")]
         public float length = 0.27f;
 
+        [Tooltip("The bone is not animated (a costume's cape hinge): start every step from the rest rotation, so the added lag never accumulates.")]
+        public bool holdRest;
+
+        [Tooltip("Local rest rotation (holdRest).")]
+        public Quaternion rest = Quaternion.identity;
+
         const float MaxSubstep = 1f / 240f;
 
         Vector3 _tip, _vel, _prevTarget;
@@ -73,6 +79,7 @@ namespace RogueStars.WormRig
 
         void Step(float dt)
         {
+            if (holdRest) transform.localRotation = rest;
             if (dt <= 0) return;
             Vector3 pivot = transform.position;
             Vector3 dir = transform.right;
