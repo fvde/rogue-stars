@@ -6,7 +6,7 @@ repainted.
                  previous rounds' files there are removed.
   fit            per costumes.json: hide_body.png is a copy of the base body with the pixels under the body piece hidden
                  (the costume swaps it in; same bones and weights, so no worm shows through in any clip). Pieces are
-                 never warped: one uniform scale each; the only cut is the hood's layering split (no pixel removed).
+                 never cut or warped: one uniform scale each.
   check          rest-pose check: face pixels covered by any layer (must be 0).
   preview [out]  composites every hero's rest pose (base parts + costume layers placed by costumes.json) into one sheet,
                  for quick fitting without Unity (Editor/WormHeroSkins renders the real clips).
@@ -18,10 +18,10 @@ rig: rigid on a bone (headwear, a prop in the right hand), skinned (the body pie
 turned so its axis lies along its arm in the base rest pose, on the upper/fore bones; skin weights sampled from the base
 part so it moves exactly like it), spring (a cape swinging from a hinge on a bone), float (a prop bobbing beside the
 worm), replace (a hide_<part> copy swapped in, or no file: the part is off, e.g. the base arms under the sleeves) or
-reorder (a base part's sorting order: the hands drawn over the cuffs). Headwear: hoods sit around the head (a layering
-split, `splitFrom`: the near rim in front of the head, the rest behind; no pixel removed), caps sit whole in front of the
-head over its round top, leaving the face free. Headwear (any layer on the head bone) hides the antennae. Back to front:
-back, hood, coat, sleeves, hands, head, face, cap / hood rim.
+reorder (a base part's sorting order: the hands drawn over the cuffs). The head: each hero's complete head (worm head +
+headwear in one piece, the owner's cutout as head.png) is a rigid layer on the head bone at the base head's draw order and
+the base head is off (replace, no file); the animated face layers stay on top. Headwear (any layer on the head bone)
+hides the antennae. Back to front: back, body piece, sleeves, hands, head, face.
 
 Run: arch -arm64 ~/AI/ComfyUI/.venv/bin/python tools/art/worm_hero_costumes.py import <dir> | fit | check | preview [out]
 """
@@ -144,25 +144,6 @@ def turn(hero, l):
     img.rotate(l['turn'], resample=Image.BICUBIC, expand=True).save(OUT / hero / l['file'])
 
 
-def head_split(hero, l):
-    """Approach A, the head sits inside the hat: a layering split, no pixel removed. The hat's pixels left of the head's
-    left outline (moved `inset` px into the head) are drawn in front of the head (the near rim), the rest behind it."""
-    src = np.array(Image.open(OUT / hero / l['splitFrom']).convert('RGBA'))
-    h, w = src.shape[:2]
-    vv, uu = np.mgrid[0:h, 0:w]
-    mx, my = to_master(l, w, h, uu + 0.5, vv + 0.5)
-    head = master_mask('head')
-    rows = np.arange(head.shape[0])
-    left = np.full(head.shape[0], -1e9)
-    has = head.any(1)
-    left[has] = head[has].argmax(1) - PAD  # the head's leftmost pixel per row (master x)
-    yi = np.clip(np.round(my).astype(int) + PAD, 0, head.shape[0] - 1)
-    front = mx < left[yi] + l.get('inset', 18)
-    out = src.copy()
-    out[~front if l['part'] == 'front' else front] = 0
-    Image.fromarray(out).save(OUT / hero / l['file'])
-
-
 def fit(only=None):
     for h in json.loads(CONFIG.read_text())['heroes']:
         if only and h['hero'] not in only:
@@ -170,8 +151,6 @@ def fit(only=None):
         for l in h['layers']:
             if l.get('turnFrom'):
                 turn(h['hero'], l)
-            if l.get('splitFrom'):
-                head_split(h['hero'], l)
         hide_parts(h['hero'], h['layers'])
 
 

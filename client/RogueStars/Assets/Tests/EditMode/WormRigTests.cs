@@ -180,8 +180,8 @@ namespace RogueStars.Client.Tests
             {
                 var costume = WormHeroSkin.Load(id);
                 Assert.That(costume, Is.Not.Null, id);
-                Assert.That(costume.layers.Where(l => l.kind != WormHeroSkin.Kind.Reorder && !(l.kind == WormHeroSkin.Kind.Replace && l.name.StartsWith("arm"))).All(l => l.sprite != null), Is.True, id + ": every layer has its sprite");
-                Assert.That(costume.hideAntennae, Is.EqualTo(id != "hero_glacier_monk"), id + ": headwear hides the antennae");
+                Assert.That(costume.layers.Where(l => l.kind != WormHeroSkin.Kind.Reorder && !(l.kind == WormHeroSkin.Kind.Replace && (l.name.StartsWith("arm") || l.name == "head"))).All(l => l.sprite != null), Is.True, id + ": every layer has its sprite");
+                Assert.That(costume.hideAntennae, Is.True, id + ": the complete head (with headwear) hides the antennae");
                 Assert.That(costume.layers.Any(l => l.kind == WormHeroSkin.Kind.Skinned && l.name == "coat") && costume.layers.Any(l => l.name == "sleeve_L") && costume.layers.Any(l => l.name == "sleeve_R"), Is.True,
                     id + ": the garment bends with the body");
                 Assert.That(UiWormRig.ShowsRig(id), Is.True, id);
@@ -212,7 +212,9 @@ namespace RogueStars.Client.Tests
                     Is.GreaterThan(bones["costume_coat"].GetComponent<SpriteRenderer>().sortingOrder), "the sleeve over the coat");
                 Assert.That(bones["part_hand_L"].GetComponent<SpriteRenderer>().enabled, Is.True, "the hands stay");
                 int head = bones["part_head"].GetComponent<SpriteRenderer>().sortingOrder;
-                Assert.That(bones["costume_head"].GetComponentInChildren<SpriteRenderer>().sortingOrder, Is.GreaterThan(head), "the chef hat sits on the head, in front of it (a cap over the round head top)");
+                Assert.That(bones["part_head"].GetComponent<SpriteRenderer>().enabled, Is.False, "the hero's complete head replaces the base head");
+                Assert.That(bones["costume_head"].GetComponentInChildren<SpriteRenderer>().sortingOrder, Is.EqualTo(head), "at the base head's draw order");
+                Assert.That(bones["eye_L"].GetComponent<SpriteRenderer>().sortingOrder, Is.GreaterThan(head), "the animated face on top");
                 Assert.That(bones["costume_coat"].GetComponent<SpriteRenderer>().sortingOrder, Is.LessThan(head), "the head in front of the coat");
                 Assert.That(bones["part_body"].GetComponent<SpriteRenderer>().sprite.name, Is.EqualTo("hide_body"), "the body under the garment is hidden");
 

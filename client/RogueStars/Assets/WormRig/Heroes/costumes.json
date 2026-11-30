@@ -86,32 +86,20 @@
      "order": 68
     },
     {
+     "name": "head",
+     "file": "head.png",
      "kind": "rigid",
      "bone": "head",
-     "x": 625,
-     "y": 255,
-     "scale": 2.5,
+     "x": 567.09,
+     "y": 243.54,
+     "scale": 1.269,
      "rot": 0,
-     "splitFrom": "head.png",
-     "inset": 18,
-     "name": "head_back",
-     "file": "head_back.png",
-     "part": "back",
-     "order": 62
+     "order": 70
     },
     {
-     "kind": "rigid",
-     "bone": "head",
-     "x": 625,
-     "y": 255,
-     "scale": 2.5,
-     "rot": 0,
-     "splitFrom": "head.png",
-     "inset": 18,
-     "name": "head_front",
-     "file": "head_front.png",
-     "part": "front",
-     "order": 75
+     "name": "head",
+     "file": "",
+     "kind": "replace"
     },
     {
      "name": "prop_potion",
@@ -216,11 +204,16 @@
      "file": "head.png",
      "kind": "rigid",
      "bone": "head",
-     "x": 590,
-     "y": 180,
-     "scale": 3.38,
+     "x": 561.61,
+     "y": 219.42,
+     "scale": 1.188,
      "rot": 0,
-     "order": 75
+     "order": 70
+    },
+    {
+     "name": "head",
+     "file": "",
+     "kind": "replace"
     }
    ]
   },
@@ -314,11 +307,16 @@
      "file": "head.png",
      "kind": "rigid",
      "bone": "head",
-     "x": 622,
-     "y": 160,
-     "scale": 2.34,
+     "x": 620.48,
+     "y": 210.77,
+     "scale": 1.048,
      "rot": 0,
-     "order": 75
+     "order": 70
+    },
+    {
+     "name": "head",
+     "file": "",
+     "kind": "replace"
     },
     {
      "name": "prop_ladle",
@@ -417,6 +415,22 @@
      "name": "hand_L",
      "kind": "reorder",
      "order": 68
+    },
+    {
+     "name": "head",
+     "file": "head.png",
+     "kind": "rigid",
+     "bone": "head",
+     "x": 583.96,
+     "y": 263.3,
+     "scale": 1.195,
+     "rot": 0,
+     "order": 70
+    },
+    {
+     "name": "head",
+     "file": "",
+     "kind": "replace"
     },
     {
      "name": "prop_prayer_beads",
@@ -519,32 +533,20 @@
      "order": 68
     },
     {
+     "name": "head",
+     "file": "head.png",
      "kind": "rigid",
      "bone": "head",
-     "x": 625,
-     "y": 262,
-     "scale": 2.6,
+     "x": 603.83,
+     "y": 246.53,
+     "scale": 1.184,
      "rot": 0,
-     "splitFrom": "head.png",
-     "inset": 18,
-     "name": "head_back",
-     "file": "head_back.png",
-     "part": "back",
-     "order": 62
+     "order": 70
     },
     {
-     "kind": "rigid",
-     "bone": "head",
-     "x": 625,
-     "y": 262,
-     "scale": 2.6,
-     "rot": 0,
-     "splitFrom": "head.png",
-     "inset": 18,
-     "name": "head_front",
-     "file": "head_front.png",
-     "part": "front",
-     "order": 75
+     "name": "head",
+     "file": "",
+     "kind": "replace"
     },
     {
      "name": "back",
@@ -659,32 +661,20 @@
      "order": 68
     },
     {
+     "name": "head",
+     "file": "head.png",
      "kind": "rigid",
      "bone": "head",
-     "x": 645,
-     "y": 262,
-     "scale": 2.4,
+     "x": 779.56,
+     "y": 287.94,
+     "scale": 1.269,
      "rot": 0,
-     "splitFrom": "head.png",
-     "inset": 18,
-     "name": "head_back",
-     "file": "head_back.png",
-     "part": "back",
-     "order": 62
+     "order": 70
     },
     {
-     "kind": "rigid",
-     "bone": "head",
-     "x": 645,
-     "y": 262,
-     "scale": 2.4,
-     "rot": 0,
-     "splitFrom": "head.png",
-     "inset": 18,
-     "name": "head_front",
-     "file": "head_front.png",
-     "part": "front",
-     "order": 75
+     "name": "head",
+     "file": "",
+     "kind": "replace"
     },
     {
      "name": "prop_throwing_star",
@@ -791,11 +781,16 @@
      "file": "head.png",
      "kind": "rigid",
      "bone": "head",
-     "x": 640,
-     "y": 180,
-     "scale": 3.24,
+     "x": 572.58,
+     "y": 189.95,
+     "scale": 1.126,
      "rot": 0,
-     "order": 75
+     "order": 70
+    },
+    {
+     "name": "head",
+     "file": "",
+     "kind": "replace"
     },
     {
      "name": "back",
@@ -903,11 +898,16 @@
      "file": "head.png",
      "kind": "rigid",
      "bone": "head",
-     "x": 652,
-     "y": 195,
-     "scale": 3.64,
+     "x": 603.78,
+     "y": 206.94,
+     "scale": 1.148,
      "rot": 0,
-     "order": 75
+     "order": 70
+    },
+    {
+     "name": "head",
+     "file": "",
+     "kind": "replace"
     },
     {
      "name": "back",
@@ -1015,11 +1015,16 @@
      "file": "head.png",
      "kind": "rigid",
      "bone": "head",
-     "x": 635,
-     "y": 190,
-     "scale": 3.0,
+     "x": 696.11,
+     "y": 215.79,
+     "scale": 1.043,
      "rot": 0,
-     "order": 75
+     "order": 70
+    },
+    {
+     "name": "head",
+     "file": "",
+     "kind": "replace"
     },
     {
      "name": "back",
