@@ -482,6 +482,11 @@ namespace RogueStars.Rules.Content
         Hook,
         /// <summary>A calm trunk with more forks, each a symmetric diamond (both arms bulge out and meet again).</summary>
         Diamonds,
+        /// <summary>Board game (owner, 2026-11-30): long straight runs and square corners only, square fork boxes, flat, no gaps.</summary>
+        Grid,
+        /// <summary>Natural trail (owner, 2026-11-30): short steps (a staircase reads as a winding trail), gaps to hop over, thin
+        /// fork boxes (parallel lanes); drawn with smaller, slightly offset tiles.</summary>
+        Natural,
     }
 
     /// <summary>One segment layout style (RunTuning.BoardLayouts): picked per segment by weight.</summary>
@@ -498,6 +503,10 @@ namespace RogueStars.Rules.Content
         /// <summary>Heading amplitude (degrees off "forward") and period (tiles) of the layout's heading program.</summary>
         public double Amplitude = 45;
         public double Period = 12;
+        /// <summary>Chance per straight-run step to jump a gap (the next tile two cells on, display only).</summary>
+        public double JumpChance;
+        /// <summary>Board look of the segment's tiles (RunTile.Look): 0 board game, 1 natural trail.</summary>
+        public int Look;
     }
 
     [Serializable]

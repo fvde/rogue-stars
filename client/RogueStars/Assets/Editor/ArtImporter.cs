@@ -222,6 +222,8 @@ namespace RogueStars.Client.Editor
             { "skills-v3-redo", ("Art/Skills", true) },
             // skill icons v4 (2026-11-30): the owner-approved ChatGPT redraw of every skill except the signatures (512 px, subject centred)
             { "skills-v4", ("Art/Skills", true) },
+            // board tiles (2026-11-30): the owner's iso tile blocks per biome (<biome>_NN; generic_NN = the bonus set), trimmed
+            { "board-tiles", ("Art/Board/Tiles", true) },
             { "currencies", ("Art/Summon/Icons", true) },
             { "currency-icons", ("Art/Summon/Icons", true) },
             { "mounts", ("Art/Slice/Mounts", true) },

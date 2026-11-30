@@ -129,6 +129,11 @@ namespace RogueStars.Rules.Content
             t.BoardLayouts.Add(new BoardLayoutDef { Name = "Wide Curve", Kind = BoardLayoutKind.WideCurve, Amplitude = 70, Period = 18 });
             t.BoardLayouts.Add(new BoardLayoutDef { Name = "Hook", Kind = BoardLayoutKind.Hook, SideLoops = true, Amplitude = 80, Period = 10 });
             t.BoardLayouts.Add(new BoardLayoutDef { Name = "Diamond Splits", Kind = BoardLayoutKind.Diamonds, BranchMult = 1.8, Amplitude = 20, Period = 14 });
+            // owner, 2026-11-30: more varied boards: a strict board-game grid, a natural trail with gaps, gaps on the open styles
+            t.BoardLayouts.Add(new BoardLayoutDef { Name = "Board Game", Kind = BoardLayoutKind.Grid, Weight = 1.2, BranchMult = 1.2 });
+            t.BoardLayouts.Add(new BoardLayoutDef { Name = "Wild Trail", Kind = BoardLayoutKind.Natural, Weight = 1.4, JumpChance = 0.35, Look = 1 });
+            foreach (var l in t.BoardLayouts)
+                if (l.Kind == BoardLayoutKind.Straight || l.Kind == BoardLayoutKind.WideCurve) l.JumpChance = 0.12;
             t.FallbackWormStats.Add(new StatMod(StatId.Hp, 1000));
             t.FallbackWormStats.Add(new StatMod(StatId.Atk, 100));
             t.FallbackWormStats.Add(new StatMod(StatId.Def, 20));

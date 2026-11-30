@@ -126,6 +126,12 @@ namespace RogueStars.Rules.Systems
         public double Dir;
         /// <summary>Platform height of the tile's block (0 ground, 1 raised section); neighbours differ by at most 1 (a step).</summary>
         public int Height;
+        /// <summary>The path reaches this tile with a jump: it stands two cells on from the tile before, the cell between is a gap
+        /// (a cliff the worm hops over). Display only.</summary>
+        public bool Jump;
+        /// <summary>Board look of the tile's segment (display only): 0 = board game (flush tiles on the grid), 1 = natural trail
+        /// (smaller, slightly offset tiles).</summary>
+        public int Look;
         /// <summary>Board segment the tile belongs to (the start tile: 0, the boss arena: the worm's); −1 = no 2D layout (hand-built boards).</summary>
         public int Segment = -1;
         /// <summary>Extra enemy strength % on this tile (campfire light, boss actions).</summary>

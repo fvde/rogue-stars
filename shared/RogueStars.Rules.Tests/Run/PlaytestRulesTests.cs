@@ -88,7 +88,7 @@ public class PlaytestRulesTests(ITestOutputHelper output)
                 Assert.True(t.Segment >= 0);
                 Assert.True(seen.Add((RunBoard.CellX(t), RunBoard.CellY(t))), $"{levelId} seed {seed}: tile {t.Id} overlaps");
                 foreach (var n in t.Next)
-                    Assert.Equal(1, Math.Abs(RunBoard.CellX(tiles[n]) - RunBoard.CellX(t)) + Math.Abs(RunBoard.CellY(tiles[n]) - RunBoard.CellY(t)));
+                    Assert.Equal(tiles[n].Jump ? 2 : 1, Math.Abs(RunBoard.CellX(tiles[n]) - RunBoard.CellX(t)) + Math.Abs(RunBoard.CellY(tiles[n]) - RunBoard.CellY(t))); // a jump: two cells (2026-11-30)
                 Assert.InRange(RunBoard.Lateral(RunBoard.CellX(t), RunBoard.CellY(t)), -c.RunTuning.GridBand, c.RunTuning.GridBand);
             }
         }

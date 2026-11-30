@@ -123,7 +123,7 @@ namespace RogueStars.Client.UiKit
         public static Func<string, Sprite> Loader
         {
             get => _loader;
-            set { _loader = value ?? DefaultLoader; Cache.Clear(); FolderCache.Clear(); }
+            set { _loader = value ?? DefaultLoader; Cache.Clear(); FolderCache.Clear(); BoardTileSets.Clear(); }
         }
 
         /// <summary>How a Resources folder becomes its sprites (decor props; tests swap it; caches cleared on every change).</summary>
@@ -295,6 +295,37 @@ namespace RogueStars.Client.UiKit
         }
         public static Sprite SliceScatter(string id) => string.IsNullOrEmpty(id) ? null : Load(SliceScatterFolder + "/" + id);
         public static Sprite SliceHud(string id) => string.IsNullOrEmpty(id) ? null : Load(SliceHudFolder + "/" + id);
+        public const string BoardTilesFolder = "Art/Board/Tiles";
+        /// <summary>Biomes without their own tile set and the set they borrow (space_station: the lunar tiles).</summary>
+        private static readonly Dictionary<string, string> BoardTileAlias = new Dictionary<string, string> { { "space_station", "lunar" } };
+        private static readonly Dictionary<string, List<Sprite>> BoardTileSets = new Dictionary<string, List<Sprite>>();
+
+        /// <summary>
+        /// The owner's iso tile blocks of a biome (<c>Art/Board/Tiles/&lt;biome&gt;_NN</c>, 2026-11-30), else the generic set,
+        /// else empty (the board draws its code blocks). Cached per biome.
+        /// </summary>
+        public static IReadOnlyList<Sprite> BoardTiles(string biomeId)
+        {
+            string key = biomeId ?? "";
+            if (BoardTileSets.TryGetValue(key, out var list)) return list;
+            list = LoadTileSet(BoardTileAlias.TryGetValue(key, out var alias) ? alias : key);
+            if (list.Count == 0) list = LoadTileSet("generic");
+            BoardTileSets[key] = list;
+            return list;
+        }
+
+        private static List<Sprite> LoadTileSet(string set)
+        {
+            var list = new List<Sprite>();
+            for (int i = 1; i <= 40 && !string.IsNullOrEmpty(set); i++)
+            {
+                var s = Load(BoardTilesFolder + "/" + set + "_" + i.ToString("00"));
+                if (s == null) break;
+                list.Add(s);
+            }
+            return list;
+        }
+
         public static Sprite SliceTexture(string id) => string.IsNullOrEmpty(id) ? null : Load(SliceTextures + "/" + id);
         public static Sprite SliceBattle(string id) => string.IsNullOrEmpty(id) ? null : Load(SliceBattleFolder + "/" + id);
         /// <summary>Id of the shared side-view battle background (<c>Art/Slice/Battle/battle_meadow</c>), used for every biome for now.</summary>

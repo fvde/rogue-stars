@@ -44,7 +44,11 @@ public class GridLayoutTests(ITestOutputHelper output)
                 var a = Cell(t);
                 var z = Cell(b.Tiles[n]);
                 int dx = z.x - a.x, dy = z.y - a.y;
-                Assert.True(Math.Abs(dx) + Math.Abs(dy) == 1, $"{what}: tiles {t.Id}→{n} are not grid neighbours ({a} → {z})");
+                // a jump (owner, 2026-11-30): two cells straight on, the cell between stays empty (a gap to hop over)
+                int dist = b.Tiles[n].Jump ? 2 : 1;
+                Assert.True((Math.Abs(dx) == dist && dy == 0) || (Math.Abs(dy) == dist && dx == 0), $"{what}: tiles {t.Id}→{n} are not grid neighbours ({a} → {z}, jump {b.Tiles[n].Jump})");
+                if (b.Tiles[n].Jump) Assert.False(cells.ContainsKey((a.x + dx / 2, a.y + dy / 2)) && b.Tiles.Any(o => o.Segment >= 0 && Cell(o) == (a.x + dx / 2, a.y + dy / 2) && o.Id < t.Id), $"{what}: the gap before {n} is taken");
+                dx = Math.Sign(dx); dy = Math.Sign(dy);
                 // the tile's Dir is the heading it was entered with (a join: from one of its arms)
                 double want = dx == 1 ? 90 : dx == -1 ? -90 : dy == 1 ? 0 : 180;
                 bool join = b.Tiles.Count(o => o.Next.Contains(n)) > 1;
@@ -95,6 +99,16 @@ public class GridLayoutTests(ITestOutputHelper output)
         Assert.True(backs > 10, "U-turns (hairpins) step back along an axis");
         Assert.True(steps > 20, "raised sections and step-downs");
         Assert.True(hairpins > 10, "hairpins wrap set-piece slots");
+        int jumps = 0, natural = 0;
+        for (ulong seed = 1; seed <= 30; seed++)
+        {
+            var b = Grow(c, level, seed, 4);
+            jumps += b.Tiles.Count(x => x.Jump);
+            natural += b.Tiles.Count(x => x.Look == 1);
+        }
+        output.WriteLine($"{levelId}: jumps {jumps}, natural-look tiles {natural}");
+        Assert.True(jumps > 10, "gaps to hop over");
+        Assert.True(natural > 50, "natural-trail segments");
         if (levelId != "the_burrow_3") Assert.True(loops > 10, "fork loops wrap set-piece slots");
     }
 

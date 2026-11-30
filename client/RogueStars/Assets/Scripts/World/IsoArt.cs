@@ -321,6 +321,33 @@ namespace RogueStars.Client.World
         /// and curse chevrons point along <paramref name="heading"/>: the way the path goes on from the tile
         /// (WorldBoard.PathHeading).
         /// </summary>
+        /// <summary>
+        /// The chasm under a board jump (2026-11-30): a dark crevasse on the empty cell between two tiles, lit rim on the far
+        /// side, so the hop reads as crossing a cliff.
+        /// </summary>
+        public static Sprite Chasm()
+        {
+            return Get("chasm", () =>
+            {
+                int w = Mathf.CeilToInt(2 * SX + 4), h = Mathf.CeilToInt(2 * SY + 40);
+                var p = new IsoPaint(w, h);
+                float cx = w / 2f, cy = h - 4 - SY;
+                float k = 0.78f;
+                var l = V(cx - SX * k, cy); var b = V(cx, cy - SY * k); var r = V(cx + SX * k, cy); var t = V(cx, cy + SY * k);
+                var deep = new Color(0.05f, 0.06f, 0.12f, 0.92f);
+                p.Poly(new[] { l, b, r, t }, (x, y) =>
+                {
+                    float d = Mathf.Clamp01((y - b.y) / (t.y - b.y));
+                    return Color.Lerp(deep, new Color(0.16f, 0.18f, 0.3f, 0.9f), d * 0.6f);
+                });
+                p.Line(l, t, 3, new Color(Ink.r, Ink.g, Ink.b, 0.9f));
+                p.Line(t, r, 3, new Color(Ink.r, Ink.g, Ink.b, 0.9f));
+                p.Line(l, b, 2, new Color(0.45f, 0.5f, 0.65f, 0.6f));
+                p.Line(b, r, 2, new Color(0.45f, 0.5f, 0.65f, 0.6f));
+                return p.ToSprite("rs_chasm", V(cx, cy));
+            });
+        }
+
         public static Sprite Top(TileFace face, int heading)
         {
             heading &= 3;

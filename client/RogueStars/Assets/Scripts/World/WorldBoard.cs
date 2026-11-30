@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine.Rendering;
 using RogueStars.WormRig;
 using System;
@@ -49,6 +50,7 @@ namespace RogueStars.Client.World
         public void ApplyLanded(bool cleared)
         {
             if (Top != null) Top.color = WorldBoard.LandedTint(Accent);
+            else if (Base != null) Base.color = WorldBoard.LandedTint(Accent);
             if (Marker != null && cleared && WorldBoard.ClearsOnWin(MarkerId))
             {
                 Marker.gameObject.SetActive(false);
@@ -261,12 +263,16 @@ namespace RogueStars.Client.World
         public static Vector2 TopOf(RunTile t)
         {
             var c = CellOf(t);
-            return Iso.Cell(c.x, c.y);
+            if (t.Look != 1) return Iso.Cell(c.x, c.y);
+            // natural trail (2026-11-30): each tile a little off its grid spot (stable per cell)
+            float jx = (Hash(7, c.x, c.y, 21) - 0.5f) * 0.22f, jy = (Hash(7, c.x, c.y, 22) - 0.5f) * 0.22f;
+            return Iso.Cell(c.x + jx, c.y + jy);
         }
 
         /// <summary>Grid heading index (0 +Y, 1 +X, 2 −Y, 3 −X) of a one-cell step, or −1 when it is none.</summary>
         public static int HeadingOf(Vector2Int step)
         {
+            if (Mathf.Abs(step.x) == 2 && step.y == 0 || Mathf.Abs(step.y) == 2 && step.x == 0) step /= 2; // a jump
             if (step.x == 0 && step.y == 1) return 0;
             if (step.x == 1 && step.y == 0) return 1;
             if (step.x == 0 && step.y == -1) return 2;
@@ -297,6 +303,42 @@ namespace RogueStars.Client.World
         }
 
 
+
+        /// <summary>Natural-trail tiles are drawn smaller (gaps of ground between them).</summary>
+        public const float NaturalTileScale = 0.86f;
+
+        /// <summary>The gap a jump crosses: a dark chasm on the empty cell between the tile before and <paramref name="t"/>.</summary>
+        private void Gap(ActiveRun run, RunTile t, int order)
+        {
+            RunTile prev = null;
+            foreach (var p in run.Tiles) if (p.Next.Contains(t.Id)) { prev = p; break; }
+            if (prev == null) return;
+            var a = CellOf(prev); var b = CellOf(t);
+            var mid = new Vector2Int((a.x + b.x) / 2, (a.y + b.y) / 2);
+            NewSprite("Gap", IsoArt.Chasm(), Iso.Cell(mid.x, mid.y) - new Vector2(0, Iso.Slab), Iso.Order(mid.x, mid.y) - 2);
+        }
+
+        /// <summary>The kind face drawn inset on a biome tile (the tile's own rim stays visible around it).</summary>
+        public const float TileInset = 0.62f;
+
+        /// <summary>
+        /// A biome tile block (<see cref="ArtCatalog.BoardTiles"/>): scaled to the cell's width, squashed to the board's diamond
+        /// (the art's top face is ~1.55 : 1, the grid's 1.45 : 1) and placed so its top-face centre sits on the cell centre.
+        /// </summary>
+        private SpriteRenderer TileBlock(GameObject parent, Sprite tile, int order, float scale = 1f)
+        {
+            float wu = tile.rect.width / tile.pixelsPerUnit, hu = tile.rect.height / tile.pixelsPerUnit;
+            float sx = Iso.TileW * 1.02f * scale / wu, sy = sx * (1.55f / (Iso.TileW / Iso.TileH));
+            // the top face's centre: half the face height (width / 1.55 / 2) below the art's top edge
+            float faceFromTop = wu / 1.55f / 2f;
+            var go = new GameObject("Block") { layer = Layer };
+            go.transform.SetParent(parent.transform, false);
+            go.transform.localScale = new Vector3(sx, sy, 1);
+            go.transform.localPosition = new Vector3(0, -(hu / 2 - faceFromTop) * sy + (tile.pivot.y / tile.pixelsPerUnit - hu / 2) * sy, 0);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = tile; sr.sortingOrder = order;
+            return sr;
+        }
 
         /// <summary>Deterministic 0..1 per cell (scatter props).</summary>
         public static float Hash(int seed, int x, int y, int salt)
@@ -342,6 +384,7 @@ namespace RogueStars.Client.World
             bool bossWaits = run.BossTile >= 0 && !run.BossFought && run.BossId != null && content.RunBosses.ContainsKey(run.BossId);
             var lairs = Lairs(run, content);
 
+            var biomeTiles = ArtCatalog.BoardTiles(content.RunLevel(run.LevelId)?.Biome);
             var centre = run.Tiles[Mathf.Clamp(tokenTile, 0, run.Tiles.Count - 1)];
             int cd = Depth(centre);
             var visible = new List<RunTile>();
@@ -352,7 +395,9 @@ namespace RogueStars.Client.World
 
             // the plinth (one level): path cells and set-piece floors; its walls show only where no neighbour stands in front
             var plinth = new Dictionary<Vector2Int, int>();
-            foreach (var t in visible) plinth[CellOf(t)] = 0;
+            if (biomeTiles.Count == 0) foreach (var t in visible) plinth[CellOf(t)] = 0;
+            var pathCells = new HashSet<Vector2Int>();
+            foreach (var t in visible) pathCells.Add(CellOf(t));
             var slots = new List<KeyValuePair<int, RunSetPiece>>();
             for (int i = 0; i < run.SetPieces.Count; i++)
             {
@@ -367,7 +412,7 @@ namespace RogueStars.Client.World
             int Mask(int x, int y) => IsoArt.PlinthMask((a, b) => plinth.ContainsKey(new Vector2Int(a, b)), x, y);
 
             // the island the diorama stands on (ground, cliff edge) over the dark surround; its distance field places scatter
-            var field = Surround(plinth.Keys, seed);
+            var field = Surround(biomeTiles.Count > 0 ? (ICollection<Vector2Int>)new HashSet<Vector2Int>(plinth.Keys.Concat(pathCells)) : plinth.Keys, seed);
 
             // set-piece slots: floors flush with the plinth and the set piece filling the slot
             foreach (var kv in slots)
@@ -440,11 +485,29 @@ namespace RogueStars.Client.World
                 go.transform.SetParent(_content.transform, false);
                 go.transform.localPosition = top;
                 var view = new TileView { Id = t.Id, Go = go, Accent = look.Accent, TopCentre = top };
-                view.Base = Child(go, "Block", IsoArt.Block(face, 0, Mask(cell.x, cell.y)), Vector2.zero, order);
-                // chevrons point to the next tile in walking order (a corner: the new heading)
-                view.Top = Child(go, "Top", IsoArt.Top(face, PathHeading(t, run.Tiles)), Vector2.zero, order + 1);
                 bool landed = look.Landed && t.Id != landingId;
-                if (landed) view.Top.color = LandedTint(look.Accent);
+                if (biomeTiles.Count > 0)
+                {
+                    // the owner's biome tile blocks (2026-11-30): a random one per cell, each a free-standing block (no plinth);
+                    // the tile kind shows as an inset face (plain stone tiles show the art alone)
+                    var tile = biomeTiles[(int)(Hash(seed, cell.x, cell.y, 11) * biomeTiles.Count) % biomeTiles.Count];
+                    view.Base = TileBlock(go, tile, order, t.Look == 1 ? NaturalTileScale : 1f);
+                    if (t.Jump) Gap(run, t, order);
+                    if (face != TileFace.Stone)
+                    {
+                        view.Top = Child(go, "Top", IsoArt.Top(face, PathHeading(t, run.Tiles)), Vector2.zero, order + 1);
+                        view.Top.transform.localScale = Vector3.one * TileInset;
+                    }
+                    if (landed && view.Top == null) view.Base.color = LandedTint(look.Accent);
+                    else if (landed) view.Top.color = LandedTint(look.Accent);
+                }
+                else
+                {
+                    view.Base = Child(go, "Block", IsoArt.Block(face, 0, Mask(cell.x, cell.y)), Vector2.zero, order);
+                    // chevrons point to the next tile in walking order (a corner: the new heading)
+                    view.Top = Child(go, "Top", IsoArt.Top(face, PathHeading(t, run.Tiles)), Vector2.zero, order + 1);
+                    if (landed) view.Top.color = LandedTint(look.Accent);
+                }
                 if (branchPaths != null && branchPaths.TryGetValue(t.Id, out int opt))
                 {
                     var hl = Child(go, "BranchPath", IsoArt.Top(TileFace.Special, 0), Vector2.zero, order + 2);

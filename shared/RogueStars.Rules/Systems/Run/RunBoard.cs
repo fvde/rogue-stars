@@ -228,6 +228,8 @@ namespace RogueStars.Rules.Systems
             int x = CellX(start), y = CellY(start), h = start.Height;
             int band = Math.Max(4, t.GridBand);
             var kind = style != null ? style.Kind : BoardLayoutKind.Straight;
+            double jumpChance = style != null ? style.JumpChance : 0;
+            int look = style != null ? style.Look : 0;
             int lastDir = Heading(start) == 1 ? 1 : 0;
             int forcedDir = -1;
             var plan = new Queue<int>();
@@ -238,8 +240,11 @@ namespace RogueStars.Rules.Systems
                 if (piece.ArmA != null)
                 {
                     plan.Clear();
-                    forcedDir = ForkLayout(b, piece, ref x, ref y, h, band, segment, ref salt);
+                    forcedDir = ForkLayout(b, piece, ref x, ref y, h, band, segment, ref salt, kind);
                     lastDir = forcedDir == 0 ? 1 : 0;
+                    foreach (var a in piece.ArmA) a.Look = look;
+                    foreach (var a in piece.ArmB) a.Look = look;
+                    piece.Tile.Look = look;
                     continue;
                 }
                 if (plan.Count == 0)
@@ -250,17 +255,31 @@ namespace RogueStars.Rules.Systems
                     h = PlanMacro(b, plan, kind, x, y, h, band, room, forkSoon, ref lastDir, ref forcedDir, segment, ref salt);
                 }
                 int d = plan.Dequeue();
+                bool jumpable = (d & JumpFlag) != 0;
+                d &= 3;
+                // a gap (owner, 2026-11-30): the tile stands two cells on, the worm hops over the empty cell between. Only on
+                // straight runs near the middle of the band (the plan's lateral bookkeeping assumes single steps)
+                // the jump takes the run's next planned step as well (the gap cell), so the run still ends where it was planned
+                bool jump = jumpable && jumpChance > 0 && plan.Count > 0 && (plan.Peek() & 3) == d && Hash01(segment, 5000 + p) < jumpChance
+                    && p > 0 && pieces[p - 1].ArmA == null;
+                if (jump) { plan.Dequeue(); x += DX[d]; y += DY[d]; }
                 x += DX[d]; y += DY[d];
                 Place(piece.Tile, x, y, d, h);
+                piece.Tile.Jump = jump;
+                piece.Tile.Look = look;
             }
         }
+
+        /// <summary>Plan entries of straight runs carry this flag: a jump may replace the step.</summary>
+        private const int JumpFlag = 8;
 
         /// <summary>Plans the next trunk shape (a straight run, or a hairpin around a set-piece slot); returns its height.</summary>
         private static int PlanMacro(Board b, Queue<int> plan, BoardLayoutKind kind, int x, int y, int h, int band, int room, bool forkSoon,
             ref int lastDir, ref int forcedDir, int segment, ref int salt)
         {
             int v = Lateral(x, y);
-            double hairpinChance = kind == BoardLayoutKind.Hook ? 0.8 : kind == BoardLayoutKind.Straight ? 0.4 : kind == BoardLayoutKind.Diamonds ? 0.35 : 0.55;
+            double hairpinChance = kind == BoardLayoutKind.Hook ? 0.8 : kind == BoardLayoutKind.Straight ? 0.4 : kind == BoardLayoutKind.Diamonds ? 0.35
+                : kind == BoardLayoutKind.Grid ? 0.5 : kind == BoardLayoutKind.Natural ? 0.25 : 0.55;
             // hairpin: out a, across hb, back a (back ≤ out keeps the quadrant invariant), then hc on (keeps the next run off
             // the U). Two sizes: the wide one (3, 3, 3, 2) and a tight one (2, 2, 2, 2) that fits the short trunk stretches
             // between forks. Right after a fork it may start only along the fork's exit heading.
@@ -311,7 +330,7 @@ namespace RogueStars.Rules.Systems
             else
             {
                 dir = lastDir == 1 ? 0 : 1;
-                bool keep = Hash01(segment, salt++) < (kind == BoardLayoutKind.Straight ? 0.3 : 0.12);
+                bool keep = Hash01(segment, salt++) < (kind == BoardLayoutKind.Straight ? 0.3 : kind == BoardLayoutKind.Grid ? 0.45 : kind == BoardLayoutKind.Natural ? 0.05 : 0.12);
                 if (keep) dir = lastDir;
             }
             forcedDir = -1;
@@ -325,6 +344,8 @@ namespace RogueStars.Rules.Systems
                 case BoardLayoutKind.Straight: lo = 3; hi = 6; break;
                 case BoardLayoutKind.ZigZag: lo = 2; hi = 3; break;
                 case BoardLayoutKind.WideCurve: lo = 3; hi = 5; break;
+                case BoardLayoutKind.Grid: lo = 4; hi = 7; break;
+                case BoardLayoutKind.Natural: lo = 1; hi = 2; break;
                 default: lo = 2; hi = 4; break;
             }
             int len = lo + (int)(Hash01(segment, salt++) * (hi - lo + 1));
@@ -335,10 +356,11 @@ namespace RogueStars.Rules.Systems
             int step = dir == 1 ? 1 : -1;
             while (forkSoon && len > 1 && Math.Abs(v + step * len) - 1 > room - len) len--;
             if (forkSoon && Math.Abs(v + step) - 1 > room - 1 && Math.Abs(v - step) <= band) { dir = 1 - dir; step = -step; }
-            for (int i = 0; i < len; i++) plan.Enqueue(dir);
+            for (int i = 0; i < len; i++) plan.Enqueue(dir | (i > 0 || kind == BoardLayoutKind.Natural ? JumpFlag : 0));
             lastDir = dir;
-            // a raised section (or the step back down) starts with this run
-            if (Hash01(segment, salt++) < 0.3) h = h == 0 ? 1 : 0;
+            // a raised section (or the step back down) starts with this run (the board game stays flat)
+            double stepChance = kind == BoardLayoutKind.Grid ? 0 : kind == BoardLayoutKind.Natural ? 0.15 : 0.3;
+            if (Hash01(segment, salt++) < stepChance) h = h == 0 ? 1 : 0;
             return h;
         }
 
@@ -348,7 +370,8 @@ namespace RogueStars.Rules.Systems
         /// on its far side. Every cell is in the fork tile's up-quadrant; the join is the new head. Returns the exit heading
         /// (away from a detour, so the path never runs alongside an arm).
         /// </summary>
-        private static int ForkLayout(Board b, Piece piece, ref int x, ref int y, int h, int band, int segment, ref int salt)
+        private static int ForkLayout(Board b, Piece piece, ref int x, ref int y, int h, int band, int segment, ref int salt,
+            BoardLayoutKind kind = BoardLayoutKind.Straight)
         {
             int nA = piece.ArmA.Count, nB = piece.ArmB.Count;
             int sum = Math.Min(nA, nB) + 1; // k + m − 1 = the shorter arm
@@ -365,7 +388,9 @@ namespace RogueStars.Rules.Systems
                     int m0 = sum - k0;
                     int wx0 = (aX ? nA : nB) > Math.Min(nA, nB) ? w : 0, wy0 = (aX ? nB : nA) > Math.Min(nA, nB) ? w : 0;
                     int over = Math.Max(0, v + k0 + wx0 - band) + Math.Max(0, -band - (v - m0 - wy0));
-                    int score = over * 1000 + Math.Abs(v + k0 - m0) * 10 + Math.Abs(k0 - m0) + (int)(Hash01(segment, salt + k0 * 2 + ax) * 3);
+                    // the board game wants square boxes; the natural trail thin ones (two parallel lanes)
+                    int shape = kind == BoardLayoutKind.Natural ? (Math.Min(k0, m0) - 2) * 6 : kind == BoardLayoutKind.Grid ? Math.Abs(k0 - m0) * 4 : Math.Abs(k0 - m0);
+                    int score = over * 1000 + Math.Abs(v + k0 - m0) * 10 + shape + (int)(Hash01(segment, salt + k0 * 2 + ax) * 3);
                     if (score < bestScore) { bestScore = score; bestK = k0; bestAX = aX; }
                 }
             salt += 64;
