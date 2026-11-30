@@ -15,7 +15,8 @@ namespace RogueStars.WormRig.Editor
     /// </summary>
     public static class WormRigCapture
     {
-        const float PixelsPerUnit = 150f;
+        /// <summary>Render resolution: 150 px per unit, or $WORMRIG_PPU (large review stills).</summary>
+        static float PixelsPerUnit => float.TryParse(Environment.GetEnvironmentVariable("WORMRIG_PPU"), out float ppu) && ppu > 0 ? ppu : 150f;
         static readonly Rect View = new Rect(-2.3f, -0.45f, 5.6f, 6.4f);
 
         public static void CaptureCli()

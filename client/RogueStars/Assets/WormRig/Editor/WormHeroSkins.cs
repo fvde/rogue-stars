@@ -27,7 +27,7 @@ namespace RogueStars.WormRig.Editor
         [Serializable]
         public class CostumeLayer
         {
-            public string name, file, kind, bone;
+            public string name, file, kind, bone, weights;
             public string[] bones;
             public float x, y, scale = 1, rot;
             public int order;
@@ -56,6 +56,7 @@ namespace RogueStars.WormRig.Editor
         [MenuItem("Tools/Worm Rig/Build Hero Skins")]
         public static void BuildAll()
         {
+            BaseMeshes.Clear();
             Directory.CreateDirectory(AssetDir);
             AssetDatabase.Refresh();
             foreach (Costume c in LoadCostumes()) Build(c);
@@ -78,10 +79,24 @@ namespace RogueStars.WormRig.Editor
 
                 var skin = ScriptableObject.CreateInstance<WormHeroSkin>();
                 skin.heroId = costume.hero;
+                skin.hideAntennae = costume.layers.Any(l => l.bone == "head"); // headwear: no antennae
                 skin.layers = costume.layers.Select(l =>
                 {
-                    string path = $"{HeroDir}/{costume.hero}/{l.file}";
                     var kind = (WormHeroSkin.Kind)Enum.Parse(typeof(WormHeroSkin.Kind), l.kind, true);
+                    if (kind == WormHeroSkin.Kind.Reorder)
+                        return new WormHeroSkin.Layer { name = l.name, kind = kind, sortingOrder = l.order };
+                    string path = $"{HeroDir}/{costume.hero}/{l.file}";
+                    if (kind == WormHeroSkin.Kind.Replace)
+                    {
+                        // the base part's own canvas, bones and weights; only its pixels under the garment are hidden
+                        WormRigBuilder.RigPart p = rig.parts.First(x => x.name == l.name);
+                        var same = new CostumeLayer
+                        {
+                            name = l.name, file = l.file, bones = p.bones, weights = p.name, x = p.x0 + p.w / 2f,
+                            y = p.y0 + p.h / 2f, scale = 1,
+                        };
+                        return new WormHeroSkin.Layer { name = l.name, kind = kind, sprite = SkinnedSprite(rig, path, same) };
+                    }
                     Sprite sprite = kind == WormHeroSkin.Kind.Skinned ? SkinnedSprite(rig, path, l) : PlainSprite(rig, path, l);
                     var layer = new WormHeroSkin.Layer
                     {
@@ -214,8 +229,22 @@ namespace RogueStars.WormRig.Editor
             }
             dp.GetDataProvider<ISpriteBoneDataProvider>().SetBones(guid, spriteBones);
 
-            var mesh = WormMesh.Build(tex, 8, segments);
+            var mesh = WormMesh.Build(tex, l.scale < 1.5f ? 18 : 8, segments);
             UnityEngine.Object.DestroyImmediate(tex);
+            if (!string.IsNullOrEmpty(l.weights))
+            {
+                // the piece moves exactly like the base part under it: its skin weights are sampled from that part's mesh
+                Vector2 Master(Vector2 px)
+                {
+                    float dx = (px.x - w / 2f) * l.scale, dy = (px.y - h / 2f) * l.scale;
+                    float r = l.rot * Mathf.Deg2Rad;
+                    return new Vector2(l.x + dx * Mathf.Cos(r) - dy * Mathf.Sin(r), l.y - (dx * Mathf.Sin(r) + dy * Mathf.Cos(r)));
+                }
+                BaseMesh source = LoadBaseMesh(rig, l.weights);
+                int[] map = source.bones.Select(b => Array.IndexOf(l.bones, b)).ToArray();
+                for (int i = 0; i < mesh.vertices.Length; i++)
+                    mesh.vertices[i].boneWeight = source.Sample(Master(mesh.vertices[i].position), map);
+            }
             ISpriteMeshDataProvider meshProvider = dp.GetDataProvider<ISpriteMeshDataProvider>();
             meshProvider.SetVertices(guid, mesh.vertices);
             meshProvider.SetIndices(guid, mesh.indices);
@@ -223,6 +252,91 @@ namespace RogueStars.WormRig.Editor
             dp.Apply();
             ti.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        /// <summary>A base part's skinned mesh in rig master px (y down): vertices, triangles, weights.</summary>
+        sealed class BaseMesh
+        {
+            public string[] bones;
+            public Vector2[] pos;
+            public BoneWeight[] weights;
+            public int[] tris;
+
+            /// <summary>Weights at master point <paramref name="p"/> (barycentric in the containing triangle, else the
+            /// nearest vertex), bone indices remapped to the piece's bones.</summary>
+            public BoneWeight Sample(Vector2 p, int[] map)
+            {
+                var acc = new Dictionary<int, float>();
+                void One(int idx, float wgt, float f)
+                {
+                    if (wgt <= 0 || idx < 0 || idx >= map.Length || map[idx] < 0) return;
+                    acc.TryGetValue(map[idx], out float cur);
+                    acc[map[idx]] = cur + wgt * f;
+                }
+                void Add(BoneWeight bw, float f)
+                {
+                    One(bw.boneIndex0, bw.weight0, f); One(bw.boneIndex1, bw.weight1, f);
+                    One(bw.boneIndex2, bw.weight2, f); One(bw.boneIndex3, bw.weight3, f);
+                }
+                bool found = false;
+                for (int t = 0; t < tris.Length && !found; t += 3)
+                {
+                    Vector2 a = pos[tris[t]], b = pos[tris[t + 1]], c = pos[tris[t + 2]];
+                    float d = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
+                    if (Mathf.Abs(d) < 1e-6f) continue;
+                    float u = ((b.y - c.y) * (p.x - c.x) + (c.x - b.x) * (p.y - c.y)) / d;
+                    float v = ((c.y - a.y) * (p.x - c.x) + (a.x - c.x) * (p.y - c.y)) / d;
+                    float q = 1 - u - v;
+                    if (u < -1e-4f || v < -1e-4f || q < -1e-4f) continue;
+                    Add(weights[tris[t]], u); Add(weights[tris[t + 1]], v); Add(weights[tris[t + 2]], q);
+                    found = true;
+                }
+                if (!found)
+                {
+                    int best = 0;
+                    float bd = float.MaxValue;
+                    for (int i = 0; i < pos.Length; i++)
+                    {
+                        float dd = (pos[i] - p).sqrMagnitude;
+                        if (dd < bd) { bd = dd; best = i; }
+                    }
+                    Add(weights[best], 1);
+                }
+                var top = acc.OrderByDescending(kv => kv.Value).Take(4).ToArray();
+                float sum = Mathf.Max(1e-6f, top.Sum(kv => kv.Value));
+                var o = new BoneWeight();
+                if (top.Length > 0) { o.boneIndex0 = top[0].Key; o.weight0 = top[0].Value / sum; }
+                if (top.Length > 1) { o.boneIndex1 = top[1].Key; o.weight1 = top[1].Value / sum; }
+                if (top.Length > 2) { o.boneIndex2 = top[2].Key; o.weight2 = top[2].Value / sum; }
+                if (top.Length > 3) { o.boneIndex3 = top[3].Key; o.weight3 = top[3].Value / sum; }
+                return o;
+            }
+        }
+
+        static readonly Dictionary<string, BaseMesh> BaseMeshes = new Dictionary<string, BaseMesh>();
+
+        /// <summary>The base part's mesh as <see cref="WormRigBuilder"/> wrote it (sprite px → master px).</summary>
+        static BaseMesh LoadBaseMesh(WormRigBuilder.Rig rig, string partName)
+        {
+            if (BaseMeshes.TryGetValue(partName, out BaseMesh cached)) return cached;
+            WormRigBuilder.RigPart p = rig.parts.First(x => x.name == partName);
+            var ti = (TextureImporter)AssetImporter.GetAtPath($"{WormRigBuilder.Dir}/{p.file}");
+            var factory = new SpriteDataProviderFactories();
+            factory.Init();
+            ISpriteEditorDataProvider dp = factory.GetSpriteEditorDataProviderFromObject(ti);
+            dp.InitSpriteEditorDataProvider();
+            GUID guid = dp.GetSpriteRects()[0].spriteID;
+            var meshProvider = dp.GetDataProvider<ISpriteMeshDataProvider>();
+            Vertex2DMetaData[] verts = meshProvider.GetVertices(guid);
+            var mesh = new BaseMesh
+            {
+                bones = p.bones,
+                pos = verts.Select(v => new Vector2(p.x0 + v.position.x, p.y0 + p.h - v.position.y)).ToArray(),
+                weights = verts.Select(v => v.boneWeight).ToArray(),
+                tris = meshProvider.GetIndices(guid),
+            };
+            if (mesh.pos.Length == 0) throw new InvalidOperationException($"base part {partName} has no mesh: run the rig build first");
+            return BaseMeshes[partName] = mesh;
         }
 
         public static void BuildCli() => Cli(BuildAll);

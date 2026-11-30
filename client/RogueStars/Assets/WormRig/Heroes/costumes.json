@@ -4,20 +4,88 @@
    "hero": "hero_alchemist",
    "layers": [
     {
-     "name": "body",
-     "file": "body.png",
+     "name": "torso",
+     "file": "torso_fit.png",
+     "fitFrom": "torso.png",
+     "fitTo": "body",
+     "margin": 14,
+     "stretchY": 1.568,
      "kind": "skinned",
+     "weights": "body",
      "bones": [
       "hips",
       "belly",
       "chest",
-      "neck"
+      "neck",
+      "head",
+      "tail1",
+      "tail2",
+      "tail3"
      ],
      "x": 615,
-     "y": 719.5,
+     "y": 810.0,
      "scale": 1.76,
      "rot": 0,
-     "order": 65
+     "order": 70
+    },
+    {
+     "name": "sleeve_L",
+     "file": "sleeve_L_fit.png",
+     "fitFrom": "sleeve_L.png",
+     "fitTo": "arm_L",
+     "margin": 10,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 475.5,
+     "y": 646.8,
+     "scale": 1.76,
+     "rot": -63.9,
+     "order": 62
+    },
+    {
+     "name": "sleeve_R",
+     "file": "sleeve_R_fit.png",
+     "fitFrom": "sleeve_R.png",
+     "fitTo": "arm_R",
+     "margin": 10,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 760.3,
+     "y": 645.2,
+     "scale": 1.76,
+     "rot": 63.9,
+     "order": 42
+    },
+    {
+     "name": "body",
+     "file": "hide_body.png",
+     "kind": "replace",
+     "weights": "body"
+    },
+    {
+     "name": "arm_L",
+     "file": "hide_arm_L.png",
+     "kind": "replace",
+     "weights": "arm_L"
+    },
+    {
+     "name": "arm_R",
+     "file": "hide_arm_R.png",
+     "kind": "replace",
+     "weights": "arm_R"
+    },
+    {
+     "name": "head",
+     "kind": "reorder",
+     "order": 69
     },
     {
      "name": "head",
@@ -28,7 +96,18 @@
      "y": 96.2,
      "scale": 2.5,
      "rot": 0,
-     "order": 75
+     "order": 67
+    },
+    {
+     "name": "head_dangle",
+     "file": "head_dangle.png",
+     "kind": "rigid",
+     "bone": "head",
+     "x": 620,
+     "y": 96.2,
+     "scale": 2.5,
+     "rot": 0,
+     "order": 76
     }
    ]
   },
@@ -36,31 +115,110 @@
    "hero": "hero_beast_tamer",
    "layers": [
     {
-     "name": "body",
-     "file": "body.png",
+     "name": "torso",
+     "file": "torso_fit.png",
+     "fitFrom": "torso.png",
+     "fitTo": "body",
+     "margin": 14,
+     "stretchY": 1.087,
      "kind": "skinned",
+     "weights": "body",
      "bones": [
       "hips",
       "belly",
       "chest",
-      "neck"
+      "neck",
+      "head",
+      "tail1",
+      "tail2",
+      "tail3"
      ],
      "x": 615,
-     "y": 805.5,
+     "y": 810.0,
      "scale": 2.2,
      "rot": 0,
-     "order": 65
+     "order": 70
+    },
+    {
+     "name": "sleeve_L",
+     "file": "sleeve_L_fit.png",
+     "fitFrom": "sleeve_L.png",
+     "fitTo": "arm_L",
+     "margin": 10,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 459.9,
+     "y": 654.2,
+     "scale": 2.2,
+     "rot": -63.0,
+     "order": 62
+    },
+    {
+     "name": "sleeve_R",
+     "file": "sleeve_R_fit.png",
+     "fitFrom": "sleeve_R.png",
+     "fitTo": "arm_R",
+     "margin": 10,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 776.2,
+     "y": 652.2,
+     "scale": 2.2,
+     "rot": 63.1,
+     "order": 42
+    },
+    {
+     "name": "body",
+     "file": "hide_body.png",
+     "kind": "replace",
+     "weights": "body"
+    },
+    {
+     "name": "arm_L",
+     "file": "hide_arm_L.png",
+     "kind": "replace",
+     "weights": "arm_L"
+    },
+    {
+     "name": "arm_R",
+     "file": "hide_arm_R.png",
+     "kind": "replace",
+     "weights": "arm_R"
+    },
+    {
+     "name": "head",
+     "kind": "reorder",
+     "order": 69
     },
     {
      "name": "head",
      "file": "head.png",
      "kind": "rigid",
      "bone": "head",
-     "x": 625,
-     "y": 101.6,
+     "x": 604,
+     "y": 73.6,
      "scale": 2.4,
      "rot": 0,
-     "order": 75
+     "order": 67
+    },
+    {
+     "name": "head_dangle",
+     "file": "head_dangle.png",
+     "kind": "rigid",
+     "bone": "head",
+     "x": 604,
+     "y": 73.6,
+     "scale": 2.4,
+     "rot": 0,
+     "order": 76
     },
     {
      "name": "prop_alien_pet",
@@ -81,20 +239,88 @@
    "hero": "hero_chef",
    "layers": [
     {
-     "name": "body",
-     "file": "body.png",
+     "name": "torso",
+     "file": "torso_fit.png",
+     "fitFrom": "torso.png",
+     "fitTo": "body",
+     "margin": 14,
+     "stretchY": 1.227,
      "kind": "skinned",
+     "weights": "body",
      "bones": [
       "hips",
       "belly",
       "chest",
-      "neck"
+      "neck",
+      "head",
+      "tail1",
+      "tail2",
+      "tail3"
      ],
      "x": 615,
-     "y": 773.6,
+     "y": 810.0,
      "scale": 2.2,
      "rot": 0,
-     "order": 65
+     "order": 70
+    },
+    {
+     "name": "sleeve_L",
+     "file": "sleeve_L_fit.png",
+     "fitFrom": "sleeve_L.png",
+     "fitTo": "arm_L",
+     "margin": 10,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 452.0,
+     "y": 653.2,
+     "scale": 2.2,
+     "rot": -64.1,
+     "order": 62
+    },
+    {
+     "name": "sleeve_R",
+     "file": "sleeve_R_fit.png",
+     "fitFrom": "sleeve_R.png",
+     "fitTo": "arm_R",
+     "margin": 10,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 784.0,
+     "y": 651.2,
+     "scale": 2.2,
+     "rot": 64.1,
+     "order": 42
+    },
+    {
+     "name": "body",
+     "file": "hide_body.png",
+     "kind": "replace",
+     "weights": "body"
+    },
+    {
+     "name": "arm_L",
+     "file": "hide_arm_L.png",
+     "kind": "replace",
+     "weights": "arm_L"
+    },
+    {
+     "name": "arm_R",
+     "file": "hide_arm_R.png",
+     "kind": "replace",
+     "weights": "arm_R"
+    },
+    {
+     "name": "head",
+     "kind": "reorder",
+     "order": 69
     },
     {
      "name": "head",
@@ -105,7 +331,7 @@
      "y": 109.8,
      "scale": 2.4,
      "rot": 0,
-     "order": 75
+     "order": 67
     },
     {
      "name": "prop_ladle",
@@ -124,20 +350,88 @@
    "hero": "hero_glacier_monk",
    "layers": [
     {
-     "name": "body",
-     "file": "body.png",
+     "name": "torso",
+     "file": "torso_fit.png",
+     "fitFrom": "torso.png",
+     "fitTo": "body",
+     "margin": 14,
+     "stretchY": 1.158,
      "kind": "skinned",
+     "weights": "body",
      "bones": [
       "hips",
       "belly",
       "chest",
-      "neck"
+      "neck",
+      "head",
+      "tail1",
+      "tail2",
+      "tail3"
      ],
      "x": 615,
-     "y": 788.3,
+     "y": 810.0,
      "scale": 1.98,
      "rot": 0,
-     "order": 65
+     "order": 70
+    },
+    {
+     "name": "sleeve_L",
+     "file": "sleeve_L_fit.png",
+     "fitFrom": "sleeve_L.png",
+     "fitTo": "arm_L",
+     "margin": 10,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 465.2,
+     "y": 642.2,
+     "scale": 1.98,
+     "rot": -59.3,
+     "order": 62
+    },
+    {
+     "name": "sleeve_R",
+     "file": "sleeve_R_fit.png",
+     "fitFrom": "sleeve_R.png",
+     "fitTo": "arm_R",
+     "margin": 10,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 770.9,
+     "y": 640.5,
+     "scale": 1.98,
+     "rot": 59.4,
+     "order": 42
+    },
+    {
+     "name": "body",
+     "file": "hide_body.png",
+     "kind": "replace",
+     "weights": "body"
+    },
+    {
+     "name": "arm_L",
+     "file": "hide_arm_L.png",
+     "kind": "replace",
+     "weights": "arm_L"
+    },
+    {
+     "name": "arm_R",
+     "file": "hide_arm_R.png",
+     "kind": "replace",
+     "weights": "arm_R"
+    },
+    {
+     "name": "head",
+     "kind": "reorder",
+     "order": 69
     },
     {
      "name": "back",
@@ -171,20 +465,88 @@
    "hero": "hero_hourglass_hermit",
    "layers": [
     {
-     "name": "body",
-     "file": "body.png",
+     "name": "torso",
+     "file": "torso_fit.png",
+     "fitFrom": "torso.png",
+     "fitTo": "body",
+     "margin": 14,
+     "stretchY": 1.071,
      "kind": "skinned",
+     "weights": "body",
      "bones": [
       "hips",
       "belly",
       "chest",
-      "neck"
+      "neck",
+      "head",
+      "tail1",
+      "tail2",
+      "tail3"
      ],
      "x": 615,
-     "y": 809.9,
+     "y": 810.0,
      "scale": 2.2,
      "rot": 0,
-     "order": 65
+     "order": 70
+    },
+    {
+     "name": "sleeve_L",
+     "file": "sleeve_L_fit.png",
+     "fitFrom": "sleeve_L.png",
+     "fitTo": "arm_L",
+     "margin": 10,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 460.8,
+     "y": 652.2,
+     "scale": 2.2,
+     "rot": -69.1,
+     "order": 62
+    },
+    {
+     "name": "sleeve_R",
+     "file": "sleeve_R_fit.png",
+     "fitFrom": "sleeve_R.png",
+     "fitTo": "arm_R",
+     "margin": 10,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 775.0,
+     "y": 650.1,
+     "scale": 2.2,
+     "rot": 69.1,
+     "order": 42
+    },
+    {
+     "name": "body",
+     "file": "hide_body.png",
+     "kind": "replace",
+     "weights": "body"
+    },
+    {
+     "name": "arm_L",
+     "file": "hide_arm_L.png",
+     "kind": "replace",
+     "weights": "arm_L"
+    },
+    {
+     "name": "arm_R",
+     "file": "hide_arm_R.png",
+     "kind": "replace",
+     "weights": "arm_R"
+    },
+    {
+     "name": "head",
+     "kind": "reorder",
+     "order": 69
     },
     {
      "name": "head_back",
@@ -195,11 +557,13 @@
      "y": 313,
      "scale": 2.6,
      "rot": 0,
-     "order": 69
+     "order": 66
     },
     {
      "name": "head_front",
-     "file": "head_front.png",
+     "file": "head_front_fit.png",
+     "fitFrom": "head_front.png",
+     "window": "head_front_window.png",
      "kind": "rigid",
      "bone": "head",
      "x": 598,
@@ -207,6 +571,17 @@
      "scale": 2.6,
      "rot": 0,
      "order": 75
+    },
+    {
+     "name": "head_window",
+     "file": "head_front_window.png",
+     "kind": "rigid",
+     "bone": "head",
+     "x": 598,
+     "y": 313,
+     "scale": 2.6,
+     "rot": 0,
+     "order": 67
     },
     {
      "name": "back",
@@ -239,20 +614,88 @@
    "hero": "hero_noodle_ninja",
    "layers": [
     {
-     "name": "body",
-     "file": "body.png",
+     "name": "torso",
+     "file": "torso_fit.png",
+     "fitFrom": "torso.png",
+     "fitTo": "body",
+     "margin": 14,
+     "stretchY": 1.438,
      "kind": "skinned",
+     "weights": "body",
      "bones": [
       "hips",
       "belly",
       "chest",
-      "neck"
+      "neck",
+      "head",
+      "tail1",
+      "tail2",
+      "tail3"
      ],
      "x": 615,
-     "y": 737.1,
+     "y": 810.0,
      "scale": 2.09,
      "rot": 0,
-     "order": 65
+     "order": 70
+    },
+    {
+     "name": "sleeve_L",
+     "file": "sleeve_L_fit.png",
+     "fitFrom": "sleeve_L.png",
+     "fitTo": "arm_L",
+     "margin": 10,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 406.3,
+     "y": 683.3,
+     "scale": 2.09,
+     "rot": -58.0,
+     "order": 62
+    },
+    {
+     "name": "sleeve_R",
+     "file": "sleeve_R_fit.png",
+     "fitFrom": "sleeve_R.png",
+     "fitTo": "arm_R",
+     "margin": 10,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 829.8,
+     "y": 681.5,
+     "scale": 2.09,
+     "rot": 58.1,
+     "order": 42
+    },
+    {
+     "name": "body",
+     "file": "hide_body.png",
+     "kind": "replace",
+     "weights": "body"
+    },
+    {
+     "name": "arm_L",
+     "file": "hide_arm_L.png",
+     "kind": "replace",
+     "weights": "arm_L"
+    },
+    {
+     "name": "arm_R",
+     "file": "hide_arm_R.png",
+     "kind": "replace",
+     "weights": "arm_R"
+    },
+    {
+     "name": "head",
+     "kind": "reorder",
+     "order": 69
     },
     {
      "name": "head_back",
@@ -263,11 +706,13 @@
      "y": 360,
      "scale": 2.6,
      "rot": 0,
-     "order": 69
+     "order": 66
     },
     {
      "name": "head_front",
-     "file": "head_front.png",
+     "file": "head_front_fit.png",
+     "fitFrom": "head_front.png",
+     "window": "head_front_window.png",
      "kind": "rigid",
      "bone": "head",
      "x": 640,
@@ -275,6 +720,17 @@
      "scale": 2.6,
      "rot": 0,
      "order": 75
+    },
+    {
+     "name": "head_window",
+     "file": "head_front_window.png",
+     "kind": "rigid",
+     "bone": "head",
+     "x": 640,
+     "y": 360,
+     "scale": 2.6,
+     "rot": 0,
+     "order": 67
     },
     {
      "name": "prop_throwing_star",
@@ -295,20 +751,88 @@
    "hero": "hero_sparkplug",
    "layers": [
     {
-     "name": "body",
-     "file": "body.png",
+     "name": "torso",
+     "file": "torso_fit.png",
+     "fitFrom": "torso.png",
+     "fitTo": "body",
+     "margin": 14,
+     "stretchY": 1.4,
      "kind": "skinned",
+     "weights": "body",
      "bones": [
       "hips",
       "belly",
       "chest",
-      "neck"
+      "neck",
+      "head",
+      "tail1",
+      "tail2",
+      "tail3"
      ],
      "x": 615,
-     "y": 742.8,
+     "y": 810.0,
      "scale": 2.2,
      "rot": 0,
-     "order": 65
+     "order": 70
+    },
+    {
+     "name": "sleeve_L",
+     "file": "sleeve_L_fit.png",
+     "fitFrom": "sleeve_L.png",
+     "fitTo": "arm_L",
+     "margin": 10,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 418.7,
+     "y": 675.6,
+     "scale": 2.2,
+     "rot": -56.7,
+     "order": 62
+    },
+    {
+     "name": "sleeve_R",
+     "file": "sleeve_R_fit.png",
+     "fitFrom": "sleeve_R.png",
+     "fitTo": "arm_R",
+     "margin": 10,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 817.6,
+     "y": 673.7,
+     "scale": 2.2,
+     "rot": 56.7,
+     "order": 42
+    },
+    {
+     "name": "body",
+     "file": "hide_body.png",
+     "kind": "replace",
+     "weights": "body"
+    },
+    {
+     "name": "arm_L",
+     "file": "hide_arm_L.png",
+     "kind": "replace",
+     "weights": "arm_L"
+    },
+    {
+     "name": "arm_R",
+     "file": "hide_arm_R.png",
+     "kind": "replace",
+     "weights": "arm_R"
+    },
+    {
+     "name": "head",
+     "kind": "reorder",
+     "order": 69
     },
     {
      "name": "head",
@@ -319,7 +843,7 @@
      "y": 90.7,
      "scale": 2.6,
      "rot": 0,
-     "order": 75
+     "order": 67
     },
     {
      "name": "back",
@@ -354,20 +878,88 @@
    "hero": "hero_star_knight",
    "layers": [
     {
-     "name": "body",
-     "file": "body.png",
+     "name": "torso",
+     "file": "torso_fit.png",
+     "fitFrom": "torso.png",
+     "fitTo": "body",
+     "margin": 14,
+     "stretchY": 1.278,
      "kind": "skinned",
+     "weights": "body",
      "bones": [
       "hips",
       "belly",
       "chest",
-      "neck"
+      "neck",
+      "head",
+      "tail1",
+      "tail2",
+      "tail3"
      ],
      "x": 615,
-     "y": 763.7,
+     "y": 810.0,
      "scale": 2.2,
      "rot": 0,
-     "order": 65
+     "order": 70
+    },
+    {
+     "name": "sleeve_L",
+     "file": "sleeve_L_fit.png",
+     "fitFrom": "sleeve_L.png",
+     "fitTo": "arm_L",
+     "margin": 10,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 453.4,
+     "y": 638.2,
+     "scale": 2.2,
+     "rot": -82.9,
+     "order": 62
+    },
+    {
+     "name": "sleeve_R",
+     "file": "sleeve_R_fit.png",
+     "fitFrom": "sleeve_R.png",
+     "fitTo": "arm_R",
+     "margin": 10,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 781.9,
+     "y": 636.0,
+     "scale": 2.2,
+     "rot": 82.9,
+     "order": 42
+    },
+    {
+     "name": "body",
+     "file": "hide_body.png",
+     "kind": "replace",
+     "weights": "body"
+    },
+    {
+     "name": "arm_L",
+     "file": "hide_arm_L.png",
+     "kind": "replace",
+     "weights": "arm_L"
+    },
+    {
+     "name": "arm_R",
+     "file": "hide_arm_R.png",
+     "kind": "replace",
+     "weights": "arm_R"
+    },
+    {
+     "name": "head",
+     "kind": "reorder",
+     "order": 69
     },
     {
      "name": "head_back",
@@ -378,11 +970,13 @@
      "y": 118,
      "scale": 2.7,
      "rot": 0,
-     "order": 69
+     "order": 66
     },
     {
      "name": "head_front",
-     "file": "head_front.png",
+     "file": "head_front_fit.png",
+     "fitFrom": "head_front.png",
+     "window": "head_front_window.png",
      "kind": "rigid",
      "bone": "head",
      "x": 645,
@@ -390,6 +984,17 @@
      "scale": 2.7,
      "rot": 0,
      "order": 75
+    },
+    {
+     "name": "head_window",
+     "file": "head_front_window.png",
+     "kind": "rigid",
+     "bone": "head",
+     "x": 645,
+     "y": 118,
+     "scale": 2.7,
+     "rot": 0,
+     "order": 67
     },
     {
      "name": "back",
@@ -411,20 +1016,88 @@
    "hero": "hero_void_pirate",
    "layers": [
     {
-     "name": "body",
-     "file": "body.png",
+     "name": "torso",
+     "file": "torso_fit.png",
+     "fitFrom": "torso.png",
+     "fitTo": "body",
+     "margin": 14,
+     "stretchY": 1.297,
      "kind": "skinned",
+     "weights": "body",
      "bones": [
       "hips",
       "belly",
       "chest",
-      "neck"
+      "neck",
+      "head",
+      "tail1",
+      "tail2",
+      "tail3"
      ],
      "x": 615,
-     "y": 760.1,
+     "y": 810.0,
      "scale": 2.09,
      "rot": 0,
-     "order": 65
+     "order": 70
+    },
+    {
+     "name": "sleeve_L",
+     "file": "sleeve_L_fit.png",
+     "fitFrom": "sleeve_L.png",
+     "fitTo": "arm_L",
+     "margin": 10,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 440.3,
+     "y": 655.3,
+     "scale": 2.09,
+     "rot": -67.4,
+     "order": 62
+    },
+    {
+     "name": "sleeve_R",
+     "file": "sleeve_R_fit.png",
+     "fitFrom": "sleeve_R.png",
+     "fitTo": "arm_R",
+     "margin": 10,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 795.5,
+     "y": 653.3,
+     "scale": 2.09,
+     "rot": 67.4,
+     "order": 42
+    },
+    {
+     "name": "body",
+     "file": "hide_body.png",
+     "kind": "replace",
+     "weights": "body"
+    },
+    {
+     "name": "arm_L",
+     "file": "hide_arm_L.png",
+     "kind": "replace",
+     "weights": "arm_L"
+    },
+    {
+     "name": "arm_R",
+     "file": "hide_arm_R.png",
+     "kind": "replace",
+     "weights": "arm_R"
+    },
+    {
+     "name": "head",
+     "kind": "reorder",
+     "order": 69
     },
     {
      "name": "head",
@@ -435,7 +1108,7 @@
      "y": 96.8,
      "scale": 2.4,
      "rot": 0,
-     "order": 75
+     "order": 67
     },
     {
      "name": "back",

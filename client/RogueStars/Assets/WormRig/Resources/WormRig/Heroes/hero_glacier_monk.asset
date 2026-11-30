@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: RogueStars.WormRig::RogueStars.WormRig.WormHeroSkin
   heroId: hero_glacier_monk
   layers:
-  - name: body
-    sprite: {fileID: 21300000, guid: 9840b28eb689f4a2aa7e8678df5cb042, type: 3}
+  - name: torso
+    sprite: {fileID: 21300000, guid: 5a4fc4719ae7746d9954e510eb961aab, type: 3}
     kind: 1
     bone: 
     bones:
@@ -23,11 +23,115 @@ MonoBehaviour:
     - belly
     - chest
     - neck
-    localPosition: {x: 0.0375, y: 0.86925006, z: 0}
+    - head
+    - tail1
+    - tail2
+    - tail3
+    localPosition: {x: 0.0375, y: 0.815, z: 0}
     localRotation: 0
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
-    sortingOrder: 65
+    sortingOrder: 70
+    stiffness: 0
+    damping: 0
+    maxAngle: 0
+    springLength: 0
+    bob: 0
+    period: 0
+  - name: sleeve_L
+    sprite: {fileID: 21300000, guid: c99977890a4504bd09109ab9e8f81e8c, type: 3}
+    kind: 1
+    bone: 
+    bones:
+    - upper_L
+    - fore_L
+    localPosition: {x: -0.33699998, y: 1.2344999, z: 0}
+    localRotation: -59.3
+    spriteOffset: {x: 0, y: 0, z: 0}
+    spriteRotation: 0
+    sortingOrder: 62
+    stiffness: 0
+    damping: 0
+    maxAngle: 0
+    springLength: 0
+    bob: 0
+    period: 0
+  - name: sleeve_R
+    sprite: {fileID: 21300000, guid: fc29315bb266346dea18f760a72b6202, type: 3}
+    kind: 1
+    bone: 
+    bones:
+    - upper_R
+    - fore_R
+    localPosition: {x: 0.42725006, y: 1.23875, z: 0}
+    localRotation: 59.4
+    spriteOffset: {x: 0, y: 0, z: 0}
+    spriteRotation: 0
+    sortingOrder: 42
+    stiffness: 0
+    damping: 0
+    maxAngle: 0
+    springLength: 0
+    bob: 0
+    period: 0
+  - name: body
+    sprite: {fileID: 21300000, guid: 62f4ba15222834d8e9d85fd1159d5522, type: 3}
+    kind: 4
+    bone: 
+    bones: []
+    localPosition: {x: 0, y: 0, z: 0}
+    localRotation: 0
+    spriteOffset: {x: 0, y: 0, z: 0}
+    spriteRotation: 0
+    sortingOrder: 0
+    stiffness: 0
+    damping: 0
+    maxAngle: 0
+    springLength: 0
+    bob: 0
+    period: 0
+  - name: arm_L
+    sprite: {fileID: 21300000, guid: 10d8103eb5b33487db1c4ab8627eb3a8, type: 3}
+    kind: 4
+    bone: 
+    bones: []
+    localPosition: {x: 0, y: 0, z: 0}
+    localRotation: 0
+    spriteOffset: {x: 0, y: 0, z: 0}
+    spriteRotation: 0
+    sortingOrder: 0
+    stiffness: 0
+    damping: 0
+    maxAngle: 0
+    springLength: 0
+    bob: 0
+    period: 0
+  - name: arm_R
+    sprite: {fileID: 21300000, guid: 444ceee67f7184643845b129225fd444, type: 3}
+    kind: 4
+    bone: 
+    bones: []
+    localPosition: {x: 0, y: 0, z: 0}
+    localRotation: 0
+    spriteOffset: {x: 0, y: 0, z: 0}
+    spriteRotation: 0
+    sortingOrder: 0
+    stiffness: 0
+    damping: 0
+    maxAngle: 0
+    springLength: 0
+    bob: 0
+    period: 0
+  - name: head
+    sprite: {fileID: 0}
+    kind: 5
+    bone: 
+    bones: []
+    localPosition: {x: 0, y: 0, z: 0}
+    localRotation: 0
+    spriteOffset: {x: 0, y: 0, z: 0}
+    spriteRotation: 0
+    sortingOrder: 69
     stiffness: 0
     damping: 0
     maxAngle: 0
@@ -66,3 +170,4 @@ MonoBehaviour:
     springLength: 0
     bob: 0.04
     period: 2.2
+  hideAntennae: 0

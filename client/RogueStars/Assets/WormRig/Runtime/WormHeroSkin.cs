@@ -28,6 +28,11 @@ namespace RogueStars.WormRig
             Spring,
             /// <summary>Floats beside the worm with a slow bob (pets, beads, sparks).</summary>
             Float,
+            /// <summary>Swaps the sprite of base part <c>part_&lt;name&gt;</c> (a copy with the area under the garment
+            /// hidden, same bones and skin weights).</summary>
+            Replace,
+            /// <summary>Moves base part <c>part_&lt;name&gt;</c> to <see cref="Layer.sortingOrder"/> (no sprite).</summary>
+            Reorder,
         }
 
         [System.Serializable]
@@ -54,6 +59,11 @@ namespace RogueStars.WormRig
 
         public string heroId;
         public Layer[] layers;
+        [Tooltip("Headwear: the antennae (sprites, springs, tip glows) are off.")]
+        public bool hideAntennae;
+
+        static readonly string[] Antennae = { "part_antenna_L", "part_antenna_R", "glowAL", "glowAR" };
+        static readonly string[] AntennaBones = { "antL1", "antL2", "antR1", "antR2" };
 
         /// <summary>The costume of hero <paramref name="heroId"/>, or null (base worm / no costume built).</summary>
         public static WormHeroSkin Load(string heroId) =>
@@ -75,8 +85,24 @@ namespace RogueStars.WormRig
             var floats = new List<WormCostume.Bob>();
             int layer = partsRoot.gameObject.layer;
 
+            if (hideAntennae)
+            {
+                foreach (string n in Antennae)
+                    if (bones.TryGetValue(n, out Transform t)) t.gameObject.SetActive(false);
+                foreach (string n in AntennaBones)
+                    if (bones.TryGetValue(n, out Transform t) && t.TryGetComponent(out WormSpring spring)) spring.enabled = false;
+            }
+
             foreach (Layer l in layers)
             {
+                if (l.kind == Kind.Replace || l.kind == Kind.Reorder)
+                {
+                    Transform part = partsRoot.Find("part_" + l.name);
+                    if (part == null || !part.TryGetComponent(out SpriteRenderer baseSr)) continue;
+                    if (l.kind == Kind.Reorder) baseSr.sortingOrder = l.sortingOrder;
+                    else if (l.sprite != null) baseSr.sprite = l.sprite;
+                    continue;
+                }
                 if (l.sprite == null) continue;
                 SpriteRenderer sr;
                 if (l.kind == Kind.Skinned)
