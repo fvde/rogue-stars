@@ -39,12 +39,14 @@ MonoBehaviour:
     bob: 0
     period: 0
   - name: sleeve_L
-    sprite: {fileID: 21300000, guid: f70fd42cbce454b83932e699468da2e1, type: 3}
-    kind: 0
-    bone: upper_L
-    bones: []
-    localPosition: {x: 0.24627268, y: -0.0052293427, z: 0}
-    localRotation: 98.06999
+    sprite: {fileID: 21300000, guid: ecf579b176e6d4122983f0f1c172d792, type: 3}
+    kind: 1
+    bone: 
+    bones:
+    - upper_L
+    - fore_L
+    localPosition: {x: -0.43167505, y: 1.2550999, z: 0}
+    localRotation: 0
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
     sortingOrder: 65
@@ -55,12 +57,14 @@ MonoBehaviour:
     bob: 0
     period: 0
   - name: sleeve_R
-    sprite: {fileID: 21300000, guid: 4edb5cf5259aa4241a2b2b0f2a0995b2, type: 3}
-    kind: 0
-    bone: upper_R
-    bones: []
-    localPosition: {x: 0.2517727, y: 0.020649016, z: 0}
-    localRotation: 71.93001
+    sprite: {fileID: 21300000, guid: 5636f59f5a5774afc834770026dc1fa3, type: 3}
+    kind: 1
+    bone: 
+    bones:
+    - upper_R
+    - fore_R
+    localPosition: {x: 0.55434996, y: 1.258775, z: 0}
+    localRotation: 0
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
     sortingOrder: 65
@@ -155,46 +159,16 @@ MonoBehaviour:
     kind: 0
     bone: head
     bones: []
-    localPosition: {x: 0.76750034, y: -0.014999982, z: 0}
+    localPosition: {x: 0.83000016, y: 0.06000002, z: 0}
     localRotation: 270
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
-    sortingOrder: 62
+    sortingOrder: 75
     stiffness: 0
     damping: 0
     maxAngle: 0
     springLength: 0
     bob: 0
     period: 0
-  - name: prop_alien_pet
-    sprite: {fileID: 21300000, guid: eff2a5c94e6334756ba926e450737136, type: 3}
-    kind: 3
-    bone: Base
-    bones: []
-    localPosition: {x: -0.825, y: 1.79, z: 0}
-    localRotation: 0
-    spriteOffset: {x: 0, y: 0, z: 0}
-    spriteRotation: 0
-    sortingOrder: -3
-    stiffness: 0
-    damping: 0
-    maxAngle: 0
-    springLength: 0
-    bob: 0.04
-    period: 2.2
   hideAntennae: 1
-  arms:
-  - side: L
-    baseUpper: 127.99551
-    baseFore: 0.6669136
-    upperRest: 179.85693
-    foreRest: 0
-    upperLength: 0.2362625
-    foreLength: 0.2362625
-  - side: R
-    baseUpper: 246.6228
-    baseFore: 0.3403523
-    upperRest: 205.99692
-    foreRest: 0
-    upperLength: 0.23475
-    foreLength: 0.23475
+  arms: []

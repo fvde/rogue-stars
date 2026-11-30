@@ -39,12 +39,14 @@ MonoBehaviour:
     bob: 0
     period: 0
   - name: sleeve_L
-    sprite: {fileID: 21300000, guid: 494c94791559047f0a7dae3f7d7f0743, type: 3}
-    kind: 0
-    bone: upper_L
-    bones: []
-    localPosition: {x: 0.24984147, y: 0.003529191, z: 0}
-    localRotation: 90.15
+    sprite: {fileID: 21300000, guid: a2c813fb687844301b8be9342d853acf, type: 3}
+    kind: 1
+    bone: 
+    bones:
+    - upper_L
+    - fore_L
+    localPosition: {x: -0.4292, y: 1.2342751, z: 0}
+    localRotation: 0
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
     sortingOrder: 65
@@ -55,12 +57,14 @@ MonoBehaviour:
     bob: 0
     period: 0
   - name: sleeve_R
-    sprite: {fileID: 21300000, guid: 760fdee5bcb744ddabed6f880f975c50, type: 3}
-    kind: 0
-    bone: upper_R
-    bones: []
-    localPosition: {x: 0.2507131, y: -0.0008256212, z: 0}
-    localRotation: 88.27999
+    sprite: {fileID: 21300000, guid: beaa726726bb648e78409fb7b0d45825, type: 3}
+    kind: 1
+    bone: 
+    bones:
+    - upper_R
+    - fore_R
+    localPosition: {x: 0.49445006, y: 1.2327499, z: 0}
+    localRotation: 0
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
     sortingOrder: 65
@@ -155,11 +159,11 @@ MonoBehaviour:
     kind: 0
     bone: head
     bones: []
-    localPosition: {x: 0.90500003, y: -0.02000006, z: 0}
+    localPosition: {x: 0.8800004, y: -0.019999973, z: 0}
     localRotation: 270
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
-    sortingOrder: 62
+    sortingOrder: 75
     stiffness: 0
     damping: 0
     maxAngle: 0
@@ -171,8 +175,8 @@ MonoBehaviour:
     kind: 0
     bone: hand_R
     bones: []
-    localPosition: {x: 0.05505178, y: 0.032315243, z: 0}
-    localRotation: 71.69762
+    localPosition: {x: 0.22124042, y: 0.11350758, z: 0}
+    localRotation: 14.381395
     spriteOffset: {x: 0, y: 0, z: 0}
     spriteRotation: 0
     sortingOrder: 66
@@ -183,18 +187,4 @@ MonoBehaviour:
     bob: 0
     period: 0
   hideAntennae: 1
-  arms:
-  - side: L
-    baseUpper: 127.99551
-    baseFore: 0.6669136
-    upperRest: 187.77693
-    foreRest: 0
-    upperLength: 0.2420875
-    foreLength: 0.2420875
-  - side: R
-    baseUpper: 246.6228
-    baseFore: 0.3403523
-    upperRest: 189.64694
-    foreRest: 0
-    upperLength: 0.24290001
-    foreLength: 0.24290001
+  arms: []

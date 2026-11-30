@@ -27,23 +27,35 @@
     },
     {
      "name": "sleeve_L",
-     "file": "sleeve_L.png",
-     "kind": "rigid",
-     "bone": "upper_L",
-     "x": 473.98,
-     "y": 733.64,
-     "scale": 1.8,
+     "file": "sleeve_L_turned.png",
+     "turnFrom": "sleeve_L.png",
+     "turn": -44.26,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 432.34,
+     "y": 625.6,
+     "scale": 2.18,
      "rot": 0,
      "order": 65
     },
     {
      "name": "sleeve_R",
-     "file": "sleeve_R.png",
-     "kind": "rigid",
-     "bone": "upper_R",
-     "x": 778.7,
-     "y": 735.3,
-     "scale": 1.8,
+     "file": "sleeve_R_turned.png",
+     "turnFrom": "sleeve_R.png",
+     "turn": 38.9,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 813.32,
+     "y": 629.72,
+     "scale": 2.19,
      "rot": 0,
      "order": 65
     },
@@ -74,38 +86,43 @@
      "order": 68
     },
     {
-     "name": "head",
-     "file": "head.png",
      "kind": "rigid",
      "bone": "head",
      "x": 625,
-     "y": 250,
+     "y": 255,
      "scale": 2.5,
      "rot": 0,
+     "splitFrom": "head.png",
+     "inset": 18,
+     "name": "head_back",
+     "file": "head_back.png",
+     "part": "back",
      "order": 62
+    },
+    {
+     "kind": "rigid",
+     "bone": "head",
+     "x": 625,
+     "y": 255,
+     "scale": 2.5,
+     "rot": 0,
+     "splitFrom": "head.png",
+     "inset": 18,
+     "name": "head_front",
+     "file": "head_front.png",
+     "part": "front",
+     "order": 75
     },
     {
      "name": "prop_potion",
      "file": "prop_potion.png",
      "kind": "rigid",
      "bone": "hand_R",
-     "x": 817.08,
-     "y": 846.8,
-     "scale": 1.3,
+     "x": 1000,
+     "y": 640,
+     "scale": 1.5,
      "rot": 0,
      "order": 66
-    }
-   ],
-   "arms": [
-    {
-     "side": "L",
-     "angle": -97.39,
-     "length": 216.75
-    },
-    {
-     "side": "R",
-     "angle": -78.22,
-     "length": 216.75
     }
    ]
   },
@@ -136,23 +153,35 @@
     },
     {
      "name": "sleeve_L",
-     "file": "sleeve_L.png",
-     "kind": "rigid",
-     "bone": "upper_L",
-     "x": 484.1,
-     "y": 717.24,
-     "scale": 1.8,
+     "file": "sleeve_L_turned.png",
+     "turnFrom": "sleeve_L.png",
+     "turn": -39.57,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 427.33,
+     "y": 633.96,
+     "scale": 2.25,
      "rot": 0,
      "order": 65
     },
     {
      "name": "sleeve_R",
-     "file": "sleeve_R.png",
-     "kind": "rigid",
-     "bone": "upper_R",
-     "x": 783.09,
-     "y": 715.18,
-     "scale": 1.8,
+     "file": "sleeve_R_turned.png",
+     "turnFrom": "sleeve_R.png",
+     "turn": 29.51,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 821.74,
+     "y": 632.49,
+     "scale": 2.31,
      "rot": 0,
      "order": 65
     },
@@ -187,36 +216,11 @@
      "file": "head.png",
      "kind": "rigid",
      "bone": "head",
-     "x": 620,
-     "y": 205,
-     "scale": 2.5,
+     "x": 590,
+     "y": 180,
+     "scale": 3.38,
      "rot": 0,
-     "order": 62
-    },
-    {
-     "name": "prop_alien_pet",
-     "file": "prop_alien_pet.png",
-     "kind": "float",
-     "bone": "Base",
-     "x": 270,
-     "y": 420,
-     "scale": 1.4,
-     "rot": 0,
-     "order": -3,
-     "bob": 16,
-     "period": 2.2
-    }
-   ],
-   "arms": [
-    {
-     "side": "L",
-     "angle": -98.07,
-     "length": 189.01
-    },
-    {
-     "side": "R",
-     "angle": -71.93,
-     "length": 187.8
+     "order": 75
     }
    ]
   },
@@ -247,23 +251,35 @@
     },
     {
      "name": "sleeve_L",
-     "file": "sleeve_L.png",
-     "kind": "rigid",
-     "bone": "upper_L",
-     "x": 501.15,
-     "y": 719.94,
-     "scale": 1.8,
+     "file": "sleeve_L_turned.png",
+     "turnFrom": "sleeve_L.png",
+     "turn": -48.94,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 428.32,
+     "y": 642.29,
+     "scale": 2.09,
      "rot": 0,
      "order": 65
     },
     {
      "name": "sleeve_R",
-     "file": "sleeve_R.png",
-     "kind": "rigid",
-     "bone": "upper_R",
-     "x": 746.68,
-     "y": 722.25,
-     "scale": 1.8,
+     "file": "sleeve_R_turned.png",
+     "turnFrom": "sleeve_R.png",
+     "turn": 52.1,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 797.78,
+     "y": 642.9,
+     "scale": 2.36,
      "rot": 0,
      "order": 65
     },
@@ -299,33 +315,21 @@
      "kind": "rigid",
      "bone": "head",
      "x": 622,
-     "y": 150,
-     "scale": 2.5,
+     "y": 160,
+     "scale": 2.34,
      "rot": 0,
-     "order": 62
+     "order": 75
     },
     {
      "name": "prop_ladle",
      "file": "prop_ladle.png",
      "kind": "rigid",
      "bone": "hand_R",
-     "x": 769.02,
-     "y": 833.08,
-     "scale": 1.4,
+     "x": 990,
+     "y": 690,
+     "scale": 1.6,
      "rot": 0,
      "order": 66
-    }
-   ],
-   "arms": [
-    {
-     "side": "L",
-     "angle": -90.15,
-     "length": 193.67
-    },
-    {
-     "side": "R",
-     "angle": -88.28,
-     "length": 194.32
     }
    ]
   },
@@ -356,23 +360,35 @@
     },
     {
      "name": "sleeve_L",
-     "file": "sleeve_L.png",
-     "kind": "rigid",
-     "bone": "upper_L",
-     "x": 479.63,
-     "y": 725.69,
-     "scale": 1.8,
+     "file": "sleeve_L_turned.png",
+     "turnFrom": "sleeve_L.png",
+     "turn": -42.87,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 434.63,
+     "y": 635.98,
+     "scale": 2.12,
      "rot": 0,
      "order": 65
     },
     {
      "name": "sleeve_R",
-     "file": "sleeve_R.png",
-     "kind": "rigid",
-     "bone": "upper_R",
-     "x": 770.88,
-     "y": 727.38,
-     "scale": 1.8,
+     "file": "sleeve_R_turned.png",
+     "turnFrom": "sleeve_R.png",
+     "turn": 37.93,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 819.0,
+     "y": 636.13,
+     "scale": 2.03,
      "rot": 0,
      "order": 65
     },
@@ -415,18 +431,6 @@
      "bob": 16,
      "period": 2.2
     }
-   ],
-   "arms": [
-    {
-     "side": "L",
-     "angle": -98.96,
-     "length": 207.32
-    },
-    {
-     "side": "R",
-     "angle": -79.38,
-     "length": 208.39
-    }
    ]
   },
   {
@@ -456,23 +460,35 @@
     },
     {
      "name": "sleeve_L",
-     "file": "sleeve_L.png",
-     "kind": "rigid",
-     "bone": "upper_L",
-     "x": 493.29,
-     "y": 716.95,
-     "scale": 1.8,
+     "file": "sleeve_L_turned.png",
+     "turnFrom": "sleeve_L.png",
+     "turn": -48.62,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 450.49,
+     "y": 633.33,
+     "scale": 2.6,
      "rot": 0,
      "order": 65
     },
     {
      "name": "sleeve_R",
-     "file": "sleeve_R.png",
-     "kind": "rigid",
-     "bone": "upper_R",
-     "x": 764.99,
-     "y": 720.19,
-     "scale": 1.8,
+     "file": "sleeve_R_turned.png",
+     "turnFrom": "sleeve_R.png",
+     "turn": 42.35,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 803.83,
+     "y": 629.44,
+     "scale": 2.51,
      "rot": 0,
      "order": 65
     },
@@ -503,15 +519,32 @@
      "order": 68
     },
     {
-     "name": "head",
-     "file": "head.png",
      "kind": "rigid",
      "bone": "head",
      "x": 625,
-     "y": 260,
+     "y": 262,
      "scale": 2.6,
      "rot": 0,
+     "splitFrom": "head.png",
+     "inset": 18,
+     "name": "head_back",
+     "file": "head_back.png",
+     "part": "back",
      "order": 62
+    },
+    {
+     "kind": "rigid",
+     "bone": "head",
+     "x": 625,
+     "y": 262,
+     "scale": 2.6,
+     "rot": 0,
+     "splitFrom": "head.png",
+     "inset": 18,
+     "name": "head_front",
+     "file": "head_front.png",
+     "part": "front",
+     "order": 75
     },
     {
      "name": "back",
@@ -532,23 +565,11 @@
      "file": "prop_hourglass.png",
      "kind": "rigid",
      "bone": "hand_R",
-     "x": 798.86,
-     "y": 824.59,
-     "scale": 1.4,
+     "x": 995,
+     "y": 640,
+     "scale": 1.6,
      "rot": 0,
      "order": 66
-    }
-   ],
-   "arms": [
-    {
-     "side": "L",
-     "angle": -94.34,
-     "length": 186.91
-    },
-    {
-     "side": "R",
-     "angle": -81.28,
-     "length": 190.7
     }
    ]
   },
@@ -579,23 +600,35 @@
     },
     {
      "name": "sleeve_L",
-     "file": "sleeve_L.png",
-     "kind": "rigid",
-     "bone": "upper_L",
-     "x": 471.99,
-     "y": 727.0,
-     "scale": 1.8,
+     "file": "sleeve_L_turned.png",
+     "turnFrom": "sleeve_L.png",
+     "turn": -37.96,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 427.22,
+     "y": 640.16,
+     "scale": 1.96,
      "rot": 0,
      "order": 65
     },
     {
      "name": "sleeve_R",
-     "file": "sleeve_R.png",
-     "kind": "rigid",
-     "bone": "upper_R",
-     "x": 771.7,
-     "y": 728.68,
-     "scale": 1.8,
+     "file": "sleeve_R_turned.png",
+     "turnFrom": "sleeve_R.png",
+     "turn": 39.21,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 805.58,
+     "y": 642.9,
+     "scale": 2.1,
      "rot": 0,
      "order": 65
     },
@@ -626,15 +659,32 @@
      "order": 68
     },
     {
-     "name": "head",
-     "file": "head.png",
      "kind": "rigid",
      "bone": "head",
-     "x": 650,
-     "y": 260,
+     "x": 645,
+     "y": 262,
      "scale": 2.4,
      "rot": 0,
+     "splitFrom": "head.png",
+     "inset": 18,
+     "name": "head_back",
+     "file": "head_back.png",
+     "part": "back",
      "order": 62
+    },
+    {
+     "kind": "rigid",
+     "bone": "head",
+     "x": 645,
+     "y": 262,
+     "scale": 2.4,
+     "rot": 0,
+     "splitFrom": "head.png",
+     "inset": 18,
+     "name": "head_front",
+     "file": "head_front.png",
+     "part": "front",
+     "order": 75
     },
     {
      "name": "prop_throwing_star",
@@ -648,18 +698,6 @@
      "order": -3,
      "bob": 16,
      "period": 2.2
-    }
-   ],
-   "arms": [
-    {
-     "side": "L",
-     "angle": -102.86,
-     "length": 211.49
-    },
-    {
-     "side": "R",
-     "angle": -76.42,
-     "length": 211.56
     }
    ]
   },
@@ -690,23 +728,35 @@
     },
     {
      "name": "sleeve_L",
-     "file": "sleeve_L.png",
-     "kind": "rigid",
-     "bone": "upper_L",
-     "x": 469.53,
-     "y": 726.44,
-     "scale": 1.8,
+     "file": "sleeve_L_turned.png",
+     "turnFrom": "sleeve_L.png",
+     "turn": -41.24,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 423.47,
+     "y": 647.18,
+     "scale": 1.87,
      "rot": 0,
      "order": 65
     },
     {
      "name": "sleeve_R",
-     "file": "sleeve_R.png",
-     "kind": "rigid",
-     "bone": "upper_R",
-     "x": 777.75,
-     "y": 728.48,
-     "scale": 1.8,
+     "file": "sleeve_R_turned.png",
+     "turnFrom": "sleeve_R.png",
+     "turn": 38.14,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 814.17,
+     "y": 651.9,
+     "scale": 1.91,
      "rot": 0,
      "order": 65
     },
@@ -741,11 +791,11 @@
      "file": "head.png",
      "kind": "rigid",
      "bone": "head",
-     "x": 620,
-     "y": 200,
-     "scale": 2.6,
+     "x": 640,
+     "y": 180,
+     "scale": 3.24,
      "rot": 0,
-     "order": 62
+     "order": 75
     },
     {
      "name": "back",
@@ -760,18 +810,6 @@
      "stiffness": 260,
      "damping": 0.35,
      "maxAngle": 10
-    }
-   ],
-   "arms": [
-    {
-     "side": "L",
-     "angle": -102.88,
-     "length": 209.74
-    },
-    {
-     "side": "R",
-     "angle": -73.8,
-     "length": 211.87
     }
    ]
   },
@@ -802,23 +840,35 @@
     },
     {
      "name": "sleeve_L",
-     "file": "sleeve_L.png",
-     "kind": "rigid",
-     "bone": "upper_L",
-     "x": 478.73,
-     "y": 720.52,
-     "scale": 1.8,
+     "file": "sleeve_L_turned.png",
+     "turnFrom": "sleeve_L.png",
+     "turn": -40.96,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 429.49,
+     "y": 632.51,
+     "scale": 2.25,
      "rot": 0,
      "order": 65
     },
     {
      "name": "sleeve_R",
-     "file": "sleeve_R.png",
-     "kind": "rigid",
-     "bone": "upper_R",
-     "x": 761.98,
-     "y": 721.31,
-     "scale": 1.8,
+     "file": "sleeve_R_turned.png",
+     "turnFrom": "sleeve_R.png",
+     "turn": 42.34,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 809.03,
+     "y": 633.77,
+     "scale": 2.31,
      "rot": 0,
      "order": 65
     },
@@ -853,11 +903,11 @@
      "file": "head.png",
      "kind": "rigid",
      "bone": "head",
-     "x": 622,
-     "y": 190,
-     "scale": 2.6,
+     "x": 652,
+     "y": 195,
+     "scale": 3.64,
      "rot": 0,
-     "order": 62
+     "order": 75
     },
     {
      "name": "back",
@@ -872,18 +922,6 @@
      "stiffness": 260,
      "damping": 0.35,
      "maxAngle": 10
-    }
-   ],
-   "arms": [
-    {
-     "side": "L",
-     "angle": -98.99,
-     "length": 194.88
-    },
-    {
-     "side": "R",
-     "angle": -82.36,
-     "length": 194.46
     }
    ]
   },
@@ -914,23 +952,35 @@
     },
     {
      "name": "sleeve_L",
-     "file": "sleeve_L.png",
-     "kind": "rigid",
-     "bone": "upper_L",
-     "x": 488.49,
-     "y": 724.17,
-     "scale": 1.8,
+     "file": "sleeve_L_turned.png",
+     "turnFrom": "sleeve_L.png",
+     "turn": -45.51,
+     "kind": "skinned",
+     "weights": "arm_L",
+     "bones": [
+      "upper_L",
+      "fore_L"
+     ],
+     "x": 433.65,
+     "y": 630.73,
+     "scale": 2.21,
      "rot": 0,
      "order": 65
     },
     {
      "name": "sleeve_R",
-     "file": "sleeve_R.png",
-     "kind": "rigid",
-     "bone": "upper_R",
-     "x": 756.84,
-     "y": 726.21,
-     "scale": 1.8,
+     "file": "sleeve_R_turned.png",
+     "turnFrom": "sleeve_R.png",
+     "turn": 45.22,
+     "kind": "skinned",
+     "weights": "arm_R",
+     "bones": [
+      "upper_R",
+      "fore_R"
+     ],
+     "x": 808.86,
+     "y": 631.45,
+     "scale": 2.25,
      "rot": 0,
      "order": 65
     },
@@ -965,11 +1015,11 @@
      "file": "head.png",
      "kind": "rigid",
      "bone": "head",
-     "x": 630,
-     "y": 170,
-     "scale": 2.4,
+     "x": 635,
+     "y": 190,
+     "scale": 3.0,
      "rot": 0,
-     "order": 62
+     "order": 75
     },
     {
      "name": "back",
@@ -984,18 +1034,6 @@
      "stiffness": 260,
      "damping": 0.35,
      "maxAngle": 10
-    }
-   ],
-   "arms": [
-    {
-     "side": "L",
-     "angle": -94.17,
-     "length": 202.21
-    },
-    {
-     "side": "R",
-     "angle": -85.79,
-     "length": 202.61
     }
    ]
   }
