@@ -69,18 +69,38 @@ namespace RogueStars.Client.UiKit
         }
 
         /// <summary>
-        /// A tag on a ribbon (<c>01 ribbon_&lt;colour&gt;</c>: cyan, gold, green, purple, blue, pink, amber, red: the owner's clean 01 ribbon_red), the
-        /// outlined text inside the ribbon's face. In a layout it takes <paramref name="w"/> × <paramref name="h"/>.
+        /// Where a tag's text sits on the <c>01 ribbon_*</c> remasters (fractions of the drawn sprite, y up): the tail curls under
+        /// the band's left end, the band rises to the right (≈ 0.29–0.77 high at x 0.3, 0.41–0.95 at x 0.85) and ends in a notch at
+        /// x ≈ 0.92; the box is centred on the band's middle (x ≈ 0.53, y ≈ 0.6) and as high as the band there (the outlined text may
+        /// touch the band's rim at its ends, never the tail).
+        /// </summary>
+        public static readonly Vector2 TagTextMin = new Vector2(0.2f, 0.36f), TagTextMax = new Vector2(0.86f, 0.84f);
+
+        /// <summary>
+        /// A tag on a ribbon (<c>01 ribbon_&lt;colour&gt;</c>: cyan, gold, green, purple, blue, pink, amber, red), the outlined text
+        /// centred on the ribbon's front band (<see cref="TagTextMin"/>). The ribbon keeps its aspect inside the rect, so the text
+        /// sits in "Face" (the drawn ribbon's box: an aspect fitter with the sprite's aspect), not in the rect. In a layout it takes
+        /// <paramref name="w"/> × <paramref name="h"/>. Children: "Face/Text".
         /// </summary>
         public static RectTransform Tag(Transform parent, string colour, string text, float w, float h, string name = null)
         {
             var img = Piece(parent, Kit3Art.Banners + "ribbon_" + colour, name ?? "Tag:" + text);
             Ui.Size(img.rectTransform, w, h, 0, 0);
-            var t = KitLabel.Label(img.transform, text, h * 0.42f, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Text", false);
-            // the face of the ribbon (the tail hangs at the lower left)
-            t.rectTransform.anchorMin = new Vector2(0.2f, 0.26f); t.rectTransform.anchorMax = new Vector2(0.95f, 0.9f);
+            img.rectTransform.sizeDelta = new Vector2(w, h); // outside a layout (ignoreLayout) the rect is w × h too
+            var face = Ui.Rect(img.transform, "Face");
+            face.anchorMin = Vector2.zero; face.anchorMax = Vector2.one; face.offsetMin = face.offsetMax = Vector2.zero;
+            float aspect = img.sprite != null ? img.sprite.rect.width / img.sprite.rect.height : 0;
+            if (aspect > 0)
+            {
+                var fit = face.gameObject.AddComponent<AspectRatioFitter>();
+                fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+                fit.aspectRatio = aspect;
+            }
+            float faceH = aspect > 0 ? Mathf.Min(h, w / aspect) : h;
+            var t = KitLabel.Label(face, text, faceH * 0.42f, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Text", false);
+            t.rectTransform.anchorMin = TagTextMin; t.rectTransform.anchorMax = TagTextMax;
             t.rectTransform.offsetMin = t.rectTransform.offsetMax = Vector2.zero;
-            KitLabel.Fit(t, h * 0.24f);
+            KitLabel.Fit(t, faceH * 0.24f);
             return img.rectTransform;
         }
 

@@ -225,7 +225,7 @@ namespace RogueStars.Client.Screens
             var mascot = KitShop.Piece(holder, Kit3Art.Shop + "mascot_worm", "Mascot");
             var mrt = mascot.rectTransform;
             mrt.anchorMin = mrt.anchorMax = mrt.pivot = new Vector2(0.5f, 0.5f);
-            mrt.sizeDelta = new Vector2(280, 264); mrt.anchoredPosition = new Vector2(-300, -20);
+            mrt.sizeDelta = new Vector2(250, 320); mrt.anchoredPosition = new Vector2(-300, -10); // the mascot's aspect (0.78:1)
             if (Application.isPlaying) UiBob.On(mrt, 6, 2.4f);
             KitShop.Sticker(holder, "burst_gold", "x2", 140, new Vector2(0.5f, 0.5f), new Vector2(350, 120), "Burst");
         }
@@ -409,7 +409,7 @@ namespace RogueStars.Client.Screens
             if (p.Schedule != null && p.Schedule.TryActive(Now, out _, out long end))
             {
                 var t = KitShop.Tag(row, "amber", "", 250, 62, "Tag:Ends");
-                Live(t.Find("Text").GetComponent<TMPro.TMP_Text>(), () => Fmt.Duration(end - Now) + " left");
+                Live(t.Find("Face/Text").GetComponent<TMPro.TMP_Text>(), () => Fmt.Duration(end - Now) + " left");
                 n++;
             }
             if (n == 0) Ui.DestroyGo(row.gameObject);
