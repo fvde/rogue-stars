@@ -244,6 +244,7 @@ namespace RogueStars.Client.Screens
             trt.sizeDelta = new Vector2(960, 280) * _k;
             float titleY = Kind == StoryKind.Biomass ? _H * 0.36f : _H * 0.24f; // the Biomass story: clear of the floating god worm
             trt.anchoredPosition = new Vector2(0, titleY) * _k;
+            trt.localScale = Vector3.zero; // pops in from nothing (never a frame at full size first)
             title.textWrappingMode = TMPro.TextWrappingModes.Normal;
             Button b = RSControls.Available
                 ? RSControls.Button(_end, actionText, Act, RSColor.Green, 640 * _k, 160 * _k, true, null, 64 * _k, "GetParts").Button
@@ -253,6 +254,8 @@ namespace RogueStars.Client.Screens
             brt.sizeDelta = new Vector2(640, 160) * _k;
             brt.anchoredPosition = new Vector2(0, titleY - 260) * _k;
             var le = b.GetComponent<LayoutElement>(); if (le != null) le.ignoreLayout = true;
+            brt.localScale = Vector3.zero;
+            b.interactable = false;
             ActionButton = b;
             float t0 = _t;
             _updates.Add(t =>
@@ -595,9 +598,11 @@ namespace RogueStars.Client.Screens
         }
 
         // the worm's way: from the front left (large) to the foot of the fridge (small: far away)
-        private Vector2 CrawlFrom => new Vector2(-330, -_H / 2 + 330);
+        private Vector2 CrawlFrom => new Vector2(-220, -_H / 2 + 520);
         private Vector2 CrawlTo => FridgeBase + new Vector2(-_fridgeW * 0.95f, 40);
-        private const float CrawlFar = 0.42f;
+        private const float CrawlFar = 0.5f;
+        /// <summary>The crawling worm's width up front (owner, 2026-12-01: twice the first cut, still shrinking towards the fridge).</summary>
+        private const float CrawlW = 1500;
 
         // 1. Morning: half asleep, the worm inches across the kitchen floor towards the fridge at the back wall, shrinking
         // with the distance, head drooping.
@@ -605,7 +610,7 @@ namespace RogueStars.Client.Screens
         {
             Kitchen();
             var fridge = Add("fridge_closed", _fridgeAt.x, _fridgeAt.y, _fridgeW);
-            var worm = Add("worm_sleepy", CrawlFrom.x, CrawlFrom.y, 900);
+            var worm = Add("worm_sleepy", CrawlFrom.x, CrawlFrom.y, CrawlW);
             On(t =>
             {
                 float phase = t * 1.8f;
@@ -626,8 +631,8 @@ namespace RogueStars.Client.Screens
             var glow = Glow(OpenFridgeAt + new Vector2(_fridgeW * 0.1f, _fridgeW * 0.08f), _fridgeW * 1.8f, new Color(0.55f, 1f, 0.35f, 0));
             var closed = Add("fridge_closed", _fridgeAt.x, _fridgeAt.y, _fridgeW);
             var open = Add("fridge_open", OpenFridgeAt.x, OpenFridgeAt.y, OpenFridgeW);
-            var sleepy = Add("worm_sleepy", CrawlTo.x, CrawlTo.y, 900);
-            var amazed = Add("Parts/worm_amazed", CrawlTo.x - 40, CrawlTo.y + 20, 900 * CrawlFar * 1.15f);
+            var sleepy = Add("worm_sleepy", CrawlTo.x, CrawlTo.y, CrawlW);
+            var amazed = Add("Parts/worm_amazed", CrawlTo.x - 40, CrawlTo.y + 20, CrawlW * CrawlFar * 1.15f);
             var green = Ui.Rect(_layer, "BiomassSparkles");
             green.anchorMin = green.anchorMax = new Vector2(0.5f, 0.5f);
             green.anchoredPosition = (_fridgeAt + new Vector2(-_fridgeW * 0.1f, _fridgeW * 0.1f)) * _k;
