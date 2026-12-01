@@ -428,7 +428,7 @@ namespace RogueStars.Client.Screens
             Twinkles(520);
             On(t =>
             {
-                Pan(sky, t, Durations[0]);
+                Cam(Mathf.Lerp(1, 1.1f, Ease.InOutSine(Seg(t, 0, Durations[0]))), new Vector2(0, -40)); // a slow push-in on the pod
                 Put(rock, Mathf.Lerp(460, -640, t / 3.4f), 560 - 120 * t / 3.4f, t * 35, 1);
                 float inT = Ease.OutCubic(Seg(t, 0, 1.3f));
                 float x = Mathf.Lerp(-1050, 0, inT);
@@ -448,7 +448,9 @@ namespace RogueStars.Client.Screens
             var red = Overlay(new Color(1f, 0.1f, 0.15f, 0));
             On(t =>
             {
-                Pan(sky, t, Durations[1]);
+                // the alarm jolts the camera in, then it swings over towards the opening portal
+                float jz = 1 + 0.1f * Ease.OutBack(Seg(t, 0, 0.35f));
+                Cam(jz, Vector2.Lerp(new Vector2(0, -60), new Vector2(260, 520), Ease.InOutSine(Seg(t, 0.6f, Durations[1]))));
                 float open = Ease.OutBack(Seg(t, 0.35f, 1.6f));
                 Put(portal, 290, 620, -t * 110, open * (1 + 0.05f * Mathf.Sin(t * 7)));
                 float jolt = 1 + 0.08f * (1 - Seg(t, 0, 0.25f));
@@ -472,7 +474,7 @@ namespace RogueStars.Client.Screens
             Vector2 podAt = Vector2.zero;
             On(t =>
             {
-                Pan(sky, t, Durations[2]);
+                Cam(Mathf.Lerp(1, 1.3f, Ease.InQuad(Seg(t, 0, Durations[2]))), new Vector2(0, 220)); // a dive into the portal
                 Put(portal, 0, 220, -t * 230, 1 + 0.06f * Mathf.Sin(t * 6));
                 float u = Ease.InQuad(Seg(t, 0, 2.5f));
                 float a = 3.9f + u * 7.5f, rad = 640 * (1 - u);
@@ -503,13 +505,13 @@ namespace RogueStars.Client.Screens
             Vector2 From = new Vector2(-640, 860), To = new Vector2(170, -260);
             On(t =>
             {
-                Pan(sky, t, Durations[3]);
                 float g = 1 + 0.14f * t / Durations[3];
                 Put(planet, 260, -_H / 2 + 260, t * 4, g);
                 Put(meteor, Mathf.Lerp(620, -260, t / 2.6f), Mathf.Lerp(760, 120, t / 2.6f), 0, 1, 1 - Seg(t, 2.2f, 2.6f));
                 float u = Ease.InOutSine(Seg(t, 0, 3.0f));
                 var p = Vector2.Lerp(From, To, u);
                 Put(pod, p.x, p.y, Mathf.Sin(t * 22) * 2.5f, Mathf.Lerp(0.55f, 1.05f, u));
+                Cam(1.12f, p * 0.6f, new Vector2(Noise(t * 20, 9), Noise(t * 20, 10)) * 5); // the camera follows the burning pod down
                 for (int i = 0; i < puffs.Length; i++)
                 {
                     float born = i * 0.22f, pt = t - born;
@@ -543,9 +545,10 @@ namespace RogueStars.Client.Screens
             var flash = Overlay(new Color(1, 0.95f, 0.8f, 0));
             On(t =>
             {
-                Pan(sky, t, Durations[4]);
                 float shake = 34 * (1 - Seg(t, 0.05f, 0.9f));
-                _layer.anchoredPosition = new Vector2(Noise(t * 30, 4) * shake, Noise(t * 30, 5) * shake) * _k;
+                // the boom punches the camera in on the crater, then it eases back out to the worm
+                Cam(Mathf.Lerp(1.18f, 1.04f, Ease.OutCubic(Seg(t, 0.1f, 1.6f))), new Vector2(0, CraterY + 250),
+                    new Vector2(Noise(t * 30, 4), Noise(t * 30, 5)) * shake);
                 Put(boom, 0, CraterY + 150, 0, Ease.OutCubic(Seg(t, 0, 0.25f)) * 1.25f, 1 - Seg(t, 0.3f, 0.75f));
                 flash.color = new Color(1, 0.95f, 0.8f, 0.6f * (1 - Seg(t, 0, 0.3f)));
                 float pop = Seg(t, 0.12f, 0.6f);
@@ -587,7 +590,9 @@ namespace RogueStars.Client.Screens
             Sparkles(glint, 160, new Color(0.9f, 0.6f, 1f, 1f));
             On(t =>
             {
-                Pan(sky, t, Durations[5]);
+                // a push-in on the worm; when the portal glows the camera turns to it with the worm
+                float look = Ease.InOutSine(Seg(t, 1.8f, 3.2f));
+                Cam(Mathf.Lerp(1.04f, 1.14f, Ease.InOutSine(Seg(t, 0, 1.6f))), Vector2.Lerp(new Vector2(0, CraterY + 300), new Vector2(170, GroundTop - 60), look));
                 float glow = Seg(t, 1.8f, 2.6f);
                 Put(portal, 310, GroundTop - 150, -t * 80, (0.6f + 0.4f * glow) * (1 + 0.06f * Mathf.Sin(t * 5)), glow);
                 glintGroup.alpha = glow;
@@ -973,7 +978,10 @@ namespace RogueStars.Client.Screens
             var arcs = Add("bounce_arcs", WormAt.x, CraterY + 470, 400);
             On(t =>
             {
-                Pan(sky, t, PartsDurations[0]);
+                // the camera starts on the portal and follows the tumble down to the landing
+                float follow = Ease.InOutSine(Seg(t, 0.3f, 1.6f));
+                Cam(Mathf.Lerp(1.15f, 1.08f, follow), Vector2.Lerp(PortalAt, WormAt + new Vector2(0, 120), follow),
+                    new Vector2(Noise(t * 30, 11), Noise(t * 30, 12)) * 14 * Bump(t, 1.4f));
                 float open = Ease.OutBack(Seg(t, 0, 0.45f));
                 Put(portal, PortalAt.x, PortalAt.y, -t * 120, open * (1 + 0.05f * Mathf.Sin(t * 6)));
                 // spat out: a puff at the mouth, then the tumble along an arc down to the crater
@@ -1020,7 +1028,6 @@ namespace RogueStars.Client.Screens
             Vector2[] rest = { new Vector2(-370, CraterY - 110), new Vector2(330, CraterY + 10) };
             On(t =>
             {
-                Pan(sky, t, PartsDurations[1]);
                 Put(portal, PortalAt.x, PortalAt.y, -t * 120, 1 + 0.05f * Mathf.Sin(t * 6) + 0.12f * (Bump(t, fly[0]) + Bump(t, fly[1])));
                 bool bonk = t >= fly[0] + 0.5f;
                 float shake = 0;
@@ -1048,7 +1055,9 @@ namespace RogueStars.Client.Screens
                         shake += 18 * (1 - Seg(h, 0, 0.35f));
                     }
                 }
-                _layer.anchoredPosition = new Vector2(Noise(t * 30, 6) * shake, Noise(t * 30, 7) * shake) * _k;
+                // a slow push-in between the portal and the worm's head, the bonks shaking it
+                Cam(Mathf.Lerp(1.05f, 1.15f, Ease.InOutSine(Seg(t, 0, PartsDurations[1]))), Vector2.Lerp(head, PortalAt, 0.3f),
+                    new Vector2(Noise(t * 30, 6), Noise(t * 30, 7)) * shake);
                 if (bonk) { Hide(calm); Put(bonked, WormAt.x, WormAt.y, Mathf.Sin(t * 9) * 4 * Seg(t, 0.9f, 1.1f), 1, 1, 1 - 0.06f * Bump(t, fly[0] + 0.5f) - 0.06f * Bump(t, fly[1] + 0.5f)); }
                 else { Hide(bonked); Put(calm, WormAt.x, WormAt.y, Mathf.Sin(t * 2) * 2, 1); }
                 float dz = Seg(t, fly[1] + 0.55f, fly[1] + 0.8f);
@@ -1163,8 +1172,16 @@ namespace RogueStars.Client.Screens
             return rt;
         }
 
-        private void Pan(RectTransform sky, float t, float d) =>
-            sky.anchoredPosition = new Vector2(-20 + 40 * t / d, 30 - 60 * t / d) * _k;
+        /// <summary>
+        /// The camera (owner, 2026-12-01: camera moves, not moving backgrounds): the whole scene zoomed <paramref name="z"/> (≥ 1,
+        /// so no edge shows) towards <paramref name="focus"/>, plus a shake offset.
+        /// </summary>
+        private void Cam(float z, Vector2 focus, Vector2 shake = default)
+        {
+            _layer.localScale = new Vector3(z, z, 1);
+            _layer.anchoredPosition = (-focus * (z - 1) + shake) * _k;
+        }
+
 
         private Image Overlay(Color c)
         {
