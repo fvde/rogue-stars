@@ -801,7 +801,9 @@ namespace RogueStars.Client.Screens
             if (State == null || App.Router.Current != this || App.ModalLayer.childCount > 0) return false;
             var group = HubLayout.PendingGroup(State, Content);
             if (group == null) return false;
-            App.Router.Push(new UnlockScreen(group));
+            // the Parts unlock is told as a story (owner, 2026-12-01: the parts discovery), its last panel's button claims it
+            if (group.Contains(Features.Parts)) App.Router.Push(new StoryScreen(StoryKind.Parts, group));
+            else App.Router.Push(new UnlockScreen(group));
             return true;
         }
     }

@@ -17,10 +17,26 @@ namespace RogueStars.Client.Screens
     /// A faint ring empties while a scene plays; a tap goes to the next scene at once; Skip leaves. After the last scene the
     /// ring turns into a replay button and Skip into Continue. Shown once on a new player's first launch, and from Settings.
     /// </summary>
+    /// <summary>The stories the player can play: the crash (first launch) and the parts discovery (the Parts unlock).</summary>
+    public enum StoryKind { Crash, Parts }
+
     public sealed class StoryScreen : UiScreen
     {
         public const string SeenKey = "story_crash_seen";
         public const string ArtPath = "Art/Story/Crash/";
+        public const string PartsArtPath = "Art/Story/Parts/";
+
+        /// <summary>The parts discovery's closing panel: the title and the call to action (owner, 2026-12-01).</summary>
+        public const string PartsTitle = "Worm Parts Unlocked", PartsAction = "Get 10 Parts";
+
+        public StoryScreen() : this(StoryKind.Crash) { }
+
+        /// <summary>A story; the parts discovery claims <paramref name="unlockGroup"/> (the pending unlock moment it stands in for).</summary>
+        public StoryScreen(StoryKind kind, List<string> unlockGroup = null) { Kind = kind; _group = unlockGroup ?? new List<string>(); }
+
+        public StoryKind Kind { get; }
+        private readonly List<string> _group;
+        private bool _claiming;
 
         /// <summary>The story was played (or skipped) on this device.</summary>
         public static bool Seen
@@ -33,9 +49,16 @@ namespace RogueStars.Client.Screens
         public static bool ForNewPlayer(RogueStars.Rules.Core.GameState s) =>
             s != null && !(s.Counters.TryGetValue("runs_started", out var n) && n > 0);
 
-        /// <summary>Seconds per scene.</summary>
+        /// <summary>Seconds per scene: the crash story, the parts discovery.</summary>
         public static readonly float[] Durations = { 3.2f, 3.0f, 3.0f, 3.2f, 3.4f, 4.4f };
+        public static readonly float[] PartsDurations = { 3.0f, 3.6f, 3.0f };
         public static int SceneCount => Durations.Length;
+
+        /// <summary>This story's scene lengths.</summary>
+        public float[] SceneDurations => Kind == StoryKind.Parts ? PartsDurations : Durations;
+        public int Scenes => SceneDurations.Length;
+        /// <summary>The parts discovery's "Get 10 Parts" (null before its closing panel).</summary>
+        public Button ActionButton { get; private set; }
 
         public override string Title => "Story";
         public override float HeaderHeight => 0;
@@ -102,17 +125,17 @@ namespace RogueStars.Client.Screens
             _t += dt;
             foreach (var u in _updates) u(_t);
             if (Ended) return;
-            float d = Durations[Scene];
+            float d = SceneDurations[Scene];
             if (_ring != null) _ring.fillAmount = Mathf.Clamp01(1 - _t / d);
-            if (_t >= d) { if (Scene < SceneCount - 1) StartScene(Scene + 1); else End(); }
+            if (_t >= d) { if (Scene < Scenes - 1) StartScene(Scene + 1); else End(); }
         }
 
         /// <summary>A tap: the next scene at once; after the end, Continue.</summary>
         public void Tap()
         {
             if (Scene < 0) return;
-            if (Ended) { Close(); return; }
-            if (Scene < SceneCount - 1) StartScene(Scene + 1); else End();
+            if (Ended) { if (Kind == StoryKind.Crash) Close(); return; } // the parts discovery ends on its button
+            if (Scene < Scenes - 1) StartScene(Scene + 1); else End();
         }
 
         public void Replay()
@@ -121,23 +144,104 @@ namespace RogueStars.Client.Screens
             if (_replay != null) _replay.gameObject.SetActive(false);
             if (_ring != null) _ring.transform.parent.gameObject.SetActive(true);
             if (_skipLabel != null) _skipLabel.text = "Skip";
-            if (_skipState != null) { _skipState.SetSkin(RSControls.Theme.Skin(RSColor.Purple, RSShape.Rect)); _skipState.Refresh(); }
+            if (_skipState != null) { _skipState.SetSkin(RSControls.Theme.Skin(RSColor.Purple, RSShape.Rect)); _skipState.Refresh(); _skipState.gameObject.SetActive(true); }
+            if (_end != null) { Ui.DestroyGo(_end.gameObject); _end = null; ActionButton = null; }
             StartScene(0);
         }
 
+        /// <summary>
+        /// Leaves the story: the crash story counts as seen; the parts discovery claims its unlock first (like SKIP on the unlock
+        /// moment it stands in for: the gifts are granted, the moment never comes back).
+        /// </summary>
         public void Close()
         {
+            if (Kind == StoryKind.Parts) { Claim(() => { if (App?.Router?.Current == this) App.Router.Pop(); }); return; }
             Seen = true;
             if (App?.Router?.Current == this) App.Router.Pop();
         }
 
+        /// <summary>Skip: the crash story leaves; the parts discovery jumps to its closing panel (the button is the way on).</summary>
+        public void Skip()
+        {
+            if (Kind == StoryKind.Parts && !Ended) { if (Scene != Scenes - 1) StartScene(Scenes - 1); End(); return; }
+            Close();
+        }
+
+        /// <summary>"Get 10 Parts": claim the unlock, open the Shop on the part pulls and start the free 10× pull.</summary>
+        public void GetParts()
+        {
+            Claim(() =>
+            {
+                if (App?.Router?.Current != this) return;
+                App.Router.Replace(new ShopScreen(RogueStars.Rules.Content.GachaType.Part) { AutoFreePull = true });
+            });
+        }
+
+        private void Claim(Action then)
+        {
+            if (_claiming) return;
+            _claiming = true;
+            var pending = new List<string>();
+            foreach (var id in _group)
+                if (State != null && !State.Onboarding.Celebrated.Contains(id) && State.Onboarding.Unlocked.ContainsKey(id)) pending.Add(id);
+            ClaimNext(pending, 0, then);
+        }
+
+        private void ClaimNext(List<string> pending, int i, Action then)
+        {
+            if (i >= pending.Count) { _claiming = false; then(); return; }
+            Run(new RogueStars.Rules.Systems.FeatureCelebrate { FeatureId = pending[i] }, r =>
+            {
+                if (r != null && r.Ok) ClaimNext(pending, i + 1, then);
+                else _claiming = false;
+            });
+        }
+
+        private RectTransform _end;
+
         private void End()
         {
             Ended = true;
+            if (Kind == StoryKind.Parts) PartsEnd();
             if (_ring != null) _ring.transform.parent.gameObject.SetActive(false);
             if (_replay != null) _replay.gameObject.SetActive(true);
+            if (Kind == StoryKind.Parts) { if (_skipState != null) _skipState.gameObject.SetActive(false); return; }
             if (_skipLabel != null) _skipLabel.text = "Continue";
             if (_skipState != null) { _skipState.SetSkin(RSControls.Theme.Skin(RSColor.Green, RSShape.Rect)); _skipState.Refresh(); }
+        }
+
+        /// <summary>The parts discovery's closing panel (over the last scene): the big title pops in, shortly after the button.</summary>
+        private void PartsEnd()
+        {
+            _end = Ui.Rect(_ui, "PartsEnd");
+            Ui.Stretch(_end);
+            _end.SetAsFirstSibling();
+            var title = KitLabel.Label(_end, PartsTitle, 112 * _k, Color.white, TMPro.TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "PartsTitle", false);
+            var trt = title.rectTransform;
+            trt.anchorMin = trt.anchorMax = new Vector2(0.5f, 0.5f);
+            trt.sizeDelta = new Vector2(960, 280) * _k;
+            trt.anchoredPosition = new Vector2(0, _H * 0.24f) * _k;
+            title.textWrappingMode = TMPro.TextWrappingModes.Normal;
+            Button b = RSControls.Available
+                ? RSControls.Button(_end, PartsAction, GetParts, RSColor.Green, 640 * _k, 160 * _k, true, null, 64 * _k, "GetParts").Button
+                : Ui.Button(_end, PartsAction, GetParts, Theme.Good);
+            var brt = (RectTransform)b.transform;
+            brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(0.5f, 0.5f);
+            brt.sizeDelta = new Vector2(640, 160) * _k;
+            brt.anchoredPosition = new Vector2(0, _H * 0.24f - 260) * _k;
+            var le = b.GetComponent<LayoutElement>(); if (le != null) le.ignoreLayout = true;
+            ActionButton = b;
+            float t0 = _t;
+            _updates.Add(t =>
+            {
+                float e = t - t0;
+                float ts = Ease.OutBack(Seg(e, 0, 0.45f));
+                trt.localScale = Vector3.one * ts;
+                trt.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(e * 2) * 1.5f);
+                float bs = Ease.OutBack(Seg(e, 0.6f, 1.0f));
+                brt.localScale = Vector3.one * bs * (1 + 0.03f * Mathf.Sin(e * 5) * Seg(e, 1.0f, 1.2f)); // a gentle pulse once it is in
+                b.interactable = bs > 0.9f;
+            });
         }
 
         // ---- controls ----------------------------------------------------------------------------------------------------
@@ -150,10 +254,10 @@ namespace RogueStars.Client.Screens
             Button skip;
             if (RSControls.Available)
             {
-                _skipState = RSControls.Button(_ui, "Skip", Close, RSColor.Purple, 300 * _k, 112 * _k, true, null, 46 * _k, "Skip");
+                _skipState = RSControls.Button(_ui, "Skip", Skip, RSColor.Purple, 300 * _k, 112 * _k, true, null, 46 * _k, "Skip");
                 skip = _skipState.Button;
             }
-            else skip = Ui.Button(_ui, "Skip", Close, Theme.Accent);
+            else skip = Ui.Button(_ui, "Skip", Skip, Theme.Accent);
             var srt = (RectTransform)skip.transform;
             srt.anchorMin = srt.anchorMax = srt.pivot = new Vector2(1, 1);
             srt.sizeDelta = new Vector2(300 * _k, 112 * _k);
@@ -221,6 +325,17 @@ namespace RogueStars.Client.Screens
             _layer.anchoredPosition = Vector2.zero;
             _rng = new System.Random(7 + i);
             if (_ring != null) _ring.fillAmount = 1;
+            if (Kind == StoryKind.Parts)
+            {
+                switch (i)
+                {
+                    case 0: Arrival(); break;
+                    case 1: DoubleBonk(); break;
+                    default: Amazement(); break;
+                }
+                foreach (var u in _updates) u(0);
+                return;
+            }
             switch (i)
             {
                 case 0: Relaxed(); break;
@@ -422,6 +537,154 @@ namespace RogueStars.Client.Screens
             });
         }
 
+        // ---- the parts discovery (owner's script, 2026-12-01) ----------------------------------------------------------
+
+        private Vector2 PortalAt => new Vector2(250, GroundTop + 420);
+        private Vector2 WormAt => new Vector2(-90, CraterY + 230);
+        private const float WormW = 660;
+
+        // 1. Arrival: the portal opens in the sky and spits the worm out; it tumbles through the air and lands with a puff.
+        private void Arrival()
+        {
+            var sky = Sky();
+            var portal = Add("Crash/portal", PortalAt.x, PortalAt.y, 440);
+            var ground = Add("Crash/ground", 0, -_H / 2 + GroundH / 2, GroundW);
+            var puff = Add("air_puff", PortalAt.x - 120, PortalAt.y - 60, 300);
+            var streaks = Add("speed_streaks", 0, 0, 300);
+            var worm = Add("worm_spat", WormAt.x, WormAt.y, WormW);
+            var dust = Add("dust", WormAt.x + 10, CraterY + 70, 560);
+            var arcs = Add("bounce_arcs", WormAt.x, CraterY + 470, 400);
+            On(t =>
+            {
+                Pan(sky, t, PartsDurations[0]);
+                float open = Ease.OutBack(Seg(t, 0, 0.45f));
+                Put(portal, PortalAt.x, PortalAt.y, -t * 120, open * (1 + 0.05f * Mathf.Sin(t * 6)));
+                // spat out: a puff at the mouth, then the tumble along an arc down to the crater
+                float pt = t - 0.45f;
+                if (pt < 0 || pt > 0.8f) Hide(puff); else Put(puff, PortalAt.x - 120 - 160 * pt, PortalAt.y - 60, 0, 0.6f + pt, 1 - pt / 0.8f, 1, -1);
+                float u = Seg(t, 0.45f, 1.35f);
+                if (t < 0.45f) { Hide(worm); Hide(streaks); }
+                else
+                {
+                    var p = Vector2.Lerp(PortalAt, WormAt, u) + new Vector2(0, 260 * Mathf.Sin(Mathf.PI * u) * (1 - u));
+                    float land = Seg(t, 1.35f, 1.7f);
+                    float squash = t < 1.35f ? 1 : 1 - 0.18f * Mathf.Sin(Mathf.PI * land);
+                    float hop = t < 1.35f ? 0 : 50 * Mathf.Abs(Mathf.Sin(Mathf.PI * Seg(t, 1.6f, 2.1f))) * (1 - Seg(t, 1.6f, 2.1f));
+                    Put(worm, p.x, p.y + hop, u < 1 ? -540 * u : 0, Mathf.Lerp(0.3f, 1, Ease.OutCubic(u)), 1, squash);
+                    if (u < 1) { var d = (WormAt - PortalAt).normalized; Put(streaks, p.x + 170, p.y + 90, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg + 180, 0.8f, 0.9f); }
+                    else Hide(streaks);
+                }
+                if (t < 1.35f) { Hide(dust); Hide(arcs); }
+                else
+                {
+                    float dt = t - 1.35f;
+                    Put(dust, WormAt.x + 10, CraterY + 70, 0, Ease.OutCubic(Seg(dt, 0, 0.25f)) * (1 + 0.2f * dt), 1 - Seg(dt, 0.5f, 1.2f));
+                    Put(arcs, WormAt.x, CraterY + 470 + 40 * dt, 0, 1, 1 - Seg(dt, 0.4f, 0.9f));
+                }
+            });
+        }
+
+        // 2. Double bonk: two worm arms (the rig's own arm and hand) shoot out of the portal one after the other and bonk the
+        // worm on the head; it scrunches its eyes shut, sees stars and wobbles; the arms bounce off onto the ground.
+        private void DoubleBonk()
+        {
+            var sky = Sky();
+            var portal = Add("Crash/portal", PortalAt.x, PortalAt.y, 440);
+            var ground = Add("Crash/ground", 0, -_H / 2 + GroundH / 2, GroundW);
+            var calm = Add("worm_spat", WormAt.x, WormAt.y, WormW);
+            var bonked = Add("worm_bonk", WormAt.x, WormAt.y, WormW);
+            var wobble = Add("wobble_arcs", WormAt.x, WormAt.y + 40, 620);
+            var arms = new[] { Add("worm_arm_l", 0, 0, 420), Add("worm_arm_r", 0, 0, 420) };
+            var streaks = new[] { Add("speed_streaks", 0, 0, 260), Add("speed_streaks", 0, 0, 260) };
+            var hits = new[] { Add("impact", 0, 0, 300), Add("impact", 0, 0, 300) };
+            var stars = Add("dizzy_stars", WormAt.x + 30, WormAt.y + 330, 340);
+            var head = WormAt + new Vector2(40, 210);
+            float[] fly = { 0.35f, 1.55f };
+            Vector2[] rest = { new Vector2(-370, CraterY - 110), new Vector2(330, CraterY + 10) };
+            On(t =>
+            {
+                Pan(sky, t, PartsDurations[1]);
+                Put(portal, PortalAt.x, PortalAt.y, -t * 120, 1 + 0.05f * Mathf.Sin(t * 6) + 0.12f * (Bump(t, fly[0]) + Bump(t, fly[1])));
+                bool bonk = t >= fly[0] + 0.5f;
+                float shake = 0;
+                for (int i = 0; i < 2; i++)
+                {
+                    float hitAt = fly[i] + 0.5f, a = t - fly[i];
+                    if (a < 0) { Hide(arms[i]); Hide(streaks[i]); Hide(hits[i]); continue; }
+                    if (t < hitAt)
+                    {
+                        float u = Ease.InQuad(Seg(t, fly[i], hitAt));
+                        var p = Vector2.Lerp(PortalAt, head, u) + new Vector2(0, 120 * Mathf.Sin(Mathf.PI * u));
+                        Put(arms[i], p.x, p.y, (i == 0 ? -1 : 1) * 900 * u, Mathf.Lerp(0.4f, 1, u));
+                        var d = (head - PortalAt).normalized;
+                        Put(streaks[i], p.x + 150, p.y + 80, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg + 180, 0.7f, 0.85f);
+                        Hide(hits[i]);
+                    }
+                    else
+                    {
+                        Hide(streaks[i]);
+                        float b = Seg(t, hitAt, hitAt + 0.6f);
+                        var p = Vector2.Lerp(head, rest[i], Ease.OutCubic(b)) + new Vector2(0, 220 * Mathf.Sin(Mathf.PI * b));
+                        Put(arms[i], p.x, p.y, (i == 0 ? -1 : 1) * (900 + 400 * b) % 360 * (1 - b) + (i == 0 ? -20 : 15) * b, 1);
+                        float h = t - hitAt;
+                        Put(hits[i], head.x + (i == 0 ? -40 : 40), head.y + 40, 0, Ease.OutBack(Seg(h, 0, 0.15f)) * 1.1f, 1 - Seg(h, 0.25f, 0.5f));
+                        shake += 18 * (1 - Seg(h, 0, 0.35f));
+                    }
+                }
+                _layer.anchoredPosition = new Vector2(Noise(t * 30, 6) * shake, Noise(t * 30, 7) * shake) * _k;
+                if (bonk) { Hide(calm); Put(bonked, WormAt.x, WormAt.y, Mathf.Sin(t * 9) * 4 * Seg(t, 0.9f, 1.1f), 1, 1, 1 - 0.06f * Bump(t, fly[0] + 0.5f) - 0.06f * Bump(t, fly[1] + 0.5f)); }
+                else { Hide(bonked); Put(calm, WormAt.x, WormAt.y, Mathf.Sin(t * 2) * 2, 1); }
+                float dz = Seg(t, fly[1] + 0.55f, fly[1] + 0.8f);
+                if (dz <= 0) Hide(stars); else Put(stars, WormAt.x + 30 + Mathf.Sin(t * 4) * 20, WormAt.y + 330, Mathf.Sin(t * 3) * 10, dz);
+                if (!bonk) Hide(wobble); else Put(wobble, WormAt.x, WormAt.y + 40, 0, 1 + 0.06f * Mathf.Sin(t * 14), 0.9f);
+            });
+        }
+
+        private static float Bump(float t, float at) => Mathf.Max(0, 1 - Mathf.Abs(t - at) / 0.15f);
+
+        // 3. Amazement (and the closing panel): eye level with the ground, the worm lies flat and stares at its two new arms,
+        // eyes sparkling; golden sparkles twinkle over the arms. The camera creeps in.
+        private void Amazement()
+        {
+            var bg = Cover("closeup");
+            var armL = Add("worm_arm_l", 60, -_H / 2 + 1060, 480);
+            var armR = Add("worm_arm_r", 250, -_H / 2 + 880, 480);
+            var shine = new[] { Add("sparkles", 20, -_H / 2 + 1190, 240), Add("sparkles", 320, -_H / 2 + 1000, 200) };
+            var worm = Add("worm_amazed", -140, -_H / 2 + 600, 980);
+            var glint = Ui.Rect(_layer, "ArmSparkles");
+            glint.anchorMin = glint.anchorMax = new Vector2(0.5f, 0.5f);
+            glint.anchoredPosition = new Vector2(150, -_H / 2 + 970) * _k;
+            UiParticles.Sparkles(glint, 260 * _k, new Color(1f, 0.85f, 0.4f, 1f), 8);
+            On(t =>
+            {
+                float z = 1 + 0.05f * Ease.InOutSine(Seg(t, 0, 4f));
+                bg.localScale = Vector3.one * z;
+                Put(armL, 60, -_H / 2 + 1060 + Mathf.Sin(t * 1.3f) * 4, -12, z);
+                Put(armR, 250, -_H / 2 + 880 + Mathf.Sin(t * 1.5f + 1) * 4, 14, z);
+                for (int i = 0; i < shine.Length; i++)
+                {
+                    float k = 0.5f + 0.5f * Mathf.Sin(t * 3.2f + i * 2.1f);
+                    Put(shine[i], i == 0 ? 20 : 320, (i == 0 ? -_H / 2 + 1190 : -_H / 2 + 1000), t * 20, (0.7f + 0.4f * k) * z, 0.4f + 0.6f * k);
+                }
+                // breathing in awe, a little shiver of excitement
+                Put(worm, -140 + Noise(t * 6, 8) * 3, -_H / 2 + 600, Mathf.Sin(t * 1.2f) * 1.5f, z, 1, 1 + 0.015f * Mathf.Sin(t * 2.6f));
+            });
+        }
+
+        /// <summary>A full-screen picture of this story (covers the screen, aspect kept).</summary>
+        private RectTransform Cover(string art)
+        {
+            var sprite = ArtCatalog.Load((Kind == StoryKind.Parts ? PartsArtPath : ArtPath) + art);
+            var img = Ui.Panel(_layer, Color.white, art);
+            img.sprite = sprite; img.raycastTarget = false;
+            var rt = img.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            float aspect = sprite != null ? sprite.rect.width / sprite.rect.height : 0.9f;
+            float w = Mathf.Max(1080, _H * aspect);
+            rt.sizeDelta = new Vector2(w, w / aspect) * _k;
+            return rt;
+        }
+
         // ---- helpers -----------------------------------------------------------------------------------------------------
 
         private void On(Action<float> update) => _updates.Add(update);
@@ -430,7 +693,9 @@ namespace RogueStars.Client.Screens
 
         private static float Noise(float t, int seed) => (Mathf.PerlinNoise(t, seed * 17.3f) - 0.5f) * 2;
 
-        private RectTransform Add(string art, float x, float y, float w) => Piece(ArtCatalog.Load(ArtPath + art), x, y, w, art);
+        /// <summary>A piece of this story's art ("Crash/ground" reaches into another story's folder).</summary>
+        private RectTransform Add(string art, float x, float y, float w) =>
+            Piece(ArtCatalog.Load(art.Contains("/") ? "Art/Story/" + art : (Kind == StoryKind.Parts ? PartsArtPath : ArtPath) + art), x, y, w, art);
 
         private RectTransform Piece(Sprite sprite, float x, float y, float w, string name)
         {

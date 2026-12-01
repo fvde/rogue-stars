@@ -38,6 +38,22 @@ namespace RogueStars.Client.Screens
         /// <summary>Opens on an offer section (<see cref="OffersTab"/>: the hub's Offer icon).</summary>
         public ShopScreen(int offerTab) { _tab = offerTab; _chosen = true; }
 
+        /// <summary>
+        /// Start the section's free 10× pull as soon as the screen is up (the parts discovery's "Get 10 Parts"); nothing when
+        /// no free pull waits.
+        /// </summary>
+        public bool AutoFreePull { get; set; }
+        private bool _autoPulled;
+
+        public override void Frame(float dt)
+        {
+            base.Frame(dt);
+            if (!AutoFreePull || _autoPulled || Root == null) return;
+            _autoPulled = true;
+            foreach (var b in Root.GetComponentsInChildren<UnityEngine.UI.Button>(true))
+                if (b.name == "Pull:10:free" && b.interactable) { b.onClick.Invoke(); break; }
+        }
+
         public override string Title => "Shop";
         /// <summary>The board nav along the bottom (shared by every main tab).</summary>
         protected override string ActiveMainTab => HubLayout.ShopTab;

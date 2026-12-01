@@ -142,6 +142,12 @@ namespace RogueStars.Client.Tests
             var hub = Hub;
             Assert.That(HubLayout.PendingGroup(S, C), Is.EqualTo(new[] { Features.Parts }));
             Assert.That(hub.ShowPendingUnlock(), Is.True);
+            // the Parts unlock is told as the parts discovery story (owner, 2026-12-01); its unlock screen still exists (the
+            // "?" replay) and claims the same gifts: checked here on its own
+            Assert.That(_f.App.Router.Current, Is.InstanceOf<StoryScreen>());
+            Assert.That(((StoryScreen)_f.App.Router.Current).Kind, Is.EqualTo(StoryKind.Parts));
+            _f.App.Router.Pop();
+            _f.App.Router.Push(new UnlockScreen(new System.Collections.Generic.List<string> { Features.Parts }));
             var moment = _f.App.Router.Current as UnlockScreen;
             Assert.That(moment, Is.Not.Null, "full-screen unlock moment");
             Assert.That(Named(moment.Root, "FeatureName").text, Is.EqualTo("Parts"));
@@ -377,6 +383,9 @@ namespace RogueStars.Client.Tests
             // Q7: SKIP on any panel dismisses the moment permanently (no feature opened); "?" still replays the intro
             Unlock(Features.Parts);
             Assert.That(Hub.ShowPendingUnlock(), Is.True);
+            Assert.That(_f.App.Router.Current, Is.InstanceOf<StoryScreen>(), "the parts discovery");
+            _f.App.Router.Pop();
+            _f.App.Router.Push(new UnlockScreen(new System.Collections.Generic.List<string> { Features.Parts }));
             var moment = (UnlockScreen)_f.App.Router.Current;
             Assert.That(moment.PageCount, Is.GreaterThan(1));
             moment.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "IntroSkip").onClick.Invoke();

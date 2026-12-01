@@ -74,6 +74,33 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
+        public void PartsDiscovery_EndsOnTheTitleAndGetParts_WhichClaimsTheUnlockAndOpensThePartPulls()
+        {
+            foreach (var art in new[] { "worm_spat", "worm_bonk", "worm_amazed", "closeup", "worm_arm_l", "worm_arm_r", "dust", "impact", "dizzy_stars",
+                         "speed_streaks", "bounce_arcs", "sparkles", "air_puff", "wobble_arcs" })
+                Assert.That(ArtCatalog.Load(StoryScreen.PartsArtPath + art), Is.Not.Null, art);
+            var st = _f.Service.State;
+            st.Onboarding.Unlocked[RogueStars.Rules.Systems.Features.Parts] = _f.Service.NowMs;
+            _f.App.Router.Push(new StoryScreen(StoryKind.Parts, new System.Collections.Generic.List<string> { RogueStars.Rules.Systems.Features.Parts }));
+            var s = (StoryScreen)_f.App.Router.Current;
+            Canvas.ForceUpdateCanvases();
+            s.Frame(0.016f);
+            Assert.That(s.Scenes, Is.EqualTo(3));
+            Named<Button>(s.Root, "Skip").onClick.Invoke();
+            Assert.That(s.Ended, Is.True, "Skip jumps to the closing panel (the button is the way on)");
+            Assert.That(s.Scene, Is.EqualTo(2));
+            s.Step(1.5f);
+            Assert.That(Named<TMPro.TMP_Text>(s.Root, "PartsTitle").text, Is.EqualTo(StoryScreen.PartsTitle));
+            Assert.That(s.ActionButton, Is.Not.Null);
+            Assert.That(s.ActionButton.GetComponentInChildren<TMPro.TMP_Text>().text, Is.EqualTo(StoryScreen.PartsAction));
+            s.ActionButton.onClick.Invoke();
+            Assert.That(_f.Service.State.Onboarding.Celebrated, Does.Contain(RogueStars.Rules.Systems.Features.Parts), "the unlock is claimed");
+            var shop = _f.App.Router.Current as ShopScreen;
+            Assert.That(shop, Is.Not.Null, "straight to the Shop");
+            Assert.That(shop.AutoFreePull, Is.True, "which starts the free 10× part pull");
+        }
+
+        [Test]
         public void SkipLeaves_AndTheStoryCountsAsSeen()
         {
             var s = Open();

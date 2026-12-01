@@ -114,6 +114,9 @@ namespace RogueStars.Client.Tests
             _f.App.Router.Reset(new HubScreen());
             var hub = (HubScreen)_f.App.Router.Current;
             Assert.That(hub.ShowPendingUnlock(), Is.True);
+            Assert.That(_f.App.Router.Current, Is.InstanceOf<StoryScreen>(), "the parts discovery tells the Parts unlock");
+            _f.App.Router.Pop();
+            _f.App.Router.Push(new UnlockScreen(new System.Collections.Generic.List<string> { Features.Parts })); // the same gifts, listed
             var moment = (UnlockScreen)_f.App.Router.Current;
             moment.ShowPage(moment.PageCount - 1); // the reward is on the last intro panel
             var chips = moment.Root.GetComponentsInChildren<TMP_Text>(true).Where(t => t.transform.parent != null && t.transform.parent.name == "Reward").Select(t => t.text).ToList();

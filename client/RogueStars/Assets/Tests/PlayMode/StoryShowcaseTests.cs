@@ -58,7 +58,8 @@ namespace RogueStars.Client.PlayTests
             Directory.CreateDirectory(_shots);
             SetupCapture();
             yield return Wait(0.3f);
-            _app.Router.Push(new StoryScreen());
+            bool parts = Environment.GetEnvironmentVariable("ROGUESTARS_STORY") == "parts";
+            _app.Router.Push(parts ? new StoryScreen(StoryKind.Parts) : new StoryScreen());
             var s = (StoryScreen)_app.Router.Current;
             s.Paused = true;
             yield return null;
@@ -69,12 +70,12 @@ namespace RogueStars.Client.PlayTests
             {
                 int n = 0;
                 while (!s.Ended && n < 400) { yield return Shot("frame_" + n.ToString("000")); s.Step(1f / 12); n++; }
-                for (int i = 0; i < 12; i++) { yield return Shot("frame_" + n.ToString("000")); s.Step(1f / 12); n++; }
+                for (int i = 0; i < (parts ? 30 : 12); i++) { yield return Shot("frame_" + n.ToString("000")); s.Step(1f / 12); n++; }
                 yield break;
             }
-            for (int scene = 0; scene < StoryScreen.SceneCount; scene++)
+            for (int scene = 0; scene < s.Scenes; scene++)
             {
-                float d = StoryScreen.Durations[scene];
+                float d = s.SceneDurations[scene];
                 float done = 0;
                 foreach (float at in new[] { 0.35f, d * 0.55f, d - 0.15f })
                 {
@@ -84,6 +85,9 @@ namespace RogueStars.Client.PlayTests
                 s.Step(d - done + 0.01f);
             }
             for (int i = 0; i < 10 && !s.Ended; i++) s.Step(0.5f);
+            s.Step(0.3f);
+            yield return Shot("story_end_a");
+            s.Step(1.2f);
             yield return Shot("story_end_replay");
         }
 
