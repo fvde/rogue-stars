@@ -390,10 +390,14 @@ namespace RogueStars.Client.App
                     _live.Add(new KeyValuePair<TMP_Text, Func<string>>(timer, () => RegenTimer(id)));
                 }
             }
-            // the profile takes what the pills leave (as on the home: the name shrinks, never the pills)
+            // the profile takes what the pills leave (as on the home: the name shrinks, never the pills; owner 2026-12-01: the
+            // last pill was cut off on screens narrower than the 1080 design): the pills keep their width, the profile gives way
             float pillsW = 0;
             foreach (var cid in shownIds) pillsW += KitPillWidth(s.Content, cid) + 6;
-            Ui.Size(profile, Mathf.Clamp(1080 - 24 - 12 - pillsW, 220, ProfileWidth), 140, 0);
+            var rle = Ui.Size(row, pillsW, 140, 1);
+            rle.minWidth = pillsW;
+            var ple = Ui.Size(profile, ProfileWidth, 140, 0);
+            ple.minWidth = 180;
             Tick();
         }
 
@@ -547,7 +551,7 @@ namespace RogueStars.Client.App
             {
                 case "WormScreen": case "PartsScreen": case "GearScreen":
                     return new[] { Currencies.Ore, Currencies.Metal, Currencies.GearCores, RogueStars.Rules.Systems.ProgressionCurrencies.PartAwakenCores, Currencies.Diamonds };
-                case "CityScreen": return new[] { Currencies.Biomass, Currencies.Grain, Currencies.Ore, Currencies.Diamonds };
+                case "CityScreen": return new[] { Currencies.Biomass, Currencies.Ore, Currencies.Grain }; // what the City spends (owner, 2026-12-01: screen-specific, no Diamonds)
                 case "HeroesScreen": return new[] { Currencies.HeroXp, Currencies.HeroSigils, Currencies.Diamonds };
                 case "MountsScreen": return new[] { Currencies.Fuel, Currencies.MountBolts, Currencies.Diamonds };
                 case "SummonEventScreen": case "SummonExchangeScreen": return new[] { Currencies.HeroTickets, Currencies.MountTickets, Currencies.Diamonds };

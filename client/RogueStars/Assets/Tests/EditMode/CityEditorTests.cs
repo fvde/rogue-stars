@@ -386,9 +386,12 @@ namespace RogueStars.Client.Tests
             var city = OpenCity();
             Assert.That(Named<Button>(city.Root, "Dock:Build"), Is.Not.Null);
             Assert.That(Named<Button>(city.Root, "Dock:Workers"), Is.Not.Null);
-            // owner, 2026-12-01: Build and Workers at the top, the building menus at the bottom; no Output / Collect all
-            Assert.That(Named<Button>(city.Root, "Dock:Output"), Is.Null);
+            // owner, 2026-12-01: Build, Workers and Production on the right rail, the building menus on the left; no Collect all,
+            // no stats, title or back button at the top
+            Assert.That(Named<Button>(city.Root, "Dock:Output"), Is.Not.Null, "Production");
             Assert.That(Named<Button>(city.Root, "CollectAll"), Is.Null);
+            Assert.That(Named<Button>(city.Root, "BackButton"), Is.Null);
+            Assert.That(city.Root.GetComponentsInChildren<RectTransform>(true).Any(t => t.name == "CityRates"), Is.False);
             Assert.That(Named<RectTransform>(city.Root, "Rail"), Is.Null, "phones: the rail only in edit mode");
             Assert.That(Named<TMP_Text>(city.Root, "Zz:" + uid), Is.Not.Null, "nobody works there");
             city.Select(uid);

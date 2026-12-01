@@ -172,7 +172,7 @@ namespace RogueStars.Client.Screens
 
         private string HudKey()
         {
-            var k = new System.Text.StringBuilder(K(_edit, _workersOpen, CampMode, CityDayNight.Phase(Now), IdleCount()));
+            var k = new System.Text.StringBuilder(K(_edit, _workersOpen, CampMode, CityDayNight.Phase(Now), IdleCount(), StoreFull()));
             if (!CampMode) foreach (var kv in Rates(State, Content, Now)) k.Append(kv.Key).Append(Fmt.Num(kv.Value)).Append(',');
             return k.ToString();
         }
@@ -451,41 +451,20 @@ namespace RogueStars.Client.Screens
             return rates;
         }
 
+        /// <summary>
+        /// The City's top (owner, 2026-12-01): no title, back button or stats (the nav covers it); the right rail holds Build,
+        /// Workers and Production (the output sheet: rates, storage, priority).
+        /// </summary>
         private void Hud()
         {
             if (_edit || _workersOpen) return; // the modes have their own top bar
-            var back = Ui.Button(_overlay, "<", () => App.Router.Pop(), new Color(0.12f, 0.1f, 0.22f, 0.92f), 96, 96, true, Theme.FontTitle);
-            back.name = "BackButton";
-            SummonKit.Place((RectTransform)back.transform, new Vector2(0, 1), new Vector2(20, -16), new Vector2(96, 96));
-            var pill = Ui.RoundPanel(_overlay, new Color(0.1f, 0.07f, 0.2f, 0.86f), 40, "CityRates");
-            pill.raycastTarget = false;
-            SummonKit.Place(pill, new Vector2(0, 1), new Vector2(128, -20), new Vector2(560, 88));
-            var row = Ui.Row(pill.transform, 88, 10, null, 0, "Row");
-            Ui.Stretch(row, 22, 0, 18, 0);
-            var hl = row.GetComponent<HorizontalLayoutGroup>();
-            hl.childForceExpandWidth = false; hl.childAlignment = TextAnchor.MiddleLeft;
-            var title = SliceKit.Chunky(row, CampMode ? "Camp" : "City", 40, Color.white, TextAnchor.MiddleLeft, "Title");
-            Ui.Size(title, 100, 88, 0);
-            int shown = 0;
-            foreach (var kv in CampMode ? new SortedDictionary<string, double>() : Rates(State, Content, Now))
-            {
-                if (shown >= 2 || kv.Value <= 0) continue;
-                if (kv.Key != Currencies.Biomass && kv.Key != Currencies.Ore && shown > 0) continue;
-                var icon = SummonKit.Img(row, SummonArt.CurrencyIcon(kv.Key), "RateIcon:" + kv.Key);
-                Ui.Size(icon, 40, 40, 0);
-                var t = SliceKit.Chunky(row, "+" + Fmt.Num(kv.Value) + "/h", 30, Theme.CurrencyColor(kv.Key), TextAnchor.MiddleLeft, "Rate:" + kv.Key);
-                Ui.Size(t, 150, 88, 0);
-                shown++;
-            }
-            string phase = CityDayNight.Phase(Now);
-            var sun = SliceKit.Chunky(_overlay, phase == "night" ? "☾" : phase == "day" ? "☀" : "◐", 44, phase == "night" ? new Color(0.8f, 0.85f, 1f) : Theme.Gold, TextAnchor.MiddleCenter, "DayPhase");
-            SummonKit.Place(sun, new Vector2(0, 1), new Vector2(700, -24), new Vector2(80, 80));
             if (CampMode) return;
             // the modes on the right rail (owner, 2026-12-01: the home's side rail, the same control): Build and Workers
             var modes = new List<KitV2.RailEntry>
             {
                 new KitV2.RailEntry { Name = "Dock:Build", Label = "Build", Icon = KitArt.Get("icon_build") ?? DockIcon("build"), OnClick = EnterEdit },
                 new KitV2.RailEntry { Name = "Dock:Workers", Label = "Workers", Icon = KitArt.Get("icon_workers") ?? DockIcon("workers"), Badge = IdleCount() > 0, OnClick = OpenWorkers },
+                new KitV2.RailEntry { Name = "Dock:Output", Label = "Production", Icon = KitArt.Get("icon_production") ?? DockIcon("output"), Badge = StoreFull(), OnClick = OutputSheet },
             };
             SideRail(modes, "ModesRail", false);
         }
@@ -497,8 +476,19 @@ namespace RogueStars.Client.Screens
             var holder = Ui.Rect(_overlay, name);
             holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(left ? 0 : 1, 1);
             holder.sizeDelta = new Vector2(KitV2.RailWidth, KitV2.RailHeight(entries));
-            holder.anchoredPosition = new Vector2(left ? 16 : -16, -130);
+            holder.anchoredPosition = new Vector2(left ? 16 : -16, -24); // no stats bar above them any more
             KitV2.SideRail(holder, "Entries", 0, 0, entries, null); // not "Rail": that is the edit mode's build rail
+        }
+
+        /// <summary>A production building's store is full (the Production entry's red "!").</summary>
+        private bool StoreFull()
+        {
+            foreach (var b in State.City.Buildings)
+            {
+                var def = Content.Blueprint(b.BlueprintId);
+                if (def?.ProduceCurrency != null && CitySystem.IsBuilt(b) && b.Stored >= CitySystem.StorageCap(State, Content, b) - 1e-6) return true;
+            }
+            return false;
         }
 
         /// <summary>Aliens not working anywhere and not in the squad.</summary>

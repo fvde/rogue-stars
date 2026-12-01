@@ -59,6 +59,8 @@ namespace RogueStars.Client.Screens
         }
 
         public override string Title => "Shop";
+        /// <summary>No title bar or back button (owner, 2026-12-01): the nav says where you are.</summary>
+        public override float HeaderHeight => 0;
         /// <summary>The board nav along the bottom (shared by every main tab).</summary>
         protected override string ActiveMainTab => HubLayout.ShopTab;
 

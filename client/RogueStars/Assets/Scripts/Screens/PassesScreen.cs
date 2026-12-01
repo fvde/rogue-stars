@@ -23,6 +23,8 @@ namespace RogueStars.Client.Screens
     public sealed class PassesScreen : UiScreen
     {
         public override string Title => "Passes";
+        /// <summary>No title bar or back button (owner, 2026-12-01): a Shop tab, the nav and the rail say where you are.</summary>
+        public override float HeaderHeight => 0;
         /// <summary>A Shop tab (owner, 2026-12-01): the Shop's rail and the nav, like every other Shop tab.</summary>
         protected override string ActiveMainTab => HubLayout.ShopTab;
         private readonly ShopRail _rail = new ShopRail();

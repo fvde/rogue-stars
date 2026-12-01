@@ -111,15 +111,13 @@ namespace RogueStars.Client.App
         }
 
         /// <summary>
-        /// Left rail (board "New · home"), top to bottom: the limited offer (a starter pack shows as "Starter Pack"; opens the
-        /// Shop's Offers), the pass, then the live events (added by the hub), then the Growth Fund (the Passes page's funds) once
-        /// Funds unlock.
+        /// Left rail (board "New · home"), top to bottom: the pass, then the live events (added by the hub), then the Growth Fund
+        /// (the Passes page's funds) once Funds unlock. No Offer entry (owner, 2026-12-01): the Shop's Offers tab has them.
         /// </summary>
         public static List<Entry> LeftRail(GameState s, ContentDb c, long now)
         {
             var list = new List<Entry>();
-            var offer = LimitedOffer(s, c, now);
-            if (offer != null) list.Add(new Entry("offer", offer.Kind == ProductKind.StarterPack ? "Starter Pack" : "Offer", "%", "shop") { Icon = "offer" });
+            // no Offer entry (owner, 2026-12-01): the offers are the Shop's Offers tab
             if (Features.IsUnlocked(s, c, Features.SeasonPass)) list.Add(new Entry("pass", "Pass", "P", "passes") { Icon = "pass" });
             if (Features.IsUnlocked(s, c, Features.Funds) && c.Funds.Count > 0) list.Add(new Entry("fund", "Growth Fund", "$", "passes") { Icon = "fund" });
             return list;
