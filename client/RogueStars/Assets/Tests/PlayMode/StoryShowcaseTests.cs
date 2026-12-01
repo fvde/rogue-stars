@@ -66,6 +66,7 @@ namespace RogueStars.Client.PlayTests
             yield return null;
             Assert.That(s.Scene, Is.EqualTo(0));
             bool frames = Environment.GetEnvironmentVariable("ROGUESTARS_STORY_FRAMES") == "1";
+            if (int.TryParse(Environment.GetEnvironmentVariable("ROGUESTARS_STORY_FROM"), out int from)) { s.JumpTo(from); yield return null; }
             if (frames)
             {
                 int n = 0;

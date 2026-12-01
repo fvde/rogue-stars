@@ -642,37 +642,45 @@ namespace RogueStars.Client.Screens
 
         private static float Bump(float t, float at) => Mathf.Max(0, 1 - Mathf.Abs(t - at) / 0.15f);
 
-        // 3. Amazement (and the closing panel): eye level with the ground, the worm lies flat and stares at its two new arms,
-        // eyes sparkling; golden sparkles twinkle over the arms. The camera creeps in.
+        // 3. Amazement (and the closing panel): an ultra close-up at ground level. The worm's head fills about half the
+        // screen on the left (its body runs off the edge), the two new arms lie on the ground right in front of it; the eyes
+        // sparkle. The background is larger than the screen and the camera drifts slowly towards the arms (the foreground a
+        // little less: depth).
         private void Amazement()
         {
-            var bg = Cover("closeup");
-            var armL = Add("worm_arm_l", 60, -_H / 2 + 1060, 480);
-            var armR = Add("worm_arm_r", 250, -_H / 2 + 880, 480);
-            var shine = new[] { Add("sparkles", 20, -_H / 2 + 1190, 240), Add("sparkles", 320, -_H / 2 + 1000, 200) };
-            var worm = Add("worm_amazed", -140, -_H / 2 + 600, 980);
+            var bg = Cover("closeup", 1.3f);
+            var worm = Add("worm_amazed", -521, -40, 1450);
+            var armL = Add("worm_arm_l", 250, -_H / 2 + 700, 560);
+            var armR = Add("worm_arm_r", 300, -_H / 2 + 430, 560);
+            var shine = new[] { Add("sparkles", 200, -_H / 2 + 860, 260), Add("sparkles", 420, -_H / 2 + 560, 220) };
             var glint = Ui.Rect(_layer, "ArmSparkles");
             glint.anchorMin = glint.anchorMax = new Vector2(0.5f, 0.5f);
-            glint.anchoredPosition = new Vector2(150, -_H / 2 + 970) * _k;
-            UiParticles.Sparkles(glint, 260 * _k, new Color(1f, 0.85f, 0.4f, 1f), 8);
+            UiParticles.Sparkles(glint, 300 * _k, new Color(1f, 0.85f, 0.4f, 1f), 9);
             On(t =>
             {
-                float z = 1 + 0.05f * Ease.InOutSine(Seg(t, 0, 4f));
-                bg.localScale = Vector3.one * z;
-                Put(armL, 60, -_H / 2 + 1060 + Mathf.Sin(t * 1.3f) * 4, -12, z);
-                Put(armR, 250, -_H / 2 + 880 + Mathf.Sin(t * 1.5f + 1) * 4, 14, z);
+                // the camera pans towards the arms (right and down): the scene moves left and up, the background most
+                float u = Ease.InOutSine(Seg(t, 0, 5.5f));
+                var far = new Vector2(-130, 90) * u;
+                var near = new Vector2(-70, 45) * u;
+                bg.anchoredPosition = far * _k;
+                Put(armL, 250 + near.x, -_H / 2 + 700 + near.y + Mathf.Sin(t * 1.3f) * 3, -10, 1);
+                Put(armR, 300 + near.x, -_H / 2 + 430 + near.y + Mathf.Sin(t * 1.5f + 1) * 3, 12, 1);
                 for (int i = 0; i < shine.Length; i++)
                 {
                     float k = 0.5f + 0.5f * Mathf.Sin(t * 3.2f + i * 2.1f);
-                    Put(shine[i], i == 0 ? 20 : 320, (i == 0 ? -_H / 2 + 1190 : -_H / 2 + 1000), t * 20, (0.7f + 0.4f * k) * z, 0.4f + 0.6f * k);
+                    Put(shine[i], (i == 0 ? 200 : 420) + near.x, (i == 0 ? -_H / 2 + 860 : -_H / 2 + 560) + near.y, t * 20, 0.7f + 0.4f * k, 0.4f + 0.6f * k);
                 }
+                glint.anchoredPosition = (new Vector2(300, -_H / 2 + 620) + near) * _k;
                 // breathing in awe, a little shiver of excitement
-                Put(worm, -140 + Noise(t * 6, 8) * 3, -_H / 2 + 600, Mathf.Sin(t * 1.2f) * 1.5f, z, 1, 1 + 0.015f * Mathf.Sin(t * 2.6f));
+                Put(worm, -521 + near.x * 0.8f + Noise(t * 6, 8) * 3, -40 + near.y * 0.8f, Mathf.Sin(t * 1.2f) * 1.2f, 1, 1, 1 + 0.012f * Mathf.Sin(t * 2.6f));
             });
         }
 
+        /// <summary>Showcases: start at scene <paramref name="i"/>.</summary>
+        public void JumpTo(int i) { if (i >= 0 && i < Scenes) StartScene(i); }
+
         /// <summary>A full-screen picture of this story (covers the screen, aspect kept).</summary>
-        private RectTransform Cover(string art)
+        private RectTransform Cover(string art, float zoom = 1)
         {
             var sprite = ArtCatalog.Load((Kind == StoryKind.Parts ? PartsArtPath : ArtPath) + art);
             var img = Ui.Panel(_layer, Color.white, art);
@@ -680,7 +688,7 @@ namespace RogueStars.Client.Screens
             var rt = img.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             float aspect = sprite != null ? sprite.rect.width / sprite.rect.height : 0.9f;
-            float w = Mathf.Max(1080, _H * aspect);
+            float w = Mathf.Max(1080, _H * aspect) * zoom; // larger than the screen: room for a camera pan
             rt.sizeDelta = new Vector2(w, w / aspect) * _k;
             return rt;
         }
