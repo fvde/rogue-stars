@@ -863,8 +863,8 @@ namespace RogueStars.Client.Screens
         /// <summary>The board wrapped onto a planet (PlanetBend shader); the pins and tap targets follow the same bend.</summary>
         public static bool Planet = true;
         /// <summary>The planet's radius and centre in units of the view's half height (centre below the middle: the horizon arcs at the top).</summary>
-        public const float PlanetRadius = 1.3f;
-        public static readonly Vector2 PlanetCentre = new Vector2(0, -0.35f);
+        public const float PlanetRadius = 1.1f;
+        public static readonly Vector2 PlanetCentre = new Vector2(0, -0.3f);
         private float _planetOver = 1, _planetAspect = 0.45f;
 
         /// <summary>How much wider than the view the board camera renders so the bend never samples past its edge.</summary>
