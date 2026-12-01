@@ -13,7 +13,10 @@ namespace RogueStars.Client.Editor
         public static void Apply()
         {
             PlayerSettings.companyName = "Rogue Stars";
-            PlayerSettings.productName = "Rogue Stars";
+            // experiment builds install next to the Play app (exp/planet-board): ROGUESTARS_APP_SUFFIX=planet → ".planet", "Rogue Stars Planet"
+            string suffix = System.Environment.GetEnvironmentVariable("ROGUESTARS_APP_SUFFIX");
+            bool side = !string.IsNullOrWhiteSpace(suffix);
+            PlayerSettings.productName = side ? "Rogue Stars " + char.ToUpper(suffix[0]) + suffix.Substring(1) : "Rogue Stars";
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             PlayerSettings.allowedAutorotateToPortrait = true;
@@ -25,7 +28,7 @@ namespace RogueStars.Client.Editor
             PlayerSettings.insecureHttpOption = InsecureHttpOption.DevelopmentOnly;
 
             var android = NamedBuildTarget.Android;
-            PlayerSettings.SetApplicationIdentifier(android, PackageName);
+            PlayerSettings.SetApplicationIdentifier(android, side ? PackageName + "." + suffix.Trim() : PackageName);
             PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
             PlayerSettings.SetApiCompatibilityLevel(android, ApiCompatibilityLevel.NET_Standard);
             PlayerSettings.SetManagedStrippingLevel(android, ManagedStrippingLevel.Minimal);
