@@ -56,9 +56,11 @@ namespace RogueStars.Client.UiKit
                 At((RectTransform)parts.Back.transform, x, ScreenBarRow1, RoundButtonSize, RoundButtonSize);
                 x += RoundButtonSize + 20;
             }
-            parts.Help = HelpButton(design, onHelp);
-            At((RectTransform)parts.Help.transform, right - RoundButtonSize, ScreenBarRow1, RoundButtonSize, RoundButtonSize);
-            parts.Help.gameObject.SetActive(onHelp != null);
+            if (onHelp != null)
+            {
+                parts.Help = HelpButton(design, onHelp);
+                At((RectTransform)parts.Help.transform, right - RoundButtonSize, ScreenBarRow1, RoundButtonSize, RoundButtonSize);
+            }
             float titleRight = right - RoundButtonSize - 20;
             parts.Title = Text(design, title ?? "", x, ScreenBarRow1, titleRight - x, RoundButtonSize, ScreenTitleSize, Color.white, TextAnchor.MiddleLeft, "Title");
             KitFit.On(parts.Title, 34).Ellipsis = true;

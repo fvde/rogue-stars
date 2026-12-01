@@ -28,7 +28,7 @@ namespace RogueStars.Rules.Systems
         {
             if (oc == null) return false;
             foreach (var fx in oc.Effects)
-                if (fx.Kind == RunEffectKind.GainSkill || fx.Kind == RunEffectKind.Loot || fx.Kind == RunEffectKind.LoseRandomSkill
+                if (fx.Kind == RunEffectKind.Loot || fx.Kind == RunEffectKind.LoseRandomSkill
                     || fx.Kind == RunEffectKind.UpgradeSkill && fx.Param == RandomSkillParam) return true;
             return false;
         }

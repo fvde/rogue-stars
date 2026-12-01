@@ -1808,8 +1808,12 @@ namespace RogueStars.Client.Screens
             Canvas.ForceUpdateCanvases();
             // D1: the cards fit above the reroll button on any aspect (16:9 moves the header up / shrinks the cards)
             var lay = SliceCards.Layout(SliceCards.RefHeight(root, s), run.DraftOffer.Count, SliceCards.RerollReserve);
-            var heroRig = SliceCards.Header(root, s, mythic ? SliceCards.RedRibbon : SliceCards.GoldRibbon, mythic ? "MYTHIC!" : "LEVEL UP!", mythic ? "MythicTitle" : "Title",
-                mythic ? "Miniboss defeated! Take a Mythic skill" : "Select a Skill to learn!", lay.HeroY, lay.RibbonY, State?.Run.Active?.Loadout?.HeroId, mythic ? KitRun.Mythic : KitRun.LevelUp);
+            // an event's skill choice (owner, 2026-12-01): pick 1 of 3 of its rarity
+            int rarityDraft = run.RarityDraft;
+            string title = mythic ? "MYTHIC!" : rarityDraft >= 0 ? "NEW SKILL!" : "LEVEL UP!";
+            string sub = mythic ? "Miniboss defeated! Take a Mythic skill" : rarityDraft >= 0 ? "Pick a " + (Rarity)rarityDraft + " skill!" : "Select a Skill to learn!";
+            var heroRig = SliceCards.Header(root, s, mythic ? SliceCards.RedRibbon : SliceCards.GoldRibbon, title, mythic ? "MythicTitle" : "Title",
+                sub, lay.HeroY, lay.RibbonY, State?.Run.Active?.Loadout?.HeroId, mythic ? KitRun.Mythic : KitRun.LevelUp);
             if (mythic) UiPulse.On(root.Find("Ribbon").GetComponent<Image>(), 0.03f, 1.4f, 1f);
             heroRig?.Play(RogueStars.WormRig.WormClip.BigJump); // a level up is a big moment: the big jump
             float step = lay.Step, y = lay.FirstY;

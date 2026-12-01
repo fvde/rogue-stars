@@ -211,7 +211,6 @@ namespace RogueStars.Client.Screens
             PlayResearchDone(e.Args[0]);
             return true;
         }
-        public override string[] IntroFeatures => new[] { Features.Laboratory };
 
         /// <summary>Last built layout (tests).</summary>
         public LabTreeLayout Layout { get; private set; }

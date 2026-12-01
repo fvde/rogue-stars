@@ -23,7 +23,6 @@ namespace RogueStars.Client.Screens
     public sealed class PassesScreen : UiScreen
     {
         public override string Title => "Passes";
-        public override string[] IntroFeatures => new[] { Features.Funds, Features.SeasonPass };
         public override float FooterHeight => 140;
 
         /// <summary>Card colours: daily gift plum, Monthly Pass gold, No Ads purple, Daily Diamonds Forever pink-red, gift packs blue.</summary>

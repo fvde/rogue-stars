@@ -17,7 +17,6 @@ namespace RogueStars.Client.Tests
     {
         public override string Title => "Laboratory";
         public override bool KitHeader => true;
-        public override string[] IntroFeatures => new[] { Features.Parts };
         protected override void Build(RectTransform body) => KitV2.SectionHeader(body, "Section");
     }
 
@@ -71,9 +70,7 @@ namespace RogueStars.Client.Tests
             Assert.That(back.GetComponent<RSButtonState>().view.skin, Is.SameAs(RSControls.Theme.Skin(RSColor.Blue, RSShape.Round)), "rollout A: the modular round back button");
             Assert.That(back.GetComponent<RSButtonState>().symbol.sprite, Is.SameAs(KitArt.Get("icon_back")), "the owner's back arrow (2026-11-30 icon set)");
             Assert.That(Find(screen.Root, "Title").GetComponent<TMP_Text>().text, Is.EqualTo("Laboratory"));
-            Assert.That(screen.HelpButton, Is.Not.Null);
-            Assert.That(screen.HelpButton.name, Is.EqualTo("HelpButton"));
-            Assert.That(screen.HelpButton.gameObject.activeSelf, Is.True, "Parts is unlocked: its intro can be replayed");
+            Assert.That(Find(screen.Root, "HelpButton"), Is.Null, "no \"?\" tutorials (owner, 2026-12-01)");
             Assert.That(Find(screen.Root, "ChipBg:" + Currencies.Stamina), Is.Not.Null, "the currency pills live in the screen's bar");
             Assert.That(Find(screen.Root, "ProfileChip"), Is.Null, "no profile on a secondary screen");
             Assert.That(SpriteOf(Find(screen.Root, "Bar")), Is.EqualTo(KitArt.Get("topbar")));

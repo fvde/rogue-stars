@@ -169,7 +169,7 @@ namespace RogueStars.Client.UiKit
             return cut > 0 ? family.Substring(0, cut) : family;
         }
 
-        /// <summary>Feature intro art (unlock screens, "?" replays): <c>Art/Intro/&lt;key&gt;</c>; IntroArt draws a fallback.</summary>
+        /// <summary>Feature art (the next-unlock teaser, coach marks): <c>Art/Intro/&lt;key&gt;</c>; IntroArt draws a fallback.</summary>
         public const string IntroFolder = "Art/Intro";
         public static Sprite Intro(string key) => string.IsNullOrEmpty(key) ? null : Load(IntroFolder + "/" + key);
 

@@ -186,12 +186,6 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>"?": the run content and the modes introduced level by level (GDD §16).</summary>
-        public override string[] IntroFeatures => new[]
-        {
-            Features.RunSignatures, Features.RunMiniboss, Features.RunTwoDice, Features.AutoRoll, Features.RunCampfire,
-            Features.RunMinigames, Features.Overcharged, Features.Burrow, Features.DarkSide, Features.Patrol,
-            Features.SignatureIce, Features.SignatureLightning, Features.SignatureCounter, Features.SignatureAlien, Features.SignatureTime,
-        };
 
         public override string Title
         {

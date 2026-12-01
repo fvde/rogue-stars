@@ -264,6 +264,34 @@ namespace RogueStars.Rules.Systems
         }
 
         /// <summary>Generate a fresh offer (skill ids). Empty if nothing is eligible.</summary>
+        /// <summary>
+        /// An event's skill choice: <paramref name="count"/> skills of rarity <paramref name="rarity"/> (new ones first; the next
+        /// rarity up when too few are left, then any), weighted alike.
+        /// </summary>
+        public static List<string> GenerateOfRarity(ContentDb content, ActiveRun run, Rng rng, Rarity rarity, int count = 3)
+        {
+            var pool = Eligible(content, run);
+            var offer = new List<string>();
+            for (int pass = 0; pass < 4 && offer.Count < count; pass++)
+            {
+                var cands = new List<SkillDef>();
+                foreach (var s in pool)
+                {
+                    if (offer.Contains(s.Id)) continue;
+                    bool fresh = !run.Skills.Contains(s.Id);
+                    bool fits = pass == 0 ? s.Rarity == rarity && fresh : pass == 1 ? s.Rarity >= rarity && fresh : pass == 2 ? s.Rarity >= rarity : true;
+                    if (fits) cands.Add(s);
+                }
+                while (offer.Count < count && cands.Count > 0)
+                {
+                    int k = rng.Range(0, cands.Count);
+                    offer.Add(cands[k].Id);
+                    cands.RemoveAt(k);
+                }
+            }
+            return offer;
+        }
+
         public static List<string> Generate(ContentDb content, ActiveRun run, Rng rng)
         {
             var t = content.RunTuning;

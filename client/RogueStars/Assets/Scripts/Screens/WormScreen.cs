@@ -44,7 +44,6 @@ namespace RogueStars.Client.Screens
             foreach (var rt in root.GetComponentsInChildren<RectTransform>(true)) if (rt.name == name) return rt;
             return null;
         }
-        public override string[] IntroFeatures => new[] { Features.Parts, Features.WormLevel };
 
         public enum WormTab { Parts, Levels, Stats }
         private WormTab _tab = WormTab.Parts;

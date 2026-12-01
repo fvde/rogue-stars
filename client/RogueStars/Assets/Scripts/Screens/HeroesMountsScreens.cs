@@ -19,7 +19,6 @@ namespace RogueStars.Client.Screens
     public sealed class HeroesScreen : UiScreen
     {
         public override string Title => "Heroes";
-        public override string[] IntroFeatures => new[] { Features.Heroes };
 
         /// <summary>In place: one keyed part per hero card; the Hero XP line is live.</summary>
         protected override bool InPlace => true;
@@ -100,7 +99,6 @@ namespace RogueStars.Client.Screens
     public sealed class MountsScreen : UiScreen
     {
         public override string Title => "Mounts";
-        public override string[] IntroFeatures => new[] { Features.Mounts };
 
         /// <summary>In place: one keyed part per mount card; the Fuel line is live.</summary>
         protected override bool InPlace => true;

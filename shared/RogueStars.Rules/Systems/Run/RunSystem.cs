@@ -293,16 +293,19 @@ namespace RogueStars.Rules.Systems
             Require(skillId != null && run.DraftOffer.Contains(skillId), "skill not offered");
             var s = ctx.Content.Skill(skillId);
             bool mythic = run.MythicDraft;
+            bool rarityDraft = run.RarityDraft >= 0;
             if (s != null && s.Signature) AddSignature(ctx, run, skillId, "mythic"); // a miniboss offered a signature in a Mythic's place
-            else GrantSkill(ctx, run, skillId, 0, mythic ? "mythic" : run.Minigame.DraftOpen ? "minigame" : "draft");
+            else GrantSkill(ctx, run, skillId, 0, mythic ? "mythic" : rarityDraft ? "event" : run.Minigame.DraftOpen ? "minigame" : "draft");
             run.Minigame.DraftOpen = false;
             if (mythic) run.PendingMythicDrafts = Math.Max(0, run.PendingMythicDrafts - 1);
+            else if (rarityDraft) { if (run.PendingRarityDrafts.Count > 0) run.PendingRarityDrafts.RemoveAt(0); }
             else
             {
                 run.DraftsWithoutLegendary = s.Rarity >= Rarity.Legendary ? 0 : run.DraftsWithoutLegendary + 1;
                 run.PendingDrafts = Math.Max(0, run.PendingDrafts - 1);
             }
             run.MythicDraft = false;
+            run.RarityDraft = -1;
             run.DraftOffer.Clear();
             run.Phase = RunPhase.AwaitRoll;
             ctx.State.Count("run_skills_drafted");
@@ -316,7 +319,9 @@ namespace RogueStars.Rules.Systems
             Require(run.Phase == RunPhase.Draft, "no draft open");
             Require(run.DraftRerolls > 0, "no rerolls left");
             run.DraftRerolls--;
-            var offer = run.MythicDraft ? RunDraft.GenerateMythic(ctx.Content, run, run.Rng) : RunDraft.Generate(ctx.Content, run, run.Rng);
+            var offer = run.MythicDraft ? RunDraft.GenerateMythic(ctx.Content, run, run.Rng)
+                : run.RarityDraft >= 0 ? RunDraft.GenerateOfRarity(ctx.Content, run, run.Rng, (Rarity)run.RarityDraft)
+                : RunDraft.Generate(ctx.Content, run, run.Rng);
             if (run.MythicDraft) MaybeOfferSignature(ctx, run, offer);
             if (offer.Count > 0) { run.DraftOffer.Clear(); run.DraftOffer.AddRange(offer); }
         }

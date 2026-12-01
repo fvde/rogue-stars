@@ -53,41 +53,6 @@ namespace RogueStars.Rules.Content
         public static RequirementSet AnyOf(params RequirementDef[] items) { var s = All(items); s.Any = true; return s; }
     }
 
-    /// <summary>Animation of one <see cref="FeatureIntroStep"/> (the client draws it; an unknown kind shows the art still).</summary>
-    public static class IntroAnim
-    {
-        /// <summary>A hand pointer taps the art.</summary>
-        public const string Tap = "tap";
-        /// <summary>The art breathes (scale + glow).</summary>
-        public const string Pulse = "pulse";
-        /// <summary>The art slides in from the side into its place.</summary>
-        public const string Slide = "slide";
-        /// <summary>A number counts up next to the art.</summary>
-        public const string Count = "count";
-        /// <summary>The art turns (dice, signal dish).</summary>
-        public const string Spin = "spin";
-        /// <summary>The art hops.</summary>
-        public const string Bounce = "bounce";
-        /// <summary>A bar under the art fills up.</summary>
-        public const string Fill = "fill";
-
-        public static readonly string[] All = { Tap, Pulse, Slide, Count, Spin, Bounce, Fill };
-    }
-
-    /// <summary>One panel of a feature's intro (unlock screen and its "?" replay): a short line, an art key, an animation.</summary>
-    [Serializable]
-    public sealed class FeatureIntroStep
-    {
-        public string Text;
-        /// <summary>ArtCatalog key (<c>Art/Intro/&lt;Art&gt;</c>); the client draws a fallback while the file is missing.</summary>
-        public string Art;
-        /// <summary>One of <see cref="IntroAnim"/>.</summary>
-        public string Anim;
-
-        public FeatureIntroStep() { }
-        public FeatureIntroStep(string text, string art, string anim) { Text = text; Art = art; Anim = anim; }
-    }
-
     /// <summary>
     /// A gated feature (GDD §16). Every feature unlocks at a main level cleared (the player level), never by calendar day.
     /// The client hides locked features; only the next one is teased (<see cref="RogueStars.Rules.Systems.Features.Next"/>).
@@ -128,10 +93,8 @@ namespace RogueStars.Rules.Content
         public string Banner;
         /// <summary>The unlock banner's sentence (<see cref="Banner"/> or "Unlocked " + the name).</summary>
         public string BannerLine => string.IsNullOrEmpty(Banner) ? "Unlocked " + Name : Banner;
-        /// <summary>ArtCatalog key of the unlock screen's big art (<c>Art/Intro/&lt;Art&gt;</c>, drawn fallback).</summary>
+        /// <summary>ArtCatalog key of the feature's art (<c>Art/Intro/&lt;Art&gt;</c>, drawn fallback): the hub's next-unlock teaser.</summary>
         public string Art;
-        /// <summary>The explainer (2–4 panels) of the unlock screen; the feature's "?" button replays it.</summary>
-        public List<FeatureIntroStep> Intro = new List<FeatureIntroStep>();
         /// <summary>
         /// Content version that added the feature id (1 = the original features, 2 = level unlocks). A save from before
         /// version 2 gets the version-2 features its level already meets recorded and celebrated silently: it already had
@@ -305,7 +268,6 @@ namespace RogueStars.Rules.Content
                 if (at <= 1 || Campaign.SignatureUnlocks.Exists(u => u.Level == at)) continue;
                 R(Features.BiomePrefix + b.Id, b.Name, at - 1, "New biome next level: " + b.Name + ", where " + SkillText.WeatherName(b.Boost) + " hits +" + Campaign.WeatherBoostPct + "%.");
             }
-            BuildFeatureIntros();
             // the unlock banners' sentences (owner, 2026-12-01); the rest say "Unlocked " + the name
             var banners = new Dictionary<string, string>
             {
@@ -366,140 +328,5 @@ namespace RogueStars.Rules.Content
         }
 
         /// <summary>The unlock-screen explainers (2–4 short panels each, GDD §16). Every feature has one (tests enforce it).</summary>
-        private void BuildFeatureIntros()
-        {
-            void I(string featureId, params string[] steps)
-            {
-                var f = FeatureDefs[featureId];
-                for (int i = 0; i + 2 < steps.Length; i += 3) f.Intro.Add(new FeatureIntroStep(steps[i], steps[i + 1], steps[i + 2]));
-            }
-            const string Tap = IntroAnim.Tap, Pulse = IntroAnim.Pulse, Slide = IntroAnim.Slide, Count = IntroAnim.Count,
-                Spin = IntroAnim.Spin, Bounce = IntroAnim.Bounce, Fill = IntroAnim.Fill;
-
-            I(Features.Parts,
-                "Six slots: head, body, tail, legs and two arms.", "parts_slots", Pulse,
-                "Put a part in a slot. Every part adds stats.", "part_equip", Slide,
-                "Rarer parts add skills to every run.", "part_rare", Bounce,
-                "Pull parts in the Shop. First 10× is free.", "signal", Pulse); // static and readable: a turning icon read as a glitch (owner playtest 2026-11-28)
-            I(Features.WormLevel,
-                "Feed Biomass to your worm to level it up.", "biomass", Count,
-                "Every level adds HP and attack.", "worm_up", Bounce,
-                "Levels open talents: perks that last forever.", "talents", Slide);
-            I(Features.RunMiniboss,
-                "Two minibosses hover over the path ahead.", "miniboss", Bounce,
-                "Beat a miniboss to open a Mythic chest.", "chest_mythic", Tap,
-                "Pick one Mythic: it changes the whole run.", "mythic", Pulse);
-            I(Features.RunTwoDice,
-                "From now on you roll two dice.", "dice", Spin,
-                "Your worm moves farther each roll.", "worm_move", Slide,
-                "Where the path forks, tap the way to go.", "fork", Tap);
-            I(Features.BiomassFarm,
-                "Your crash site grows into a City.", "city", Pulse,
-                "Build on the land around the pod.", "farm_build", Tap,
-                "An alien must work in a building to run it.", "biomass", Count,
-                "Pull blueprints. The first 10× is free.", "blueprint_signal", Pulse);
-            I(Features.AutoRoll,
-                "Hold the dice to roll on its own.", "dice_hold", Tap,
-                "Auto waits for every choice and fight.", "auto_pause", Pulse,
-                "Tap anywhere to stop it.", "tap_stop", Tap);
-            I(Features.Patrol,
-                "Your worm patrols the portals you cleared.", "patrol", Pulse,
-                "Rewards pile up by the minute, up to 12 hours.", "biomass", Count,
-                "Every portal you beat raises the haul.", "portal", Fill);
-            I(Features.RunCampfire,
-                "Campfires now burn on the board.", "campfire", Pulse,
-                "Rest to heal, or train a skill.", "campfire_choice", Tap);
-            I(Features.RunSignatures,
-                "Every run now starts with a signature pick.", "signature_pick", Tap,
-                "Collect skills of its kind to awaken it.", "signature_awake", Fill,
-                "Awake, its effect grows.", "signature", Pulse);
-            I(Features.Laboratory,
-                "Build the Laboratory and staff it to start research.", "lab", Pulse,
-                "Research costs Data and takes time.", "data", Fill,
-                "Skill nodes add new skills to your runs.", "package", Slide);
-            I(Features.RunMinigames,
-                "Game tiles now appear on the board.", "game_tile", Bounce,
-                "Land on one to play a quick game.", "minigame", Tap,
-                "Win a medal for coins or a skill.", "medal", Count);
-            I(Features.Aliens,
-                "Your first alien has arrived.", "alien", Bounce,
-                "Pull more in the Shop. First 10× is free.", "alien_signal", Pulse);
-            I(Features.AlienSquad,
-                "A Launch Pod landed at your crash site.", "housing", Pulse,
-                "Aliens in its seat join your runs.", "alien_fight", Slide,
-                "Tap the Camp tab and the pod to pick your squad.", "alien_squad", Tap);
-            I(Features.GrainFarm,
-                "The Grain Farm grows Grain for breeding.", "grain_farm", Pulse,
-                "Collect it in the City.", "grain", Count);
-            I(Features.Heroes,
-                "Hero summon events are open.", "hero_event", Bounce,
-                "Pull with Crests for heroes and shards.", "hero_pull", Pulse,
-                "Your hero adds its skills to every run.", "hero", Pulse);
-            I(Features.OreMine,
-                "The Ore Mine digs Ore while you are away.", "ore_mine", Pulse,
-                "Ore levels up and merges your parts.", "ore", Count);
-            I(Features.Mounts,
-                "Mount summon events are open.", "mount_event", Bounce,
-                "A mount adds stats, a shield and its own attacks.", "mount", Slide,
-                "Level mounts with Fuel.", "fuel", Count);
-            I(Features.Runes,
-                "Runes fit into part sockets.", "rune", Slide,
-                "Each rune adds extra stats.", "rune_stats", Count);
-            I(Features.Funds,
-                "Funds pay Diamonds as you clear levels.", "funds", Count,
-                "Buy once, claim at every milestone.", "funds_claim", Tap);
-            I(Features.Arena,
-                "Fight other players' worms.", "arena", Bounce,
-                "Wins bring league points and Arena Medals.", "arena_medal", Count,
-                "Spend medals in the Arena shop.", "arena_shop", Tap);
-            I(Features.Breeding,
-                "Breed two aliens in the Breeding Pen.", "breeding", Pulse,
-                "The child can get better genes.", "genes", Fill);
-            I(Features.SeasonPass,
-                "Daily quests give pass points.", "pass_points", Count,
-                "Points climb a track of rewards each season.", "pass_track", Fill);
-            I(Features.Overcharged,
-                "Replay cleared levels Overcharged.", "overcharged", Pulse,
-                "Tougher foes, bigger rewards.", "overcharged_reward", Bounce);
-            I(Features.Guilds,
-                "Join a guild or start your own.", "guild", Pulse,
-                "Chat, a guild shop and invasions together.", "guild_shop", Slide);
-            I(Features.Invasions,
-                "Invaders attack the planet.", "invasion", Bounce,
-                "Fight them from the Observatory.", "observatory", Tap,
-                "Deal damage with your guild for rewards.", "invasion_reward", Count);
-            I(Features.Burrow,
-                "Dig down floor by floor with Burrow Keys.", "burrow", Slide,
-                "Cash out between floors, or risk it all.", "burrow_cash", Tap);
-            I(Features.Forge,
-                "Forge an extra slot into a part.", "forge", Pulse,
-                "More slots, more power from your best parts.", "forge_slot", Bounce);
-            I(Features.DarkSide,
-                "The dark side of the planet is open.", "dark_side", Pulse,
-                "Endless levels with extreme rules.", "dark_rules", Bounce,
-                "Clears pay Data for the Laboratory.", "data", Count);
-            foreach (var u in Campaign.SignatureUnlocks)
-            {
-                var biome = DebutBiomeAt(u.Level);
-                string sig = SkillText.FamilyName(u.Family);
-                if (biome != null)
-                    I(u.FeatureId,
-                        "A new signature: " + sig + ".", "signature", Pulse,
-                        biome.Name + " is your next level.", "biome", Slide,
-                        SkillText.WeatherName(biome.Boost) + " hits +" + Campaign.WeatherBoostPct + "% there.", "weather", Bounce);
-                else
-                    I(u.FeatureId,
-                        "A new signature: " + sig + ".", "signature", Pulse,
-                        "It can be offered at the start of every run.", "signature_pick", Tap);
-            }
-            foreach (var f in FeatureOrder)
-                if (f.Id.StartsWith(Features.BiomePrefix, StringComparison.Ordinal))
-                {
-                    var b = CampaignBiomeById(f.Id.Substring(Features.BiomePrefix.Length));
-                    I(f.Id,
-                        b.Name + " is your next level.", "biome", Slide,
-                        SkillText.WeatherName(b.Boost) + " hits +" + Campaign.WeatherBoostPct + "% there.", "weather", Bounce);
-                }
-        }
     }
 }

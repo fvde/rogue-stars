@@ -124,13 +124,5 @@ namespace RogueStars.Client.Tests
             Assert.That(_f.App.ModalLayer.GetComponentsInChildren<Button>(true).Any(b => b.name.StartsWith("Button:Start")), Is.False);
             Assert.That(PortalsScreen.DiceText(level), Does.EndWith(level.MaxRolls + " rolls"));
         }
-
-        [Test]
-        public void PartsIntro_NamesAllSixSlots()
-        {
-            var intro = C.Feature(Features.Parts).Intro.Select(i => i.Text).ToList();
-            Assert.That(intro.Any(t => t.Contains("six slots") || t.Contains("Six slots")), Is.True);
-            Assert.That(System.Enum.GetValues(typeof(PartSlot)).Length, Is.EqualTo(6));
-        }
     }
 }

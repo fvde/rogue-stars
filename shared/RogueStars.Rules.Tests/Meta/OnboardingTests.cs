@@ -162,26 +162,6 @@ public class OnboardingTests
     }
 
     [Fact]
-    public void EveryFeature_HasAnIntro_OfTwoToFourShortPanels()
-    {
-        foreach (var f in ContentDb.Default.FeatureOrder)
-        {
-            Assert.InRange(f.Intro.Count, 2, 4);
-            Assert.False(string.IsNullOrEmpty(f.Art), f.Id);
-            foreach (var step in f.Intro)
-            {
-                Assert.False(string.IsNullOrWhiteSpace(step.Text), f.Id);
-                Assert.True(step.Text.Length <= 52, f.Id + ": \"" + step.Text + "\" is too long for a panel");
-                Assert.EndsWith(".", step.Text);
-                Assert.False(string.IsNullOrEmpty(step.Art), f.Id);
-                Assert.Contains(step.Anim, IntroAnim.All);
-            }
-            // a few kinds of motion per screen, not the same one on every panel
-            if (f.Intro.Count >= 3) Assert.True(f.Intro.Select(x => x.Anim).Distinct().Count() >= 2, f.Id);
-        }
-    }
-
-    [Fact]
     public void NewPlayer_NothingUnlocked_NextIsParts_AtLevel1()
     {
         var e = Engine(); var s = Player(e);

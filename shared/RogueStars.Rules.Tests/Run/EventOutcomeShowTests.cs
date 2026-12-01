@@ -58,13 +58,22 @@ public class EventOutcomeShowTests
     [InlineData("smuggler", "Trade vitality")]
     [InlineData("shard_altar", "Offer 120 coins")]
     [InlineData("cursed_relic", "Claim it")]
-    public void RandomSkill_KeepsTheSheet_LedByTheSkill_WithEveryCost(string ev, string option)
+    public void SkillGain_OpensAPickOfThreeOfItsRarity_WithEveryCostShown(string ev, string option)
     {
         var (e, s) = AtEvent(ev);
         var o = Choose(e, ref s, Opt(ev, option));
-        Assert.Equal(OutcomeShow.Sheet, o.Show);
-        Assert.Equal(OutcomeKind.SkillGained, o.Lines[0].Kind); // the news first
         var opt = ContentDb.Default.RunEvents[ev].Options[Opt(ev, option)];
+        // owner, 2026-12-01: the event's skill is a pick of 3 of its rarity, not a random grant
+        var gain = opt.Outcomes[0].Effects.First(fx => fx.Kind == RunEffectKind.GainSkill);
+        var run = s.Run.Active!;
+        Assert.Equal(RunPhase.Draft, run.Phase);
+        Assert.Equal((int)gain.MinRarity, run.RarityDraft);
+        Assert.Equal(3, run.DraftOffer.Count);
+        Assert.All(run.DraftOffer, id => Assert.True(ContentDb.Default.Skill(id)!.Rarity >= gain.MinRarity));
+        int before = run.Skills.Count;
+        Assert.True(RunTestKit.Exec(e, ref s, new RunDraftPick { SkillId = run.DraftOffer[0] }).Ok);
+        Assert.Equal(before + 1, s.Run.Active!.Skills.Count);
+        Assert.Equal(-1, s.Run.Active!.RarityDraft);
         foreach (var fx in opt.Outcomes[0].Effects)
         {
             if (fx.Kind == RunEffectKind.StatPercent) Assert.Contains(o.Lines, l => l.Kind == OutcomeKind.Stat && l.Id == fx.Stat.ToString());

@@ -44,7 +44,6 @@ namespace RogueStars.Client.PlayTests
             public override string Title => "Laboratory";
             public override bool KitHeader => true;
             public override string Subtitle => "Research 12 / 40";
-            public override string[] IntroFeatures => new[] { Features.Parts };
 
             protected override void Build(RectTransform body)
             {

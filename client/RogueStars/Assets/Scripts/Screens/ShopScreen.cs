@@ -58,7 +58,6 @@ namespace RogueStars.Client.Screens
         /// <summary>The board nav along the bottom (shared by every main tab).</summary>
         protected override string ActiveMainTab => HubLayout.ShopTab;
         // the pulls come with Parts / Aliens / the City; the offers need no unlock (no intro)
-        public override string[] IntroFeatures => new[] { Features.Parts, Features.Aliens, Features.BiomassFarm };
 
         /// <summary>The section chips sit at the bottom (kit chip tabs in the footer, pulls above offers), the back button in the header.</summary>
         public override float FooterHeight => HasPullRow ? 124 + 84 + FooterSpacing : 124;

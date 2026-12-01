@@ -188,7 +188,6 @@ namespace RogueStars.Client.Tests
             side.onClick.Invoke();
             Assert.That(_f.App.Router.Current, Is.InstanceOf<QuestsScreen>());
             Assert.That(_f.App.Router.Current.Title, Is.EqualTo("Daily Quests"), "the screen title");
-            Assert.That(_f.App.Router.Current.IntroFeatures, Is.Null, "no \"?\" intro");
         }
 
         [Test]
@@ -356,9 +355,9 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void SkippingTheMoment_DismissesItForGood_ButTheHelpButtonStillReplaysIt()
+        public void SkippingTheMoment_DismissesItForGood()
         {
-            // Q7: dismissing the moment (back) is permanent (no feature opened); "?" still replays the intro
+            // Q7: dismissing the moment (back) is permanent (no feature opened)
             Unlock(Features.Parts);
             Assert.That(Hub.ShowPendingUnlock(), Is.True);
             Assert.That(_f.App.Router.Current, Is.InstanceOf<StoryScreen>(), "the parts discovery");
@@ -370,21 +369,6 @@ namespace RogueStars.Client.Tests
             Assert.That(S.Onboarding.Celebrated, Does.Contain(Features.Parts));
             Hub.Frame(0.1f);
             Assert.That(_f.App.Router.Current, Is.InstanceOf<HubScreen>(), "not reopened");
-
-            _f.App.Open("worm");
-            var worm = _f.App.Router.Current;
-            worm.ShowIntro();
-            var replay = _f.App.Router.Current as UnlockScreen;
-            if (replay == null) // a screen of several features lists its topics first
-            {
-                _f.App.ModalLayer.GetComponentsInChildren<Button>(true).First(b => b.name == "Intro:" + Features.Parts).onClick.Invoke();
-                replay = _f.App.Router.Current as UnlockScreen;
-            }
-            Assert.That(replay, Is.Not.Null);
-            Assert.That(replay.IsReplay, Is.True);
-            Assert.That(replay.FeatureIds, Is.EqualTo(new[] { Features.Parts }));
-            Assert.That(_f.App.HandleBack(), Is.True);
-            Assert.That(_f.App.Router.Current, Is.SameAs(worm), "back closes the replay");
         }
 
         [Test]

@@ -79,20 +79,6 @@ namespace RogueStars.Client.PlayTests
             _svc.Refresh(_ => { });
             foreach (var f in c.FeatureOrder) { _svc.State.Onboarding.Unlocked[f.Id] = T0; _svc.State.Onboarding.Celebrated.Add(f.Id); }
 
-            // 2. the Parts intro panel that used to turn: the old spin pose (before) and the static panel (after)
-            var intro = UnlockScreen.Replay(Features.Parts);
-            _app.Router.Reset(new HubScreen());
-            _app.Router.Push(intro);
-            yield return Wait(0.3f);
-            intro.ShowPage(intro.PageCount - 1);
-            yield return Wait(0.2f);
-            var anim = _app.Root.GetComponentInChildren<IntroAnimator>();
-            if (anim != null) { anim.enabled = false; anim.Apply(IntroAnim.Spin, 0.62f); }
-            yield return Shot("i1_parts_intro_before_spin");
-            if (anim != null) { anim.Art.localRotation = Quaternion.identity; anim.enabled = true; }
-            yield return Wait(0.9f);
-            yield return Shot("i2_parts_intro_after_static");
-
             var level = c.MainLevel(5);
             var start = _svc.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Normal, SignatureId = null });
             Assert.That(start.Ok, Is.True, start.Error);

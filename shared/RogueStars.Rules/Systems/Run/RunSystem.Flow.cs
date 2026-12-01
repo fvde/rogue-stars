@@ -38,6 +38,7 @@ namespace RogueStars.Rules.Systems
                 if (ctx.State.Run.Active != run || run.Phase != RunPhase.AwaitRoll) return;
                 SyncBoss(c, run);
                 if (run.PendingMythicDrafts > 0) { OpenMythicDraft(ctx, run); continue; }
+                if (run.PendingRarityDrafts.Count > 0) { OpenRarityDraft(ctx, run); continue; }
                 if (run.PendingDrafts > 0) { OpenDraft(ctx, run); continue; }
                 if (run.StepsLeft > 0)
                 {
@@ -763,6 +764,7 @@ namespace RogueStars.Rules.Systems
             ctx.State.Count("run_bosses_killed");
             run.PendingDrafts = 0; // the run ends; no more drafts
             run.PendingMythicDrafts = 0;
+            run.PendingRarityDrafts.Clear();
             run.PendingAmbushes = 0;
             if (run.Mode == RunMode.Burrow)
             {
@@ -1123,6 +1125,25 @@ namespace RogueStars.Rules.Systems
             ctx.Emit("run_mythic_draft", string.Join(",", offer));
         }
 
+        /// <summary>An event's skill choice: pick 1 of 3 skills of its rarity (coins if none is left).</summary>
+        private static void OpenRarityDraft(CommandContext ctx, ActiveRun run)
+        {
+            var rarity = (Rarity)run.PendingRarityDrafts[0];
+            var offer = RunDraft.GenerateOfRarity(ctx.Content, run, run.Rng, rarity);
+            if (offer.Count == 0)
+            {
+                run.PendingRarityDrafts.RemoveAt(0);
+                GainCoins(run, ctx.Content.RunTuning.DraftEmptyCoins);
+                return;
+            }
+            run.DraftOffer.Clear();
+            run.DraftOffer.AddRange(offer);
+            run.MythicDraft = false;
+            run.RarityDraft = (int)rarity;
+            run.Phase = RunPhase.Draft;
+            ctx.Emit("run_rarity_draft", rarity.ToString(), string.Join(",", offer));
+        }
+
         private static void OpenDraft(CommandContext ctx, ActiveRun run)
         {
             var offer = RunDraft.Generate(ctx.Content, run, run.Rng);
@@ -1462,7 +1483,7 @@ namespace RogueStars.Rules.Systems
                     case RunEffectKind.HealPct: HealWorm(c, run, e.Value); break;
                     case RunEffectKind.DamagePct: DamageWorm(run, e.Value); break;
                     case RunEffectKind.StatPercent: run.RunStats.Add(StatMod.Bonus(e.Stat, e.Value)); RefreshMaxHp(c, run); break;
-                    case RunEffectKind.GainSkill: GrantRandomSkill(ctx, run, e.MinRarity, 0, "event"); break;
+                    case RunEffectKind.GainSkill: run.PendingRarityDrafts.Add((int)e.MinRarity); break; // a pick of 3 of that rarity (owner, 2026-12-01)
                     case RunEffectKind.GainSpecificSkill: GrantSkill(ctx, run, e.Param, 0, "event"); break;
                     case RunEffectKind.GainSignature:
                     {

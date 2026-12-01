@@ -248,6 +248,13 @@ namespace RogueStars.Rules.Systems
         public int PendingMythicDrafts;
         /// <summary>The open draft is a mythic choice (from a miniboss), not a level-up draft.</summary>
         public bool MythicDraft;
+        /// <summary>
+        /// Skill choices an event, chest or campfire granted (owner, 2026-12-01): pick 1 of 3 skills of the given rarity, one per
+        /// entry (Rarity as int), in order. <see cref="RarityDraft"/> is the rarity of the open one, -1 when the open draft is
+        /// another kind.
+        /// </summary>
+        public List<int> PendingRarityDrafts = new List<int>();
+        public int RarityDraft = -1;
         public List<string> Skills = new List<string>();
         /// <summary>The run's signature skill (also in Skills; null for runs saved before the signatures pass).</summary>
         public string SignatureId;

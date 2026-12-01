@@ -112,7 +112,6 @@ namespace RogueStars.Client.PlayTests
                     (() => new SummonPassScreen(), "inv_x_summon_pass"),
                     (() => new SummonExchangeScreen(), "inv_x_summon_exchange"),
                     (() => new ReactorScreen(), "inv_x_reactor"),
-                    (() => UnlockScreen.Replay(Features.Laboratory), "inv_x_unlock_replay"),
                 })
                 {
                     Ui.Clear(_app.ModalLayer);
@@ -130,10 +129,6 @@ namespace RogueStars.Client.PlayTests
                 yield return Popup("inv_p_resources", () => _app.Bar.ShowDetails());
                 yield return Popup("inv_p_currency", () => _app.Bar.ShowCurrency(Currencies.Diamonds));
                 yield return Popup("inv_p_stamina", () => StaminaModal.Show(_app.Router.Current, _app));
-                yield return OpenScreen("worm");
-                _app.Router.Current.ShowIntro();
-                yield return Wait(0.6f);
-                yield return Shot("inv_p_help_topics");
                 yield return Popup("inv_p_tip", () => _app.Feedback.Tip("Arena unlocks at level 35"));
                 yield return Popup("inv_p_banner", () => _app.Feedback.Banner("LEVEL UP!", Theme.Good, "Worm level 12"));
                 yield return Popup("inv_p_error", () => _app.Feedback.Error("Not enough Ore"));

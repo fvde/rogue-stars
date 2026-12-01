@@ -27,7 +27,6 @@ namespace RogueStars.Client.Screens
         /// <summary>The board nav along the bottom (shared by every main tab).</summary>
         protected override string ActiveMainTab => "city";
         public override float HeaderHeight => 0;
-        public override string[] IntroFeatures => new[] { Features.BiomassFarm, Features.GrainFarm, Features.OreMine, Features.AlienSquad };
 
         private CityWorld _world;
         private RectTransform _holder, _overlay, _pinLayer;

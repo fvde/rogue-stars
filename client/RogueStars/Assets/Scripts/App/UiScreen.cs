@@ -129,11 +129,9 @@ namespace RogueStars.Client.App
                 _headerFit.Scaled = _ => SyncKitChrome();
                 if (KitHeader)
                 {
-                    // the kit v2 screen bar: back, title, "?" (shown once an intro feature is unlocked), subtitle, the pills row
-                    bool help = IntroFeatures != null && IntroFeatures.Length > 0;
-                    var parts = KitV2.ScreenBar(KitTopDesign, Title, ShowBack ? (Action)OnBack : null, help ? (Action)ShowIntro : null);
+                    // the kit v2 screen bar: back, title, subtitle, the pills row (no "?" tutorials: owner, 2026-12-01)
+                    var parts = KitV2.ScreenBar(KitTopDesign, Title, ShowBack ? (Action)OnBack : null, null);
                     _title = parts.Title; _subtitle = parts.Subtitle; _kitPills = parts.Pills;
-                    if (help) _help = parts.Help;
                 }
                 BuildHeaderExtras(bar);
             }
@@ -141,8 +139,7 @@ namespace RogueStars.Client.App
             {
                 var header = Ui.Row(Root, headerHeight, 20, null, 0, "Header");
                 var hl = header.GetComponent<HorizontalLayoutGroup>();
-                // the "?" help button floats top-right: header extras (stamina chip ...) stay left of it (P2)
-                hl.padding = new RectOffset(24, IntroFeatures != null && IntroFeatures.Length > 0 ? 24 + 96 + 12 : 24, 12, 8);
+                hl.padding = new RectOffset(24, 24, 12, 8);
                 hl.childForceExpandHeight = false;
                 header.anchorMin = new Vector2(0, 1); header.anchorMax = new Vector2(1, 1); header.pivot = new Vector2(0.5f, 1);
                 header.sizeDelta = new Vector2(0, headerHeight); header.anchoredPosition = Vector2.zero;
@@ -176,59 +173,7 @@ namespace RogueStars.Client.App
             _body = Ui.Scroll(BodyFrame, out _scroll);
             if (_headerFit != null) _headerFit.Apply();
             SyncKitChrome();
-            if (IntroFeatures != null && IntroFeatures.Length > 0 && _help == null)
-            {
-                // "?" top-right: replays the unlock intro of this screen's feature(s) (GDD §16)
-                _help = KitV2.HelpButton(Root, ShowIntro, 96); // the round kit "?"
-                var rt = (RectTransform)_help.transform;
-                var le = _help.GetComponent<LayoutElement>(); if (le != null) le.ignoreLayout = true;
-                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1, 1);
-                rt.sizeDelta = new Vector2(96, 96);
-                rt.anchoredPosition = new Vector2(-24, -16);
-            }
             Rebuild();
-        }
-
-        // ---- feature intro ("?") -------------------------------------------------------------------------------
-
-        /// <summary>
-        /// Features whose intro (FeatureDef.Intro) this screen's "?" button replays; only unlocked ones count, and the button
-        /// shows once one is unlocked. Null = no "?" (GDD §16: every feature screen explains itself again on request).
-        /// </summary>
-        public virtual string[] IntroFeatures => null;
-
-        private Button _help;
-
-        /// <summary>The "?" button (null on screens without intro features).</summary>
-        public Button HelpButton => _help;
-
-        /// <summary>The unlocked intro features of this screen, in content order.</summary>
-        public List<string> UnlockedIntroFeatures()
-        {
-            var list = new List<string>();
-            if (IntroFeatures == null || App?.Session.State == null) return list;
-            foreach (var f in Content.FeatureOrder)
-                if (Array.IndexOf(IntroFeatures, f.Id) >= 0 && Features.IsUnlocked(State, Content, f.Id)) list.Add(f.Id);
-            return list;
-        }
-
-        /// <summary>"?": one feature replays its intro at once; several open a short topic list.</summary>
-        public void ShowIntro()
-        {
-            var ids = UnlockedIntroFeatures();
-            if (ids.Count == 0) return;
-            if (ids.Count == 1) { App.Router.Push(Screens.UnlockScreen.Replay(ids[0])); return; }
-            UiModal modal = null;
-            modal = Ui.Modal(App.ModalLayer, "How it works", body =>
-            {
-                foreach (var id in ids)
-                {
-                    string fid = id;
-                    var b = Ui.Button(body, Content.Feature(fid)?.Name ?? fid, () => { modal?.Close(); App.Router.Push(Screens.UnlockScreen.Replay(fid)); },
-                        Theme.Button, -1, Theme.ButtonHeight);
-                    b.name = "Intro:" + fid;
-                }
-            }, new ModalButton("Close", null));
         }
 
         /// <summary>Footer (fixed bottom bar) layout: spacing between its rows and vertical padding.</summary>
@@ -271,11 +216,6 @@ namespace RogueStars.Client.App
             BuildMainTabs();
             if (App.Session.State == null) Ui.Label(_body, "Connecting…", Theme.FontLarge, Theme.TextDim, TextAnchor.MiddleCenter);
             else Build(_body);
-            if (_help != null)
-            {
-                _help.gameObject.SetActive(UnlockedIntroFeatures().Count > 0);
-                if (_help.transform.parent == Root) _help.transform.SetAsLastSibling();
-            }
             // The body's content keeps its scroll offset across a rebuild (same RectTransform); only a scroll target needs
             // the new layout now (a forced canvas update costs ~10-20 ms on a big screen). Edit mode (tests) has no canvas
             // update loop: lay out at once there so sizes read right after a build.
@@ -521,7 +461,6 @@ namespace RogueStars.Client.App
                 Rebuild();
                 return;
             }
-            if (_help != null) _help.gameObject.SetActive(UnlockedIntroFeatures().Count > 0);
             SyncKitChrome(); // the footer's height may follow the state
             if (_scroll != null && _scrollTarget != null || !Application.isPlaying)
             {

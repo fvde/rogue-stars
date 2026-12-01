@@ -108,28 +108,6 @@ namespace RogueStars.Client.PlayTests
             moment.Claim();
             yield return Wait(0.3f);
 
-            // 5) "?" on the Laboratory replays its intro, claims nothing
-            _svc.State.Onboarding.Unlocked[Features.Laboratory] = _svc.NowMs;
-            _svc.State.Onboarding.Celebrated.Add(Features.Laboratory);
-            _app.Router.Reset(new HubScreen());
-            _app.Open("laboratory");
-            yield return Wait(0.6f);
-            var lab = _app.Router.Current;
-            Assert.That(lab.HelpButton != null && lab.HelpButton.gameObject.activeInHierarchy, Is.True);
-            yield return Shot("lu_lab_help_button");
-            long dia = _svc.State.Wallet.Get(Currencies.Diamonds);
-            lab.HelpButton.onClick.Invoke();
-            yield return Wait(0.8f);
-            var replay = (UnlockScreen)_app.Router.Current;
-            Assert.That(replay.IsReplay, Is.True);
-            yield return Shot("lu_replay_lab_1");
-            Click("IntroSkip");
-            yield return Wait(0.6f);
-            yield return Shot("lu_replay_lab_last");
-            Click("IntroDone");
-            yield return Wait(0.3f);
-            Assert.That(_app.Router.Current, Is.SameAs(lab));
-            Assert.That(_svc.State.Wallet.Get(Currencies.Diamonds), Is.EqualTo(dia));
             Debug.Log("[LevelUnlocks] screenshots in " + _shots);
         }
 

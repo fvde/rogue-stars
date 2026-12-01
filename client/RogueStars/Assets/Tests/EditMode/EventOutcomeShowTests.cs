@@ -76,15 +76,15 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void RandomSkill_OpensTheSheet_LedByTheSkill()
+        public void SkillGain_OpensAPickOfThree()
         {
+            // owner, 2026-12-01: an event's skill is a pick of 3 of its rarity, not a random grant
             var screen = EventOnScreen("unstable_reactor");
             Choose(screen, "unstable_reactor", "Absorb the surge");
-            Assert.That(screen.OutcomeOpen, Is.True);
-            var lines = FindNamed(_f.App.ModalLayer, "Lines");
-            var first = lines.GetComponentsInChildren<Transform>(true).First(t => t.name.StartsWith("Line:"));
-            Assert.That(first.name, Is.EqualTo("Line:SkillGained"), "the news first");
-            Assert.That(Texts(lines), Does.Contain("Boss +15% ATK"), "the cost the button promised");
+            var run = _f.Service.State.Run.Active;
+            Assert.That(run.Phase, Is.EqualTo(RunPhase.Draft));
+            Assert.That(run.RarityDraft, Is.GreaterThanOrEqualTo(0));
+            Assert.That(run.DraftOffer.Count, Is.EqualTo(3));
         }
 
         [Test]

@@ -72,12 +72,8 @@ namespace RogueStars.Client.PlayTests
             if (!(_app.Router.Current is UnlockScreen)) ((HubScreen)_app.Router.Current).ShowPendingUnlock();
             var moment = (UnlockScreen)_app.Router.Current;
             Assert.That(moment.FeatureIds, Is.EqualTo(new[] { Features.Aliens, Features.AlienSquad }));
-            for (int p = 0; p < moment.PageCount; p++)
-            {
-                moment.ShowPage(p);
-                yield return Wait(0.7f);
-                yield return Shot("crash_02_aliens_intro_" + (p + 1));
-            }
+            yield return Wait(0.7f);
+            yield return Shot("crash_02_aliens_unlock");
             moment.Dismiss();
             yield return Wait(0.3f);
 
@@ -120,12 +116,7 @@ namespace RogueStars.Client.PlayTests
             var city = (UnlockScreen)_app.Router.Current;
             Assert.That(city.FeatureIds, Is.EqualTo(new[] { Features.BiomassFarm }));
             yield return Wait(0.7f);
-            yield return Shot("crash_05_city_unlock_intro_1");
-            city.ShowPage(1);
-            yield return Wait(0.7f);
-            yield return Shot("crash_05_city_unlock_intro_2");
-            city.ShowPage(city.PageCount - 1);
-            yield return Wait(0.5f);
+            yield return Shot("crash_05_city_unlock");
             city.Claim();
             yield return Wait(0.6f);
             var cs = (CityScreen)_app.Router.Current;
