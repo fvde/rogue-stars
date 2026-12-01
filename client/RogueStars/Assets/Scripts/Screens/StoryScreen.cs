@@ -248,7 +248,7 @@ namespace RogueStars.Client.Screens
                 float x = Mathf.Lerp(-1050, 0, inT);
                 float y = -40 + Mathf.Sin(t * 2.1f) * 20;
                 float sip = 1 - 0.03f * Mathf.Max(0, Mathf.Sin(t * 5.5f)); // little sips
-                Put(pod, x, y, Mathf.Sin(t * 1.4f) * 3, 1, 1, sip);
+                Put(pod, x, y, -Mathf.Sin(t * 1.4f) * 3, 1, 1, sip, -1); // facing right, where it flies (and where the portal will open)
             });
         }
 
@@ -258,7 +258,7 @@ namespace RogueStars.Client.Screens
             var sky = Sky();
             var portal = Add("portal", 290, 620, 560);
             var pod = Add("pod_warning", 0, -60, 800);
-            var juice = Add("juice", -150, 160, 170);
+            var juice = Add("juice", 150, 160, 170);
             var red = Overlay(new Color(1f, 0.1f, 0.15f, 0));
             On(t =>
             {
@@ -267,10 +267,10 @@ namespace RogueStars.Client.Screens
                 Put(portal, 290, 620, -t * 110, open * (1 + 0.05f * Mathf.Sin(t * 7)));
                 float jolt = 1 + 0.08f * (1 - Seg(t, 0, 0.25f));
                 float sx = Noise(t * 18, 1) * 16, sy = Noise(t * 18, 2) * 16;
-                Put(pod, sx, -60 + sy, Noise(t * 14, 3) * 4, jolt);
+                Put(pod, sx, -60 + sy, Noise(t * 14, 3) * 4, jolt, 1, 1, -1); // the scared worm stares at the portal (top right)
                 float jt = t - 0.3f;
                 if (jt < 0) Hide(juice);
-                else Put(juice, -150 - 620 * jt, 160 + 980 * jt - 700 * jt * jt, jt * 480, 1);
+                else Put(juice, 150 + 300 * jt, 160 + 980 * jt - 520 * jt * jt, -jt * 480, Mathf.Lerp(1, 0.35f, Seg(jt, 0.4f, 1.6f)), 1 - Seg(jt, 1.3f, 1.7f)); // off towards the portal
                 red.color = new Color(1f, 0.1f, 0.15f, 0.2f * (0.5f + 0.5f * Mathf.Sin(t * 13)));
             });
         }
