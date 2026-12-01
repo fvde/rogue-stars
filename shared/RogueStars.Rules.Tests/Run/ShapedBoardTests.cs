@@ -91,8 +91,14 @@ public class ShapedBoardTests(ITestOutputHelper output)
             Assert.All(tiles, t => Assert.NotNull(t.TileId));
             Assert.All(tiles, t => Assert.Equal(look, t.Look));
             if (shape == BoardShape.Fixed) Assert.DoesNotContain(tiles, t => C.BoardTiles.TryGetValue(t.TileId, out var d) && d.Category == TileCategory.BossTile);
-            // minibosses stand on the path on both shapes: the run's lairs, on tiles every way passes
-            if (level.FixedTiles.Any(f => f.TileId == "miniboss"))
+            // a fixed path's minibosses stand on it: the run's lairs, on tiles every way passes; a loop has no lairs or boss tiles
+            // on its lap: its boss and minibosses wait in the middle and come at their marks on the meter (owner, 2026-12-01)
+            if (shape == BoardShape.Loop)
+            {
+                Assert.DoesNotContain(tiles, t => t.TileId == "miniboss");
+                Assert.DoesNotContain(tiles, t => C.BoardTiles.TryGetValue(t.TileId, out var d) && d.Category == TileCategory.BossTile);
+            }
+            else if (level.FixedTiles.Any(f => f.TileId == "miniboss"))
             {
                 var lairs = tiles.Where(t => t.TileId == "miniboss").ToList();
                 Assert.Equal(C.RunTuning.MinibossesPerRun, lairs.Count);

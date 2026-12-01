@@ -18,7 +18,7 @@ namespace RogueStars.Client.App
     /// </summary>
     public static class CoachMarks
     {
-        public const string Roll = "roll", Pick = "pick", Boss = "boss";
+        public const string Roll = "roll", Pick = "pick";
 
         /// <summary>True while the player's first run is on: main level 1 in Normal mode, never cleared yet.</summary>
         public static bool IsTutorialRun(GameState s, ContentDb c)
@@ -32,8 +32,8 @@ namespace RogueStars.Client.App
         /// <summary>
         /// The mark for the run's state (null = none). Each mark explains its thing once (owner playtest 2026-11-28): roll only
         /// before the player's first roll ever, pick only on the first level-up draft ever (the account's lifetime counters
-        /// <see cref="RolledCounter"/> / <see cref="DraftedCounter"/> remember it, also across a retried tutorial), the boss on
-        /// its fight (once per run: a run has one boss fight).
+        /// <see cref="RolledCounter"/> / <see cref="DraftedCounter"/> remember it, also across a retried tutorial). The boss
+        /// needs none: its fight starts by itself when the worm steps onto its tile (owner, 2026-12-01).
         /// </summary>
         public static string For(GameState s, ContentDb c, bool decisionOpen, bool busy)
         {
@@ -42,7 +42,6 @@ namespace RogueStars.Client.App
             switch (run.Phase)
             {
                 case RunPhase.Draft: return decisionOpen && !run.MythicDraft && s.Counter(DraftedCounter) == 0 ? Pick : null;
-                case RunPhase.Encounter: return run.EncounterKind == "boss" ? Boss : null;
                 case RunPhase.AwaitRoll: return s.Counter(RolledCounter) == 0 && !decisionOpen ? Roll : null;
                 default: return null;
             }
@@ -57,7 +56,6 @@ namespace RogueStars.Client.App
             {
                 case Roll: return "Tap the dice to roll!";
                 case Pick: return "Level up! Pick a skill.";
-                case Boss: return "The boss is here. Tap to fight!";
                 default: return "";
             }
         }

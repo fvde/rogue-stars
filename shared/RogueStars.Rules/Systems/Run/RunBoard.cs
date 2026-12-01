@@ -239,7 +239,7 @@ namespace RogueStars.Rules.Systems
                 {
                     if (loop && ft.TileId == "campfire") continue; // the campsite is the start
                     if (!loop && ft.TileId == "shop") continue; // placed along the whole path above
-                    if (ft.TileId == "miniboss" && lairs >= t.MinibossesPerRun) continue;
+                    if (ft.TileId == "miniboss" && (loop || lairs >= t.MinibossesPerRun)) continue; // a loop's minibosses wait in its middle
                     int want = Math.Max(0, Math.Min(last, (int)Math.Round(ft.At * last)));
                     RunTile slot = null;
                     for (int dd = 0; dd <= last && slot == null; dd++)
@@ -250,21 +250,7 @@ namespace RogueStars.Rules.Systems
                     slot.Fixed = true;
                     if (ft.TileId == "miniboss") lairs++;
                 }
-                // the boss's own tiles feed its meter: loops only (a fixed path has no awakening)
-                BossDef boss = loop && level.BossId != null && content.RunBosses.TryGetValue(level.BossId, out var bd) ? bd : null;
-                if (boss != null && boss.BossTileIds.Count > 0)
-                {
-                    var free = new List<RunTile>();
-                    foreach (var x in all) if (x.TileId == null) free.Add(x);
-                    for (int i = 0; i < boss.BossTileCount && free.Count > 0; i++)
-                    {
-                        int k = rng.Range(0, free.Count);
-                        var x = free[k];
-                        free.RemoveAt(k);
-                        x.TileId = boss.BossTileIds[i % boss.BossTileIds.Count];
-                        x.Fixed = true;
-                    }
-                }
+                // no boss tiles on a shaped board (owner, 2026-12-01): a loop's boss waits in the middle and comes when its time is up
                 var theme = seg == 0 || t.SegmentThemes.Count == 0 ? null : t.SegmentThemes[rng.Range(0, t.SegmentThemes.Count)];
                 var usedOnce = new HashSet<string>();
                 foreach (var x in all)
@@ -272,7 +258,7 @@ namespace RogueStars.Rules.Systems
                 foreach (var x in all)
                     if (x.TileId == null) x.TileId = PickPoolTile(content, level.TilePoolId, rng, usedOnce, theme, run);
                 // a run has RunTuning.MinibossesPerRun lairs: a loop (one stretch) or a short path gets the rest spread out
-                if (seg == segments - 1 && level.FixedTiles.Exists(f => f.TileId == "miniboss"))
+                if (!loop && seg == segments - 1 && level.FixedTiles.Exists(f => f.TileId == "miniboss"))
                     for (int k = 1; lairs < t.MinibossesPerRun && k <= 4; k++)
                     {
                         var ways = new List<RunTile>();

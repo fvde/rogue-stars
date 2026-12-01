@@ -461,6 +461,28 @@ namespace RogueStars.Client.Screens
                     if (!_auto && r != null && r.Phase == RunPhase.Encounter && r.EncounterKind == "boss" && Session.InFlight == 0) Run(new RunEncounter());
                 });
             }
+            if (run.Shape == BoardShape.Loop && run.Phase == RunPhase.Encounter && run.EncounterKind == "ambush" && _world?.Boss != null)
+            {
+                // a loop's miniboss comes out of the middle (owner, 2026-12-01): the camera looks over to it, then the fight
+                var focus = _world.BossFocus;
+                _anim.Call(() => { _camFocus = focus; Toast("A miniboss comes for you!"); });
+                if (!RunFx.Skip) _anim.Wait(BossPanSeconds * 0.7f);
+                _anim.Call(() =>
+                {
+                    var r = State?.Run.Active;
+                    if (!_auto && r != null && r.Phase == RunPhase.Encounter && r.EncounterKind == "ambush" && Session.InFlight == 0) Run(new RunEncounter());
+                });
+            }
+            if (run.Shape != BoardShape.Loop && run.Phase == RunPhase.Encounter && run.EncounterKind == "boss")
+            {
+                // a fixed path: stepping onto the boss's tile starts the fight at once, like a miniboss lair (owner playtest
+                // 2026-12-01: no "Fight Boss!" tap in between)
+                _anim.Call(() =>
+                {
+                    var r = State?.Run.Active;
+                    if (!_auto && r != null && r.Phase == RunPhase.Encounter && r.EncounterKind == "boss" && Session.InFlight == 0) Run(new RunEncounter());
+                });
+            }
             _anim.Mark(SkipMark); // a tap on the dice finishes everything before this at once
             if (battle)
             {
@@ -1388,7 +1410,7 @@ namespace RogueStars.Client.Screens
 
         // ---- tutorial coach marks (level 1) -----------------------------------------------------------------------
 
-        /// <summary>The coach mark showing now (CoachMarks.Roll / Pick / Boss), or null.</summary>
+        /// <summary>The coach mark showing now (CoachMarks.Roll / Pick), or null.</summary>
         public string CoachMark => _coach != null ? _coachMark : null;
 
         /// <summary>"Skip tips": no more coach marks in this run.</summary>

@@ -45,7 +45,7 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void FirstRun_CoachMarks_Roll_ThenPick_ThenBoss()
+        public void FirstRun_CoachMarks_Roll_ThenPick()
         {
             var run = StartTutorial();
             Assert.That(CoachMarks.IsTutorialRun(S, C), Is.True);
@@ -68,14 +68,7 @@ namespace RogueStars.Client.Tests
             Assert.That(screen.CoachMark, Is.EqualTo(CoachMarks.Pick));
             Assert.That(FindNamed(_f.App.CoachLayer, "CoachText").GetComponent<TMP_Text>().text, Is.EqualTo("Level up! Pick a skill."));
 
-            // the boss
-            _f.App.Router.Pop();
-            run.Phase = RunPhase.Encounter; run.EncounterKind = "boss";
-            screen = Open();
-            Assert.That(screen.CoachMark, Is.EqualTo(CoachMarks.Boss));
-            Assert.That(FindNamed(_f.App.CoachLayer, "CoachText").GetComponent<TMP_Text>().text, Is.EqualTo("The boss is here. Tap to fight!"));
-
-            // only one mark at a time, and none once the screen is left
+            // only one mark at a time, and none once the screen is left (the boss needs none: its fight starts by itself)
             Assert.That(_f.App.CoachLayer.childCount, Is.EqualTo(1));
             _f.App.Router.Pop();
             Assert.That(_f.App.CoachLayer.childCount, Is.EqualTo(0));

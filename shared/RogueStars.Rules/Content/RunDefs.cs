@@ -711,6 +711,11 @@ namespace RogueStars.Rules.Content
         /// </summary>
         public List<double> MinibossAtMeter = new List<double>();
         /// <summary>
+        /// A loop's minibosses (owner, 2026-12-01): they wait in the loop's middle with the boss and come to the worm when the
+        /// awakening meter reaches these marks (a loop has no lairs on its lap).
+        /// </summary>
+        public List<double> LoopMinibossAtMeter = new List<double> { 35, 70 };
+        /// <summary>
         /// Miniboss lairs per run (playtest 0.1.308: 2). The level's lair (LevelDef.FixedTiles "miniboss") is placed in the first
         /// segments of the board only, one per segment, until the run has this many.
         /// </summary>

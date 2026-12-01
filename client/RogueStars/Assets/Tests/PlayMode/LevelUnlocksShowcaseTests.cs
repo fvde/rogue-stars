@@ -19,7 +19,7 @@ using UnityEngine.UI;
 namespace RogueStars.Client.PlayTests
 {
     /// <summary>
-    /// GDD §16 level unlocks in play mode: the tutorial run's coach marks (roll, pick a skill, the boss), two unlock banners
+    /// GDD §16 level unlocks in play mode: the tutorial run's coach marks (roll, pick a skill), two unlock banners
     /// (Signatures, Two Dice: one sentence each) and the Laboratory's "?" replay with its animated intro panels; lu_*.png at
     /// 1080 × 2400 into $ROGUESTARS_SHOTS_DIR (or client/RogueStars/Screenshots/unlocks, git-ignored). Checks the flow too:
     /// the panels animate (the art moves between two frames), the replay claims nothing. Needs a graphics device: run
@@ -73,19 +73,6 @@ namespace RogueStars.Client.PlayTests
             yield return Wait(1.2f);
             Assert.That(((RunScreen)_app.Router.Current).CoachMark, Is.EqualTo(CoachMarks.Pick));
             yield return Shot("lu_tutorial_2_pick");
-
-            // 3) the boss
-            Ui.Clear(_app.ModalLayer);
-            _app.Router.Pop();
-            run = _svc.State.Run.Active;
-            run.Phase = RunPhase.Encounter; run.EncounterKind = "boss"; run.Awakening = 100;
-            _app.Router.Push(new RunScreen());
-            yield return Wait(1.2f);
-            Assert.That(((RunScreen)_app.Router.Current).CoachMark, Is.EqualTo(CoachMarks.Boss));
-            yield return Shot("lu_tutorial_3_boss");
-            _app.Router.Pop();
-            _svc.ExecuteNow(new RunAbandon());
-            Ui.Clear(_app.ModalLayer);
 
             // 4) unlock screens: Signatures (run content, a tapping hand), Two Dice & Forks (spinning dice)
             _svc.State.Counters[Requirements.MainLevelCounter] = 2;

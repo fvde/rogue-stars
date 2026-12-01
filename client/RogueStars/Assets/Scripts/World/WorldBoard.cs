@@ -619,6 +619,7 @@ namespace RogueStars.Client.World
                     bool awake = run.Awakening >= 100 - 1e-9 || run.Phase == RunPhase.Encounter && run.EncounterKind == "boss";
                     float lit = awake ? 1f : Mathf.Lerp(0.45f, 0.85f, (float)(run.Awakening / 100.0));
                     bossBody.color = new Color(lit, lit, lit, 1);
+                    LoopMinibosses(run, content, (float)cx, (float)cy, lit);
                     BossTileDrawn = -1;
                 }
                 else
@@ -918,6 +919,33 @@ namespace RogueStars.Client.World
                 k++;
             }
             return map;
+        }
+
+        /// <summary>
+        /// A loop's minibosses that have not come yet wait in its middle beside the boss (owner, 2026-12-01), dim like it; each
+        /// leaves when its mark on the meter is reached (RunTuning.LoopMinibossAtMeter). Named "LoopMiniboss:k".
+        /// </summary>
+        private void LoopMinibosses(ActiveRun run, ContentDb content, float cx, float cy, float lit)
+        {
+            var level = content.RunLevel(run.LevelId);
+            if (level == null || !level.ClockMinibosses) return;
+            int waiting = Mathf.Max(0, content.RunTuning.LoopMinibossAtMeter.Count - run.MinibossesSpawned);
+            var order = run.MinibossOrder;
+            for (int k = 0; k < waiting; k++)
+            {
+                int n = run.MinibossesSpawned + k;
+                string id = order != null && order.Count > 0 ? order[n % order.Count] : level.MinibossId;
+                var art = id != null ? ArtCatalog.EnemyOrFamily(id, content, out _) : null;
+                if (art == null) continue;
+                var go = new GameObject("LoopMiniboss:" + k) { layer = Layer };
+                go.transform.SetParent(_content.transform, false);
+                float side = k % 2 == 0 ? -1 : 1;
+                var cell = new Vector2(cx + side * 1.6f, cy - side * 1.6f); // either side of the boss, on its line across the screen
+                go.transform.localPosition = Cell(cell.x, cell.y) - new Vector2(0, 0.4f);
+                go.transform.localScale = Vector3.one * 1.5f;
+                var body = Hover(go, art, MinibossHeight, Iso.Order(cell.x, cell.y) + 1, out _, "MinibossBody");
+                body.color = new Color(lit, lit, lit, 1);
+            }
         }
 
         /// <summary>Moves the hovering boss (board-local tile-top point, fractional grid cell for its draw order).</summary>
