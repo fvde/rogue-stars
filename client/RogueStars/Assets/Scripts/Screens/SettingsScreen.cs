@@ -80,6 +80,7 @@ namespace RogueStars.Client.Screens
                 (Features.Parts, StoryKind.Parts, "Watch: Worm Parts"),
                 (Features.WormLevel, StoryKind.Biomass, "Watch: Worm Levels"),
                 (Features.Aliens, StoryKind.Aliens, "Watch: Aliens"),
+                (Features.BiomassFarm, StoryKind.City, "Watch: City"),
             };
             foreach (var st in stories)
             {

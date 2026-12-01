@@ -805,6 +805,7 @@ namespace RogueStars.Client.Screens
             if (group.Contains(Features.Parts)) App.Router.Push(new StoryScreen(StoryKind.Parts, group));
             else if (group.Contains(Features.WormLevel)) App.Router.Push(new StoryScreen(StoryKind.Biomass, group)); // the Biomass story
             else if (group.Contains(Features.Aliens) || group.Contains(Features.AlienSquad)) App.Router.Push(new StoryScreen(StoryKind.Aliens, group)); // the squad story
+            else if (group.Contains(Features.BiomassFarm)) App.Router.Push(new StoryScreen(StoryKind.City, group)); // the City story
             else App.Router.Push(new UnlockScreen(group));
             return true;
         }

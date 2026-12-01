@@ -122,7 +122,8 @@ namespace RogueStars.Client.Editor
             path.Contains("/Art/Hub/Scene/") || path.Contains("/Art/Ui/Loading/") || path.EndsWith("/background.png")
             || path.EndsWith("/Story/Crash/ground.png") || path.EndsWith("/Story/Parts/closeup.png")
             || path.EndsWith("/Story/Biomass/kitchen.png") || path.EndsWith("/Story/Biomass/divine_sky.png")
-            || path.EndsWith("/Story/Aliens/stump_overhead.png") || path.EndsWith("/Story/Aliens/stump_side.png") || path.EndsWith("/Story/Aliens/squad.png");
+            || path.EndsWith("/Story/Aliens/stump_overhead.png") || path.EndsWith("/Story/Aliens/stump_side.png") || path.EndsWith("/Story/Aliens/squad.png")
+            || path.EndsWith("/Story/City/valley.png");
 
         /// <summary>Bumped when the import rules change (Unity reimports the art): 2 = ground-contact pivots of standing art (3: footprint x over the lower quarter; 4: the hero worm stands too; 5: mip-mapped small icons).</summary>
         public override uint GetVersion() => 10; // 8: ASTC on Android; 9: icon caps, the worm rig too

@@ -19,7 +19,7 @@ namespace RogueStars.Client.Screens
     /// ring turns into a replay button and Skip into Continue. Shown once on a new player's first launch, and from Settings.
     /// </summary>
     /// <summary>The stories the player can play: the crash (first launch) and the parts discovery (the Parts unlock).</summary>
-    public enum StoryKind { Crash, Parts, Biomass, Aliens }
+    public enum StoryKind { Crash, Parts, Biomass, Aliens, City }
 
     public sealed class StoryScreen : UiScreen
     {
@@ -28,6 +28,10 @@ namespace RogueStars.Client.Screens
         public const string PartsArtPath = "Art/Story/Parts/";
         public const string BiomassArtPath = "Art/Story/Biomass/";
         public const string AliensArtPath = "Art/Story/Aliens/";
+        public const string CityArtPath = "Art/Story/City/";
+
+        /// <summary>The City story's closing panel (owner, 2026-12-01).</summary>
+        public const string CityTitle = "City Unlocked", CityAction = "Get 10 Blueprints";
 
         /// <summary>The Aliens &amp; Alien Squads story's closing panel (owner, 2026-12-01).</summary>
         public const string AliensTitle = "Aliens Unlocked", AliensAction = "Get 10 Aliens";
@@ -63,13 +67,14 @@ namespace RogueStars.Client.Screens
         public static readonly float[] PartsDurations = { 3.0f, 3.6f, 3.0f };
         public static readonly float[] BiomassDurations = { 3.4f, 3.0f, 3.6f };
         public static readonly float[] AliensDurations = { 3.0f, 1.6f, 1.8f, 2.0f, 2.2f, 4.4f };
+        public static readonly float[] CityDurations = { 3.0f, 3.8f, 3.6f };
         public static int SceneCount => Durations.Length;
 
         /// <summary>This story's scene lengths.</summary>
-        public float[] SceneDurations => Kind == StoryKind.Parts ? PartsDurations : Kind == StoryKind.Biomass ? BiomassDurations : Kind == StoryKind.Aliens ? AliensDurations : Durations;
+        public float[] SceneDurations => Kind == StoryKind.Parts ? PartsDurations : Kind == StoryKind.Biomass ? BiomassDurations : Kind == StoryKind.Aliens ? AliensDurations : Kind == StoryKind.City ? CityDurations : Durations;
         /// <summary>A story that ends on an unlock's title and button (parts, biomass); the crash story ends on Continue.</summary>
         public bool IsUnlock => Kind != StoryKind.Crash;
-        private string StoryArtPath => Kind == StoryKind.Parts ? PartsArtPath : Kind == StoryKind.Biomass ? BiomassArtPath : Kind == StoryKind.Aliens ? AliensArtPath : ArtPath;
+        private string StoryArtPath => Kind == StoryKind.Parts ? PartsArtPath : Kind == StoryKind.Biomass ? BiomassArtPath : Kind == StoryKind.Aliens ? AliensArtPath : Kind == StoryKind.City ? CityArtPath : ArtPath;
         public int Scenes => SceneDurations.Length;
         /// <summary>The parts discovery's "Get 10 Parts" (null before its closing panel).</summary>
         public Button ActionButton { get; private set; }
@@ -186,11 +191,22 @@ namespace RogueStars.Client.Screens
         {
             if (Kind == StoryKind.Parts) { GetParts(); return; }
             if (Kind == StoryKind.Aliens) { GetAliens(); return; }
+            if (Kind == StoryKind.City) { GetBlueprints(); return; }
             Claim(() =>
             {
                 if (App?.Router?.Current != this) return;
                 var target = ScreenCatalog.Find(HubLayout.UnlockAction(Features.WormLevel).ScreenId);
                 if (target != null) App.Router.Replace(target.Create()); else App.Router.Pop();
+            });
+        }
+
+        /// <summary>"Get 10 Blueprints": claim the unlock, open the Shop on the blueprint pulls and start the free 10× pull.</summary>
+        public void GetBlueprints()
+        {
+            Claim(() =>
+            {
+                if (App?.Router?.Current != this) return;
+                App.Router.Replace(new ShopScreen(RogueStars.Rules.Content.GachaType.Blueprint) { AutoFreePull = true });
             });
         }
 
@@ -250,8 +266,8 @@ namespace RogueStars.Client.Screens
         /// <summary>The parts discovery's closing panel (over the last scene): the big title pops in, shortly after the button.</summary>
         private void UnlockEnd()
         {
-            string titleText = Kind == StoryKind.Biomass ? BiomassTitle : Kind == StoryKind.Aliens ? AliensTitle : PartsTitle;
-            string actionText = Kind == StoryKind.Biomass ? BiomassAction : Kind == StoryKind.Aliens ? AliensAction : PartsAction;
+            string titleText = Kind == StoryKind.Biomass ? BiomassTitle : Kind == StoryKind.Aliens ? AliensTitle : Kind == StoryKind.City ? CityTitle : PartsTitle;
+            string actionText = Kind == StoryKind.Biomass ? BiomassAction : Kind == StoryKind.Aliens ? AliensAction : Kind == StoryKind.City ? CityAction : PartsAction;
             _end = Ui.Rect(_ui, "PartsEnd");
             Ui.Stretch(_end);
             _end.SetAsFirstSibling();
@@ -260,7 +276,7 @@ namespace RogueStars.Client.Screens
             trt.anchorMin = trt.anchorMax = new Vector2(0.5f, 0.5f);
             trt.sizeDelta = new Vector2(960, 280) * _k;
             // the Biomass story: clear of the floating god worm; the squad: in the picture's sky
-            float titleY = Kind == StoryKind.Aliens ? _H * 0.33f : Kind == StoryKind.Biomass ? _H * 0.36f : _H * 0.24f;
+            float titleY = Kind == StoryKind.Aliens || Kind == StoryKind.City ? _H * 0.33f : Kind == StoryKind.Biomass ? _H * 0.36f : _H * 0.24f;
             float buttonY = titleY - 260;
             trt.anchoredPosition = new Vector2(0, titleY) * _k;
             trt.localScale = Vector3.zero; // pops in from nothing (never a frame at full size first)
@@ -371,6 +387,17 @@ namespace RogueStars.Client.Screens
             _layer.localScale = Vector3.one; // the camera: scenes pan / zoom the whole layer
             _rng = new System.Random(7 + i);
             if (_ring != null) _ring.fillAmount = 1;
+            if (Kind == StoryKind.City)
+            {
+                switch (i)
+                {
+                    case 0: Vision(); break;
+                    case 1: Construction(); break;
+                    default: Mayor(); break;
+                }
+                foreach (var u in _updates) u(0);
+                return;
+            }
             if (Kind == StoryKind.Aliens)
             {
                 switch (i)
@@ -750,6 +777,120 @@ namespace RogueStars.Client.Screens
             rt.sizeDelta = new Vector2(size, size) * _k;
             rt.anchoredPosition = at * _k;
             return img;
+        }
+
+        // ---- the City story (owner's script, 2026-12-01) ------------------------------------------------------------------
+        // All three panels on the alien valley. Nine buildings in three rows (owner: the tall towers at the back, the small
+        // buildings at the front), each row scaled for its distance, drawn back to front with slight overlaps.
+
+        private readonly struct Building
+        {
+            public readonly string Art; public readonly float Fx, Fy, Px, Aspect, PopAt;
+            public Building(string art, float fx, float fy, float px, float aspect, float popAt) { Art = art; Fx = fx; Fy = fy; Px = px; Aspect = aspect; PopAt = popAt; }
+        }
+
+        // art, x (fraction of the valley), the foundation's bottom (fraction from the top), width in stage units, h / w, pop time
+        private static readonly Building[] CityBuildings =
+        {
+            new Building("tower_fin", 0.30f, 0.545f, 267, 901f / 431, 0.75f),
+            new Building("tower_orbital", 0.50f, 0.53f, 285, 988f / 460, 0.30f),
+            new Building("tower_satellite", 0.70f, 0.545f, 267, 800f / 431, 2.10f),
+            new Building("arc_skyscrapers", 0.24f, 0.645f, 360, 540f / 462, 2.40f),
+            new Building("headquarters", 0.50f, 0.655f, 459, 591f / 589, 0.10f),
+            new Building("observatory", 0.76f, 0.645f, 358, 445f / 459, 1.20f),
+            new Building("biodome", 0.25f, 0.765f, 440, 382f / 463, 0.95f),
+            new Building("civic_complex", 0.52f, 0.785f, 531, 472f / 559, 1.65f),
+            new Building("crystal_reactor", 0.79f, 0.77f, 375, 404f / 395, 2.70f),
+        };
+
+        private RectTransform Valley() => Cover("valley", 1.0f);
+
+        /// <summary>A building's centre on the valley (its foundation's bottom at its row's line).</summary>
+        private Vector2 BuildingAt(RectTransform valley, Building b) => At(valley, b.Fx, b.Fy) + new Vector2(0, b.Px * b.Aspect / 2);
+
+        // 1. The vision: in an empty valley the worm, in a construction helmet far too big, studies its city blueprint, bouncing
+        // with excitement; the camera creeps in on it.
+        private void Vision()
+        {
+            var valley = Valley();
+            var at = At(valley, 0.5f, 0.70f);
+            var worm = Add("worm_builder", at.x, at.y, 1040);
+            On(t =>
+            {
+                float b = Mathf.Abs(Mathf.Sin(t * 5.2f));
+                Put(worm, at.x, at.y + 26 * b, Mathf.Sin(t * 2.6f) * 2, 1, 1, 1 - 0.04f * (1 - b));
+                Cam(Mathf.Lerp(1, 1.15f, Ease.InOutSine(Seg(t, 0, CityDurations[0]))), at + new Vector2(0, 60));
+            });
+        }
+
+        // 2. Under construction: the buildings pop up one after another across the valley — an overshoot, a puff of dust,
+        // a little shake each; the camera drifts to where the next one lands.
+        private void Construction()
+        {
+            var valley = Valley();
+            var pieces = new RectTransform[CityBuildings.Length];
+            var dusts = new RectTransform[CityBuildings.Length];
+            for (int i = 0; i < CityBuildings.Length; i++)
+            {
+                var b = CityBuildings[i];
+                var c = BuildingAt(valley, b);
+                pieces[i] = Add(b.Art, c.x, c.y, b.Px);
+                var foot = At(valley, b.Fx, b.Fy);
+                dusts[i] = Add("Parts/dust", foot.x, foot.y + 40, b.Px * 1.2f);
+            }
+            var order = new int[CityBuildings.Length];
+            for (int i = 0; i < order.Length; i++) order[i] = i;
+            System.Array.Sort(order, (x, y) => CityBuildings[x].PopAt.CompareTo(CityBuildings[y].PopAt));
+            On(t =>
+            {
+                float shake = 0;
+                for (int i = 0; i < CityBuildings.Length; i++)
+                {
+                    var b = CityBuildings[i];
+                    var c = BuildingAt(valley, b);
+                    var foot = At(valley, b.Fx, b.Fy);
+                    float a = t - b.PopAt;
+                    if (a < 0) { Hide(pieces[i]); Hide(dusts[i]); continue; }
+                    // grows up out of its foundation with an overshoot (pivot at the bottom: squash from the ground)
+                    float g = Ease.OutBack(Seg(a, 0, 0.4f));
+                    float h = b.Px * b.Aspect;
+                    Put(pieces[i], c.x, foot.y + h / 2 * g, 0, 1, 1, g);
+                    pieces[i].localScale = new Vector3(Mathf.Lerp(0.6f, 1, Seg(a, 0, 0.25f)) * (1 + 0.04f * Bump(a, 0.3f)), g, 1);
+                    float d = Seg(a, 0.05f, 0.9f);
+                    Put(dusts[i], foot.x, foot.y + 40 + 30 * d, 0, 0.6f + 0.6f * Ease.OutCubic(d), 0.9f * (1 - d));
+                    shake += 12 * (1 - Seg(a, 0.1f, 0.45f)) * (a > 0.1f ? 1 : 0);
+                }
+                // the camera drifts towards the newest building
+                Vector2 focus = At(valley, 0.5f, 0.62f);
+                for (int k = 0; k < order.Length; k++)
+                {
+                    var b = CityBuildings[order[k]];
+                    float w = Ease.InOutSine(Seg(t, b.PopAt - 0.2f, b.PopAt + 0.2f));
+                    focus = Vector2.Lerp(focus, BuildingAt(valley, b), w * 0.6f);
+                }
+                Cam(1.1f, focus, new Vector2(Noise(t * 30, 13), Noise(t * 30, 14)) * shake);
+            });
+        }
+
+        // 3. The mayor: the city stands; the proud worm in its purple-and-gold sash steps up in front of it while the camera
+        // pulls back in one cinematic move to the whole skyline (the sky stays clear for the unlock title).
+        private void Mayor()
+        {
+            var valley = Valley();
+            foreach (var b in CityBuildings) { var c = BuildingAt(valley, b); Add(b.Art, c.x, c.y, b.Px); }
+            var at = new Vector2(0, -_H / 2 + 420);
+            var worm = Add("worm_mayor", at.x, at.y, 780);
+            var glint = Ui.Rect(_layer, "CitySparkles");
+            glint.anchorMin = glint.anchorMax = new Vector2(0.5f, 0.5f);
+            glint.anchoredPosition = At(valley, 0.5f, 0.55f) * _k;
+            UiParticles.Sparkles(glint, 520 * _k, new Color(1f, 0.85f, 0.45f, 1f), 8);
+            On(t =>
+            {
+                float e = Ease.OutBack(Seg(t, 0.5f, 1.3f));
+                float b = t > 1.3f ? Mathf.Abs(Mathf.Sin((t - 1.3f) * 3.2f)) * 10 : 0;
+                Put(worm, at.x, at.y - 700 * (1 - e) + b, Mathf.Sin(t * 1.8f) * 1.5f, 1);
+                Cam(Mathf.Lerp(1.35f, 1.0f, Ease.InOutSine(Seg(t, 0, 2.6f))), at + new Vector2(0, 500));
+            });
         }
 
         // ---- the Aliens & Alien Squads story (owner's script, 2026-12-01) ------------------------------------------------

@@ -312,12 +312,12 @@ namespace RogueStars.Client.Tests
                 Features.RunCampfire, Features.SignatureIce, Features.PartPulls, Features.RunSignatures, Features.AlienPulls,
                 Features.RunMinigames);
             Assert.That(Hub.ShowPendingUnlock(), Is.True);
-            var moment = (UnlockScreen)_f.App.Router.Current;
-            Assert.That(moment.FeatureIds, Is.EqualTo(new[] { Features.BiomassFarm }));
-            Assert.That(Named(moment.Root, "UnlockLine").text, Is.EqualTo("Unlocked the City"));
-            Assert.That(moment.Action.GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Check it out"));
-            moment.Claim();
-            Assert.That(_f.App.Router.Current, Is.InstanceOf<CityScreen>());
+            // told as the City story (owner, 2026-12-01); "Get 10 Blueprints" claims it and starts the free blueprint pull
+            var story = (StoryScreen)_f.App.Router.Current;
+            Assert.That(story.Kind, Is.EqualTo(StoryKind.City));
+            story.GetBlueprints();
+            Assert.That(_f.App.Router.Current, Is.InstanceOf<ShopScreen>());
+            Assert.That(((ShopScreen)_f.App.Router.Current).AutoFreePull, Is.True);
             Assert.That(S.Onboarding.Celebrated, Does.Contain(Features.BiomassFarm));
         }
 
