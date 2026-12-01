@@ -898,19 +898,28 @@ namespace RogueStars.Client.Screens
                     Put(dusts[i], foot.x, foot.y + 40 + 30 * d, 0, 0.6f + 0.6f * Ease.OutCubic(d), 0.9f * (1 - d));
                     shake += 12 * (1 - Seg(a, 0.1f, 0.45f)) * (a > 0.1f ? 1 : 0);
                 }
-                // from the first panel's shot the camera moves only with the pops: each new building pulls it over (and a
-                // little further out, so the whole city fits by the last one)
-                Vector2 focus = FirstSite(valley);
-                float z = PushZ;
-                for (int k = 0; k < order.Length; k++)
-                {
-                    var b = CityBuildings[order[k]];
-                    float w = Ease.InOutSine(Seg(t, b.PopAt, b.PopAt + 0.45f));
-                    focus = Vector2.Lerp(focus, BuildingAt(valley, b), w * 0.5f);
-                    z = Mathf.Lerp(z, 1.1f, w * 0.3f);
-                }
+                var (z, focus) = BuildCam(valley, t);
                 Cam(z, focus, new Vector2(Noise(t * 30, 13), Noise(t * 30, 14)) * shake);
             });
+        }
+
+        /// <summary>
+        /// The building panel's camera at <paramref name="t"/>: from the first panel's shot it moves only with the pops, each
+        /// new building pulling it over (and a little further out). The mayor panel starts from its last value (no jump).
+        /// </summary>
+        private (float z, Vector2 focus) BuildCam(RectTransform valley, float t)
+        {
+            Vector2 focus = FirstSite(valley);
+            float z = PushZ;
+            var order = new List<Building>(CityBuildings);
+            order.Sort((x, y) => x.PopAt.CompareTo(y.PopAt));
+            foreach (var b in order)
+            {
+                float w = Ease.InOutSine(Seg(t, b.PopAt, b.PopAt + 0.45f));
+                focus = Vector2.Lerp(focus, BuildingAt(valley, b), w * 0.5f);
+                z = Mathf.Lerp(z, 1.1f, w * 0.3f);
+            }
+            return (z, focus);
         }
 
         // 3. The mayor: the city stands; the proud worm in its purple-and-gold sash steps up in front of it while the camera
@@ -920,6 +929,7 @@ namespace RogueStars.Client.Screens
             var valley = Valley();
             foreach (var b in CityBuildings) { var c = BuildingAt(valley, b); CityShadow(valley, b); Add(b.Art, c.x, c.y, b.Px); }
             var at = new Vector2(0, -_H / 2 + 420);
+            var from = BuildCam(valley, CityDurations[1]);
             var puff = Add("Parts/dust", at.x, at.y - 260, 900);
             var worm = Add("worm_mayor", at.x, at.y, 780);
             var glint = Ui.Rect(_layer, "CitySparkles");
@@ -935,7 +945,9 @@ namespace RogueStars.Client.Screens
                 else Put(worm, at.x, at.y + b, Mathf.Sin(t * 1.8f) * 1.5f, e);
                 float d = Seg(t, 0.5f, 1.4f);
                 if (t < 0.5f) Hide(puff); else Put(puff, at.x, at.y - 260 + 40 * d, 0, 0.6f + 0.7f * Ease.OutCubic(d), 0.9f * (1 - d));
-                Cam(Mathf.Lerp(1.35f, 1.0f, Ease.InOutSine(Seg(t, 0, 2.6f))), at + new Vector2(0, 500));
+                // carries on from exactly where the building panel's camera stopped, out to the whole skyline in one move
+                float u = Ease.InOutSine(Seg(t, 0, 2.6f));
+                Cam(Mathf.Lerp(from.z, 1.0f, u), Vector2.Lerp(from.focus, Vector2.zero, u));
             });
         }
 
