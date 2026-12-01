@@ -13,8 +13,6 @@ namespace RogueStars.Client.UiKit
         public string TileFrame;
         /// <summary>The frames' tint (white = the art's own colour; Mythic turns a frame red: the kit has no red frame).</summary>
         public Color Tint;
-        /// <summary>The tier pill's ribbon colour (<c>01 ribbon_&lt;colour&gt;</c>).</summary>
-        public string Ribbon;
         /// <summary>The 04 reward set staged for it (<c>pedestal_ / aura_ / crate_&lt;tier&gt;</c>), and its opening flash.</summary>
         public string Reveal, Burst;
     }
@@ -34,44 +32,44 @@ namespace RogueStars.Client.UiKit
         public static readonly KitTierLook Common = new KitTierLook
         {
             Name = "Common", Colour = "gray", CardFrame = Kit3Art.Panels + "frame_plain", TileFrame = Kit3Art.Shop + "product_frame_gray",
-            Tint = Color.white, Ribbon = "cyan", Reveal = "common", Burst = Kit3Art.Rewards + "burst_blue",
+            Tint = Color.white, Reveal = "common", Burst = Kit3Art.Rewards + "burst_blue",
         };
 
         public static readonly KitTierLook Rare = new KitTierLook
         {
             Name = "Rare", Colour = "green", CardFrame = Kit3Art.Shop + "product_frame_green", TileFrame = Kit3Art.Shop + "product_frame_green",
-            Tint = Color.white, Ribbon = "green", Reveal = "uncommon", Burst = Kit3Art.Rewards + "burst_blue",
+            Tint = Color.white, Reveal = "uncommon", Burst = Kit3Art.Rewards + "burst_blue",
         };
 
         public static readonly KitTierLook Epic = new KitTierLook
         {
             Name = "Epic", Colour = "blue", CardFrame = Kit3Art.Panels + "frame_blue", TileFrame = Kit3Art.Shop + "product_frame_blue",
-            Tint = Color.white, Ribbon = "blue", Reveal = "rare", Burst = Kit3Art.Rewards + "burst_blue",
+            Tint = Color.white, Reveal = "rare", Burst = Kit3Art.Rewards + "burst_blue",
         };
 
         public static readonly KitTierLook Legendary = new KitTierLook
         {
             Name = "Legendary", Colour = "purple", CardFrame = Kit3Art.Panels + "frame_portal", TileFrame = Kit3Art.Shop + "product_frame_purple",
-            Tint = Color.white, Ribbon = "purple", Reveal = "epic", Burst = Kit3Art.Rewards + "burst_purple",
+            Tint = Color.white, Reveal = "epic", Burst = Kit3Art.Rewards + "burst_purple",
         };
 
         public static readonly KitTierLook Mythic = new KitTierLook
         {
             Name = "Mythic", Colour = "red", CardFrame = Kit3Art.Panels + "frame_portal", TileFrame = Kit3Art.Shop + "product_frame_gold",
-            Tint = MythicTint, Ribbon = "red", Reveal = "mythic", Burst = Kit3Art.Rewards + "burst_gold",
+            Tint = MythicTint, Reveal = "mythic", Burst = Kit3Art.Rewards + "burst_gold",
         };
 
         public static readonly KitTierLook Signature = new KitTierLook
         {
             Name = "Signature", Colour = "gold", CardFrame = Kit3Art.Panels + "frame_gold", TileFrame = Kit3Art.Shop + "product_frame_gold",
-            Tint = Color.white, Ribbon = "gold", Reveal = "legendary", Burst = Kit3Art.Rewards + "burst_gold",
+            Tint = Color.white, Reveal = "legendary", Burst = Kit3Art.Rewards + "burst_gold",
         };
 
         /// <summary>A run's coin card (not a rarity): the navy frame, an amber ribbon.</summary>
         public static readonly KitTierLook Coins = new KitTierLook
         {
             Name = "Coins", Colour = "amber", CardFrame = Kit3Art.Panels + "frame_blue", TileFrame = Kit3Art.Shop + "product_frame_blue",
-            Tint = Color.white, Ribbon = "amber", Reveal = "common", Burst = Kit3Art.Rewards + "burst_blue",
+            Tint = Color.white, Reveal = "common", Burst = Kit3Art.Rewards + "burst_blue",
         };
 
         /// <summary>The game rarities 0..4 (Common, Rare, Epic, Legendary, Mythic) in order.</summary>

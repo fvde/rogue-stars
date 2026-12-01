@@ -54,7 +54,7 @@ public class LevelUnlockRunContentTests
     public void TutorialBoard_HasOnlyRollFightLevelUpAndTheBoss()
     {
         var pool = C.TilePools[C.Campaign.TutorialPool].Select(w => C.BoardTiles[w.Id].Category).ToHashSet();
-        Assert.Subset(new HashSet<TileCategory> { TileCategory.Empty, TileCategory.Enemy, TileCategory.StatBuff, TileCategory.Pickup, TileCategory.Loot, TileCategory.Shard, TileCategory.Minigame }, pool); // GAME tiles: in every pool, gated by level
+        Assert.Subset(new HashSet<TileCategory> { TileCategory.Empty, TileCategory.Enemy, TileCategory.StatBuff, TileCategory.Pickup, TileCategory.Loot, TileCategory.Minigame }, pool); // GAME tiles: in every pool, gated by level
         var l1 = C.MainLevel(1)!;
         Assert.All(l1.FixedTiles, f => Assert.Equal("shop", f.TileId)); // shops only (always unlocked)
         Assert.Equal(0, l1.BranchChance);

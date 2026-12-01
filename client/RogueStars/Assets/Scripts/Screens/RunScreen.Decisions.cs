@@ -77,9 +77,9 @@ namespace RogueStars.Client.Screens
         }
 
         private static string OptionName(EventOption o) =>
-            "Button:" + o.Text + (o.CoinCost > 0 ? " [" + o.CoinCost + " coins]" : "") + (o.ShardCost > 0 ? " [" + o.ShardCost + " shards]" : "");
+            "Button:" + o.Text + (o.CoinCost > 0 ? " [" + o.CoinCost + " coins]" : "");
 
-        private static bool Affordable(ActiveRun run, EventOption o) => run.Coins >= o.CoinCost && run.Shards >= o.ShardCost;
+        private static bool Affordable(ActiveRun run, EventOption o) => run.Coins >= o.CoinCost;
 
         /// <summary>Picks an option: one that improves a skill opens the Train picker first (when there is a choice).</summary>
         private void ChooseOption(ActiveRun run, EventDef ev, int index, UiModal modal)
@@ -154,8 +154,8 @@ namespace RogueStars.Client.Screens
                 string useless = RunSystem.OptionUselessReason(run, o);
                 bool ok = Affordable(run, o) && useless == null;
                 RunScenes.Halves(o, Content, out var blessing, out var curse, run);
-                bool nothing = o.Outcomes.TrueForAll(oc => oc.Effects.Count == 0) && o.CoinCost == 0 && o.ShardCost == 0;
-                string sign = nothing ? "Leave" : o.CoinCost > 0 || o.ShardCost > 0 ? "Pay" : "Sign";
+                bool nothing = o.Outcomes.TrueForAll(oc => oc.Effects.Count == 0) && o.CoinCost == 0;
+                string sign = nothing ? "Leave" : o.CoinCost > 0 ? "Pay" : "Sign";
                 if (!Affordable(run, o)) curse += "\n" + RunScenes.Bad("Not enough " + (run.Coins < o.CoinCost ? "coins" : "shards"));
                 else if (useless != null) curse += "\n" + RunScenes.Bad(useless); // the tonic at full HP
                 RunScenes.VendorCard(frame, s, xs[k], blessing, curse, sign, ok, () => ChooseOption(run, ev, index, modal), OptionName(o));
@@ -690,7 +690,29 @@ namespace RogueStars.Client.Screens
                 RunScenes.At(tag.rectTransform, s, x - 30, y - h / 2 - 26, w, 60);
             }
             ShopPriceLabel(b, o);
+            AffordLook(b, o, State.Run.Active?.Coins ?? 0);
             return b;
+        }
+
+        /// <summary>
+        /// An offer the worm cannot afford is clearly disabled (owner playtest 2026-12-01): the whole offer fades, the price
+        /// button turns grey and its price red. Sold offers keep their own SOLD look.
+        /// </summary>
+        private static void AffordLook(Button b, ShopOffer o, long coins)
+        {
+            if (b == null) return;
+            bool off = !o.Sold && coins < o.Price;
+            var group = b.transform.parent != null ? b.transform.parent.parent : null;
+            if (group != null)
+            {
+                var cg = group.GetComponent<CanvasGroup>();
+                if (cg == null) cg = group.gameObject.AddComponent<CanvasGroup>();
+                cg.alpha = off ? 0.5f : 1f;
+            }
+            var img = b.GetComponent<Image>();
+            if (img != null) img.color = off ? new Color(0.58f, 0.57f, 0.64f, 1f) : (Color)RunScenes.SignYellow;
+            var price = b.transform.Find("Price")?.GetComponent<TMP_Text>();
+            if (price != null && !o.Sold) price.color = off ? new Color(1f, 0.5f, 0.5f, 1f) : Color.white;
         }
 
         /// <summary>

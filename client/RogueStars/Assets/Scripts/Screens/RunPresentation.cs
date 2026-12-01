@@ -10,7 +10,7 @@ using UnityEngine;
 namespace RogueStars.Client.Screens
 {
     /// <summary>What a landing popup shows and how it moves (the run screen picks the particles by kind).</summary>
-    public enum PopupKind { Text, Coins, Heal, Hurt, Stat, Xp, LevelUp, Fight, Event, Boss, Loot, Shard }
+    public enum PopupKind { Text, Coins, Heal, Hurt, Stat, Xp, LevelUp, Fight, Event, Boss, Loot }
 
     /// <summary>One floating feedback line after a landing ("+6% ATK", "+25 coins", "FIGHT!").</summary>
     public struct LandingPopup
@@ -136,7 +136,8 @@ namespace RogueStars.Client.Screens
         public static string ApproachText(ActiveRun run)
         {
             int steps = RunSystem.StepsToBoss(run);
-            return steps < 0 ? null : steps == 0 ? "Boss here!" : "Boss in " + steps + (run.Shape == BoardShape.Fixed ? " tiles" : "");
+            // a fixed path just counts the tiles left to the arena (owner, 2026-12-01: "45 Tiles", not "Boss in 45 Tiles")
+            return steps < 0 ? null : steps == 0 ? "Boss here!" : run.Shape == BoardShape.Fixed ? steps + (steps == 1 ? " Tile" : " Tiles") : "Boss in " + steps;
         }
 
         // ---- skill tray ---------------------------------------------------------------------------
@@ -250,7 +251,7 @@ namespace RogueStars.Client.Screens
         public static readonly TileCategory[] FallbackKinds =
         {
             TileCategory.Empty, TileCategory.StatBuff, TileCategory.StatDebuff, TileCategory.Loot, TileCategory.Hazard,
-            TileCategory.Shard, TileCategory.Pickup, TileCategory.BossTile, TileCategory.Start,
+            TileCategory.Pickup, TileCategory.BossTile, TileCategory.Start,
         };
 
         /// <summary>Popups from a tile definition (the fallback for tile kinds without outcome data; pure).</summary>
@@ -276,9 +277,6 @@ namespace RogueStars.Client.Screens
                 case TileCategory.Pickup:
                     if (def.Coins > 0) list.Add(new LandingPopup("+" + def.Coins + " coins", Theme.Gold, PopupKind.Coins));
                     if (def.Value > 0) list.Add(new LandingPopup("+" + Fmt.Whole(def.Value) + " XP", Theme.Premium, PopupKind.Xp));
-                    break;
-                case TileCategory.Shard:
-                    list.Add(new LandingPopup("+1 shard", Theme.Purple, PopupKind.Shard));
                     break;
                 case TileCategory.Hazard:
                     if (def.Value > 0) list.Add(new LandingPopup("−" + Fmt.Pct(def.Value) + " HP", Theme.Bad, PopupKind.Hurt));
@@ -320,7 +318,6 @@ namespace RogueStars.Client.Screens
                 case OutcomeKind.SkillLevel: return new LandingPopup(c.Skill(l.Id) != null ? SkillText.Title(c, c.Skill(l.Id), (int)a) : l.Id + " Lv " + Fmt.Whole(a), SkillColor(c, l.Id), PopupKind.Text);
                 case OutcomeKind.Xp: return new LandingPopup("+" + Fmt.Whole(a) + " XP", Theme.Premium, PopupKind.Xp);
                 case OutcomeKind.LevelUp: return new LandingPopup("LEVEL UP!", Theme.Gold, PopupKind.LevelUp);
-                case OutcomeKind.Shards: return new LandingPopup(sign + Fmt.Whole(a) + " shard" + (a == 1 ? "" : "s"), Theme.Purple, PopupKind.Shard);
                 case OutcomeKind.AccountLoot: return new LandingPopup("+" + (l.Reward != null ? Fmt.Reward(l.Reward, c) : l.Id), Theme.Gold, PopupKind.Loot);
                 case OutcomeKind.Awakening: return new LandingPopup("Boss " + sign + Fmt.Whole(a) + "% awake", good, PopupKind.Boss);
                 case OutcomeKind.AwakenRate: return new LandingPopup("Boss wakes " + Fmt.Pct(a) + (l.Amount >= 0 ? " faster" : " slower"), good, PopupKind.Boss);
@@ -377,7 +374,6 @@ namespace RogueStars.Client.Screens
                 }
             var def = tile != null && c.BoardTiles.TryGetValue(tile.TileId ?? "", out var d) ? d : null;
             if (def == null || !def.TriggersOnPass) return null;
-            if (def.Category == TileCategory.Shard) return new LandingPopup("+1 shard", Theme.Purple, PopupKind.Shard);
             if (def.Category == TileCategory.Pickup && def.Coins > 0) return new LandingPopup("+" + def.Coins + " coins", Theme.Gold, PopupKind.Coins);
             return null;
         }

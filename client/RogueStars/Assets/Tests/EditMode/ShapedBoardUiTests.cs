@@ -72,7 +72,7 @@ namespace RogueStars.Client.Tests
             Assert.That(world.BossTileDrawn, Is.EqualTo(run.BossTile));
             var clock = RunPresentation.BossClock(C, run);
             Assert.That(clock.Fill, Is.EqualTo(0f).Within(1e-4f), "the worm is at the start");
-            Assert.That(RunPresentation.ApproachText(run), Does.StartWith("Boss in ").And.EndWith(" tiles"));
+            Assert.That(RunPresentation.ApproachText(run), Does.Match(@"^\d+ Tiles?$"));
             Assert.That(clock.DistanceText, Does.EndWith("tiles to the boss"));
             // the minibosses' lairs on the path, marked on the bar where they stand
             var lairs = run.Tiles.FindAll(t => t.TileId == "miniboss");

@@ -45,7 +45,7 @@ namespace RogueStars.Client.Tests
                 run.Tiles.Add(t);
             }
             run.BossTile = -1; run.BoardEnd = 20; run.Position = 1;
-            run.Coins = 500; run.Shards = 5;
+            run.Coins = 500;
             return run;
         }
 
@@ -70,7 +70,6 @@ namespace RogueStars.Client.Tests
             Assert.That(KitRun.CardFrame("Mythic"), Is.EqualTo(Kit3Art.Panels + "frame_portal"), "Legendary's frame, tinted red");
             Assert.That(KitRun.CardFrame("Signature"), Is.EqualTo(Kit3Art.Panels + "frame_gold"));
             Assert.That(KitRun.CardTint("Mythic"), Is.Not.EqualTo(Color.white), "Mythic is the frame tinted red");
-            Assert.That(new[] { "Common", "Legendary", "Mythic", "Signature", "Coins" }.Select(KitRun.CardRibbon), Is.EqualTo(new[] { "cyan", "purple", "red", "gold", "amber" }));
             var ids = new[] { KitRun.LevelUp, KitRun.Mythic, KitRun.Signature, KitRun.Event, KitRun.Story, KitRun.Success, KitRun.NoLuck, KitRun.SpeechId(true), KitRun.SpeechId(false),
                 KitRun.RiskFrame(KitRun.Risk.Safe), KitRun.RiskFrame(KitRun.Risk.Gamble), KitRun.CardFrame("Common"), KitRun.CardFrame("Legendary"), KitRun.CardFrame("Mythic"), KitRun.CardFrame("Signature") };
             foreach (var id in ids) Assert.That(Kit3Art.Get(id), Is.Not.Null, id);
@@ -107,8 +106,7 @@ namespace RogueStars.Client.Tests
             Assert.That(SpriteOf(card.Find("Panel")), Is.EqualTo("frame_portal"));
             Assert.That(card.Find("Panel").GetComponent<Image>().color, Is.EqualTo(KitRarity.MythicTint), "tinted red");
             Assert.That(card.Find("Panel").GetComponent<KitSegmentedFrame>().enabled, Is.True, "segmented: the orb keeps its aspect on the wide card");
-            Assert.That(SpriteOf(card.Find("TierTag")), Is.EqualTo("ribbon_red"));
-            Assert.That(card.Find("TierTag").GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Mythic"));
+            Assert.That(card.Find("TierTag"), Is.Null, "no tier ribbon: the frame colour shows the rarity (owner playtest 2026-12-01)");
             Assert.That(card.Find("SkillText").GetComponent<TMP_Text>().color, Is.EqualTo(SliceCards.BodyLight), "light ink on the dark face");
         }
 
@@ -123,7 +121,7 @@ namespace RogueStars.Client.Tests
             var layer = _f.App.ModalLayer;
             Assert.That(SpriteOf(FindNamed(layer, "Ribbon")), Is.EqualTo("banner_worm"));
             Assert.That(SpriteOf(FindNamed(layer, "Draft:" + commons[0]).Find("Panel")), Is.EqualTo("frame_plain"));
-            Assert.That(SpriteOf(FindNamed(layer, "Draft:" + commons[0]).Find("TierTag")), Is.EqualTo("ribbon_cyan"));
+            Assert.That(FindNamed(layer, "Draft:" + commons[0]).Find("TierTag"), Is.Null);
             Assert.That(layer.GetComponentsInChildren<Button>(true).Any(b => b.name == "Button:Reroll" && b.interactable), Is.True);
         }
 

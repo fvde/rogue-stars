@@ -46,7 +46,7 @@ public class RunLengthTests(ITestOutputHelper output)
             if (riskTaker && a.Phase == RunPhase.Event)
             {
                 var ev = e.Content.RunEvents[a.EventId];
-                if (a.Coins >= ev.Options[0].CoinCost && a.Shards >= ev.Options[0].ShardCost && RunSystem.OptionAvailable(e.Content, a, ev.Options[0]))
+                if (a.Coins >= ev.Options[0].CoinCost && RunSystem.OptionAvailable(e.Content, a, ev.Options[0]))
                     cmd = new RunChooseEventOption { Index = 0 };
             }
             var res = RunTestKit.Exec(e, ref s, cmd);

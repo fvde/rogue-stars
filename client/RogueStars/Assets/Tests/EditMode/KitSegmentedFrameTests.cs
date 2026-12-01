@@ -155,14 +155,12 @@ namespace RogueStars.Client.Tests
             var leg = KitRarity.Legendary;
             Assert.That(leg.Colour, Is.EqualTo("purple"));
             Assert.That(KitRun.CardFrame("Legendary"), Is.EqualTo(Kit3Art.Panels + "frame_portal"));
-            Assert.That(KitRun.CardRibbon("Legendary"), Is.EqualTo("purple"));
             Assert.That(KitRun.CardTint("Legendary"), Is.EqualTo(Color.white));
             Assert.That(KitV2.RarityFrameV3(3), Is.EqualTo(Kit3Art.Shop + "product_frame_purple"));
             Assert.That(KitReveal.Tier(3), Is.EqualTo("epic"), "the kit's purple 04 set");
             Assert.That(KitReveal.BurstId(3), Does.EndWith("burst_purple"));
 
             var my = KitRarity.Mythic;
-            Assert.That(my.Ribbon, Is.EqualTo("red"));
             Assert.That(my.Tint.r, Is.GreaterThan(2 * my.Tint.g), "Mythic frames are tinted red");
             Assert.That(KitV2.RarityTintV3(4), Is.EqualTo(my.Tint));
             Assert.That(KitReveal.Tier(4), Is.EqualTo("mythic"));
@@ -170,12 +168,10 @@ namespace RogueStars.Client.Tests
             var sig = KitRarity.Signature;
             Assert.That(sig.Colour, Is.EqualTo("gold"));
             Assert.That(sig.CardFrame, Is.Not.EqualTo(leg.CardFrame).And.Not.EqualTo(my.CardFrame));
-            Assert.That(sig.Ribbon, Is.Not.EqualTo(leg.Ribbon).And.Not.EqualTo(my.Ribbon));
 
-            // every rarity its own colour, ribbon and card frame; game rarity i reads the same look in all three places
+            // every rarity its own colour and card frame; game rarity i reads the same look in all three places
             var rar = KitRarity.ByRarity.Concat(new[] { sig }).ToList();
             Assert.That(rar.Select(l => l.Colour).Distinct().Count(), Is.EqualTo(rar.Count));
-            Assert.That(rar.Select(l => l.Ribbon).Distinct().Count(), Is.EqualTo(rar.Count));
             Assert.That(rar.Select(l => l.CardFrame + l.Tint).Distinct().Count(), Is.EqualTo(rar.Count));
             for (int i = 0; i < 5; i++)
             {
@@ -184,10 +180,9 @@ namespace RogueStars.Client.Tests
                 Assert.That(KitReveal.Tier(i), Is.EqualTo(l.Reveal));
                 Assert.That(KitReveal.BurstId(i), Is.EqualTo(l.Burst));
                 Assert.That(KitRun.CardFrame(l.Name), Is.EqualTo(l.CardFrame));
-                Assert.That(KitRun.CardRibbon(l.Name), Is.EqualTo(l.Ribbon));
             }
             foreach (var l in KitRarity.All)
-                foreach (var id in new[] { l.CardFrame, l.TileFrame, Kit3Art.Banners + "ribbon_" + l.Ribbon, l.Burst, Kit3Art.Rewards + "pedestal_" + l.Reveal })
+                foreach (var id in new[] { l.CardFrame, l.TileFrame, l.Burst, Kit3Art.Rewards + "pedestal_" + l.Reveal })
                     Assert.That(Kit3Art.Get(id), Is.Not.Null, l.Name + ": " + id);
             foreach (var l in KitRarity.All)
             {

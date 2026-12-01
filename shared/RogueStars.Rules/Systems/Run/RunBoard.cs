@@ -211,6 +211,22 @@ namespace RogueStars.Rules.Systems
             int segments = 0;
             foreach (var x in b.Tiles) segments = Math.Max(segments, x.Segment + 1);
             b.Segments = segments;
+            // a fixed path's shops: RunTuning.ShopsPerRun of them evenly along the whole trunk (not two per stretch)
+            if (!loop && level.FixedTiles.Exists(f => f.TileId == "shop"))
+                for (int i = 1; i <= t.ShopsPerRun; i++)
+                {
+                    int want = (int)Math.Round(i / (double)(t.ShopsPerRun + 1) * (n - 1));
+                    for (int dd = 0; dd < n; dd++)
+                    {
+                        int idx = (dd % 2 == 0 ? want + dd / 2 : want - (dd + 1) / 2);
+                        if (idx <= 0 || idx >= n - 1) continue;
+                        var x = main[idx];
+                        if (!onTrunk.Contains(x.Id) || x.TileId != null) continue;
+                        x.TileId = "shop";
+                        x.Fixed = true;
+                        break;
+                    }
+                }
             for (int seg = 0; seg < segments; seg++)
             {
                 var path = new List<RunTile>();
@@ -222,6 +238,7 @@ namespace RogueStars.Rules.Systems
                 foreach (var ft in level.FixedTiles)
                 {
                     if (loop && ft.TileId == "campfire") continue; // the campsite is the start
+                    if (!loop && ft.TileId == "shop") continue; // placed along the whole path above
                     if (ft.TileId == "miniboss" && lairs >= t.MinibossesPerRun) continue;
                     int want = Math.Max(0, Math.Min(last, (int)Math.Round(ft.At * last)));
                     RunTile slot = null;

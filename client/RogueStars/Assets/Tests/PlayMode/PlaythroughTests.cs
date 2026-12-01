@@ -393,7 +393,7 @@ namespace RogueStars.Client.PlayTests
                 {
                     var ev = _svc.Content.RunEvents[a.EventId];
                     int opt = ev.DefaultOption;
-                    bool Affordable(EventOption o) => a.Coins >= o.CoinCost && a.Shards >= o.ShardCost;
+                    bool Affordable(EventOption o) => a.Coins >= o.CoinCost;
                     if (!Affordable(ev.Options[opt])) opt = ev.Options.FindIndex(Affordable);
                     string text = ev.Options[opt].Text;
                     pick = ModalButton(b => b.name.StartsWith("Button:" + text));

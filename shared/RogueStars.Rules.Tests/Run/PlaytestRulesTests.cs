@@ -202,11 +202,11 @@ public class PlaytestRulesTests(ITestOutputHelper output)
         var s = RunTestKit.StartRun(e);
         var run = s.Run.Active!;
         run.MinibossesSpawned = e.Content.RunTuning.MinibossAtMeter.Count;
-        RunTestKit.LineBoard(run, Enumerable.Repeat("shard", 14).ToArray());
+        RunTestKit.LineBoard(run, Enumerable.Repeat("coin_pickup", 14).ToArray());
         Assert.True(RunTestKit.Exec(e, ref s, new RunRoll()).Ok);
         run = s.Run.Active!;
         int steps = run.LastDice.Sum();
-        Assert.Equal(steps - 1, run.TileOutcomes.Count(o => o.Source == "pass" && o.Lines.Any(l => l.Kind == OutcomeKind.Shards && l.Amount == 1)));
+        Assert.Equal(steps - 1, run.TileOutcomes.Count(o => o.Source == "pass" && o.Lines.Any(l => l.Kind == OutcomeKind.Coins)));
         Assert.Equal(run.TileOutcomes.Select(o => o.Seq).OrderBy(x => x), run.TileOutcomes.Select(o => o.Seq)); // in order
 
         // a boon keeps a hazard away: shown as Avoided, not silent

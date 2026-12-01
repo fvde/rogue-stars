@@ -395,7 +395,6 @@ namespace RogueStars.Rules.Content
             var h1 = RunTile("hazard_spikes", "Crystal Spikes", TileCategory.Hazard, TileValence.Negative); h1.Value = 10;
             var h2 = RunTile("hazard_toll", "Toll Drones", TileCategory.Hazard, TileValence.Negative); h2.Coins = 30;
             var h3 = RunTile("hazard_vortex", "Gravity Vortex", TileCategory.Hazard, TileValence.Negative); h3.PushBack = 2; h3.Value = 4; h3.Text = "Lose 4% HP; your next roll moves 2 steps less.";
-            var sh = RunTile("shard", "Portal Shard", TileCategory.Shard, TileValence.Positive); sh.TriggersOnPass = true;
             var cp = RunTile("coin_pickup", "Coin Cluster", TileCategory.Pickup, TileValence.Positive); cp.TriggersOnPass = true; cp.Coins = 15;
             var gate = RunTile("boss_gate", "Boss Arena", TileCategory.BossGate, TileValence.Boss); gate.Consumable = false; gate.Once = true;
 
@@ -412,7 +411,7 @@ namespace RogueStars.Rules.Content
             {
                 new WeightedId("empty", 5), new WeightedId("enemy_1", 16), new WeightedId("enemy_2", 8),
                 new WeightedId("buff_atk", 3), new WeightedId("buff_hp", 3), new WeightedId("buff_def", 2),
-                new WeightedId("loot", 7), new WeightedId("coin_pickup", 5), new WeightedId("shard", 3),
+                new WeightedId("loot", 7), new WeightedId("coin_pickup", 8),
             };
         }
 
@@ -441,7 +440,7 @@ namespace RogueStars.Rules.Content
                 new WeightedId("event", 8), new WeightedId("campfire", 2),
                 new WeightedId("hazard_spikes", 2.5 * negativeWeight), new WeightedId("hazard_toll", 2 * negativeWeight),
                 new WeightedId("hazard_vortex", 1.5 * negativeWeight),
-                new WeightedId("shard", 3), new WeightedId("coin_pickup", 5),
+                new WeightedId("coin_pickup", 8),
             };
         }
 
@@ -505,15 +504,15 @@ namespace RogueStars.Rules.Content
             var merchant = RunOpt("Buy a tonic (40 coins)", "Heal 30% HP.", RunOut(1, "Refreshing.", RunFx(RunEffectKind.HealPct, 30)));
             merchant.CoinCost = 40;
             RunEvent("alien_medic", "Alien Medic", "A friendly alien medic offers a tonic.", 1, 3, merchant, RunOpt("No thanks", "Nothing happens.", RunNothing));
-            var altar = RunOpt("Offer 2 portal shards", "Gain a Legendary+ skill.", RunOut(1, "The altar glows.", RunSkillFx(Rarity.Legendary)));
-            altar.ShardCost = 2;
-            RunEvent("shard_altar", "Shard Altar", "An altar hums with portal energy.", 2, 3, altar,
+            var altar = RunOpt("Offer 120 coins", "Gain a Legendary+ skill.", RunOut(1, "The altar glows.", RunSkillFx(Rarity.Legendary)));
+            altar.CoinCost = 120;
+            RunEvent("shard_altar", "Portal Altar", "An altar hums with portal energy.", 2, 3, altar,
                 RunOpt("Pray", "Calm the boss: awakening -15.", RunOut(1, "A calm settles.", RunFx(RunEffectKind.Meter, -15))),
                 RunOpt("Leave", "Nothing happens.", RunNothing));
             RunEvent("meteor_shower", "Meteor Shower", "Meteors streak across the sky!", 0, 2,
                 RunOpt("Take shelter", "Lose 30 coins of time.", RunOut(1, "You wait it out.", RunFx(RunEffectKind.Coins, -30))),
-                RunOpt("Run through it", "60%: unharmed with a shard. 40%: lose 20% HP.",
-                    RunOut(60, "You dodge every rock and grab a shard.", RunFx(RunEffectKind.Shards, 1)), RunOut(40, "Ouch!", RunFx(RunEffectKind.DamagePct, 20))));
+                RunOpt("Run through it", "60%: unharmed with 20 coins. 40%: lose 20% HP.",
+                    RunOut(60, "You dodge every rock and grab a few coins.", RunFx(RunEffectKind.Coins, 20)), RunOut(40, "Ouch!", RunFx(RunEffectKind.DamagePct, 20))));
             RunEvent("lost_explorer", "Lost Explorer", "A lost explorer worm asks for help.", 1, 3,
                 RunOpt("Help them (lose 10% HP)", "+60 coins.", RunOut(1, "Grateful, they share their coins.", RunFx(RunEffectKind.DamagePct, 10), RunFx(RunEffectKind.Coins, 60))),
                 RunOpt("Ignore them", "Nothing happens.", RunNothing));

@@ -101,7 +101,7 @@ namespace RogueStars.Client.Screens
         /// </summary>
         public const float FocalShare = 0.55f;
         /// <summary>Bottom of the top HUD (the coin chip) from the top, in reference px (× width / 1080).</summary>
-        public const float HudTopRef = 340;
+        public const float HudTopRef = 340 - SliceHud.BoardLift;
         /// <summary>
         /// The dice stand's frame reaches this far below the screen's bottom edge (reference px): the column and most of the slab
         /// run off-screen, the cap sits at the bottom edge (owner review 2026-11-29: "it's ridiculous how much the pedestal sticks
@@ -293,7 +293,6 @@ namespace RogueStars.Client.Screens
             var tags = new List<KeyValuePair<bool, string>>();
             void Add(bool good, string text) { if (!tags.Exists(k => k.Value == text)) tags.Add(new KeyValuePair<bool, string>(good, text)); }
             if (o.CoinCost > 0) Add(false, "COST " + o.CoinCost + " coins");
-            if (o.ShardCost > 0) Add(false, "COST " + o.ShardCost + " shards");
             if (o.Offering) Add(false, "COST 1 " + RunScenes.OfferingName(o.OfferFamily));
             bool chance = o.Outcomes.Count > 1;
             foreach (var oc in o.Outcomes)
@@ -315,7 +314,6 @@ namespace RogueStars.Client.Screens
                         case RunEffectKind.AwakenRatePct: Add(fx.Value < 0, fx.Value < 0 ? "Boss wakes slower" : "RISK boss wakes " + Fmt.Pct(fx.Value) + " faster"); break;
                         case RunEffectKind.Coins: Add(fx.Value >= 0, (fx.Value >= 0 ? "+" : "−") + Fmt.Num(Math.Abs(fx.Value)) + " coins"); break;
                         case RunEffectKind.Xp: Add(true, "+XP"); break;
-                        case RunEffectKind.Shards: Add(true, "+shards"); break;
                         case RunEffectKind.BossStatPct:
                             if (fx.Value < 0) Add(true, RunScenes.BossStatText(fx.Param, fx.Value).ToUpperInvariant());
                             else Add(false, "RISK boss +" + Fmt.Pct(fx.Value));
@@ -421,7 +419,7 @@ namespace RogueStars.Client.Screens
                     var toTile = run.Tiles[path[i]];
                     var from = WorldBoard.TopOf(fromTile);
                     var to = WorldBoard.TopOf(toTile);
-                    Vector2 cFrom = WorldBoard.CellOf(fromTile), cTo = WorldBoard.CellOf(toTile);
+                    Vector2 cFrom = WorldBoard.SortCellOf(fromTile), cTo = WorldBoard.SortCellOf(toTile);
                     bool last = i == path.Count - 1;
                     _anim.Call(() => { _world?.FaceToken(from.x, to.x); _world?.HopToken(hop / Mathf.Max(0.25f, BoardSpeed)); }); // the worm looks where it is going (the rig hops)
                     _anim.Then(hop, t =>
@@ -645,7 +643,6 @@ namespace RogueStars.Client.Screens
                     case PopupKind.Stat:
                     case PopupKind.Xp:
                     case PopupKind.LevelUp:
-                    case PopupKind.Shard:
                         RunFx.Burst(_overlay, pos, null, p.Color, 6, 16, i * 0.28f);
                         break;
                     case PopupKind.Loot:
@@ -982,7 +979,7 @@ namespace RogueStars.Client.Screens
             var path = BossPath(run, from, to);
             var pts = new List<Vector2>();
             var cells = new List<Vector2>();
-            foreach (var id in path) { pts.Add(WorldBoard.TopOf(run.Tiles[id])); cells.Add(WorldBoard.CellOf(run.Tiles[id])); }
+            foreach (var id in path) { pts.Add(WorldBoard.TopOf(run.Tiles[id])); cells.Add(WorldBoard.SortCellOf(run.Tiles[id])); }
             bool closer = run.Tiles[to].X < run.Tiles[from].X;
             float seconds = Mathf.Min(BossGlideMax, Mathf.Max(0.35f, BossGlidePerTile * (path.Count - 1)));
             _anim.Then(seconds, t =>
@@ -1532,6 +1529,7 @@ namespace RogueStars.Client.Screens
                 var o = run.Shop[kv.Value];
                 kv.Key.interactable = !o.Sold && run.Coins >= o.Price;
                 ShopPriceLabel(kv.Key, o);
+                AffordLook(kv.Key, o, run.Coins);
             }
         }
 
@@ -1682,7 +1680,6 @@ namespace RogueStars.Client.Screens
                 case OutcomeKind.SkillLevel: return (content.Skill(l.Id)?.Name ?? l.Id) + " → level " + Fmt.Whole(a);
                 case OutcomeKind.Xp: return "+" + Fmt.Num(a) + " XP";
                 case OutcomeKind.LevelUp: return "Level up! +" + Fmt.Whole(a) + " skill draft" + (a > 1 ? "s" : "");
-                case OutcomeKind.Shards: return sign + Fmt.Num(a) + " portal shard" + (a == 1 ? "" : "s");
                 case OutcomeKind.AccountLoot:
                     return "+" + (l.Reward != null ? Fmt.Reward(l.Reward, content) : l.Id) + " — reward chest, paid when you beat the boss";
                 case OutcomeKind.Awakening: return "Boss wakes " + Fmt.Whole(a) + "% " + (l.Amount >= 0 ? "sooner" : "later");
@@ -1738,7 +1735,6 @@ namespace RogueStars.Client.Screens
                 case OutcomeKind.SkillLevel:
                     return new KeyValuePair<string, Color>("S", RunPresentation.SkillColor(content, l.Id));
                 case OutcomeKind.Xp: case OutcomeKind.LevelUp: return new KeyValuePair<string, Color>("XP", Theme.Premium);
-                case OutcomeKind.Shards: return new KeyValuePair<string, Color>("SH", Theme.Premium);
                 case OutcomeKind.AccountLoot:
                 {
                     var r = l.Reward;

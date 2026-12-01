@@ -29,8 +29,6 @@ namespace RogueStars.Client.UiKit
         /// <summary>The frame's tint: Mythic red (the kit has no red frame), the rest untinted (pure).</summary>
         public static Color CardTint(string tier) => KitRarity.Of(tier).Tint;
 
-        /// <summary>The tier pill's ribbon colour (<c>01 ribbon_&lt;colour&gt;</c>): Common cyan, Legendary purple, Mythic red, Signature gold, Coins amber (pure).</summary>
-        public static string CardRibbon(string tier) => KitRarity.Of(tier).Ribbon;
 
         // ---- title banners ----------------------------------------------------------------------------------------
 

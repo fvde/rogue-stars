@@ -97,7 +97,7 @@ namespace RogueStars.Rules.Systems
         {
             private long _coins, _bonus;
             private double _hp, _awakening, _bossPct, _bossAtk, _bossHp, _awakenRed;
-            private int _xp, _level, _shards, _danger, _stats, _loot, _rare, _battles, _penalty, _skip;
+            private int _xp, _level, _danger, _stats, _loot, _rare, _battles, _penalty, _skip;
             private List<string> _skills;
             private Dictionary<string, int> _levels;
             private double[] _tileBonus;
@@ -115,7 +115,7 @@ namespace RogueStars.Rules.Systems
             {
                 _coins = r.Coins, _bonus = r.Quest != null ? r.Quest.CoinBonusPaid : 0, _hp = r.WormHp, _awakening = r.Awakening, _bossPct = r.BossStatPct,
                 _bossAtk = r.BossAtkPct, _bossHp = r.BossHpPct,
-                _awakenRed = r.AwakeningReductionPct, _xp = r.XpTotal, _level = r.Level, _shards = r.Shards, _danger = r.Danger,
+                _awakenRed = r.AwakeningReductionPct, _xp = r.XpTotal, _level = r.Level, _danger = r.Danger,
                 _stats = r.RunStats.Count, _loot = r.PendingLoot.Count, _rare = r.PendingRare.Count, _battles = r.BattleCount,
                 _penalty = r.StepPenaltyNext, _skip = r.SkipNegativeEvents,
                 _skills = new List<string>(r.Skills), _levels = new Dictionary<string, int>(r.SkillLevels),
@@ -159,7 +159,6 @@ namespace RogueStars.Rules.Systems
                 if (bonus > 0) Add(OutcomeKind.CoinBonus, r.Quest.BonusName, bonus, true);
                 if (r.XpTotal > _xp) Add(OutcomeKind.Xp, null, r.XpTotal - _xp, true);
                 if (r.Level > _level) Add(OutcomeKind.LevelUp, null, r.Level - _level, true);
-                if (r.Shards != _shards) Add(OutcomeKind.Shards, null, r.Shards - _shards, r.Shards > _shards);
                 if (Math.Abs(r.Awakening - _awakening) >= 0.05) Add(OutcomeKind.Awakening, null, Math.Round(r.Awakening - _awakening, 1), r.Awakening < _awakening);
                 if (Math.Abs(r.AwakeningReductionPct - _awakenRed) >= 0.05) Add(OutcomeKind.AwakenRate, null, Math.Round(_awakenRed - r.AwakeningReductionPct, 1), r.AwakeningReductionPct > _awakenRed);
                 if (Math.Abs(r.BossStatPct - _bossPct) >= 0.05) Add(OutcomeKind.BossStat, null, r.BossStatPct - _bossPct, r.BossStatPct < _bossPct);

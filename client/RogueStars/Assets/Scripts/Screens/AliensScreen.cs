@@ -267,7 +267,7 @@ namespace RogueStars.Client.Screens
             var tags = Ui.Row(who, 56, 10, null, 0, "Tags");
             tags.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
             tags.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
-            KitShop.Tag(tags, look.Ribbon, look.Name, 230, 56, "RarityTag");
+            // no rarity ribbon: the frame colour shows it (owner playtest 2026-12-01)
             var stars = Kit.Title(tags, Fmt.Stars(a.Stars), 40, Theme.Gold, TextAnchor.MiddleLeft, "Stars");
             Ui.Size(stars, 120, 56, 0, 0);
             var syn = Ui.Label(who, SynergyLine(def), 26, Color.Lerp(color, Color.white, 0.55f), TextAnchor.MiddleLeft, "Synergies");

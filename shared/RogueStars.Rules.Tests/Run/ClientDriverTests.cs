@@ -45,7 +45,7 @@ public class ClientDriverTests(ITestOutputHelper output)
                     {
                         var ev = c.RunEvents[a.EventId];
                         // the options the client shows (a Rite Offering only with a skill to give up)
-                        var ok = Enumerable.Range(0, ev.Options.Count).Where(k => a.Coins >= ev.Options[k].CoinCost && a.Shards >= ev.Options[k].ShardCost
+                        var ok = Enumerable.Range(0, ev.Options.Count).Where(k => a.Coins >= ev.Options[k].CoinCost
                             && RunSystem.OptionAvailable(c, a, ev.Options[k])).ToList();
                         cmd = new RunChooseEventOption { Index = ok[rng.Next(ok.Count)] };
                         break;

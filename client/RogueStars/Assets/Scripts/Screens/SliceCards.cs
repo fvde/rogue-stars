@@ -288,31 +288,8 @@ namespace RogueStars.Client.Screens
                 if (onClick == null) SkillTileView.Tappable(frame, content, () => tip); // where a tap does not pick: the tile too
             }
             BiomeView.CardBadge(frame, s * Mathf.Max(0.9f, k), spec.Weather); // on the icon tile's bottom edge, clear of the text
-            // kit v3: the tier on its ribbon (KitRun.CardRibbon) over the frame's top-left corner
-            string ribbon = KitRun.CardRibbon(spec.Tier);
-            if (dark && Kit3Art.Get(Kit3Art.Banners + "ribbon_" + ribbon) != null)
-            {
-                var kt = KitShop.Tag(c, ribbon, spec.Tier, (fs + 30) * s, 92 * s * k, "TierTag");
-                kt.anchorMin = kt.anchorMax = new Vector2(0, 1);
-                kt.pivot = new Vector2(0, 1);
-                kt.sizeDelta = new Vector2((fs + 30) * s, 92 * s * k);
-                kt.anchoredPosition = new Vector2(4 * s, 22 * s * k);
-                if (spec.Dim) kt.GetComponent<Image>().color = new Color(0.6f, 0.6f, 0.65f, 1f);
-                return InfoButton(c, s, k, onInfo, brt, true);
-            }
-            // G5: the tier pill is filled with the rarity colour (white caption); the card has a matching 4 px outline
-            var tag = Ui.RoundPanel(c, spec.TierColor, 12 * s, "TierTag");
-            tag.raycastTarget = false;
-            tag.rectTransform.anchorMin = tag.rectTransform.anchorMax = new Vector2(0, 1);
-            tag.rectTransform.pivot = new Vector2(0, 1);
-            tag.rectTransform.sizeDelta = new Vector2(fs * s + 16 * s, 52 * s * k);
-            tag.rectTransform.anchoredPosition = new Vector2(14 * s, 4 * s);
-            UiShapes.Outline(tag.rectTransform, IsoArt.Ink, 12 * s, 3);
-            var tt = Ui.Display(tag.transform, spec.Tier, (int)(32 * s * k), Color.white, TextAnchor.MiddleCenter, "Tier");
-            Ui.Outlined(tt);
-            tt.raycastTarget = false;
-            Ui.Stretch(tt.rectTransform);
-            return InfoButton(c, s, k, onInfo, brt);
+            // no tier ribbon or pill: the card's frame colour alone shows the rarity (owner playtest 2026-12-01)
+            return InfoButton(c, s, k, onInfo, brt, dark);
         }
 
         /// <summary>The card's "?" (opens <paramref name="onInfo"/>) on the name bar's right end; returns <paramref name="card"/>.</summary>

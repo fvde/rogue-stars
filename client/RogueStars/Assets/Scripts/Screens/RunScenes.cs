@@ -134,7 +134,6 @@ namespace RogueStars.Client.Screens
                     case RunEffectKind.Coins: if (fx.Value > 0) return fx.Value >= 100 ? "icon:coins_big" : "icon:coins_small"; break;
                     case RunEffectKind.StatPercent: if (fx.Value > 0) return fx.Stat == StatId.Hp ? "icon:max_hp" : "icon:upgrade"; break;
                     case RunEffectKind.Xp: return "hud:exp";
-                    case RunEffectKind.Shards: return "icon:blessing";
                     case RunEffectKind.Meter: if (fx.Value < 0) return "hud:skull"; break;
                     // Rites: the boss / the enemies ahead weakened, the boss slowed
                     case RunEffectKind.BossStatPct: case RunEffectKind.AwakenRatePct: case RunEffectKind.StrengthenEnemies: if (fx.Value < 0) return "hud:skull"; break;
@@ -160,7 +159,6 @@ namespace RogueStars.Client.Screens
             void Add(bool good, string t) { if (!lines.Exists(l => l.Value == t)) lines.Add(new KeyValuePair<bool, string>(good, t)); }
             if (o == null) return lines;
             if (o.CoinCost > 0) Add(false, "Pay " + Fmt.Num(o.CoinCost) + " coins");
-            if (o.ShardCost > 0) Add(false, "Pay " + o.ShardCost + " portal shard" + (o.ShardCost == 1 ? "" : "s"));
             if (o.Offering) Add(false, "Give up 1 " + OfferingName(o.OfferFamily));
             if (o.Outcomes.Count != 1) return lines;
             foreach (var fx in o.Outcomes[0].Effects)
@@ -198,7 +196,6 @@ namespace RogueStars.Client.Screens
                     case RunEffectKind.BossStatPct: Add(v < 0, BossStatText(fx.Param, v)); break;
                     case RunEffectKind.Battle: Add(false, "Fight " + (fx.Param != null && fx.Param.StartsWith("elite") ? "an elite" : "a foe")); break;
                     case RunEffectKind.Xp: Add(true, "Gain " + Fmt.Num(a) + " XP"); break;
-                    case RunEffectKind.Shards: Add(true, "Gain " + Fmt.Num(a) + " portal shard" + (a == 1 ? "" : "s")); break;
                     case RunEffectKind.Danger: Add(false, "Danger +" + Fmt.Whole(a)); break;
                     case RunEffectKind.StrengthenEnemies: Add(v < 0, v < 0 ? "Nearby enemies " + Fmt.Pct(a) + " weaker" : "Nearby enemies +" + Fmt.Pct(a) + " stronger"); break;
                 }

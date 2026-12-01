@@ -263,6 +263,13 @@ namespace RogueStars.Client.World
         /// raised sections (RunTile.Height, display only) are drawn flat, since a step where the path turns or climbs the
         /// screen reads as one tile cutting into the next instead of a step.
         /// </summary>
+        /// <summary>
+        /// The grid point a tile is drawn in painter order at: its place on the smoothed curve on a natural trail (the tile
+        /// blocks sort by it), else its cell. The worm sorts by the same point, so it is never behind its own tile or in front
+        /// of the next one (owner playtest 2026-12-01).
+        /// </summary>
+        public static Vector2 SortCellOf(RunTile t) => TrailLayout.TryPos(t, out var g) ? g : CellOf(t);
+
         public static Vector2 TopOf(RunTile t)
         {
             // natural trail (2026-11-30): the tile's place on the smoothed curve (TrailLayout)
@@ -307,9 +314,11 @@ namespace RogueStars.Client.World
 
 
         /// <summary>Natural-trail tiles are drawn smaller (gaps of ground between them).</summary>
-        public const float NaturalTileScale = 1f; // exactly the strict tile's size (owner, 2026-11-30)
+        public const float NaturalTileScale = GridTileScale; // exactly the strict tile's size (owner, 2026-11-30)
         /// <summary>Board-game tiles: a little space between them too (owner, 2026-11-30), so each reads as its own block.</summary>
-        public const float GridTileScale = 1f; // a tile = one unpitched cell; the space comes from the Pitch
+        // a tile is a little smaller than a cell so neighbours never touch in either mode, curves included (owner playtest
+        // 2026-12-01: tiles bled into each other on natural trails); both modes keep one size
+        public const float GridTileScale = 0.88f;
 
         /// <summary>The gap a jump crosses: a dark chasm on the empty cell between the tile before and <paramref name="t"/>.</summary>
         private void Gap(ActiveRun run, RunTile t)
@@ -641,7 +650,7 @@ namespace RogueStars.Client.World
             if (Application.isPlaying && TokenRig == null) { var bob = wormGo.AddComponent<WorldBob>(); bob.Amplitude = 0.035f; bob.Period = 1.6f; }
             TokenCreature = hero != null && TokenRig == null ? WorldCreature.Attach(_tokenSprite, true) : null;
             ApplyTokenFlip();
-            PlaceToken(TopOf(run.Tiles[Mathf.Clamp(tokenTile, 0, run.Tiles.Count - 1)]), CellOf(run.Tiles[Mathf.Clamp(tokenTile, 0, run.Tiles.Count - 1)]), Vector2.one);
+            PlaceToken(TopOf(run.Tiles[Mathf.Clamp(tokenTile, 0, run.Tiles.Count - 1)]), SortCellOf(run.Tiles[Mathf.Clamp(tokenTile, 0, run.Tiles.Count - 1)]), Vector2.one);
         }
 
         // ---- the island and its surround ---------------------------------------------------------------------------------

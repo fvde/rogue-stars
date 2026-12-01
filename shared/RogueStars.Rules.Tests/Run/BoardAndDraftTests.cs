@@ -372,7 +372,7 @@ public class ContentTests
             Assert.InRange(ev.Options.Count, 2, 3);
             Assert.All(ev.Options, o => Assert.False(string.IsNullOrEmpty(o.RiskText)));
             var def = ev.Options[ev.DefaultOption];
-            Assert.Equal(0, def.CoinCost + def.ShardCost);
+            Assert.Equal(0, def.CoinCost);
         }
         // loot feeds the systems with currencies, runes and pull tokens; never shards or shard items (owner: shards only from pulls) and
         // never parts (parts v2: Parts pulls, boss first clears and Dark Side clears are the part sources)

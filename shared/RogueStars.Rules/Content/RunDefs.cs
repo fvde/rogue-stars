@@ -13,7 +13,7 @@ namespace RogueStars.Rules.Content
     public enum TileCategory
     {
         Start, Empty, Enemy, Elite, Miniboss, StatBuff, StatDebuff, Loot, Treasure, Event, Campfire, Shop,
-        Hazard, Shard, Pickup, BossTile, BossGate, Minigame,
+        Hazard, Pickup, BossTile, BossGate, Minigame,
         /// <summary>A Run Quest encounter (placed on scheduled runs only, RunSystem.Quests; forces a stop).</summary>
         Quest,
     }
@@ -368,7 +368,7 @@ namespace RogueStars.Rules.Content
     public enum RunEffectKind
     {
         Coins, HealPct, DamagePct, StatPercent, GainSkill, GainSpecificSkill, UpgradeSkill, LoseRandomSkill,
-        Loot, PendingReward, BossStatPct, Meter, Battle, Xp, Shards, Danger, StrengthenEnemies,
+        Loot, PendingReward, BossStatPct, Meter, Battle, Xp, Danger, StrengthenEnemies,
         /// <summary>The boss awakens Value % faster for the rest of the run (negative: slower).</summary>
         AwakenRatePct,
         /// <summary>Gain the Resonance event's offered signature number Param ("0" / "1", ActiveRun.SignatureChoice).</summary>
@@ -404,7 +404,6 @@ namespace RogueStars.Rules.Content
         /// <summary>Visible risk/reward text (hidden outcomes are weighted).</summary>
         public string RiskText;
         public long CoinCost;
-        public int ShardCost;
         public List<EventOutcome> Outcomes = new List<EventOutcome>();
         /// <summary>
         /// Rite Offering: the player gives up one owned run skill of <see cref="OfferFamily"/> (SkillFamily.None = a skill with no
@@ -462,7 +461,7 @@ namespace RogueStars.Rules.Content
             switch (d.Category)
             {
                 case TileCategory.Enemy: case TileCategory.Elite: return Enemy;
-                case TileCategory.Loot: case TileCategory.Pickup: case TileCategory.Shard: return Reward;
+                case TileCategory.Loot: case TileCategory.Pickup: return Reward;
                 case TileCategory.Event: case TileCategory.Treasure: return Event;
                 case TileCategory.Hazard: case TileCategory.StatDebuff: return Hazard;
                 case TileCategory.StatBuff: return Buff;
@@ -716,6 +715,9 @@ namespace RogueStars.Rules.Content
         /// segments of the board only, one per segment, until the run has this many.
         /// </summary>
         public int MinibossesPerRun = 2;
+
+        /// <summary>Shops on a fixed path, evenly spaced along it (owner playtest 2026-12-01: about three a run; a loop keeps two a lap).</summary>
+        public int ShopsPerRun = 3;
         /// <summary>Run coins for a beaten miniboss on top of its enemy coins (it pays no XP: its reward is the mythic choice).</summary>
         public long MinibossCoins = 30;
         /// <summary>

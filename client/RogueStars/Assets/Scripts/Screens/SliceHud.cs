@@ -135,6 +135,9 @@ namespace RogueStars.Client.Screens
         public string Summary => Strip.Summary;
 
         /// <summary>Builds the strip at the top of <paramref name="parent"/> (a full-screen rect of width <paramref name="width"/>).</summary>
+        /// <summary>How far the board's HUD strip sits higher than the battle's (board px): its first row 36 px from the top.</summary>
+        public const float BoardLift = BattleHud.Row1 - 36;
+
         public static SliceHud Build(RectTransform parent, float width, Action onCog, Action onLevel, bool coins)
         {
             var b = BattleHud.Build(parent, coins, onCog, null, null, onLevel);
@@ -145,6 +148,8 @@ namespace RogueStars.Client.Screens
                 CoinsChip = b.CoinsChip, AtkPill = b.AtkPill, DefPill = b.DefPill, HpBar = b.HpBar, SettingsButton = b.SettingsButton,
             };
             b.Root.localScale = new Vector3(h.Scale, h.Scale, 1); // pivot top-left: the battle's design container, scaled the same way
+            // on the board the strip hugs the top of the (safe-area) screen: no empty band above it (owner playtest 2026-12-01)
+            b.Root.anchoredPosition += new Vector2(0, BoardLift * h.Scale);
             if (b.Coins != null) b.Coins.text = "-";
             // no Round / Skip on the board
             b.Round.gameObject.SetActive(false);

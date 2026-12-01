@@ -74,7 +74,7 @@ public class BiomeEventTests
     {
         RunEffectKind.Coins, RunEffectKind.HealPct, RunEffectKind.DamagePct, RunEffectKind.StatPercent, RunEffectKind.GainSkill,
         RunEffectKind.Battle, RunEffectKind.PendingReward, RunEffectKind.BossStatPct, RunEffectKind.Meter, RunEffectKind.AwakenRatePct,
-        RunEffectKind.StrengthenEnemies, RunEffectKind.Shards, RunEffectKind.Xp, RunEffectKind.LoseRandomSkill, RunEffectKind.UpgradeSkill,
+        RunEffectKind.StrengthenEnemies, RunEffectKind.Xp, RunEffectKind.LoseRandomSkill, RunEffectKind.UpgradeSkill,
         RunEffectKind.Loot,
     };
 
@@ -111,7 +111,7 @@ public class BiomeEventTests
                 foreach (var oc in o.Outcomes)
                 {
                     // a gamble's coin cost is its stake: each outcome is then one gain or one price ("20 coins: 50% +8% ATK, 50% lose 10% HP")
-                    int optionPrice = o.Outcomes.Count > 1 ? 0 : (o.CoinCost > 0 ? 1 : 0) + (o.ShardCost > 0 ? 1 : 0) + (o.Offering ? 1 : 0);
+                    int optionPrice = o.Outcomes.Count > 1 ? 0 : (o.CoinCost > 0 ? 1 : 0) + (o.Offering ? 1 : 0);
                     int prices = optionPrice + oc.Effects.Count(IsPrice);
                     int gains = oc.Effects.Count(fx => !IsPrice(fx) && !(fx.Kind == RunEffectKind.Coins && fx.Value == 0));
                     Assert.True(gains <= 1, ev.Id + " / " + o.Text + ": " + gains + " gains");

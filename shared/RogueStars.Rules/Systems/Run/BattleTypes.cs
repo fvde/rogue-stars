@@ -153,6 +153,11 @@ namespace RogueStars.Rules.Systems
         public StatusId Status;
         public int Stacks;
         public string SkillId;
+        /// <summary>A stat buff (Buff entries): the stat and the exact amount (flat points, or percent when <see cref="BuffPercent"/>),
+        /// so the playback can say "+2.5 ATK" (Amount is rounded); 0 = not a stat buff.</summary>
+        public StatId BuffStat;
+        public double BuffValue;
+        public bool BuffPercent;
         /// <summary>Target HP / shield / rage right after this entry (rounded). Rage gained for acting or being hit is
         /// added after the entry and shows up in the fighter's next entry.</summary>
         public long TargetHp;

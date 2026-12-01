@@ -44,7 +44,7 @@ public class AutoModeTests
         var e = RunTestKit.Engine(RunTestKit.Strong());
         var s = RunTestKit.StartRun(e);
         var run = s.Run.Active!;
-        var clear = new[] { "loot", "buff_atk", "enemy_1", "hazard_spikes", "coin_pickup", "debuff_def", "shard", "enemy_2", "loot_rich", "hazard_toll" };
+        var clear = new[] { "loot", "buff_atk", "enemy_1", "hazard_spikes", "coin_pickup", "debuff_def", "coin_pickup", "enemy_2", "loot_rich", "hazard_toll" };
         RunTestKit.LineBoard(run, Enumerable.Range(0, 60).Select(i => clear[i % clear.Length]).ToArray());
         int steps = 0;
         while (s.Run.Active != null && !RunSystem.RequiresPlayer(e.Content, s.Run.Active))

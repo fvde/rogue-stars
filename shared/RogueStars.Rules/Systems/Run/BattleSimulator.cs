@@ -2287,7 +2287,7 @@ namespace RogueStars.Rules.Systems
                         tg.BFlat[(int)b.Stat] += b.Flat;
                         tg.BPct[(int)b.Stat] += b.Percent;
                         var e = Log(BattleAction.Buff, owner, tg, (long)Math.Round(b.Percent != 0 ? b.Percent : b.Flat));
-                        if (e != null) e.SkillId = skill.Id;
+                        if (e != null) { e.SkillId = skill.Id; e.BuffStat = b.Stat; e.BuffPercent = b.Percent != 0; e.BuffValue = b.Percent != 0 ? b.Percent : b.Flat; }
                     }
                     break;
                 case EffectKind.Summon:
@@ -2800,7 +2800,7 @@ namespace RogueStars.Rules.Systems
                     owner.BFlat[(int)b.Stat] += b.Flat;
                     owner.BPct[(int)b.Stat] += b.Percent;
                     var e = Log(BattleAction.Buff, owner, owner, add);
-                    if (e != null) e.SkillId = skill.Id;
+                    if (e != null) { e.SkillId = skill.Id; e.BuffStat = b.Stat; e.BuffPercent = !point; e.BuffValue = add; }
                 }
             }
             if (spec.RefundMax > 0 && atMax && worm != null && worm.Alive)

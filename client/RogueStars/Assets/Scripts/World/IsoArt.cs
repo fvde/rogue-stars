@@ -107,7 +107,7 @@ namespace RogueStars.Client.World
                 case TileCategory.Minigame: return "minigame";
                 case TileCategory.Quest: return "quest";
                 case TileCategory.Start: return "portal";
-                case TileCategory.Loot: case TileCategory.Shard: return "reward";
+                case TileCategory.Loot: return "reward";
                 default: return null;
             }
         }

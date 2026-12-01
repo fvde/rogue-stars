@@ -274,7 +274,6 @@ namespace RogueStars.Rules.Systems
         public List<string> ReplacedSkills = new List<string>();
         public List<StatMod> RunStats = new List<StatMod>();
         public long Coins;
-        public int Shards;
 
         // loot
         public List<Reward> PendingLoot = new List<Reward>();
@@ -357,7 +356,7 @@ namespace RogueStars.Rules.Systems
     /// effect (Id = tile id for tiles, e.g. a toll with no coins left). Avoided: a boon kept a negative tile away. StepPenalty:
     /// the next roll moves Amount steps less (Gravity Vortex).
     /// </summary>
-    public enum OutcomeKind { Coins, Hp, Stat, SkillGained, SkillLost, Xp, LevelUp, Shards, AccountLoot, Awakening, AwakenRate, BossStat, Danger, Battle, Nothing, SkillLevel, SkillRoll, Empty, Avoided, StepPenalty,
+    public enum OutcomeKind { Coins, Hp, Stat, SkillGained, SkillLost, Xp, LevelUp, AccountLoot, Awakening, AwakenRate, BossStat, Danger, Battle, Nothing, SkillLevel, SkillRoll, Empty, Avoided, StepPenalty,
         /// <summary>Run coins the account's quest bonus added (Id = the bonus name, e.g. Starglint; the Coins line shows the rest).</summary>
         CoinBonus,
         /// <summary>A quest boon: the account coin bonus is now Amount coins per gain (Id = the bonus name).</summary>

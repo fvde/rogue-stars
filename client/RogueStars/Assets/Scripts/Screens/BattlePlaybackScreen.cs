@@ -952,7 +952,8 @@ namespace RogueStars.Client.Screens
                 case BattleAction.Buff:
                     // an extra sidekick action (Command) is credited with a 0-buff on the sidekick: its own act entry shows it
                     if (target != null && target.Sidekick && e.Amount == 0 && actor != target) break;
-                    if (target != null) Popup(target, "BUFF", Theme.Good, animate, 32);
+                    // a stat buff says what it gave ("+2.5 ATK", owner playtest 2026-12-01: buffs were invisible)
+                    if (target != null) Popup(target, BuffText(e), Theme.Good, animate, 32);
                     if (target != null && target == _hero) TrackBuff(e);
                     break;
                 case BattleAction.SidekickAct:
@@ -1587,8 +1588,25 @@ namespace RogueStars.Client.Screens
         /// Records a buff on the worm: the log carries the skill and the amount; the skill's BuffStat effect with that amount
         /// names the stat and its duration (BattleSimulator: a buff applied in round r ends after round r + duration − 1).
         /// </summary>
+        /// <summary>"+2.5 ATK" / "+10% DEF" for a stat buff entry, "BUFF" for any other buff.</summary>
+        public static string BuffText(BattleLogEntry e)
+        {
+            if (e == null || e.BuffValue == 0) return "BUFF";
+            var mod = e.BuffPercent ? new StatMod(e.BuffStat, 0, e.BuffValue) : new StatMod(e.BuffStat, e.BuffValue, 0);
+            return SkillText.Stat(mod) ?? "BUFF";
+        }
+
         private void TrackBuff(BattleLogEntry e)
         {
+            if (e.BuffValue != 0)
+            {
+                // the exact buff from the log (any skill that buffs a stat, ramping ones too); its duration from the skill's trigger
+                var sk = e.SkillId != null ? Content.Skill(e.SkillId) : null;
+                int dur = 0;
+                if (sk != null) foreach (var t in sk.Triggers) if (t.Effect == EffectKind.BuffStat && t.Stat != null && t.Stat.Stat == e.BuffStat) { dur = t.Duration; break; }
+                _heroBuffs.Add(new LiveBuff { Stat = e.BuffStat, Flat = e.BuffPercent ? 0 : e.BuffValue, Pct = e.BuffPercent ? e.BuffValue : 0, Until = dur > 0 ? e.Round + dur - 1 : int.MaxValue });
+                return;
+            }
             var skill = e.SkillId != null ? Content.Skill(e.SkillId) : null;
             if (skill == null) return;
             SkillTrigger best = null;

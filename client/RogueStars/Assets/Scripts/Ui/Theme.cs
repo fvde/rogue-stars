@@ -211,7 +211,6 @@ namespace RogueStars.Client.UiKit
                 case TileCategory.Campfire: return "C";
                 case TileCategory.Shop: return "S";
                 case TileCategory.Hazard: return "!";
-                case TileCategory.Shard: return "*";
                 case TileCategory.Pickup: return "o";
                 case TileCategory.BossTile: return "B";
                 case TileCategory.BossGate: return "BOSS";
@@ -239,7 +238,6 @@ namespace RogueStars.Client.UiKit
                 case TileCategory.Campfire: return "REST";
                 case TileCategory.Shop: return "SHOP";
                 case TileCategory.Hazard: return "TRAP";
-                case TileCategory.Shard: return "SHARD";
                 case TileCategory.Pickup: return "ITEM";
                 case TileCategory.BossTile: return "BOSS";
                 case TileCategory.BossGate: return "BOSS";
@@ -277,7 +275,7 @@ namespace RogueStars.Client.UiKit
                 case TileCategory.Campfire: return Good;
                 case TileCategory.StatBuff: return Hex(0x7BE08A);
                 case TileCategory.StatDebuff: case TileCategory.Hazard: return Hex(0xFF9B3D);
-                case TileCategory.Shard: case TileCategory.Pickup: return Premium;
+                case TileCategory.Pickup: return Premium;
                 case TileCategory.BossTile: case TileCategory.BossGate: return Hex(0xE02A3A);
                 case TileCategory.Minigame: return Hex(0x5CF2C8);
                 case TileCategory.Quest: return Hex(0xFFD86A);

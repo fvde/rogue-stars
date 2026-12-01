@@ -225,7 +225,6 @@ namespace RogueStars.Rules.Systems
 
         private static void ResolvePickup(CommandContext ctx, ActiveRun run, RunTile tile, TileDef def)
         {
-            if (def.Category == TileCategory.Shard) run.Shards++;
             if (def.Category == TileCategory.Pickup)
             {
                 AddCoins(run, def.Coins);
@@ -300,7 +299,6 @@ namespace RogueStars.Rules.Systems
                     if (def.PushBack > 0) run.StepPenaltyNext += def.PushBack; // the path never goes back: the next roll is shorter
                     Consume(c, run, tile, def);
                     break;
-                case TileCategory.Shard:
                 case TileCategory.Pickup:
                     ResolvePickup(ctx, run, tile, def);
                     break;
@@ -1312,7 +1310,7 @@ namespace RogueStars.Rules.Systems
             ctx.Emit("run_event", eventId);
         }
 
-        private static bool CanAffordOption(ActiveRun run, EventOption o) => run.Coins >= o.CoinCost && run.Shards >= o.ShardCost;
+        private static bool CanAffordOption(ActiveRun run, EventOption o) => run.Coins >= o.CoinCost;
 
         /// <summary>
         /// Why an option would do nothing now, else null: "HP already full" for a pure heal (campfire Rest, the medic's tonic)
@@ -1359,7 +1357,6 @@ namespace RogueStars.Rules.Systems
             }
             var before = Snap.WithTiles(run);
             run.Coins -= opt.CoinCost;
-            run.Shards -= opt.ShardCost;
             if (offered != null)
             {
                 ForgetSkill(ctx, run, offered);
@@ -1511,7 +1508,6 @@ namespace RogueStars.Rules.Systems
                         break;
                     case RunEffectKind.Meter: AddAwakening(ctx, run, e.Value); break;
                     case RunEffectKind.Xp: AddXp(ctx, run, (int)e.Value); break;
-                    case RunEffectKind.Shards: run.Shards += (int)e.Value; break;
                     case RunEffectKind.Danger: run.Danger = Math.Max(0, run.Danger + (int)e.Value); break;
                     case RunEffectKind.AwakenRatePct: run.AwakeningReductionPct -= e.Value; break;
                     case RunEffectKind.StrengthenEnemies:

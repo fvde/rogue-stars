@@ -25,7 +25,6 @@ public class EventOutcomeShowTests
         run.EventId = eventId;
         run.EventTile = 1;
         run.Coins = 500;
-        run.Shards = 5;
         run.WormHp = Math.Max(1, run.WormMaxHp / 2);
         return (e, s);
     }
@@ -57,7 +56,7 @@ public class EventOutcomeShowTests
     [Theory]
     [InlineData("unstable_reactor", "Absorb the surge")]
     [InlineData("smuggler", "Trade vitality")]
-    [InlineData("shard_altar", "Offer 2 portal shards")]
+    [InlineData("shard_altar", "Offer 120 coins")]
     [InlineData("cursed_relic", "Claim it")]
     public void RandomSkill_KeepsTheSheet_LedByTheSkill_WithEveryCost(string ev, string option)
     {
@@ -72,7 +71,6 @@ public class EventOutcomeShowTests
             if (fx.Kind == RunEffectKind.BossStatPct) Assert.Contains(o.Lines, l => l.Kind == OutcomeKind.BossStat);
             if (fx.Kind == RunEffectKind.Meter) Assert.Contains(o.Lines, l => l.Kind == OutcomeKind.Awakening);
         }
-        if (opt.ShardCost > 0) Assert.Contains(o.Lines, l => l.Kind == OutcomeKind.Shards && l.Amount == -opt.ShardCost);
     }
 
     [Fact]
@@ -139,7 +137,7 @@ public class EventOutcomeShowTests
             for (int i = 0; i < ev.Options.Count; i++)
             {
                 var opt = ev.Options[i];
-                if (opt.CoinCost > 0 || opt.ShardCost > 0 || !opt.Outcomes.TrueForAll(oc => oc.Effects.Count == 0)) continue;
+                if (opt.CoinCost > 0 || !opt.Outcomes.TrueForAll(oc => oc.Effects.Count == 0)) continue;
                 var (e, s) = AtEvent(ev.Id);
                 var o = Choose(e, ref s, i);
                 Assert.Equal(OutcomeShow.Popups, o.Show);

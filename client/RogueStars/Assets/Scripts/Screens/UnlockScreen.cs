@@ -150,7 +150,7 @@ namespace RogueStars.Client.Screens
             var unit = Ui.Rect(stage, "Unit");
             unit.anchorMin = unit.anchorMax = unit.pivot = new Vector2(0.5f, 0.5f);
             unit.sizeDelta = new Vector2(w, h);
-            unit.anchoredPosition = new Vector2(0, 80);
+            unit.anchoredPosition = new Vector2(0, 360); // the banner over its explanation panel
 
             var glow = Ui.Panel(unit, new Color(0.7f, 0.35f, 1f, 0.9f), "Glow");
             glow.sprite = ScreenArt.Glow(); glow.raycastTarget = false;
@@ -176,11 +176,26 @@ namespace RogueStars.Client.Screens
                 Ui.Stretch(line.rectTransform, 40, 20, 40, 20);
             }
 
-            var entry = HubLayout.UnlockAction(_ids[0]);
-            CanOpen = def != null && !def.RunContent && ScreenCatalog.Find(entry.ScreenId) != null;
-            Action = ConfirmButton(holder, CanOpen ? "Check it out" : "Got it", bh, font);
-            if (CanOpen) Action.onClick.AddListener(Claim); else Action.onClick.AddListener(Dismiss);
             UiTween.PopIn(unit, 0.25f);
+
+            // the explanation panel under the banner (owner playtest 2026-12-01: a title alone is not enough): what the
+            // feature does, the unlock gift, and the button at its foot
+            var panel = Ui.Rect(stage, "UnlockPanel");
+            panel.anchorMin = panel.anchorMax = new Vector2(0.5f, 0.5f);
+            panel.pivot = new Vector2(0.5f, 1);
+            panel.sizeDelta = new Vector2(920, 0);
+            panel.anchoredPosition = new Vector2(0, 360 - h / 2 + 10);
+            var pimg = panel.gameObject.AddComponent<Image>();
+            pimg.raycastTarget = false;
+            if (!Kit3Art.Apply(pimg, Kit3Art.Get(Kit3Art.Panels + "modal_standard"))) { UiShapes.Round(pimg, 36); pimg.color = new Color(0.1f, 0.08f, 0.22f, 0.96f); }
+            var col = panel.gameObject.AddComponent<VerticalLayoutGroup>();
+            col.padding = new RectOffset(70, 70, 64, 56);
+            col.spacing = 26;
+            col.childControlWidth = col.childControlHeight = true;
+            col.childForceExpandWidth = true; col.childForceExpandHeight = false;
+            panel.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var about = Ui.Label(panel, def?.Description ?? "", 36, Color.white, TextAnchor.MiddleCenter, "UnlockText");
+            about.textWrappingMode = TextWrappingModes.Normal;
 
             var rewards = new List<Reward>();
             foreach (var id in _ids)
@@ -193,24 +208,28 @@ namespace RogueStars.Client.Screens
             }
             if (rewards.Count > 0)
             {
-                var row = Ui.Row(stage, 70, 16, null, 0, "Rewards");
-                var rrt = (RectTransform)row.transform;
-                rrt.anchorMin = rrt.anchorMax = rrt.pivot = new Vector2(0.5f, 0.5f);
-                rrt.sizeDelta = new Vector2(w, 70);
-                rrt.anchoredPosition = new Vector2(0, 80 - h / 2 - 110);
+                var row = Ui.Row(panel, 70, 16, null, 0, "Rewards");
                 row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
                 foreach (var chip in Fmt.RewardChips(rewards, Content))
                     HubKit.Chip(row, chip, HubKit.Ink, HubKit.Card, -1, 64, "Reward");
             }
+
+            var entry = HubLayout.UnlockAction(_ids[0]);
+            CanOpen = def != null && !def.RunContent && ScreenCatalog.Find(entry.ScreenId) != null;
+            var foot = Ui.Row(panel, bh, 0, null, 0, "Foot");
+            foot.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+            Action = ConfirmButton(foot, CanOpen ? "Check it out" : "Got it", bh, font);
+            if (CanOpen) Action.onClick.AddListener(Claim); else Action.onClick.AddListener(Dismiss);
+            UiTween.PopIn(panel, 0.3f);
         }
 
         /// <summary>
-        /// The banner's confirm button: the kit v3 bevelled gold button (the banner's chamfered steel and gold trims), sized to its
-        /// caption, clipped onto the banner's bottom-right rim; its caption is smaller than the banner's sentence.
+        /// The unlock's button: the kit v3 bevelled gold button (the banner's chamfered steel and gold trims), sized to its
+        /// caption, at the foot of the explanation panel; its caption is smaller than the banner's sentence.
         /// </summary>
-        private static Button ConfirmButton(RectTransform banner, string label, float height, float font)
+        private static Button ConfirmButton(Transform parent, string label, float height, float font)
         {
-            var rt = Ui.Rect(banner, "UnlockAction");
+            var rt = Ui.Rect(parent, "UnlockAction");
             var img = rt.gameObject.AddComponent<Image>();
             var face = Kit3Art.Get(Kit3Art.Controls + "button_rect_gold_normal");
             if (face == null || !Kit3Art.Apply(img, face)) img.color = HubKit.Gold;
@@ -226,10 +245,7 @@ namespace RogueStars.Client.Screens
             var cap = KitLabel.Label(rt, label, font, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Label", false);
             Ui.Stretch(cap.rectTransform);
             float width = Mathf.Max(height * 2.2f, cap.GetPreferredValues(label).x + height * 0.9f); // the caption plus the bevelled ends
-            rt.anchorMin = rt.anchorMax = new Vector2(0.92f, 0.1f);
-            rt.pivot = new Vector2(1f, 0.5f);
-            rt.sizeDelta = new Vector2(width, height);
-            rt.anchoredPosition = Vector2.zero;
+            Ui.Size(rt, width, height, 0, 0);
             return b;
         }
 

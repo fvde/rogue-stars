@@ -24,7 +24,6 @@ namespace RogueStars.Rules.Content
         private static RunEffect BxLose(double pct) => RunFx(RunEffectKind.DamagePct, pct);
         private static RunEffect BxHeal(double pct) => RunFx(RunEffectKind.HealPct, pct);
         private static RunEffect BxCoins(double v) => RunFx(RunEffectKind.Coins, v);
-        private static RunEffect BxShards(double v) => RunFx(RunEffectKind.Shards, v);
         private static RunEffect BxXp(double v) => RunFx(RunEffectKind.Xp, v);
         private static RunEffect BxWake(double v) => RunFx(RunEffectKind.Meter, v);
         private static RunEffect BxPace(double pct) => RunFx(RunEffectKind.AwakenRatePct, pct);
@@ -66,11 +65,11 @@ namespace RogueStars.Rules.Content
             return o;
         }
 
-        /// <summary>The default (auto) option: Leave if there is one, else the last option without a coin / shard cost.</summary>
+        /// <summary>The default (auto) option: Leave if there is one, else the last option without a coin cost.</summary>
         private static int BxDefault(EventOption[] options)
         {
             for (int i = 0; i < options.Length; i++) if (options[i].Text == "Leave") return i;
-            for (int i = options.Length - 1; i >= 0; i--) if (options[i].CoinCost == 0 && options[i].ShardCost == 0) return i;
+            for (int i = options.Length - 1; i >= 0; i--) if (options[i].CoinCost == 0) return i;
             return 0;
         }
 
@@ -180,8 +179,8 @@ namespace RogueStars.Rules.Content
                     RunOut(50, "The forge roars and your fangs glow.", BxStat(StatId.FireDamage, 15)), RunOut(50, "It blows up in your face.", BxLose(20))),
                 BxDo("Warm up", "Heal 15% HP.", "Toasty.", BxHeal(15)));
             BxEvent(b, "lava_bridge", "Lava Bridge", "A crumbling bridge crosses a lava river. The long way round is safe.", "prop:lava_bridge",
-                BxBet("Run across", "70%: +2 portal shards. 30%: lose 25% HP.",
-                    RunOut(70, "Across! Shards glitter on the far bank.", BxShards(2)), RunOut(30, "The bridge gives way under you.", BxLose(25))),
+                BxBet("Run across", "70%: +40 coins. 30%: lose 25% HP.",
+                    RunOut(70, "Across! Coins glitter on the far bank.", BxCoins(40)), RunOut(30, "The bridge gives way under you.", BxLose(25))),
                 BxDo("Go round", "Boss awakening +10.", "The long way.", BxWake(10)));
 
             const string g = "gas_giant";
@@ -223,11 +222,11 @@ namespace RogueStars.Rules.Content
         {
             const string b = "seabed";
             BxEvent(b, "seabed_giant_clam", "Giant Clam", "A giant clam slowly opens. A pearl glows inside.", "prop:giant_clam",
-                BxBet("Grab the pearl", "60%: +2 portal shards. 40%: it snaps shut: lose 20% HP.",
-                    RunOut(60, "Got it!", BxShards(2)), RunOut(40, "Snap!", BxLose(20))),
+                BxBet("Grab the pearl", "60%: +40 coins. 40%: it snaps shut: lose 20% HP.",
+                    RunOut(60, "Got it!", BxCoins(40)), RunOut(40, "Snap!", BxLose(20))),
                 BxLeave());
-            var trade = BxDo("Trade 1 portal shard", "+10% max HP for the run.", "A lucky charm from the deep.", BxStat(StatId.Hp, 10));
-            trade.ShardCost = 1;
+            var trade = BxDo("Trade 40 coins", "+10% max HP for the run.", "A lucky charm from the deep.", BxStat(StatId.Hp, 10));
+            trade.CoinCost = 40;
             BxEvent(b, "seabed_diver_hermit", "Diver Hermit", "An old diver trades for shiny things.", "npc:diver_hermit",
                 trade,
                 BxBuy(60, "Buy a harpoon (60 coins)", "+15% Ice damage for the run.", "Cold steel.", BxStat(StatId.IceDamage, 15)),
@@ -245,8 +244,8 @@ namespace RogueStars.Rules.Content
                 BxBuy(30, "Buy bread (30 coins)", "Heal 25% HP.", "Fresh from the sky oven.", BxHeal(25)),
                 BxLeave());
             BxEvent(c, "cloud_chain_bridge", "Chain Bridge", "A frozen chain links two islands.", "prop:chain_bridge",
-                BxBet("Climb across", "60%: +2 portal shards. 40%: you fall: lose 20% HP.",
-                    RunOut(60, "Shards on the other side!", BxShards(2)), RunOut(40, "You slip and fall.", BxLose(20))),
+                BxBet("Climb across", "60%: +40 coins. 40%: you fall: lose 20% HP.",
+                    RunOut(60, "Coins on the other side!", BxCoins(40)), RunOut(40, "You slip and fall.", BxLose(20))),
                 BxDo("Go around", "Boss awakening +10.", "The long way.", BxWake(10)));
             BxEvent(c, "cloud_wind_shrine", "Wind Shrine", "A shrine where the wind always blows.", "prop:wind_shrine",
                 BxDo("Pray for speed", "+10% Speed for the run.", "The wind carries you.", BxStat(StatId.Speed, 10)),
@@ -266,8 +265,8 @@ namespace RogueStars.Rules.Content
                 BxLeave());
             var shelf = BxEvent(i, "ice_cracking_shelf", "Cracking Shelf", "The ice cracks under you.", "prop:cracking_shelf",
                 BxDo("Jump to safety", "Lose 10% HP.", "A hard landing.", BxLose(10)),
-                BxBet("Ride the floe", "50%: +2 portal shards. 50%: lose 25% HP.",
-                    RunOut(50, "The floe drifts past a shard cache.", BxShards(2)), RunOut(50, "Into the cold water.", BxLose(25))));
+                BxBet("Ride the floe", "50%: +40 coins. 50%: lose 25% HP.",
+                    RunOut(50, "The floe drifts past a coin cache.", BxCoins(40)), RunOut(50, "Into the cold water.", BxLose(25))));
             shelf.DefaultOption = 0;
             shelf.Negative = true;
             BxEvent(i, "ice_methane_vent", "Methane Vent", "Bubbles of frozen gas glow under the ice.", "prop:methane_vent",
@@ -376,8 +375,8 @@ namespace RogueStars.Rules.Content
                 BxDo("Coat your fangs (lose 10% HP)", "+15% Radiation damage for the run.", "Your bite glows green.", BxLose(10), BxStat(StatId.PoisonDamage, 15)),
                 BxLeave());
             BxEvent(t, "swamp_sunken_hut", "Sunken Hut", "A hut sinks into the mud. The door is open.", "prop:sunken_hut",
-                BxBet("Search the hut", "60%: +2 portal shards. 40%: a gator: enemy fight.",
-                    RunOut(60, "Shards under the floorboards.", BxShards(2)), RunOut(40, "A gator lives here!", BxFoe())),
+                BxBet("Search the hut", "60%: +40 coins. 40%: a gator: enemy fight.",
+                    RunOut(60, "Coins under the floorboards.", BxCoins(40)), RunOut(40, "A gator lives here!", BxFoe())),
                 BxLeave());
 
             const string m = "mushroom_forest";
@@ -432,8 +431,8 @@ namespace RogueStars.Rules.Content
                 BxDo("Crack it", "Elite fight. Win: Ore" + ChestNote + ".", "Crystal ore spills out.", BxElite(), BxChest(Currencies.Ore)),
                 BxLeave());
             BxEvent(b, "crystal_echo_chamber", "Echo Chamber", "Your echo answers before you speak.", "prop:echo_chamber",
-                BxBet("Shout", "60%: +2 portal shards. 40%: rocks fall: lose 20% HP.",
-                    RunOut(60, "Shards ring down from the ceiling.", BxShards(2)), RunOut(40, "Rocks fall!", BxLose(20))),
+                BxBet("Shout", "60%: +40 coins. 40%: rocks fall: lose 20% HP.",
+                    RunOut(60, "Coins ring down from the ceiling.", BxCoins(40)), RunOut(40, "Rocks fall!", BxLose(20))),
                 BxLeave());
 
             const string c = "clockwork_city";
@@ -463,7 +462,7 @@ namespace RogueStars.Rules.Content
                 BxBuy(80, "Buy their watch (80 coins)", "Boss awakening −20.", "Time is on your side.", BxWake(-20)),
                 BxLeave());
             BxEvent(f, "future_frozen_rain", "Frozen Rain", "Raindrops hang in the air like glass beads.", "prop:frozen_rain",
-                BxDo("Collect them (lose 10% HP)", "+2 portal shards.", "Glassy shards.", BxLose(10), BxShards(2)),
+                BxDo("Collect them (lose 10% HP)", "+40 coins.", "Glassy coins.", BxLose(10), BxCoins(40)),
                 BxLeave());
             BxEvent(f, "future_frozen_car", "Frozen Car", "A car hangs mid-air above the road.", "prop:frozen_car",
                 BxBet("Search it", "60%: +100 coins. 40%: it falls: lose 25% HP.",
@@ -481,7 +480,7 @@ namespace RogueStars.Rules.Content
                 BxLeave());
             BxRite("gas_giant", "Storm Valve", "A master valve controls the storm feeding the rigs.", "prop:gas_vent",
                 BxOffer(SkillFamily.Counter, "Offer a Counter skill", "The boss awakens 25% slower.", "The storm calms.", BxPace(-25)),
-                BxDo("Open it fully (boss +10% ATK)", "+2 portal shards.", "Shards rain from the storm.", BxBossAtk(10), BxShards(2)),
+                BxDo("Open it fully (boss +10% ATK)", "+40 coins.", "Coins rain from the storm.", BxBossAtk(10), BxCoins(40)),
                 BxLeave());
             BxRite("desert_ruins", "Sun Altar", "The Sun-King's altar waits for a sacrifice at noon.", "prop:event_shrine",
                 BxOffer(SkillFamily.Ice, "Offer an Ice skill", "Boss −20% HP.", "The sun dims.", BxBossHp(-20)),

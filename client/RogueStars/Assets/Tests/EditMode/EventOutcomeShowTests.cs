@@ -50,7 +50,7 @@ namespace RogueStars.Client.Tests
             run.BossTile = -1; run.BoardEnd = 20;
             run.Position = 1;
             run.Phase = RunPhase.Event; run.EventId = eventId; run.EventTile = 1;
-            run.Coins = 500; run.Shards = 5;
+            run.Coins = 500;
             run.WormHp = run.WormMaxHp / 2;
             setup?.Invoke(run);
             _f.App.Router.Push(new RunScreen());

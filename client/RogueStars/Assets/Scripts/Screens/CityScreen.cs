@@ -627,8 +627,9 @@ namespace RogueStars.Client.Screens
             var name = SliceKit.Chunky(head, def.Name, 38, Color.white, TextAnchor.MiddleLeft, "Name");
             Ui.Size(name, -1, 64, 1);
             name.textWrappingMode = TextWrappingModes.Normal; name.enableAutoSizing = true; name.fontSizeMin = 24; name.fontSizeMax = 38;
-            var tag = Ui.Chip(head, CampMode ? "Camp" : def.Rarity + " · " + CitySystem.CopiesBuilt(State, def.Id) + "/" + def.Copies, Theme.RarityColor(def.Rarity), Color.white, 22, 44);
-            tag.name = "RarityTag";
+            // the copies built (no rarity label: the colour shows it, owner playtest 2026-12-01)
+            var tag = Ui.Chip(head, CampMode ? "Camp" : CitySystem.CopiesBuilt(State, def.Id) + "/" + def.Copies, Theme.RarityColor(def.Rarity), Color.white, 22, 44);
+            tag.name = "CopiesTag";
             Ui.Button(head, "✕", () => { _selected = null; Refresh(); }, new Color(0.25f, 0.2f, 0.4f, 1), 56, 56, true, 28).name = "CloseCard";
 
             if (!CampMode) Ui.Label(card, "Lv " + b.Level + "/" + CitySystem.MaxLevel(Content) + "   " + Fmt.Stars(stars) + "   " + def.Category, Theme.FontSmall, Theme.Gold, TextAnchor.MiddleLeft, "LevelLine");
