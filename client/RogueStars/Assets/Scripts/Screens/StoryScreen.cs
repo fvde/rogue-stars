@@ -53,6 +53,7 @@ namespace RogueStars.Client.Screens
         private Image _ring;
         private Button _replay;
         private TMPro.TMP_Text _skipLabel;
+        private RSButtonState _skipState;
         private float _t, _k, _H;
         private readonly List<Action<float>> _updates = new List<Action<float>>();
         private System.Random _rng = new System.Random(7);
@@ -120,6 +121,7 @@ namespace RogueStars.Client.Screens
             if (_replay != null) _replay.gameObject.SetActive(false);
             if (_ring != null) _ring.transform.parent.gameObject.SetActive(true);
             if (_skipLabel != null) _skipLabel.text = "Skip";
+            if (_skipState != null) { _skipState.SetSkin(RSControls.Theme.Skin(RSColor.Purple, RSShape.Rect)); _skipState.Refresh(); }
             StartScene(0);
         }
 
@@ -135,6 +137,7 @@ namespace RogueStars.Client.Screens
             if (_ring != null) _ring.transform.parent.gameObject.SetActive(false);
             if (_replay != null) _replay.gameObject.SetActive(true);
             if (_skipLabel != null) _skipLabel.text = "Continue";
+            if (_skipState != null) { _skipState.SetSkin(RSControls.Theme.Skin(RSColor.Green, RSShape.Rect)); _skipState.Refresh(); }
         }
 
         // ---- controls ----------------------------------------------------------------------------------------------------
@@ -142,17 +145,21 @@ namespace RogueStars.Client.Screens
         private void BuildControls()
         {
             Ui.Clear(_ui);
-            // Skip (top right): leaves the story at any time; "Continue" once it has ended
-            var skip = RSControls.Available
-                ? RSControls.Button(_ui, "Skip", Close, RSColor.Gray, 220 * _k, 84 * _k, true, null, 38 * _k, "Skip").Button
-                : Ui.Button(_ui, "Skip", Close, Theme.Button);
+            // Skip (top right): the kit's modular button, purple with the forward chevron; it turns into a green Continue
+            // once the story has ended
+            Button skip;
+            if (RSControls.Available)
+            {
+                _skipState = RSControls.Button(_ui, "Skip", Close, RSColor.Purple, 300 * _k, 112 * _k, true, "forward", 46 * _k, "Skip");
+                skip = _skipState.Button;
+            }
+            else skip = Ui.Button(_ui, "Skip", Close, Theme.Accent);
             var srt = (RectTransform)skip.transform;
             srt.anchorMin = srt.anchorMax = srt.pivot = new Vector2(1, 1);
-            srt.sizeDelta = new Vector2(220 * _k, 84 * _k);
-            srt.anchoredPosition = new Vector2(-36 * _k, -70 * _k);
+            srt.sizeDelta = new Vector2(300 * _k, 112 * _k);
+            srt.anchoredPosition = new Vector2(-40 * _k, -80 * _k);
             var le = skip.GetComponent<LayoutElement>(); if (le != null) le.ignoreLayout = true;
             _skipLabel = skip.GetComponentInChildren<TMPro.TMP_Text>();
-            var cg = skip.gameObject.AddComponent<CanvasGroup>(); cg.alpha = 0.8f;
 
             // the time left in the scene: a faint ring that empties
             var holder = Ui.Rect(_ui, "Timer");
