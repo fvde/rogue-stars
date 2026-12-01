@@ -144,33 +144,29 @@ namespace RogueStars.Client.Screens
             var stage = Ui.Rect(Root, "UnlockBanner");
             Ui.Stretch(stage);
 
-            const float w = 960, bw = 600, bh = 150;
+            const float w = 960, bh = 96, font = 40;
             float h = KitRun.Height(KitRun.LevelUp, w);
-            // one unit (owner, 2026-12-01): the banner with its button tucked under the bottom rim, on an animated glow
+            // one unit (owner, 2026-12-01): the banner, its small confirm button clipped onto the bottom-right rim, an animated glow
             var unit = Ui.Rect(stage, "Unit");
             unit.anchorMin = unit.anchorMax = unit.pivot = new Vector2(0.5f, 0.5f);
-            unit.sizeDelta = new Vector2(w, h + bh * 0.7f);
-            unit.anchoredPosition = new Vector2(0, 60);
+            unit.sizeDelta = new Vector2(w, h);
+            unit.anchoredPosition = new Vector2(0, 80);
 
             var glow = Ui.Panel(unit, new Color(0.7f, 0.35f, 1f, 0.9f), "Glow");
             glow.sprite = ScreenArt.Glow(); glow.raycastTarget = false;
             var grt = glow.rectTransform;
             grt.anchorMin = grt.anchorMax = new Vector2(0.5f, 0.5f);
             grt.sizeDelta = new Vector2(w * 1.5f, h * 2.6f);
-            grt.anchoredPosition = new Vector2(0, bh * 0.35f);
             UiPulse.On(glow, 0.1f, 1.8f, 0.35f);
             var core = Ui.Panel(unit, new Color(0.4f, 0.9f, 1f, 0.6f), "GlowCore");
             core.sprite = ScreenArt.Glow(); core.raycastTarget = false;
             var crt = core.rectTransform;
             crt.anchorMin = crt.anchorMax = new Vector2(0.5f, 0.5f);
             crt.sizeDelta = new Vector2(w * 1.1f, h * 1.5f);
-            crt.anchoredPosition = new Vector2(0, bh * 0.35f);
             UiPulse.On(core, 0.14f, 1.1f, 0.3f);
 
             var holder = Ui.Rect(unit, "Banner");
-            holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(0.5f, 1f);
-            holder.sizeDelta = new Vector2(w, h);
-            holder.anchoredPosition = Vector2.zero;
+            Ui.Stretch(holder);
             var img = holder.gameObject.AddComponent<Image>();
             img.raycastTarget = false;
             var line = KitLabel.Label(holder, def?.BannerLine ?? "", 64, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "UnlockLine", false);
@@ -182,18 +178,8 @@ namespace RogueStars.Client.Screens
 
             var entry = HubLayout.UnlockAction(_ids[0]);
             CanOpen = def != null && !def.RunContent && ScreenCatalog.Find(entry.ScreenId) != null;
-            string label = CanOpen ? "Check it out" : "Got it";
-            System.Action act = CanOpen ? (System.Action)Claim : Dismiss;
-            Action = RSControls.Available
-                ? RSControls.Button(unit, label, act, CanOpen ? RSColor.Green : RSColor.Blue, bw, bh, true, null, 58, "UnlockAction").Button
-                : HubKit.RoundButton(unit, label, act, HubKit.Cyan, HubKit.CyanInk, bw, bh, 50);
-            Action.name = "UnlockAction";
-            var art = (RectTransform)Action.transform;
-            var le = Action.GetComponent<LayoutElement>(); if (le != null) le.ignoreLayout = true;
-            art.anchorMin = art.anchorMax = art.pivot = new Vector2(0.5f, 0f);
-            art.sizeDelta = new Vector2(bw, bh);
-            art.anchoredPosition = Vector2.zero; // its top overlaps the banner's bottom rim
-            art.SetAsLastSibling();
+            Action = ConfirmButton(holder, CanOpen ? "Check it out" : "Got it", bh, font);
+            if (CanOpen) Action.onClick.AddListener(Claim); else Action.onClick.AddListener(Dismiss);
             UiTween.PopIn(unit, 0.25f);
 
             var rewards = new List<Reward>();
@@ -211,11 +197,40 @@ namespace RogueStars.Client.Screens
                 var rrt = (RectTransform)row.transform;
                 rrt.anchorMin = rrt.anchorMax = rrt.pivot = new Vector2(0.5f, 0.5f);
                 rrt.sizeDelta = new Vector2(w, 70);
-                rrt.anchoredPosition = new Vector2(0, 60 - unit.sizeDelta.y / 2 - 80);
+                rrt.anchoredPosition = new Vector2(0, 80 - h / 2 - 110);
                 row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
                 foreach (var chip in Fmt.RewardChips(rewards, Content))
                     HubKit.Chip(row, chip, HubKit.Ink, HubKit.Card, -1, 64, "Reward");
             }
+        }
+
+        /// <summary>
+        /// The banner's confirm button: the kit v3 bevelled gold button (the banner's chamfered steel and gold trims), sized to its
+        /// caption, clipped onto the banner's bottom-right rim; its caption is smaller than the banner's sentence.
+        /// </summary>
+        private static Button ConfirmButton(RectTransform banner, string label, float height, float font)
+        {
+            var rt = Ui.Rect(banner, "UnlockAction");
+            var img = rt.gameObject.AddComponent<Image>();
+            var face = Kit3Art.Get(Kit3Art.Controls + "button_rect_gold_normal");
+            if (face == null || !Kit3Art.Apply(img, face)) img.color = HubKit.Gold;
+            var b = rt.gameObject.AddComponent<Button>();
+            b.targetGraphic = img;
+            var pressed = Kit3Art.Get(Kit3Art.Controls + "button_rect_gold_pressed");
+            if (pressed != null)
+            {
+                b.transition = Selectable.Transition.SpriteSwap;
+                var ss = b.spriteState; ss.pressedSprite = pressed; b.spriteState = ss;
+            }
+            b.onClick.AddListener(() => Ui.LastPressed = b);
+            var cap = KitLabel.Label(rt, label, font, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Label", false);
+            Ui.Stretch(cap.rectTransform);
+            float width = Mathf.Max(height * 2.2f, cap.GetPreferredValues(label).x + height * 0.9f); // the caption plus the bevelled ends
+            rt.anchorMin = rt.anchorMax = new Vector2(0.92f, 0.1f);
+            rt.pivot = new Vector2(1f, 0.5f);
+            rt.sizeDelta = new Vector2(width, height);
+            rt.anchoredPosition = Vector2.zero;
+            return b;
         }
 
         private void BuildArt(RectTransform body, FeatureIntroStep step)
