@@ -789,24 +789,42 @@ namespace RogueStars.Client.Screens
             public Building(string art, float fx, float fy, float px, float aspect, float popAt) { Art = art; Fx = fx; Fy = fy; Px = px; Aspect = aspect; PopAt = popAt; }
         }
 
-        // art, x (fraction of the valley), the foundation's bottom (fraction from the top), width in stage units, h / w, pop time
+        // art, x (fraction of the valley), the ground line under it (fraction from the top), width in stage units, h / w, pop
+        // time. Owner (2026-12-01): grounded on the meadow (never up on the hills), an organic spread rather than rows; the
+        // towers stay at the back, the small buildings in front, sizes shrinking with distance. Back to front (draw order).
         private static readonly Building[] CityBuildings =
         {
-            new Building("tower_fin", 0.30f, 0.545f, 267, 901f / 431, 0.75f),
-            new Building("tower_orbital", 0.50f, 0.53f, 285, 988f / 460, 0.30f),
-            new Building("tower_satellite", 0.70f, 0.545f, 267, 800f / 431, 2.10f),
-            new Building("arc_skyscrapers", 0.24f, 0.645f, 360, 540f / 462, 2.40f),
-            new Building("headquarters", 0.50f, 0.655f, 459, 591f / 589, 0.10f),
-            new Building("observatory", 0.76f, 0.645f, 358, 445f / 459, 1.20f),
-            new Building("biodome", 0.25f, 0.765f, 440, 382f / 463, 0.95f),
-            new Building("civic_complex", 0.52f, 0.785f, 531, 472f / 559, 1.65f),
-            new Building("crystal_reactor", 0.79f, 0.77f, 375, 404f / 395, 2.70f),
+            new Building("tower_orbital", 0.56f, 0.585f, 300, 988f / 460, 0.30f),
+            new Building("tower_fin", 0.29f, 0.600f, 266, 901f / 431, 0.75f),
+            new Building("tower_satellite", 0.78f, 0.610f, 257, 800f / 431, 2.10f),
+            new Building("observatory", 0.67f, 0.655f, 360, 445f / 459, 1.20f),
+            new Building("arc_skyscrapers", 0.17f, 0.670f, 382, 540f / 462, 2.40f),
+            new Building("headquarters", 0.44f, 0.690f, 470, 591f / 589, 0.10f),
+            new Building("crystal_reactor", 0.83f, 0.725f, 382, 404f / 395, 2.70f),
+            new Building("biodome", 0.27f, 0.760f, 480, 382f / 463, 0.95f),
+            new Building("civic_complex", 0.60f, 0.790f, 542, 472f / 559, 1.65f),
         };
 
         private RectTransform Valley() => Cover("valley", 1.0f);
 
-        /// <summary>A building's centre on the valley (its foundation's bottom at its row's line).</summary>
-        private Vector2 BuildingAt(RectTransform valley, Building b) => At(valley, b.Fx, b.Fy) + new Vector2(0, b.Px * b.Aspect / 2);
+        /// <summary>How deep a foundation's rocky underside sinks into the grass (a fraction of the building's height).</summary>
+        private const float CitySink = 0.06f;
+
+        /// <summary>A building's centre on the valley (its foundation sunk a little below its ground line).</summary>
+        private Vector2 BuildingAt(RectTransform valley, Building b) => At(valley, b.Fx, b.Fy) + new Vector2(0, b.Px * b.Aspect * (0.5f - CitySink));
+
+        /// <summary>A soft contact shadow on the grass under a building's foundation.</summary>
+        private RectTransform CityShadow(RectTransform valley, Building b)
+        {
+            var foot = At(valley, b.Fx, b.Fy);
+            var img = Ui.Panel(_layer, new Color(0.12f, 0.05f, 0.2f, 0.5f), "Shadow:" + b.Art);
+            img.sprite = ScreenArt.Glow(); img.raycastTarget = false;
+            var rt = img.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(b.Px * 1.15f, b.Px * 0.28f) * _k;
+            rt.anchoredPosition = foot * _k;
+            return rt;
+        }
 
         // 1. The vision: in an empty valley the worm, in a construction helmet far too big, studies its city blueprint, bouncing
         // with excitement; the camera creeps in on it.
@@ -830,10 +848,12 @@ namespace RogueStars.Client.Screens
             var valley = Valley();
             var pieces = new RectTransform[CityBuildings.Length];
             var dusts = new RectTransform[CityBuildings.Length];
+            var shadows = new RectTransform[CityBuildings.Length];
             for (int i = 0; i < CityBuildings.Length; i++)
             {
                 var b = CityBuildings[i];
                 var c = BuildingAt(valley, b);
+                shadows[i] = CityShadow(valley, b);
                 pieces[i] = Add(b.Art, c.x, c.y, b.Px);
                 var foot = At(valley, b.Fx, b.Fy);
                 dusts[i] = Add("Parts/dust", foot.x, foot.y + 40, b.Px * 1.2f);
@@ -850,11 +870,12 @@ namespace RogueStars.Client.Screens
                     var c = BuildingAt(valley, b);
                     var foot = At(valley, b.Fx, b.Fy);
                     float a = t - b.PopAt;
-                    if (a < 0) { Hide(pieces[i]); Hide(dusts[i]); continue; }
-                    // grows up out of its foundation with an overshoot (pivot at the bottom: squash from the ground)
+                    if (a < 0) { Hide(pieces[i]); Hide(dusts[i]); Hide(shadows[i]); continue; }
+                    // grows up out of its foundation with an overshoot (from the ground: the bottom stays put)
                     float g = Ease.OutBack(Seg(a, 0, 0.4f));
                     float h = b.Px * b.Aspect;
-                    Put(pieces[i], c.x, foot.y + h / 2 * g, 0, 1, 1, g);
+                    Put(shadows[i], foot.x, foot.y, 0, Mathf.Clamp01(g), Mathf.Clamp01(g));
+                    Put(pieces[i], c.x, foot.y - h * CitySink + h / 2 * g, 0, 1, 1, g);
                     pieces[i].localScale = new Vector3(Mathf.Lerp(0.6f, 1, Seg(a, 0, 0.25f)) * (1 + 0.04f * Bump(a, 0.3f)), g, 1);
                     float d = Seg(a, 0.05f, 0.9f);
                     Put(dusts[i], foot.x, foot.y + 40 + 30 * d, 0, 0.6f + 0.6f * Ease.OutCubic(d), 0.9f * (1 - d));
@@ -877,7 +898,7 @@ namespace RogueStars.Client.Screens
         private void Mayor()
         {
             var valley = Valley();
-            foreach (var b in CityBuildings) { var c = BuildingAt(valley, b); Add(b.Art, c.x, c.y, b.Px); }
+            foreach (var b in CityBuildings) { var c = BuildingAt(valley, b); CityShadow(valley, b); Add(b.Art, c.x, c.y, b.Px); }
             var at = new Vector2(0, -_H / 2 + 420);
             var worm = Add("worm_mayor", at.x, at.y, 780);
             var glint = Ui.Rect(_layer, "CitySparkles");
