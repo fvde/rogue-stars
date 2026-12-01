@@ -259,9 +259,9 @@ namespace RogueStars.Client.Screens
             var trt = title.rectTransform;
             trt.anchorMin = trt.anchorMax = new Vector2(0.5f, 0.5f);
             trt.sizeDelta = new Vector2(960, 280) * _k;
-            // the Biomass story: clear of the floating god worm; the squad: the title over the picture, the button under it
-            float titleY = Kind == StoryKind.Aliens ? _H * 0.40f : Kind == StoryKind.Biomass ? _H * 0.36f : _H * 0.24f;
-            float buttonY = Kind == StoryKind.Aliens ? -_H / 2 + 230 : titleY - 260;
+            // the Biomass story: clear of the floating god worm; the squad: in the picture's sky
+            float titleY = Kind == StoryKind.Aliens ? _H * 0.33f : Kind == StoryKind.Biomass ? _H * 0.36f : _H * 0.24f;
+            float buttonY = titleY - 260;
             trt.anchoredPosition = new Vector2(0, titleY) * _k;
             trt.localScale = Vector3.zero; // pops in from nothing (never a frame at full size first)
             title.textWrappingMode = TMPro.TextWrappingModes.Normal;
@@ -766,11 +766,11 @@ namespace RogueStars.Client.Screens
             _layer.anchoredPosition = (-fruit * (z - 1) + off) * _k;
         }
 
-        // the worm's mechanical hand (the parts story's arm): it comes in from the top left, the hand lands left of the fruit
-        private static readonly Vector2 HandFrom = new Vector2(-1150, 520), HandAt = new Vector2(-400, 90);
-        // the Mossling's paw: from the right, the paw lands right of the fruit
-        private static readonly Vector2 PawFrom = new Vector2(1250, 360), PawAt = new Vector2(500, -20);
-        private const float HandW = 780, PawW = 820, HitAt = 0.22f;
+        // the worm's mechanical hand (the parts story's arm) comes up from the bottom left, the Mossling's paw from the bottom
+        // right (owner, 2026-12-01); each slams onto its side of the fruit. Sprite centres relative to the fruit.
+        private static readonly Vector2 HandFrom = new Vector2(-1000, -1150), HandAt = new Vector2(-330, -230);
+        private static readonly Vector2 PawFrom = new Vector2(1050, -1150), PawAt = new Vector2(410, -300);
+        private const float HandW = 780, PawW = 820, HitAt = 0.22f, HandRot = 60, PawRot = -40;
 
         // 1. The temptation: the fruit on the stump from above; the camera creeps in, the fruit sparkles.
         private void Temptation()
@@ -800,16 +800,16 @@ namespace RogueStars.Client.Screens
             var fruit = At(bg, 0.48f, 0.42f);
             var streak = Add("speed_streak_1", 0, 0, 480);
             var hand = Add("Parts/worm_arm_r", 0, 0, HandW);
-            var burst = Add("impact_large", fruit.x - 120, fruit.y + 10, 380);
+            var burst = Add("impact_large", fruit.x - 130, fruit.y - 60, 380);
             On(t =>
             {
                 float u = Ease.InQuad(Seg(t, 0, HitAt));
                 var p = fruit + Vector2.Lerp(HandFrom, HandAt, u);
-                Put(hand, p.x, p.y, -12, 1);
-                Put(streak, p.x - 280, p.y + 140, -24, 1, t < HitAt ? 0.9f : 0.9f * (1 - Seg(t, HitAt, HitAt + 0.2f)));
+                Put(hand, p.x, p.y, HandRot, 1);
+                Put(streak, p.x - 200, p.y - 220, 45, 1, t < HitAt ? 0.9f : 0.9f * (1 - Seg(t, HitAt, HitAt + 0.2f)));
                 float b = Seg(t, HitAt, HitAt + 0.5f);
                 if (t < HitAt) Hide(burst);
-                else Put(burst, fruit.x - 120, fruit.y + 10, 0, 0.6f + 0.6f * Ease.OutCubic(b), 1 - b);
+                else Put(burst, fruit.x - 130, fruit.y - 60, 0, 0.6f + 0.6f * Ease.OutCubic(b), 1 - b);
                 StumpCamera(fruit, StumpZoom, t < HitAt ? 0 : 34 * (1 - Seg(t, HitAt, HitAt + 0.7f)), t);
             });
         }
@@ -821,7 +821,7 @@ namespace RogueStars.Client.Screens
             var fruit = At(bg, 0.48f, 0.42f);
             var hand = Add("Parts/worm_arm_r", 0, 0, HandW);
             var p0 = fruit + HandAt;
-            Put(hand, p0.x, p0.y, -12, 1);
+            Put(hand, p0.x, p0.y, HandRot, 1);
             var streak = Add("speed_streak_2", 0, 0, 520);
             var paw = Add("mossling_paw", 0, 0, PawW);
             var burst = Add("impact_large", fruit.x + 130, fruit.y - 10, 400);
@@ -831,13 +831,13 @@ namespace RogueStars.Client.Screens
             {
                 float u = Ease.InQuad(Seg(t, 0, HitAt));
                 var p = fruit + Vector2.Lerp(PawFrom, PawAt, u);
-                Put(paw, p.x, p.y, 8, 1);
-                Put(streak, p.x + 300, p.y + 110, 200, 1, t < HitAt ? 0.9f : 0.9f * (1 - Seg(t, HitAt, HitAt + 0.2f)));
+                Put(paw, p.x, p.y, PawRot, 1);
+                Put(streak, p.x + 200, p.y - 220, -45, 1, t < HitAt ? 0.9f : 0.9f * (1 - Seg(t, HitAt, HitAt + 0.2f)), 1, -1);
                 float b = Seg(t, HitAt, HitAt + 0.5f);
                 if (t < HitAt) { Hide(burst); Hide(chips); Hide(leaves); }
                 else
                 {
-                    Put(burst, fruit.x + 130, fruit.y - 10, 0, 0.6f + 0.7f * Ease.OutCubic(b), 1 - b, 1, -1);
+                    Put(burst, fruit.x + 140, fruit.y - 60, 0, 0.6f + 0.7f * Ease.OutCubic(b), 1 - b, 1, -1);
                     // the debris flies out and falls (overhead: it spreads and fades)
                     float d = Seg(t, HitAt, HitAt + 1.2f), e = Ease.OutCubic(d);
                     Put(chips, fruit.x + 40 * e, fruit.y - 260 * e, 90 * e, 0.8f + 0.5f * e, 1 - d * d);
@@ -847,16 +847,17 @@ namespace RogueStars.Client.Screens
             });
         }
 
-        // the two heads on the side view: the worm left (it looks right), the Mossling right (it looks left); width per pixel
-        // of the cutouts so both expressions keep one scale
-        private const float HeadPx = 1.48f;
-        private Vector2 WormHeadAt => new Vector2(-330, -_H / 2 + 600);
-        private Vector2 MossHeadAt => new Vector2(340, -_H / 2 + 620);
+        // the two heads on the side view, centred right above the fruit they fight over (owner, 2026-12-01): the worm left (it
+        // looks right), the Mossling right (it looks left); width per pixel of the cutouts so both expressions keep one scale
+        private const float HeadPx = 1.2f;
+        private Vector2 SideFruit => new Vector2(0, (0.5f - 0.42f) * _H);
+        private Vector2 WormHeadAt => SideFruit + new Vector2(-235, 400);
+        private Vector2 MossHeadAt => SideFruit + new Vector2(245, 410);
 
         private void SideCamera(float z, float t, float tremble)
         {
             _layer.localScale = new Vector3(z, z, 1);
-            var focus = new Vector2(0, -_H * 0.12f);
+            var focus = SideFruit + new Vector2(0, 260);
             _layer.anchoredPosition = (-focus * (z - 1) + new Vector2(Noise(t * 30, 3), Noise(t * 30, 4)) * tremble) * _k;
         }
 
@@ -915,11 +916,11 @@ namespace RogueStars.Client.Screens
         // 5. Squad assembled: a heart explosion, then the squad picture with a dramatic zoom out, energy glowing behind.
         private void Squad()
         {
-            Overlay(new Color(0.1f, 0.03f, 0.2f, 1f)); // a deep purple stage: the picture is wider than the screen's 9:16
-            var glow = Glow(new Vector2(0, 80), 1700, new Color(1f, 0.8f, 0.4f, 0));
-            var squad = Add("squad", 0, 0, 1080); // the whole squad across the screen's width
+            Cover("squad", 1.0f); // the phone-shaped squad picture (owner, 2026-12-01): the sky on top holds the title
+            var glow = Glow(new Vector2(0, -_H * 0.05f), 1500, new Color(1f, 0.8f, 0.4f, 0));
             var gold = Ui.Rect(_layer, "SquadSparkles");
             gold.anchorMin = gold.anchorMax = new Vector2(0.5f, 0.5f);
+            gold.anchoredPosition = new Vector2(0, -_H * 0.12f) * _k;
             UiParticles.Sparkles(gold, 520 * _k, new Color(1f, 0.85f, 0.45f, 1f), 14);
             var hearts = new[] { Add("heart_large", 0, 0, 300), Add("heart_large", -160, 120, 220), Add("heart_small", 180, -90, 200), Add("heart_left", 60, 200, 180) };
             var flash = Overlay(new Color(1f, 0.75f, 0.9f, 1f));
@@ -936,8 +937,8 @@ namespace RogueStars.Client.Screens
                 flash.color = new Color(1f, 0.75f, 0.9f, Mathf.Clamp01(1 - Seg(t, 0.25f, 0.7f)));
                 float z = Mathf.Lerp(1.35f, 1f, Ease.OutCubic(Seg(t, 0.2f, 1.6f)));
                 _layer.localScale = new Vector3(z, z, 1);
-                _layer.anchoredPosition = new Vector2(0, -60 * (z - 1)) * _k;
-                glow.color = new Color(1f, 0.8f, 0.4f, 0.55f + 0.25f * Mathf.Sin(t * 3.2f));
+                _layer.anchoredPosition = new Vector2(0, _H * 0.12f * (z - 1)) * _k; // zooms out from the squad
+                glow.color = new Color(1f, 0.8f, 0.4f, 0.3f + 0.15f * Mathf.Sin(t * 3.2f));
                 var g = glow.rectTransform; g.localScale = Vector3.one * (1 + 0.06f * Mathf.Sin(t * 3.2f));
             });
         }
