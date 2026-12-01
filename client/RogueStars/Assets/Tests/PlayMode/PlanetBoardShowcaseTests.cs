@@ -6,6 +6,7 @@ using RogueStars.Client.App;
 using RogueStars.Client.Screens;
 using RogueStars.Client.Services;
 using RogueStars.Client.UiKit;
+using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
 using UnityEngine;
@@ -102,6 +103,93 @@ namespace RogueStars.Client.PlayTests
             var holder = new Vector2(540, 1200);
 
             Debug.Log("[Planet] frames " + _frame);
+        }
+
+        /// <summary>
+        /// Every kind of board on the planet (owner, 2026-12-01: 0.1.706 was flat on the phone): fixed and loop main levels,
+        /// one level per biome, the owner's level 4, Overcharged, the Burrow, the Dark Side (endless). Each one: a still after
+        /// it opens, two rolls, a still; fails on any exception and when the globe's ground camera or sphere is missing.
+        /// </summary>
+        [UnityTest, Timeout(1200000)]
+        public IEnumerator PlanetLevels()
+        {
+            SceneManager.LoadScene("Main");
+            yield return null;
+            yield return null;
+            _app = AppBootstrap.Current;
+            _dir = Path.Combine(Application.temporaryCachePath, "planet_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_dir);
+            _svc = new LocalGameService(_dir, "local_planet", "Wiggles", new ManualClock(T0), 11) { AdsDisabled = true };
+            _app.Start(_svc);
+            _shots = Environment.GetEnvironmentVariable("ROGUESTARS_SHOTS_DIR") ?? Path.Combine(_dir, "shots");
+            Directory.CreateDirectory(_shots);
+            SetupCapture();
+            yield return Wait(0.3f);
+            _svc.DevSetFlag(Features.DevUnlockAllFlag, true);
+            var c = _svc.Content;
+            RunScreen.Planet = true;
+
+            var cases = new System.Collections.Generic.List<(string name, string levelId, RunMode mode)>();
+            cases.Add(("main1_tutorial", c.MainLevelId(1), RunMode.Normal));
+            cases.Add(("main4", c.MainLevelId(4), RunMode.Normal));
+            bool loop = false, fixd = false; string biome = null; int biomes = 0;
+            for (int n = 2; n <= 400 && (biomes < 8 || !loop || !fixd); n++)
+            {
+                var l = c.MainLevel(n);
+                if (l == null) break;
+                var shape = RunBoard.LevelShape(c, l);
+                if (shape == BoardShape.Loop && !loop) { loop = true; cases.Add(("main" + n + "_loop", l.Id, RunMode.Normal)); continue; }
+                if (shape == BoardShape.Fixed && !fixd && n > 4) { fixd = true; cases.Add(("main" + n + "_fixed", l.Id, RunMode.Normal)); continue; }
+                if (l.Biome != biome && biomes < 8) { biome = l.Biome; biomes++; cases.Add(("main" + n + "_" + l.Biome, l.Id, RunMode.Normal)); }
+            }
+            cases.Add(("overcharged2", c.MainLevelId(2), RunMode.Overcharged));
+            cases.Add(("burrow", c.PortalLevel(c.Portal("the_burrow"), 1)?.Id, RunMode.Burrow));
+            cases.Add(("darkside1", c.DarkSideLevel(1)?.Id, RunMode.DarkSide));
+
+            var failures = new System.Collections.Generic.List<string>();
+            foreach (var (name, levelId, mode) in cases)
+            {
+                var level = c.RunLevel(levelId);
+                if (level == null) { failures.Add(name + ": no level"); continue; }
+                // everything before it cleared, entry paid
+                if (level.Number > 1)
+                    for (int k = 1; k <= level.Number; k++)
+                        _svc.State.Run.Levels[c.MainLevelId(k)] = new LevelProgress { Cleared = k < level.Number || mode == RunMode.Overcharged, OverchargedCleared = k < level.Number, Clears = 1 };
+                _svc.State.Wallet.Add(Currencies.Stamina, 500);
+                _svc.State.Wallet.Add(Currencies.BurrowKeys, 5);
+                _svc.State.Run.Active = null;
+                var start = _svc.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = mode });
+                if (!start.Ok) { failures.Add(name + ": start refused " + start.Error); continue; }
+                var run = _svc.State.Run.Active;
+                if (run.Phase == RunPhase.Signature && run.StartSignatures.Count > 0) _app.Session.Run(new RunPickSignature { SignatureId = run.StartSignatures[0] });
+                _app.Router.Push(new RunScreen());
+                yield return Wait(1.2f);
+                var screen = (RunScreen)_app.Router.Current;
+                var root = screen.World.Root.transform;
+                bool globe = root.Find("Globe") != null, ground = root.Find("GlobeGroundCamera") != null, slabs = root.Find("GlobeTiles") != null;
+                Debug.Log("[Planet] " + name + " level " + level.Id + " shape " + run.Shape + " biome " + level.Biome + " globe " + globe + " ground " + ground + " slabs " + slabs);
+                if (!globe || !ground || !slabs) failures.Add(name + ": globe " + globe + " ground " + ground + " slabs " + slabs);
+                yield return Shot("lvl_" + name + "_a");
+                for (int roll = 0; roll < 2; roll++)
+                {
+                    run = _svc.State.Run.Active;
+                    if (run == null || run.Phase != RunPhase.AwaitRoll) break;
+                    _app.Session.Run(new RunRoll());
+                    float end = Time.realtimeSinceStartup + 3f;
+                    while (Time.realtimeSinceStartup < end)
+                    {
+                        yield return null;
+                        if (_app.Router.Current is BattlePlaybackScreen b) { b.PlayAll(); b.Continue(); }
+                        Ui.Clear(_app.ModalLayer);
+                    }
+                    while (!(_app.Router.Current is RunScreen)) { if (_app.Router.Current is BattlePlaybackScreen b) { b.PlayAll(); b.Continue(); } else _app.Router.Pop(); yield return null; }
+                }
+                yield return Wait(0.6f);
+                yield return Shot("lvl_" + name + "_b");
+                while (_app.Router.Current is RunScreen) { _app.Router.Pop(); yield return null; }
+                yield return Wait(0.2f);
+            }
+            Assert.That(failures, Is.Empty, string.Join("\n", failures));
         }
 
         private IEnumerator Frame()

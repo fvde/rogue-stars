@@ -280,10 +280,9 @@ namespace RogueStars.Client.World
                 _globe.layer = GroundLayer;
                 var col = _globe.GetComponent<Collider>(); if (col != null) UnityEngine.Object.Destroy(col);
                 _globe.transform.SetParent(Root.transform, false);
-                var mat = new Material(Shader.Find("Standard"));
-                mat.mainTexture = PlanetTexture();
-                mat.color = Color.white;
-                mat.SetFloat("_Glossiness", 0.25f);
+                var mat = new Material(PlanetShader()) { mainTexture = PlanetTexture(), color = Color.white };
+                mat.SetFloat("_Cutoff", 0f);
+                mat.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Back);
                 _globe.GetComponent<MeshRenderer>().sharedMaterial = mat;
                 var sunGo = new GameObject("GlobeSun") { layer = GroundLayer };
                 sunGo.transform.SetParent(Root.transform, false);
@@ -308,6 +307,7 @@ namespace RogueStars.Client.World
                 GlobeLens();
             }
             Cam.backgroundColor = SpaceColour;
+            Shader.SetGlobalVector("_RsSunDir", -(_sun.transform.rotation * Vector3.forward));
             // the sphere sits a little under the pieces' feet (the tile blocks hang below their spot): its surface never clips them
             float ground = GlobeRadius - 0.37f; // just under the tile slabs (0.35 deep)
             _globe.transform.localPosition = GlobeCentre;
@@ -603,11 +603,25 @@ namespace RogueStars.Client.World
         private static readonly Dictionary<Texture, Material> SlabMats = new Dictionary<Texture, Material>();
         private static readonly Dictionary<(Sprite, float), Mesh> SlabMeshes = new Dictionary<(Sprite, float), Mesh>();
 
+        private static Shader _planetShader;
+
+        /// <summary>
+        /// The planet's own shader (Resources/Planet/PlanetSurface): player builds strip built-in shaders nothing references, so
+        /// Shader.Find("Standard") came back null on the phone and the globe never drew (0.1.706).
+        /// </summary>
+        public static Shader PlanetShader()
+        {
+            if (_planetShader == null) _planetShader = Resources.Load<Shader>("Planet/PlanetSurface");
+            if (_planetShader == null) throw new InvalidOperationException("Resources/Planet/PlanetSurface shader missing");
+            return _planetShader;
+        }
+
         private static Material SlabMaterial(Texture tex)
         {
             if (SlabMats.TryGetValue(tex, out var m) && m != null) return m;
-            m = new Material(Shader.Find("Legacy Shaders/Transparent/Cutout/Diffuse")) { mainTexture = tex };
+            m = new Material(PlanetShader()) { mainTexture = tex };
             m.SetFloat("_Cutoff", 0.4f);
+            m.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Off);
             SlabMats[tex] = m;
             return m;
         }
@@ -789,7 +803,7 @@ namespace RogueStars.Client.World
             h = Mathf.Max(64, Mathf.RoundToInt(h * fit));
             if (Target == null || Target.width != w || Target.height != h)
             {
-                if (Target != null) { Cam.targetTexture = null; Target.Release(); UnityEngine.Object.DestroyImmediate(Target); }
+                if (Target != null) { Cam.targetTexture = null; if (_groundCam != null) _groundCam.targetTexture = null; Target.Release(); UnityEngine.Object.DestroyImmediate(Target); }
                 Target = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { name = "BoardRT", antiAliasing = 1 };
                 Target.Create();
                 Cam.targetTexture = Target;
@@ -852,6 +866,7 @@ namespace RogueStars.Client.World
             if (Disposed) return;
             Disposed = true;
             if (Cam != null) Cam.targetTexture = null;
+            if (_groundCam != null) _groundCam.targetTexture = null;
             if (Target != null) { Target.Release(); UnityEngine.Object.DestroyImmediate(Target); Target = null; }
             if (Root != null) Destroy(Root);
         }
