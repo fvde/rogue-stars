@@ -19,7 +19,7 @@ namespace RogueStars.Client.Screens
     /// ring turns into a replay button and Skip into Continue. Shown once on a new player's first launch, and from Settings.
     /// </summary>
     /// <summary>The stories the player can play: the crash (first launch) and the parts discovery (the Parts unlock).</summary>
-    public enum StoryKind { Crash, Parts, Biomass }
+    public enum StoryKind { Crash, Parts, Biomass, Aliens }
 
     public sealed class StoryScreen : UiScreen
     {
@@ -27,6 +27,10 @@ namespace RogueStars.Client.Screens
         public const string ArtPath = "Art/Story/Crash/";
         public const string PartsArtPath = "Art/Story/Parts/";
         public const string BiomassArtPath = "Art/Story/Biomass/";
+        public const string AliensArtPath = "Art/Story/Aliens/";
+
+        /// <summary>The Aliens &amp; Alien Squads story's closing panel (owner, 2026-12-01).</summary>
+        public const string AliensTitle = "Aliens Unlocked", AliensAction = "Get 10 Aliens";
 
         /// <summary>The Biomass story's closing panel (owner, 2026-12-01).</summary>
         public const string BiomassTitle = "Worm Levels Unlocked", BiomassAction = "Feed Worm";
@@ -58,13 +62,14 @@ namespace RogueStars.Client.Screens
         public static readonly float[] Durations = { 3.2f, 3.0f, 3.0f, 3.2f, 3.4f, 4.4f };
         public static readonly float[] PartsDurations = { 3.0f, 3.6f, 3.0f };
         public static readonly float[] BiomassDurations = { 3.4f, 3.0f, 3.6f };
+        public static readonly float[] AliensDurations = { 3.0f, 1.6f, 1.8f, 2.0f, 2.2f, 4.4f };
         public static int SceneCount => Durations.Length;
 
         /// <summary>This story's scene lengths.</summary>
-        public float[] SceneDurations => Kind == StoryKind.Parts ? PartsDurations : Kind == StoryKind.Biomass ? BiomassDurations : Durations;
+        public float[] SceneDurations => Kind == StoryKind.Parts ? PartsDurations : Kind == StoryKind.Biomass ? BiomassDurations : Kind == StoryKind.Aliens ? AliensDurations : Durations;
         /// <summary>A story that ends on an unlock's title and button (parts, biomass); the crash story ends on Continue.</summary>
         public bool IsUnlock => Kind != StoryKind.Crash;
-        private string StoryArtPath => Kind == StoryKind.Parts ? PartsArtPath : Kind == StoryKind.Biomass ? BiomassArtPath : ArtPath;
+        private string StoryArtPath => Kind == StoryKind.Parts ? PartsArtPath : Kind == StoryKind.Biomass ? BiomassArtPath : Kind == StoryKind.Aliens ? AliensArtPath : ArtPath;
         public int Scenes => SceneDurations.Length;
         /// <summary>The parts discovery's "Get 10 Parts" (null before its closing panel).</summary>
         public Button ActionButton { get; private set; }
@@ -180,11 +185,22 @@ namespace RogueStars.Client.Screens
         public void Act()
         {
             if (Kind == StoryKind.Parts) { GetParts(); return; }
+            if (Kind == StoryKind.Aliens) { GetAliens(); return; }
             Claim(() =>
             {
                 if (App?.Router?.Current != this) return;
                 var target = ScreenCatalog.Find(HubLayout.UnlockAction(Features.WormLevel).ScreenId);
                 if (target != null) App.Router.Replace(target.Create()); else App.Router.Pop();
+            });
+        }
+
+        /// <summary>"Get 10 Aliens": claim the unlock, open the Shop on the alien pulls and start the free 10× pull.</summary>
+        public void GetAliens()
+        {
+            Claim(() =>
+            {
+                if (App?.Router?.Current != this) return;
+                App.Router.Replace(new ShopScreen(RogueStars.Rules.Content.GachaType.Alien) { AutoFreePull = true });
             });
         }
 
@@ -234,7 +250,8 @@ namespace RogueStars.Client.Screens
         /// <summary>The parts discovery's closing panel (over the last scene): the big title pops in, shortly after the button.</summary>
         private void UnlockEnd()
         {
-            string titleText = Kind == StoryKind.Biomass ? BiomassTitle : PartsTitle, actionText = Kind == StoryKind.Biomass ? BiomassAction : PartsAction;
+            string titleText = Kind == StoryKind.Biomass ? BiomassTitle : Kind == StoryKind.Aliens ? AliensTitle : PartsTitle;
+            string actionText = Kind == StoryKind.Biomass ? BiomassAction : Kind == StoryKind.Aliens ? AliensAction : PartsAction;
             _end = Ui.Rect(_ui, "PartsEnd");
             Ui.Stretch(_end);
             _end.SetAsFirstSibling();
@@ -242,7 +259,9 @@ namespace RogueStars.Client.Screens
             var trt = title.rectTransform;
             trt.anchorMin = trt.anchorMax = new Vector2(0.5f, 0.5f);
             trt.sizeDelta = new Vector2(960, 280) * _k;
-            float titleY = Kind == StoryKind.Biomass ? _H * 0.36f : _H * 0.24f; // the Biomass story: clear of the floating god worm
+            // the Biomass story: clear of the floating god worm; the squad: the title over the picture, the button under it
+            float titleY = Kind == StoryKind.Aliens ? _H * 0.40f : Kind == StoryKind.Biomass ? _H * 0.36f : _H * 0.24f;
+            float buttonY = Kind == StoryKind.Aliens ? -_H / 2 + 230 : titleY - 260;
             trt.anchoredPosition = new Vector2(0, titleY) * _k;
             trt.localScale = Vector3.zero; // pops in from nothing (never a frame at full size first)
             title.textWrappingMode = TMPro.TextWrappingModes.Normal;
@@ -252,7 +271,7 @@ namespace RogueStars.Client.Screens
             var brt = (RectTransform)b.transform;
             brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(0.5f, 0.5f);
             brt.sizeDelta = new Vector2(640, 160) * _k;
-            brt.anchoredPosition = new Vector2(0, titleY - 260) * _k;
+            brt.anchoredPosition = new Vector2(0, buttonY) * _k;
             var le = b.GetComponent<LayoutElement>(); if (le != null) le.ignoreLayout = true;
             brt.localScale = Vector3.zero;
             b.interactable = false;
@@ -352,6 +371,20 @@ namespace RogueStars.Client.Screens
             _layer.localScale = Vector3.one; // the camera: scenes pan / zoom the whole layer
             _rng = new System.Random(7 + i);
             if (_ring != null) _ring.fillAmount = 1;
+            if (Kind == StoryKind.Aliens)
+            {
+                switch (i)
+                {
+                    case 0: Temptation(); break;
+                    case 1: Mine(); break;
+                    case 2: AlsoMine(); break;
+                    case 3: Rage(); break;
+                    case 4: Friendship(); break;
+                    default: Squad(); break;
+                }
+                foreach (var u in _updates) u(0);
+                return;
+            }
             if (Kind == StoryKind.Biomass)
             {
                 switch (i)
@@ -711,6 +744,202 @@ namespace RogueStars.Client.Screens
             rt.sizeDelta = new Vector2(size, size) * _k;
             rt.anchoredPosition = at * _k;
             return img;
+        }
+
+        // ---- the Aliens & Alien Squads story (owner's script, 2026-12-01) ------------------------------------------------
+        // 1–3 share the overhead stump and its camera; 4A/4B the side view with the two heads posed on it; 5 the squad picture.
+
+        /// <summary>A point of a cover picture (fx, fy: fractions of its width / height from the top left) in stage units.</summary>
+        private Vector2 At(RectTransform cover, float fx, float fy)
+        {
+            var size = cover.sizeDelta / _k;
+            return new Vector2((fx - 0.5f) * size.x, (0.5f - fy) * size.y) + cover.anchoredPosition / _k;
+        }
+
+        private const float StumpZoom = 1.12f;
+
+        /// <summary>The overhead camera: zoomed <paramref name="z"/> towards the fruit, shaken by <paramref name="shake"/>.</summary>
+        private void StumpCamera(Vector2 fruit, float z, float shake, float t)
+        {
+            _layer.localScale = new Vector3(z, z, 1);
+            var off = new Vector2(Noise(t * 22, 1), Noise(t * 22, 2)) * shake;
+            _layer.anchoredPosition = (-fruit * (z - 1) + off) * _k;
+        }
+
+        // the worm's mechanical hand (the parts story's arm): it comes in from the top left, the hand lands left of the fruit
+        private static readonly Vector2 HandFrom = new Vector2(-1150, 520), HandAt = new Vector2(-400, 90);
+        // the Mossling's paw: from the right, the paw lands right of the fruit
+        private static readonly Vector2 PawFrom = new Vector2(1250, 360), PawAt = new Vector2(500, -20);
+        private const float HandW = 780, PawW = 820, HitAt = 0.22f;
+
+        // 1. The temptation: the fruit on the stump from above; the camera creeps in, the fruit sparkles.
+        private void Temptation()
+        {
+            var bg = Cover("stump_overhead", 1.04f);
+            var fruit = At(bg, 0.48f, 0.42f);
+            var shine = new[] { Add("sparkles", fruit.x - 150, fruit.y + 170, 230), Add("sparkles", fruit.x + 190, fruit.y + 40, 170) };
+            var glint = Ui.Rect(_layer, "FruitSparkles");
+            glint.anchorMin = glint.anchorMax = new Vector2(0.5f, 0.5f);
+            glint.anchoredPosition = fruit * _k;
+            UiParticles.Sparkles(glint, 230 * _k, new Color(1f, 0.85f, 0.4f, 1f), 8);
+            On(t =>
+            {
+                StumpCamera(fruit, Mathf.Lerp(1, StumpZoom, Ease.InOutSine(Seg(t, 0, AliensDurations[0]))), 0, t);
+                for (int i = 0; i < shine.Length; i++)
+                {
+                    float k = 0.5f + 0.5f * Mathf.Sin(t * 3.4f + i * 2.3f);
+                    Put(shine[i], shine[i].anchoredPosition.x / _k, shine[i].anchoredPosition.y / _k, 0, 0.85f + 0.2f * k, 0.35f + 0.65f * k);
+                }
+            });
+        }
+
+        // 2. Mine!: the worm's hand smashes down from the left onto the fruit: streaks, a burst, the screen shakes.
+        private void Mine()
+        {
+            var bg = Cover("stump_overhead", 1.04f);
+            var fruit = At(bg, 0.48f, 0.42f);
+            var streak = Add("speed_streak_1", 0, 0, 480);
+            var hand = Add("Parts/worm_arm_r", 0, 0, HandW);
+            var burst = Add("impact_large", fruit.x - 120, fruit.y + 10, 380);
+            On(t =>
+            {
+                float u = Ease.InQuad(Seg(t, 0, HitAt));
+                var p = fruit + Vector2.Lerp(HandFrom, HandAt, u);
+                Put(hand, p.x, p.y, -12, 1);
+                Put(streak, p.x - 280, p.y + 140, -24, 1, t < HitAt ? 0.9f : 0.9f * (1 - Seg(t, HitAt, HitAt + 0.2f)));
+                float b = Seg(t, HitAt, HitAt + 0.5f);
+                if (t < HitAt) Hide(burst);
+                else Put(burst, fruit.x - 120, fruit.y + 10, 0, 0.6f + 0.6f * Ease.OutCubic(b), 1 - b);
+                StumpCamera(fruit, StumpZoom, t < HitAt ? 0 : 34 * (1 - Seg(t, HitAt, HitAt + 0.7f)), t);
+            });
+        }
+
+        // 3. Also mine!: the Mossling's furry paw smashes down from the right: a second burst, chips and leaves fly, a bigger shake.
+        private void AlsoMine()
+        {
+            var bg = Cover("stump_overhead", 1.04f);
+            var fruit = At(bg, 0.48f, 0.42f);
+            var hand = Add("Parts/worm_arm_r", 0, 0, HandW);
+            var p0 = fruit + HandAt;
+            Put(hand, p0.x, p0.y, -12, 1);
+            var streak = Add("speed_streak_2", 0, 0, 520);
+            var paw = Add("mossling_paw", 0, 0, PawW);
+            var burst = Add("impact_large", fruit.x + 130, fruit.y - 10, 400);
+            var chips = Add("wood_chips", fruit.x, fruit.y, 440);
+            var leaves = Add("leaves", fruit.x, fruit.y, 480);
+            On(t =>
+            {
+                float u = Ease.InQuad(Seg(t, 0, HitAt));
+                var p = fruit + Vector2.Lerp(PawFrom, PawAt, u);
+                Put(paw, p.x, p.y, 8, 1);
+                Put(streak, p.x + 300, p.y + 110, 200, 1, t < HitAt ? 0.9f : 0.9f * (1 - Seg(t, HitAt, HitAt + 0.2f)));
+                float b = Seg(t, HitAt, HitAt + 0.5f);
+                if (t < HitAt) { Hide(burst); Hide(chips); Hide(leaves); }
+                else
+                {
+                    Put(burst, fruit.x + 130, fruit.y - 10, 0, 0.6f + 0.7f * Ease.OutCubic(b), 1 - b, 1, -1);
+                    // the debris flies out and falls (overhead: it spreads and fades)
+                    float d = Seg(t, HitAt, HitAt + 1.2f), e = Ease.OutCubic(d);
+                    Put(chips, fruit.x + 40 * e, fruit.y - 260 * e, 90 * e, 0.8f + 0.5f * e, 1 - d * d);
+                    Put(leaves, fruit.x - 30 * e, fruit.y + 300 * e, -60 * e, 0.8f + 0.6f * e, 1 - d * d);
+                }
+                StumpCamera(fruit, StumpZoom, t < HitAt ? 0 : 52 * (1 - Seg(t, HitAt, HitAt + 0.9f)), t);
+            });
+        }
+
+        // the two heads on the side view: the worm left (it looks right), the Mossling right (it looks left); width per pixel
+        // of the cutouts so both expressions keep one scale
+        private const float HeadPx = 1.48f;
+        private Vector2 WormHeadAt => new Vector2(-330, -_H / 2 + 600);
+        private Vector2 MossHeadAt => new Vector2(340, -_H / 2 + 620);
+
+        private void SideCamera(float z, float t, float tremble)
+        {
+            _layer.localScale = new Vector3(z, z, 1);
+            var focus = new Vector2(0, -_H * 0.12f);
+            _layer.anchoredPosition = (-focus * (z - 1) + new Vector2(Noise(t * 30, 3), Noise(t * 30, 4)) * tremble) * _k;
+        }
+
+        // 4A. Rage: the side view; the worm and the Mossling glare at each other over the fruit. A dramatic zoom, a tremble.
+        private void Rage()
+        {
+            Cover("stump_side", 1.0f);
+            var worm = Add("worm_rage", WormHeadAt.x, WormHeadAt.y, 434 * HeadPx);
+            var moss = Add("mossling_rage", MossHeadAt.x, MossHeadAt.y, 472 * HeadPx);
+            On(t =>
+            {
+                float s = Ease.OutCubic(Seg(t, 0, 0.35f));
+                float tr = 5 + 4 * Seg(t, 0.4f, AliensDurations[3]);
+                Put(worm, WormHeadAt.x - 140 * (1 - s) + Noise(t * 26, 5) * tr, WormHeadAt.y + Noise(t * 26, 6) * tr, 0, 1);
+                Put(moss, MossHeadAt.x + 140 * (1 - s) + Noise(t * 26, 7) * tr, MossHeadAt.y + Noise(t * 26, 8) * tr, 0, 1);
+                SideCamera(Mathf.Lerp(1, 1.14f, Ease.OutCubic(Seg(t, 0.15f, 0.9f))), t, 3);
+            });
+        }
+
+        // 4B. Friendship: in an instant both get huge heart eyes; hearts burst out of them and float up.
+        private void Friendship()
+        {
+            Cover("stump_side", 1.0f);
+            var worm = Add("worm_hearts", WormHeadAt.x, WormHeadAt.y, 454 * HeadPx);
+            var moss = Add("mossling_hearts", MossHeadAt.x, MossHeadAt.y, 488 * HeadPx);
+            var bursts = new[] { Add("heart_burst", WormHeadAt.x + 20, WormHeadAt.y + 380, 520), Add("heart_burst", MossHeadAt.x - 20, MossHeadAt.y + 400, 520) };
+            string[] kinds = { "heart_large", "heart_small", "heart_left" };
+            var hearts = new List<(RectTransform rt, Vector2 from, float delay, float drift)>();
+            for (int i = 0; i < 8; i++)
+            {
+                var from = (i % 2 == 0 ? WormHeadAt : MossHeadAt) + new Vector2(_rng.Next(-160, 160), _rng.Next(60, 220));
+                hearts.Add((Add(kinds[i % 3], from.x, from.y, _rng.Next(90, 170)), from, i * 0.12f, _rng.Next(-60, 60)));
+            }
+            On(t =>
+            {
+                float pop = Bump(t, 0.12f);
+                Put(worm, WormHeadAt.x, WormHeadAt.y, 0, 1 + 0.12f * pop);
+                Put(moss, MossHeadAt.x, MossHeadAt.y, 0, 1 + 0.12f * pop);
+                for (int i = 0; i < bursts.Length; i++)
+                {
+                    float b = Seg(t, 0.05f, 0.9f);
+                    var at = bursts[i].anchoredPosition / _k;
+                    Put(bursts[i], at.x, at.y, 0, 0.5f + 0.7f * Ease.OutBack(Seg(t, 0.05f, 0.4f)), 1 - b * b);
+                }
+                foreach (var h in hearts)
+                {
+                    float u = Seg(t, h.delay, h.delay + 1.6f);
+                    if (u <= 0) { Hide(h.rt); continue; }
+                    Put(h.rt, h.from.x + h.drift * u + Mathf.Sin(t * 4 + h.delay * 9) * 18, h.from.y + 520 * Ease.OutCubic(u), Mathf.Sin(t * 3 + h.delay) * 10,
+                        0.6f + 0.6f * Ease.OutBack(Seg(u, 0, 0.3f)), 1 - u * u);
+                }
+                SideCamera(1.14f, t, 0);
+            });
+        }
+
+        // 5. Squad assembled: a heart explosion, then the squad picture with a dramatic zoom out, energy glowing behind.
+        private void Squad()
+        {
+            Overlay(new Color(0.1f, 0.03f, 0.2f, 1f)); // a deep purple stage: the picture is wider than the screen's 9:16
+            var glow = Glow(new Vector2(0, 80), 1700, new Color(1f, 0.8f, 0.4f, 0));
+            var squad = Add("squad", 0, 0, 1080); // the whole squad across the screen's width
+            var gold = Ui.Rect(_layer, "SquadSparkles");
+            gold.anchorMin = gold.anchorMax = new Vector2(0.5f, 0.5f);
+            UiParticles.Sparkles(gold, 520 * _k, new Color(1f, 0.85f, 0.45f, 1f), 14);
+            var hearts = new[] { Add("heart_large", 0, 0, 300), Add("heart_large", -160, 120, 220), Add("heart_small", 180, -90, 200), Add("heart_left", 60, 200, 180) };
+            var flash = Overlay(new Color(1f, 0.75f, 0.9f, 1f));
+            On(t =>
+            {
+                // the heart explosion: hearts swell past the screen, a pink flash fades and the squad is there
+                float e = Seg(t, 0, 0.55f);
+                for (int i = 0; i < hearts.Length; i++)
+                {
+                    var at = hearts[i].anchoredPosition / _k;
+                    if (e >= 1) { Hide(hearts[i]); continue; }
+                    Put(hearts[i], at.x, at.y, (i - 1.5f) * 12 * e, 0.3f + 9 * e * e, 1 - e);
+                }
+                flash.color = new Color(1f, 0.75f, 0.9f, Mathf.Clamp01(1 - Seg(t, 0.25f, 0.7f)));
+                float z = Mathf.Lerp(1.35f, 1f, Ease.OutCubic(Seg(t, 0.2f, 1.6f)));
+                _layer.localScale = new Vector3(z, z, 1);
+                _layer.anchoredPosition = new Vector2(0, -60 * (z - 1)) * _k;
+                glow.color = new Color(1f, 0.8f, 0.4f, 0.55f + 0.25f * Mathf.Sin(t * 3.2f));
+                var g = glow.rectTransform; g.localScale = Vector3.one * (1 + 0.06f * Mathf.Sin(t * 3.2f));
+            });
         }
 
         // ---- the parts discovery (owner's script, 2026-12-01) ----------------------------------------------------------

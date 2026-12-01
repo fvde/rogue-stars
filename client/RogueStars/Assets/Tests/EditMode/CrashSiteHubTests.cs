@@ -224,14 +224,14 @@ namespace RogueStars.Client.Tests
             S.Counters[Requirements.MainLevelCounter] = 6;
             _f.Service.Refresh(_ => { });
             Assert.That(Hub.ShowPendingUnlock(), Is.True);
-            var moment = (UnlockScreen)_f.App.Router.Current;
-            Assert.That(moment.FeatureIds, Is.EqualTo(new[] { Features.Aliens, Features.AlienSquad }));
-            // one banner, one sentence (owner, 2026-12-01): the group says its first member's line
-            Assert.That(moment.Root.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "UnlockLine").text, Is.EqualTo("Unlocked Aliens"));
-            Assert.That(moment.CanOpen, Is.True);
-            moment.Claim();
+            // told as the Aliens & Alien Squads story (owner, 2026-12-01); its closing button claims both and starts the free alien pull
+            var story = (StoryScreen)_f.App.Router.Current;
+            Assert.That(story.Kind, Is.EqualTo(StoryKind.Aliens));
+            story.GetAliens();
+            Assert.That(S.Onboarding.Celebrated, Does.Contain(Features.Aliens));
             Assert.That(S.Onboarding.Celebrated, Does.Contain(Features.AlienSquad));
-            Assert.That(_f.App.Router.Current, Is.InstanceOf<AliensScreen>());
+            Assert.That(_f.App.Router.Current, Is.InstanceOf<ShopScreen>());
+            Assert.That(((ShopScreen)_f.App.Router.Current).AutoFreePull, Is.True);
         }
     }
 }

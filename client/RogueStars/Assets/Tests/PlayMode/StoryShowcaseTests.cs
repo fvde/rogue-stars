@@ -60,7 +60,7 @@ namespace RogueStars.Client.PlayTests
             yield return Wait(0.3f);
             string which = Environment.GetEnvironmentVariable("ROGUESTARS_STORY");
             bool parts = which == "parts" || which == "biomass";
-            _app.Router.Push(which == "parts" ? new StoryScreen(StoryKind.Parts) : which == "biomass" ? new StoryScreen(StoryKind.Biomass) : new StoryScreen());
+            _app.Router.Push(which == "parts" ? new StoryScreen(StoryKind.Parts) : which == "biomass" ? new StoryScreen(StoryKind.Biomass) : which == "aliens" ? new StoryScreen(StoryKind.Aliens) : new StoryScreen());
             var s = (StoryScreen)_app.Router.Current;
             s.Paused = true;
             yield return null;
