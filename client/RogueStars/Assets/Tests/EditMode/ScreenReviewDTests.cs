@@ -143,7 +143,7 @@ namespace RogueStars.Client.Tests
             // the squad alien on its rarity pedestal with its aura lit
             var seat = root.GetComponentsInChildren<RectTransform>(true).First(r => r.name == "Seat:0");
             var rarity = (int)C.AlienType("alien_blorp").Rarity;
-            Assert.That(seat.Find("Pedestal").GetComponent<Image>().sprite, Is.SameAs(Kit3Art.Get(KitReveal.PedestalId(rarity))));
+            Assert.That(seat.Find("Pedestal").GetComponent<Image>().sprite, Is.SameAs(World.ScreenArt.Glow()), "a lit pool on the ground");
             var aura = seat.Find("Aura");
             Assert.That(aura != null && aura.gameObject.activeSelf, Is.True, "lit");
 

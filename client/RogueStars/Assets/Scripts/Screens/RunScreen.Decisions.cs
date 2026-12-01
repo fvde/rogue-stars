@@ -607,17 +607,17 @@ namespace RogueStars.Client.Screens
             float w = 560, h = KitRun.Height(id, w);
             if (success)
             {
-                var burst = Kit3Art.Get(Kit3Art.Rewards + "burst_gold");
+                var burst = ScreenArt.Glow(); // a soft gold glow (owner, 2026-12-01: the burst art had dirty edges)
                 if (burst != null)
                 {
                     var b = Ui.Panel(box, Color.white, "ResultBurst");
                     b.raycastTarget = false;
-                    Kit3Art.Apply(b, burst);
-                    b.color = new Color(1, 1, 1, 0.85f);
+                    b.sprite = burst;
+                    b.color = new Color(1f, 0.82f, 0.35f, 0.85f);
                     var brt = b.rectTransform;
                     brt.anchorMin = brt.anchorMax = new Vector2(0.5f, 0.5f);
                     brt.sizeDelta = new Vector2(w * 0.6f * s, w * 0.6f * s);
-                    if (Application.isPlaying) { b.gameObject.AddComponent<UiSpin>().DegreesPerSecond = 12; UiTween.PopIn(b, 0.3f); }
+                    if (Application.isPlaying) { UiPulse.On(b, 0.06f, 1.8f, 0.75f); UiTween.PopIn(b, 0.3f); UiParticles.Sparkles(b.transform, w * 0.25f * s, Color.white, 10); }
                 }
             }
             var ban = Ui.Panel(box, Color.white, "ResultBanner");

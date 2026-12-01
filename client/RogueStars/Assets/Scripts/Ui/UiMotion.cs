@@ -64,7 +64,8 @@ namespace RogueStars.Client.UiKit
             if (_running.Count == 0) return;
             _keys.Clear();
             _keys.AddRange(_running.Keys);
-            float dt = Time.unscaledDeltaTime;
+            // a capped step: the frame that builds a screen can take a second or more, a tween started in it must not jump ahead
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             foreach (var k in _keys)
             {
                 if (!_running.TryGetValue(k, out var tw)) continue;

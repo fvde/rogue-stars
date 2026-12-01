@@ -78,6 +78,23 @@ namespace RogueStars.Client.UiKit
         public static readonly Vector2 TagTextMin = new Vector2(0.2f, 0.36f), TagTextMax = new Vector2(0.86f, 0.84f);
 
         /// <summary>
+        /// The ribbons' front band, measured on all eight remasters (owner, 2026-12-01: "banner text needs to be rotated to fit"):
+        /// it rises 6.4° to the right, its middle at (0.568, 0.605) of the sprite (y up), the text box 0.64 × 0.30 of it.
+        /// </summary>
+        public const float RibbonAngle = 6.4f;
+        public static readonly Vector2 RibbonCentre = new Vector2(0.568f, 0.605f), RibbonTextSize = new Vector2(0.64f, 0.30f);
+
+        /// <summary>Puts a text on a ribbon's band in a face of <paramref name="faceW"/> × <paramref name="faceH"/>: centred and turned with it.</summary>
+        public static void PlaceOnRibbon(RectTransform t, float faceW, float faceH)
+        {
+            t.anchorMin = t.anchorMax = RibbonCentre;
+            t.pivot = new Vector2(0.5f, 0.5f);
+            t.sizeDelta = new Vector2(faceW * RibbonTextSize.x, faceH * RibbonTextSize.y);
+            t.anchoredPosition = Vector2.zero;
+            t.localRotation = Quaternion.Euler(0, 0, RibbonAngle);
+        }
+
+        /// <summary>
         /// A tag on a ribbon (<c>01 ribbon_&lt;colour&gt;</c>: cyan, gold, green, purple, blue, pink, amber, red), the outlined text
         /// centred on the ribbon's front band (<see cref="TagTextMin"/>). The ribbon keeps its aspect inside the rect, so the text
         /// sits in "Face" (the drawn ribbon's box: an aspect fitter with the sprite's aspect), not in the rect. In a layout it takes
@@ -97,11 +114,10 @@ namespace RogueStars.Client.UiKit
                 fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
                 fit.aspectRatio = aspect;
             }
-            float faceH = aspect > 0 ? Mathf.Min(h, w / aspect) : h;
-            var t = KitLabel.Label(face, text, faceH * 0.42f, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Text", false);
-            t.rectTransform.anchorMin = TagTextMin; t.rectTransform.anchorMax = TagTextMax;
-            t.rectTransform.offsetMin = t.rectTransform.offsetMax = Vector2.zero;
-            KitLabel.Fit(t, faceH * 0.24f);
+            float faceH = aspect > 0 ? Mathf.Min(h, w / aspect) : h, faceW = aspect > 0 ? faceH * aspect : w;
+            var t = KitLabel.Label(face, text, faceH * 0.36f, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Text", false);
+            PlaceOnRibbon(t.rectTransform, faceW, faceH);
+            KitLabel.Fit(t, faceH * 0.22f);
             return img.rectTransform;
         }
 

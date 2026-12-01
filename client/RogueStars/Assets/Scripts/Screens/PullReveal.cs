@@ -415,18 +415,9 @@ namespace RogueStars.Client.Screens
             }
             else UiShapes.Outline(front.rectTransform, Color.Lerp(color, Color.white, 0.25f), 24, 5, "Frame");
             float art = w * 0.72f;
-            Image glow = null;
-            if (kit && it.Tier >= Rarity.Epic)
-            {
-                glow = KitShop.Piece(front.transform, KitReveal.AuraId((int)it.Tier), "ArtGlow");
-                if (glow.sprite != null && Application.isPlaying) glow.gameObject.AddComponent<UiSpin>().DegreesPerSecond = 14;
-            }
-            if (glow == null || glow.sprite == null)
-            {
-                if (glow != null) Ui.DestroyGo(glow.gameObject);
-                glow = Ui.Panel(front.transform, new Color(color.r, color.g, color.b, 0.45f), "ArtGlow");
-                glow.sprite = UiShapes.Circle; glow.raycastTarget = false;
-            }
+            // a soft glow in the tier's colour behind the art (owner, 2026-12-01: the aura art had dirty edges)
+            var glow = Ui.Panel(front.transform, new Color(color.r, color.g, color.b, it.Tier >= Rarity.Epic ? 0.85f : 0.55f), "ArtGlow");
+            glow.sprite = ScreenArt.Glow() ?? UiShapes.Circle; glow.raycastTarget = false;
             SummonKit.Place(glow, new Vector2(0.5f, 1), new Vector2(0, -h * 0.08f), new Vector2(art * 1.1f, art * 1.1f));
             var box = Ui.Rect(front.transform, "ArtBox");
             SummonKit.Place(box, new Vector2(0.5f, 1), new Vector2(0, -h * 0.1f), new Vector2(art, art));

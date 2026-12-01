@@ -107,7 +107,7 @@ namespace RogueStars.Client.Tests
                 var c = KitReveal.Crate(root.transform, 4, 400);
                 Assert.That(c.Stage.Root.name, Is.EqualTo("CrateStage"));
                 Assert.That(c.Stage.Aura.sprite, Is.SameAs(World.ScreenArt.Glow()), "a soft glow in the tier's colour (owner, 2026-12-01)");
-                Assert.That(c.Stage.Pedestal.sprite, Is.SameAs(Kit3Art.Get(KitReveal.PedestalId(4))));
+                Assert.That(c.Stage.Pedestal.sprite, Is.SameAs(World.ScreenArt.Glow()), "a pool of the tier's light on the ground (owner, 2026-12-01)");
                 Assert.That(c.Crate.sprite, Is.SameAs(Kit3Art.Get(KitReveal.CrateId(4, false))));
                 int done = 0;
                 c.Open(false, () => done++);
@@ -115,7 +115,7 @@ namespace RogueStars.Client.Tests
                 Assert.That(done, Is.EqualTo(1));
                 Assert.That(c.Done, Is.True);
                 Assert.That(c.Crate.sprite, Is.SameAs(Kit3Art.Get(KitReveal.CrateId(4, true))));
-                Assert.That(c.Stage.Root.GetComponentsInChildren<Image>(true).Any(i => i.name == "Stars"), Is.True, "Mythic is a big moment");
+                Assert.That(c.Stage.Root.GetComponentsInChildren<Image>(true).Any(i => i.name == "Burst"), Is.True, "the flash of the tier's light");
             }
             finally { Object.DestroyImmediate(root); }
         }

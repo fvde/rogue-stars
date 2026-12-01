@@ -169,7 +169,9 @@ namespace RogueStars.Client.PlayTests
                 Ui.Clear(_app.ModalLayer);
                 _svc.State.Run.LastSummary = Summary(c, level, true);
                 _app.Router.Push(new RunResultScreen());
-                yield return Wait(1.4f);
+                yield return Wait(0.5f);
+                yield return Shot("sc_result_victory_confetti"); // mid-burst: the particle confetti
+                yield return Wait(0.9f);
                 yield return Shot("sc_result_victory");
                 _app.Router.Pop();
                 _svc.State.Run.LastSummary = Summary(c, level, false);
