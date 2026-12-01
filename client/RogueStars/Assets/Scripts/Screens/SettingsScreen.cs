@@ -66,6 +66,7 @@ namespace RogueStars.Client.Screens
             Nt(animCard, "Auto turns the animation down on a slow phone (little memory or few cores). Reduced: everything draws still and nothing is updated.");
             Btn(animCard, "Animation: " + AnimSettings.Label(AnimSettings.Level, AnimSettings.Reduced), () => { AnimSettings.Level = AnimSettings.Next(AnimSettings.Level); Rebuild(); },
                 AnimSettings.Level == AnimLevel.Auto ? Theme.Button : Theme.Accent, -1, "AnimLevel");
+            Btn(animCard, "Watch the story", () => App.Router.Push(new StoryScreen()), Theme.Button, -1, "WatchStory");
             }
 
             // Owner dev tools: offline in the editor/development builds, online only when the server's allowlist says so (session devTools).

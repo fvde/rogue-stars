@@ -127,6 +127,7 @@ namespace RogueStars.Client.App
         /// <summary>(Re)create the service for the current settings, connect and show the hub.</summary>
         public void Start(IGameService service = null)
         {
+            bool ownService = service == null && ServiceFactory == null && !(Application.isEditor && Application.isBatchMode); // the real launch (tests and showcases bring their own)
             service = service ?? CreateService();
             // Payments on hold on a device: online no store at all; offline the dev-receipt store keeps purchases testable.
             if (Platform != null && Platform.StoreMode == PlatformConfig.StoreDisabled && !Application.isEditor)
@@ -143,6 +144,9 @@ namespace RogueStars.Client.App
                 {
                     Session.InitPlatform();
                     OnStateChanged();
+                    // a new player's first launch opens with the story of the crash (once per device; Settings replays it)
+                    if (ownService && !Screens.StoryScreen.Seen && Screens.StoryScreen.ForNewPlayer(Session.State) && !(Router.Current is Screens.StoryScreen))
+                        Router.Push(new Screens.StoryScreen());
                     return;
                 }
                 ShowModal(Ui.Modal(ModalLayer, "Connection failed", b => Ui.Label(b, r.Error, Theme.FontNormal, Theme.TextDim, TextAnchor.MiddleCenter),
