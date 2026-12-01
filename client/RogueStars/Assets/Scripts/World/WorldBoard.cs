@@ -193,8 +193,25 @@ namespace RogueStars.Client.World
 
         private Vector3 GlobeBase => new Vector3(0, Mathf.Sin(GlobeTilt * Mathf.Deg2Rad), -Mathf.Cos(GlobeTilt * Mathf.Deg2Rad));
         private Vector3 GlobeUp => new Vector3(0, Mathf.Cos(GlobeTilt * Mathf.Deg2Rad), Mathf.Sin(GlobeTilt * Mathf.Deg2Rad));
-        /// <summary>The worm's ground spot (the flat camera centre) sits at z 0; the globe's centre is behind and below it.</summary>
-        private Vector3 GlobeCentre => new Vector3(_flatCentre.x, _flatCentre.y, 0) - GlobeBase * GlobeRadius;
+        /// <summary>The planet stays put (owner, 2026-12-01: the camera moves around it, the ground and tiles never move).</summary>
+        private static readonly Vector3 GlobeCentre = Vector3.zero;
+
+        // the path grid's anchor on the planet: grid point _anchor lies at normal _aN with the grid's X / Y directions _aX / _aY
+        private Vector2 _anchor = new Vector2(float.NaN, 0);
+        private Vector3 _aN = Vector3.up, _aX = new Vector3(1, 0, 1).normalized, _aY = new Vector3(-1, 0, 1).normalized;
+
+        /// <summary>
+        /// Keeps the anchor near the worm: the grid is laid on the sphere around it (the map is exact near its anchor), so when
+        /// the camera's spot gets far, the anchor moves there with the frame the old anchor gives that spot: the tiles stay where
+        /// they are drawn.
+        /// </summary>
+        private void Reanchor(Vector2 focus)
+        {
+            if (float.IsNaN(_anchor.x)) { _anchor = focus; return; }
+            if ((focus - _anchor).magnitude * GlobeCell < GlobeRadius * 0.35f) return;
+            GroundFrame(focus, out _, out var n, out var ex, out var ey);
+            _anchor = focus; _aN = n; _aX = ex; _aY = ey;
+        }
 
         /// <summary>The surface point and normal (board-local 3D) of a flat board point.</summary>
         public void GlobePoint(Vector2 flat, out Vector3 pos, out Vector3 normal)
@@ -279,11 +296,17 @@ namespace RogueStars.Client.World
             float ground = GlobeRadius - 0.37f; // just under the tile slabs (0.35 deep)
             _globe.transform.localPosition = GlobeCentre;
             _globe.transform.localScale = Vector3.one * ground * 2;
-            RollGlobe();
-            var camPos = GlobeCameraPos;
-            var look = new Vector3(_flatCentre.x, _flatCentre.y, 0) + GlobeUp * 1.6f;
+            // the camera orbits the planet over the worm's spot (the flat camera centre): GlobeView over the ground, looking
+            // ahead along the path (grid +X+Y, up the screen as on the flat board)
+            var focus = GridOf(_flatCentre);
+            Reanchor(focus);
+            GroundFrame(focus, out var spot, out var sn, out var sx, out var sy);
+            var ahead = (sx + sy).normalized;
+            float va = GlobeView * Mathf.Deg2Rad;
+            var camPos = spot + (Mathf.Sin(va) * sn - Mathf.Cos(va) * ahead).normalized * GlobeDistance;
+            var look = spot + ahead * 1.6f;
             Cam.transform.localPosition = camPos;
-            Cam.transform.localRotation = Quaternion.LookRotation(look - camPos, GlobeBase);
+            Cam.transform.localRotation = Quaternion.LookRotation(look - camPos, sn);
             _groundCam.targetTexture = Cam.targetTexture;
             _groundCam.transform.localPosition = camPos;
             _groundCam.transform.localRotation = Cam.transform.localRotation;
@@ -303,8 +326,15 @@ namespace RogueStars.Client.World
             {
                 var t = root.GetChild(i);
                 if (t.name == "IslandMask") { t.gameObject.SetActive(false); continue; }
-                if (!_flat.TryGetValue(t, out var f) || t.localPosition != f.BentPos || t.localRotation != f.BentRot || t.localScale != f.BentScale)
-                    f = new Flat { Pos = t.localPosition, Rot = t.localRotation, Scale = t.localScale };
+                // what the board code set since the last pass is the piece's flat state, property by property (a moved piece keeps
+                // its flat turn and size: taking the whole transform would feed this pass's own lean back in and tumble it)
+                if (!_flat.TryGetValue(t, out var f)) f = new Flat { Pos = t.localPosition, Rot = t.localRotation, Scale = t.localScale };
+                else
+                {
+                    if (t.localPosition != f.BentPos) f.Pos = t.localPosition;
+                    if (t.localRotation != f.BentRot) f.Rot = t.localRotation;
+                    if (t.localScale != f.BentScale) f.Scale = t.localScale;
+                }
                 // the piece's spot on the path grid (the flat board's iso projection undone), then on the planet
                 GroundFrame(GridOf(f.Pos), out var pos, out var n, out var ex, out var ey);
                 // the visible cap: seen when (camera - centre) · normal > radius; pieces fade out over the last band before it
@@ -365,25 +395,6 @@ namespace RogueStars.Client.World
             mr.GetPropertyBlock(_mpb);
             _mpb.SetColor("_Color", Color.Lerp(HorizonTint, Color.white, fade)); // the far slabs sink into the ground's colour
             mr.SetPropertyBlock(_mpb);
-        }
-
-        private Vector2 _rolledFrom = new Vector2(float.NaN, 0);
-
-        /// <summary>
-        /// The globe turns with the board: as the camera's spot moves along the grid, the sphere rolls the other way by the same
-        /// arc (its texture moves with the tiles).
-        /// </summary>
-        private void RollGlobe()
-        {
-            var g = GridOf(_flatCentre);
-            if (float.IsNaN(_rolledFrom.x)) { _rolledFrom = g; return; }
-            var d = (g - _rolledFrom) * GlobeCell;
-            _rolledFrom = g;
-            var w = d.x * (Vector3.right + GlobeUp).normalized + d.y * (GlobeUp - Vector3.right).normalized;
-            float len = w.magnitude;
-            if (len < 1e-5f) return;
-            var axis = Vector3.Cross(GlobeBase, w / len); // the surface under the spot moves back along −w
-            _globe.transform.localRotation = Quaternion.AngleAxis(len / GlobeRadius * Mathf.Rad2Deg, axis) * _globe.transform.localRotation;
         }
 
         private static Texture2D _planetTex;
@@ -447,7 +458,9 @@ namespace RogueStars.Client.World
             _sky.transform.localScale = new Vector3(k, k, 1);
         }
 
-        private sealed class Flyby { public SpriteRenderer Sr; public Vector3 From, To; public float T, Dur, Spin; }
+        private sealed class Flyby { public SpriteRenderer Sr; public Vector3 From, To; public float T, Dur; public bool Meteor; }
+        /// <summary>Where the art's nose points (world, y up; as the home's space life: ships left and a little down, the meteor's rock down-left).</summary>
+        private static readonly Vector2 ShipNose = new Vector2(-1, -0.25f), MeteorNose = new Vector2(-1, -0.8f);
         private readonly List<Flyby> _flybys = new List<Flyby>();
         private float _nextFlyby = 3;
         private static readonly string[] FlybyShips = { "ship_shuttle", "ship_courier", "ship_scout_ship", "ship_cargo_ship", "ship_alt_fighter", "ship_alt_interceptor", "ship_fighter" };
@@ -478,8 +491,7 @@ namespace RogueStars.Client.World
                     float y0 = UnityEngine.Random.Range(-0.2f, 0.7f) * hh;
                     var from = new Vector3((ltr ? -1 : 1) * (hw + size), y0, depth);
                     var to = new Vector3((ltr ? 1 : -1) * (hw + size), meteor ? y0 - hh * 0.9f : y0 + UnityEngine.Random.Range(-0.2f, 0.2f) * hh, depth);
-                    if (!meteor && !ltr) sr.flipX = true;
-                    _flybys.Add(new Flyby { Sr = sr, From = from, To = to, Dur = meteor ? UnityEngine.Random.Range(1.1f, 1.6f) : UnityEngine.Random.Range(2.4f, 3.4f), Spin = meteor ? UnityEngine.Random.Range(-90f, 90f) : 0 });
+                    _flybys.Add(new Flyby { Sr = sr, From = from, To = to, Meteor = meteor, Dur = meteor ? UnityEngine.Random.Range(1.1f, 1.6f) : UnityEngine.Random.Range(2.4f, 3.4f) });
                 }
             }
             for (int i = _flybys.Count - 1; i >= 0; i--)
@@ -489,9 +501,18 @@ namespace RogueStars.Client.World
                 f.T += dt / f.Dur;
                 if (f.T >= 1) { Destroy(f.Sr.gameObject); _flybys.RemoveAt(i); continue; }
                 var p = Vector3.Lerp(f.From, f.To, f.T);
-                if (f.Spin == 0) p.y += Mathf.Sin(f.T * Mathf.PI * 3) * 0.08f; // a ship bobs a little
+                float bob = f.Meteor ? 0 : Mathf.Sin(f.T * Mathf.PI * 3) * 0.08f; // a ship bobs a little
+                p.y += bob;
                 f.Sr.transform.localPosition = p;
-                f.Sr.transform.localRotation = Quaternion.Euler(0, 0, f.Spin * f.T);
+                // the art's nose along the flight: a meteor turns fully, a ship flips to face its way and tilts at most 25°
+                Vector2 vel = (Vector2)(f.To - f.From) + new Vector2(0, f.Meteor ? 0 : Mathf.Cos(f.T * Mathf.PI * 3) * 0.08f * Mathf.PI * 3);
+                bool right = vel.x > 0;
+                var nose = f.Meteor ? MeteorNose : ShipNose;
+                if (!f.Meteor && right) nose.x = -nose.x;
+                f.Sr.flipX = !f.Meteor && right;
+                float turn = Vector2.SignedAngle(nose, vel);
+                if (!f.Meteor) turn = Mathf.Clamp(turn, -25, 25);
+                f.Sr.transform.localRotation = Quaternion.Euler(0, 0, turn);
             }
         }
 
@@ -511,12 +532,10 @@ namespace RogueStars.Client.World
             if (disc < 0) return null;
             var hit = o + dir * (-bq - Mathf.Sqrt(disc));
             var up = (hit - c) / R;
-            var b = GlobeBase;
-            float th = Mathf.Acos(Mathf.Clamp(Vector3.Dot(up, b), -1, 1));
-            var tangent = up - Mathf.Cos(th) * b;
+            float th = Mathf.Acos(Mathf.Clamp(Vector3.Dot(up, _aN), -1, 1));
+            var tangent = up - Mathf.Cos(th) * _aN;
             var w = tangent.sqrMagnitude > 1e-8f ? tangent.normalized * th * R : Vector3.zero;
-            var EX = (Vector3.right + GlobeUp).normalized; var EY = (GlobeUp - Vector3.right).normalized;
-            var grid = GridOf(_flatCentre) + new Vector2(Vector3.Dot(w, EX), Vector3.Dot(w, EY)) / GlobeCell;
+            var grid = _anchor + new Vector2(Vector3.Dot(w, _aX), Vector3.Dot(w, _aY)) / GlobeCell;
             return Cell(grid.x, grid.y);
         }
 
@@ -542,16 +561,14 @@ namespace RogueStars.Client.World
         /// </summary>
         private void GroundFrame(Vector2 grid, out Vector3 pos, out Vector3 up, out Vector3 ex, out Vector3 ey)
         {
-            var b = GlobeBase; var t = GlobeUp; var r = Vector3.right;
-            var EX = (r + t).normalized; var EY = (t - r).normalized;
-            var d = (grid - GridOf(_flatCentre)) * GlobeCell;
-            var w = d.x * EX + d.y * EY;
+            var d = (grid - _anchor) * GlobeCell;
+            var w = d.x * _aX + d.y * _aY;
             float len = w.magnitude, th = len / GlobeRadius;
-            up = len > 1e-5f ? (Mathf.Cos(th) * b + Mathf.Sin(th) * (w / len)).normalized : b;
+            up = len > 1e-5f ? (Mathf.Cos(th) * _aN + Mathf.Sin(th) * (w / len)).normalized : _aN;
             pos = GlobeCentre + up * GlobeRadius;
-            // the grid's axes carried along the great circle (rotate the base frame by the same turn)
-            var turn = Quaternion.FromToRotation(b, up);
-            ex = turn * EX; ey = turn * EY;
+            // the grid's axes carried along the great circle from the anchor
+            var turn = Quaternion.FromToRotation(_aN, up);
+            ex = turn * _aX; ey = turn * _aY;
         }
 
         /// <summary>The tile's slab (built once per tile): its art's top diamond on the top face, the wall strips on the sides.</summary>
@@ -631,8 +648,15 @@ namespace RogueStars.Client.World
                 var t = root.GetChild(i);
                 if (t.name == "IslandMask") { t.gameObject.SetActive(false); continue; } // the flat island's backdrop has no place on a planet
                 // the board code moved it since the last pass (or it is new): that is its flat state now
-                if (!_flat.TryGetValue(t, out var f) || t.localPosition != f.BentPos || t.localRotation != f.BentRot || t.localScale != f.BentScale)
-                    f = new Flat { Pos = t.localPosition, Rot = t.localRotation, Scale = t.localScale };
+                // what the board code set since the last pass is the piece's flat state, property by property (a moved piece keeps
+                // its flat turn and size: taking the whole transform would feed this pass's own lean back in and tumble it)
+                if (!_flat.TryGetValue(t, out var f)) f = new Flat { Pos = t.localPosition, Rot = t.localRotation, Scale = t.localScale };
+                else
+                {
+                    if (t.localPosition != f.BentPos) f.Pos = t.localPosition;
+                    if (t.localRotation != f.BentRot) f.Rot = t.localRotation;
+                    if (t.localScale != f.BentScale) f.Scale = t.localScale;
+                }
                 bool shown = Bend(f.Pos, out var bent, out float lean, out float k);
                 f.BentPos = new Vector3(bent.x, bent.y, f.Pos.z);
                 f.BentRot = f.Rot * Quaternion.Euler(0, 0, lean);
