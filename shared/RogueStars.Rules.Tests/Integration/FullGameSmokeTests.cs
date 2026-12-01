@@ -202,7 +202,7 @@ public class FullGameSmokeTests
         // 10× draws); here a server mail stands in for a lucky mount draw.
         Assert.Empty(p.S.Heroes.Owned);
         Assert.Empty(p.S.Mounts.Owned);
-        var pull = (SummonPullResult)p.Do(new SummonPull { EventType = SummonEventType.Hero, Count = 10, Payment = SummonPayment.Tickets }).Payload!;
+        var pull = (SummonPullResult)p.Do(new SummonPull { EventType = SummonEventType.Hero, Count = 10 }).Payload!;
         Assert.Equal(10, pull.Items.Count);
         string mountMail = (string)p.Do(new MailPush { Title = "Mount", Body = "", Rewards = { new Reward(RewardKinds.Mount, "mount_scout_saucer", 1) } }).Payload!;
         p.Do(new MailClaim { MailId = mountMail });
@@ -261,7 +261,7 @@ public class FullGameSmokeTests
         p.Do(new AlienSetSquad { AlienTypeIds = { "alien_blorp" } });
         string lab = p.Build(ContentDb.LaboratoryId);
         p.Do(new AlienAssign { AlienTypeId = p.S.Aliens.Owned.Keys.Where(k => k != "alien_blorp").OrderBy(k => k, StringComparer.Ordinal).First(), BuildingUid = lab });
-        p.Do(new SummonPull { EventType = SummonEventType.Hero, Count = 10, Payment = SummonPayment.Tickets });
+        p.Do(new SummonPull { EventType = SummonEventType.Hero, Count = 10 });
         // a hero copy (heroes only come from the summon events; here a server mail stands in for a lucky draw)
         string heroMail = (string)p.Do(new MailPush { Title = "Hero", Body = "", Rewards = { new Reward(RewardKinds.Hero, "hero_star_knight", 1), new Reward(RewardKinds.Mount, "mount_scout_saucer", 1) } }).Payload!;
         p.Do(new MailClaim { MailId = heroMail });

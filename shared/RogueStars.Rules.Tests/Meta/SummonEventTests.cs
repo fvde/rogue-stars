@@ -21,12 +21,11 @@ public class SummonEventTests
         return (e, s);
     }
 
-    private static SummonPullResult Pull(GameEngine e, ref GameState s, SummonEventType t, int count, long now, SummonPayment pay = SummonPayment.Tickets)
+    private static SummonPullResult Pull(GameEngine e, ref GameState s, SummonEventType t, int count, long now)
     {
         var def = e.Content.SummonType(t)!;
-        if (pay == SummonPayment.Tickets) s.Wallet.Add(def.TicketCurrency, count);
-        else s.Wallet.Add(Currencies.Diamonds, count == 10 ? def.DiamondCost10 : def.DiamondCost1);
-        return (SummonPullResult)Ok(e, ref s, new SummonPull { EventType = t, Count = count, Payment = pay }, now).Payload;
+        s.Wallet.Add(def.TicketCurrency, count);
+        return (SummonPullResult)Ok(e, ref s, new SummonPull { EventType = t, Count = count }, now).Payload;
     }
 
     // ---- content & schedule ---------------------------------------------------------------------------------
@@ -150,7 +149,7 @@ public class SummonEventTests
     // ---- pulls, luck, duplicates ----------------------------------------------------------------------------
 
     [Fact]
-    public void Pull_SpendsTicketsOrDiamonds_PaysTokens_CountsPulls()
+    public void Pull_SpendsTicketsOnly_PaysTokens_CountsPulls()
     {
         var (e, s) = Unlocked();
         long now = TestHelpers.T0;
@@ -162,8 +161,10 @@ public class SummonEventTests
         Assert.Equal(0, Bal(s, def.TicketCurrency));
         Assert.Equal(10 * def.TokensPerPull, Bal(s, def.TokenCurrency));
         Assert.Equal(10, s.Summons.Events[Hero].Pulls);
-        Pull(e, ref s, Hero, 1, now, SummonPayment.Diamonds);
-        Assert.Equal(0, Bal(s, Currencies.Diamonds) - e.Content.EconomyConfig.StartingWallet[Currencies.Diamonds]);
+        // never Diamonds (owner, 2026-12-01): no tickets, no pull, however many Diamonds
+        s.Wallet.Add(Currencies.Diamonds, 100_000);
+        Assert.Contains("not enough", Fail(e, ref s, new SummonPull { EventType = Hero, Count = 1 }, now));
+        Pull(e, ref s, Hero, 1, now);
         Assert.Equal(11, s.Counter("summon_pulls_hero"));
         Assert.Contains("1 or 10", Fail(e, ref s, new SummonPull { EventType = Hero, Count = 5 }, now));
         Assert.Contains("event ended", Fail(e, ref s, new SummonPull { EventType = Hero, EventId = "hero@1" }, now));

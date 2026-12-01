@@ -9,7 +9,7 @@ namespace RogueStars.Rules.Systems
     /// Summon events (docs/design/summon-events.md): the way to get heroes and mounts. One hero event (6 days) and one mount
     /// event (3 days) at a time, each featuring one hero / mount from a deterministic global rotation
     /// (<see cref="SummonEventTypeDef.Rotation"/>); the player's first event of a type starts when its feature unlocks.
-    /// Pulls cost persistent tickets (or Diamonds) and pay exchange tokens; a Mythic (a flat 1.2%) is the featured hero / mount's
+    /// Pulls cost the event type's persistent tickets (never Diamonds) and pay exchange tokens; a Mythic (a flat 1.2%) is the featured hero / mount's
     /// batch of 50 shards, the rest is filler; the visible Luck meter is the fixed Mythic pity (100), carried to the next event of
     /// the type (pull system, docs/design/pull-system.md). Batches unlock the hero / mount or pay its shards (granters in
     /// HeroSystem / MountSystem). Per event: task lines counted from the event start, pull-count milestones, an exchange
@@ -360,13 +360,8 @@ namespace RogueStars.Rules.Systems
             var (def, prog) = Require(ctx, cmd.EventType);
             GameEngine.Require(string.IsNullOrEmpty(cmd.EventId) || cmd.EventId == prog.EventId, "event ended");
             GameEngine.Require(cmd.Count == 1 || cmd.Count == 10, "pull count must be 1 or 10");
-            if (cmd.Payment == SummonPayment.Tickets) ProgressionUtil.Spend(s, def.TicketCurrency, cmd.Count == 10 ? def.Gacha.TokenCost10 : def.Gacha.TokenCost1);
-            else
-            {
-                long dia = cmd.Count == 10 ? def.DiamondCost10 : def.DiamondCost1;
-                ProgressionUtil.Spend(s, Currencies.Diamonds, dia);
-                s.Count("diamonds_spent", dia);
-            }
+            // only the event's own pull currency (owner, 2026-12-01: no Diamonds here)
+            ProgressionUtil.Spend(s, def.TicketCurrency, cmd.Count == 10 ? def.Gacha.TokenCost10 : def.Gacha.TokenCost1);
 
             var pity = s.Summons.LuckFor(cmd.EventType);
             long triggersBefore = pity.MythicPityTriggers;

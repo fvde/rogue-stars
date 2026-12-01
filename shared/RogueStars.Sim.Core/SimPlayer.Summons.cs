@@ -35,12 +35,7 @@ namespace RogueStars.Sim
                 while (Bal(def.TicketCurrency) >= 10 && Ok(new SummonPull { EventType = type, Count = 10 })) UseTime(Timing.PullCommand);
                 while (Bal(def.TicketCurrency) >= 1 && Ok(new SummonPull { EventType = type, Count = 1 })) UseTime(Timing.PullCommand);
 
-                // Diamonds: spenders chase their target hero's event; whales also pull in mount events with what is left.
-                bool target = type == SummonEventType.Hero && prog.FeaturedId == TargetHero;
-                long cushion = type == SummonEventType.Hero ? (target ? 0 : long.MaxValue) : 5000;
-                if (Spend.MonthlyBudgetCents > 0 && cushion != long.MaxValue)
-                    while (Spendable(def.DiamondCost10 + cushion) && Ok(new SummonPull { EventType = type, Count = 10, Payment = SummonPayment.Diamonds }))
-                        UseTime(Timing.PullCommand);
+                // summons never take Diamonds (owner, 2026-12-01): spenders' tickets come from the event's Packs
 
                 SummonClaims(type, def); // milestones reached by the pulls
                 foreach (var id in type == SummonEventType.Hero ? HeroExchangeOrder : MountExchangeOrder)

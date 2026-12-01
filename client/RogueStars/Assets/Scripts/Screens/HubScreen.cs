@@ -232,10 +232,10 @@ namespace RogueStars.Client.Screens
             var k = new System.Text.StringBuilder().Append(_h).Append('|').Append(Shift).Append('|');
             foreach (var e in HubLayout.LeftRail(State, Content, Now)) k.Append(e.Id).Append(e.Label).Append(',');
             foreach (var e in HubLayout.RightRail(State, Content, Now)) k.Append(e.Id).Append(e.Label).Append(',');
-            k.Append(QuestCount()).Append('|').Append(Session.IsUnlocked(Features.Heroes) ? SummonView.HubBadge(State, Content, Now) : 0).Append('|');
+            k.Append(QuestCount()).Append('|').Append(SummonView.HubBadge(State, Content, Now, SummonEventType.Hero)).Append(SummonView.HubBadge(State, Content, Now, SummonEventType.Mount)).Append('|');
             foreach (var ev in HubLayout.LiveEvents(State, Content, Now)) k.Append(ev.OccurrenceId).Append(ev.Kind).Append(ev.Name).Append(ev.EndMs).Append(',');
             k.Append(Session.IsUnlocked(Features.Invasions)).Append('|').Append(OfferTimer().Length > 0).Append('|');
-            k.Append(ShopSystem.PassClaimables(State, Content, Now).Count).Append('|').Append(MailSystem.UnreadCount(State)).Append('|').Append(SummonLabel());
+            k.Append(ShopSystem.PassClaimables(State, Content, Now).Count).Append('|').Append(MailSystem.UnreadCount(State));
             return k.ToString();
         }
 
@@ -269,7 +269,8 @@ namespace RogueStars.Client.Screens
                 var r = Rail(e);
                 // one marker for "something to do here": the red "!" (owner, 2026-11-28), never a count
                 if (e.Id == "quests") r.Badge = QuestCount() > 0;
-                else if (e.Id == "summon") { r.Badge = SummonView.HubBadge(State, Content, Now) > 0; r.Label = SummonLabel(); }
+                else if (e.Id == "summon") r.Badge = SummonView.HubBadge(State, Content, Now, SummonEventType.Hero) > 0;
+                else if (e.Id == "summon_mount") r.Badge = SummonView.HubBadge(State, Content, Now, SummonEventType.Mount) > 0;
                 else if (e.Id == "mail") r.Badge = MailSystem.UnreadCount(State) > 0;
                 right.Add(r);
             }
@@ -314,17 +315,10 @@ namespace RogueStars.Client.Screens
                 case "fund": return KitArt.Get("icon_growth_fund") ?? HudArt.Icon("coin");
                 case "quests": return KitArt.Get("icon_quests") ?? ScreenArt.HubIcon("quests");
                 case "summon": return KitArt.Get("icon_hero_event") ?? SummonArt.Featured(SummonEventType.Hero, "");
+                case "summon_mount": return KitArt.Get("icon_mounts") ?? SummonArt.Featured(SummonEventType.Mount, "");
                 case "mail": return KitArt.Get("icon_mail") ?? ScreenArt.HubIcon("mail");
                 default: return KitArt.Get("icon_" + id) ?? ScreenArt.HubIcon(id);
             }
-        }
-
-        /// <summary>"Hero Event" / "Mount Event" by the first summon event on now (the board: "Hero Event").</summary>
-        private string SummonLabel()
-        {
-            if (!Session.IsUnlocked(Features.Heroes)) return "";
-            var types = SummonView.Available(State, Content);
-            return types.Count > 0 && types[0] == SummonEventType.Mount ? "Mount Event" : "Hero Event";
         }
 
         private void BuildRails()

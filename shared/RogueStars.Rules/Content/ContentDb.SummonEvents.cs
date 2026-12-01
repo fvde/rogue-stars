@@ -67,7 +67,6 @@ namespace RogueStars.Rules.Content
         /// <summary>Exchange token currency, <see cref="TokensPerPull"/> per pull.</summary>
         public string TokenCurrency;
         public long TokensPerPull = 10;
-        public long DiamondCost1, DiamondCost10;
         /// <summary>
         /// Tiers, pool and pity (the Signals' roll, docs/design/pull-system.md): a Common filler tier (resources, Signal tokens, a
         /// very rare Awaken Core) and the Mythic tier = the featured hero / mount batch of 50 shards, a flat 1.2%. The visible Luck
@@ -111,6 +110,28 @@ namespace RogueStars.Rules.Content
         /// <summary>Hero and mount summon events (Meta): rotation, pulls, Luck, tasks, milestones, exchange, pass, packs.</summary>
         public readonly SummonEventsConfig SummonEvents = new SummonEventsConfig();
 
+        /// <summary>
+        /// Each featured hero's and mount's event name (owner, 2026-12-01: every hero gets its own event): "Chef's Cosmic
+        /// Kitchen". Unknown ids fall back to "&lt;name&gt; Event" (<see cref="SummonEventName"/>).
+        /// </summary>
+        public readonly Dictionary<string, string> SummonEventNames = new Dictionary<string, string>
+        {
+            ["hero_star_knight"] = "Oath of the Star Knight", ["hero_chef"] = "Chef's Cosmic Kitchen",
+            ["hero_void_pirate"] = "Void Pirate Raid", ["hero_noodle_ninja"] = "Night of the Shadow Noodle",
+            ["hero_alchemist"] = "Prism Alchemy Fair", ["hero_sparkplug"] = "Sparkplug Overdrive",
+            ["hero_beast_tamer"] = "Beast Tamer's Roundup", ["hero_glacier_monk"] = "Nebula Monk's Retreat",
+            ["hero_hourglass_hermit"] = "Hourglass Hermit's Hour",
+            ["mount_scout_saucer"] = "Scout Saucer Launch", ["mount_magma_barge"] = "Magma Barge Run",
+            ["mount_toxic_hauler"] = "Siphon Hauler Haul", ["mount_star_lancer"] = "Star Lancer Charge",
+            ["mount_frost_frigate"] = "Frost Frigate Voyage", ["mount_rift_racer"] = "Rift Racer Grand Prix",
+            ["mount_aegis_walker"] = "Aegis Walker March", ["mount_hive_carrier"] = "Hive Carrier Swarm",
+            ["mount_chrono_skiff"] = "Chrono Skiff Drift",
+        };
+
+        /// <summary>The event name of a featured hero / mount (its own, or "&lt;name&gt; Event").</summary>
+        public string SummonEventName(string featuredId, string featuredName) =>
+            featuredId != null && SummonEventNames.TryGetValue(featuredId, out var n) ? n : (featuredName ?? featuredId) + " Event";
+
         public SummonEventTypeDef SummonType(SummonEventType t) => SummonEvents.Types.TryGetValue(t, out var d) ? d : null;
 
         partial void BuildSummonEvents()
@@ -152,7 +173,6 @@ namespace RogueStars.Rules.Content
             {
                 Type = SummonEventType.Hero, Name = "Hero Summon", Feature = Features.Heroes,
                 TicketCurrency = Currencies.HeroTickets, TokenCurrency = Currencies.HeroSigils, TokensPerPull = 10,
-                DiamondCost1 = 200, DiamondCost10 = 1800,
                 EpochMs = LiveOps.EpochMs, DurationMs = 6 * D, FirstEventMinMs = 4 * D,
                 PassProductId = "summon_pass_hero", AdPlacementId = "summon_ad_hero",
             };
@@ -205,7 +225,6 @@ namespace RogueStars.Rules.Content
             {
                 Type = SummonEventType.Mount, Name = "Mount Summon", Feature = Features.Mounts,
                 TicketCurrency = Currencies.MountTickets, TokenCurrency = Currencies.MountBolts, TokensPerPull = 10,
-                DiamondCost1 = 150, DiamondCost10 = 1350,
                 EpochMs = LiveOps.EpochMs, DurationMs = 3 * D, FirstEventMinMs = 2 * D,
                 PassProductId = "summon_pass_mount", AdPlacementId = "summon_ad_mount",
             };

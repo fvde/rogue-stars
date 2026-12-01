@@ -130,7 +130,9 @@ namespace RogueStars.Client.App
         {
             var list = new List<Entry>();
             if (Features.IsUnlocked(s, c, Features.Parts)) list.Add(new Entry("quests", "Quests", "!", "quests") { Icon = "quests" });
+            // hero and mount summons are separate events, each with its own entry (owner, 2026-12-01)
             if (Features.IsUnlocked(s, c, Features.Heroes)) list.Add(new Entry("summon", "Hero Event", "&", "summon") { Icon = "summon" });
+            if (Features.IsUnlocked(s, c, Features.Mounts)) list.Add(new Entry("summon_mount", "Mount Event", "&", "summon_mount") { Icon = "summon_mount" });
             // Mail from day 1, but not before the first run (the very first hub is PLAY and the Shop only, even with the welcome mail waiting).
             if (Features.IsUnlocked(s, c, Features.Parts)) list.Add(new Entry("mail", "Mail", "@", "mail") { Icon = "mail" });
             if (MoreScreens(s, c).Count > 0) list.Add(new Entry("more", "More", "+", null) { Icon = "more" });
@@ -161,7 +163,7 @@ namespace RogueStars.Client.App
         public static List<ScreenEntry> MoreScreens(GameState s, ContentDb c)
         {
             // parts: its inventory is on the Worm tab (the Runes button opens the screen), so day 1 stays PLAY + Worm.
-            var direct = new HashSet<string> { "portals", "settings", "worm", "parts", "city", "signals", "arena", "quests", "shop", "passes", "mail", "summon", "guild" };
+            var direct = new HashSet<string> { "portals", "settings", "worm", "parts", "city", "signals", "arena", "quests", "shop", "passes", "mail", "summon", "summon_mount", "guild" };
             var list = new List<ScreenEntry>();
             foreach (var e in ScreenCatalog.All)
             {

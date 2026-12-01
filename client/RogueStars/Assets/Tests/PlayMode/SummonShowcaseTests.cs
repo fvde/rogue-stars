@@ -83,7 +83,7 @@ namespace RogueStars.Client.PlayTests
             yield return Shot("summon_01_event_hub");
 
             SummonEventScreen.SkipAnimation = true;
-            hub.Pull(10, SummonPayment.Tickets, null);
+            hub.Pull(10, null);
             yield return Wait(0.6f);
             yield return Shot("summon_02_draw_10");
             Ui.Clear(_app.ModalLayer);

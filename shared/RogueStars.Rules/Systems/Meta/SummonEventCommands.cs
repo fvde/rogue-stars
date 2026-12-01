@@ -4,10 +4,8 @@ using RogueStars.Rules.Core;
 
 namespace RogueStars.Rules.Systems
 {
-    public enum SummonPayment { Tickets, Diamonds }
-
     /// <summary>
-    /// 1 or 10 pulls in the current event of a type, paid with its tickets or Diamonds. EventId (optional) must be the
+    /// 1 or 10 pulls in the current event of a type, paid with its tickets (its own pull currency only). EventId (optional) must be the
     /// current event's id (a client still showing an ended event gets "event ended"). Payload: <see cref="SummonPullResult"/>.
     /// </summary>
     [Serializable]
@@ -15,7 +13,6 @@ namespace RogueStars.Rules.Systems
     {
         public SummonEventType EventType;
         public int Count = 1;
-        public SummonPayment Payment;
         public string EventId;
     }
 

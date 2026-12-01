@@ -62,24 +62,27 @@ namespace RogueStars.Client.Tests
             var screen = Open(new SummonEventScreen());
             var ev = SummonEventSystem.CurrentEvent(S, C, SummonEventType.Hero, Now);
             var root = screen.Root;
-            Assert.That(FindText(root, "Title").text, Is.EqualTo(SummonView.FeaturedName(C, SummonEventType.Hero, ev.FeaturedId)));
+            Assert.That(FindText(root, "Title").text, Is.EqualTo(C.SummonEventName(ev.FeaturedId, SummonView.FeaturedName(C, SummonEventType.Hero, ev.FeaturedId))), "each hero event has its own name");
+            StringAssert.StartsWith(SummonView.FeaturedName(C, SummonEventType.Hero, ev.FeaturedId), FindText(root, "Owned").text);
             Assert.That(FindText(root, "Luck").text, Does.Contain("/" + SummonEventSystem.LuckMax(C, SummonEventType.Hero)));
             Assert.That(FindText(root, "LuckRule").text, Does.Contain("Luck is kept until the next hero summon event"));
             StringAssert.StartsWith("Time left", FindText(root, "TimeLeft").text);
-            foreach (var side in new[] { "Exchange", "Packs", "Pass", "Tasks" }) Assert.That(Find(root, "Side:" + side), Is.Not.Null, side);
+            foreach (var side in new[] { "exchange", "packs", "pass", "tasks" }) Assert.That(Find(root, "Side:" + side), Is.Not.Null, side);
+            Assert.That(root.GetComponentsInChildren<RectTransform>(true).Any(t => t.name == "Pill:tickets"), Is.True, "the ticket pill matches the home currencies");
             int milestones = root.GetComponentsInChildren<RectTransform>(true).Count(t => t.name.StartsWith("Milestone:"));
             Assert.That(milestones, Is.EqualTo(C.SummonType(SummonEventType.Hero).Milestones.Count));
             Assert.That(Find(root, "Draw:1"), Is.Not.Null);
             Assert.That(Find(root, "Draw:10"), Is.Not.Null);
-            // Both types once mounts are unlocked: the tabs switch.
-            Assert.That(Find(root, "Tab:Mount"), Is.Not.Null);
-            Find(root, "Tab:Mount").onClick.Invoke();
-            Assert.That(screen.Type, Is.EqualTo(SummonEventType.Mount));
-            Assert.That(FindText(root, "LuckRule").text, Does.Contain("mount"));
+            // Hero and mount are separate events now: no type tabs, the mount event is its own screen.
+            Assert.That(Find(root, "Tab:Mount"), Is.Null);
+            var mount = Open(new SummonEventScreen(SummonEventType.Mount));
+            Assert.That(mount.Type, Is.EqualTo(SummonEventType.Mount));
+            Assert.That(FindText(mount.Root, "LuckRule").text, Does.Contain("mount"));
+            Assert.That(HubLayout.RightRail(S, C, _f.Service.NowMs).Any(e => e.Id == "summon_mount" && e.ScreenId == "summon_mount"), Is.True);
         }
 
         [Test]
-        public void Draws_PayTicketsFirst_ThenDiamonds_AndRevealEveryResult()
+        public void Draws_PayTicketsOnly_AndRevealEveryResult()
         {
             UnlockAll();
             var def = C.SummonType(SummonEventType.Hero);
@@ -94,9 +97,11 @@ namespace RogueStars.Client.Tests
             Assert.That(modal, Is.Not.Null);
             Assert.That(modal.GetComponentsInChildren<RectTransform>(true).Count(t => t.name.StartsWith("Card:")), Is.EqualTo(10));
             Assert.That(FindText(modal, "LuckAfter").text, Does.Contain("Luck"));
-            // Out of tickets: the draw shows its Diamond price.
+            // Out of tickets: the draw stays priced in tickets and cannot be pressed, Diamonds never pay.
+            S.Wallet.Add(Currencies.Diamonds, 100000);
             screen.Rebuild();
-            Assert.That(FindText(Find(screen.Root, "Draw:1").transform, "Count").text, Is.EqualTo(Fmt.Num(def.DiamondCost1)));
+            Assert.That(FindText(Find(screen.Root, "Draw:1").transform, "Count").text, Is.EqualTo("1 Crest"));
+            Assert.That(Find(screen.Root, "Draw:1").interactable, Is.False);
         }
 
         [Test]

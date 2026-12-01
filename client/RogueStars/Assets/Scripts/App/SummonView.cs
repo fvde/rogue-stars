@@ -52,13 +52,9 @@ namespace RogueStars.Client.App
             return def == null ? 0 : ShopSystem.AdViewsLeft(s, c, def.AdPlacementId, now);
         }
 
-        /// <summary>Hub entry badge: everything waiting in both events.</summary>
-        public static int HubBadge(GameState s, ContentDb c, long now)
-        {
-            int n = 0;
-            foreach (var t in Available(s, c)) n += SummonEventSystem.BadgeCount(s, c, t, now) + PacksBadge(s, c, t, now);
-            return n;
-        }
+        /// <summary>A hub entry's badge: everything waiting in that event type (0 while it is not available).</summary>
+        public static int HubBadge(GameState s, ContentDb c, long now, SummonEventType t) =>
+            Available(s, c).Contains(t) ? SummonEventSystem.BadgeCount(s, c, t, now) + PacksBadge(s, c, t, now) : 0;
 
         /// <summary>Screen a task's GO button opens (runs for fights, levels and mini-games; the Shop for pulls).</summary>
         public static string GoScreen(SummonTaskLineDef line) =>
@@ -109,7 +105,6 @@ namespace RogueStars.Client.App
         public static bool PaysWithTickets(GameState s, SummonEventTypeDef def, int count) =>
             s.Wallet.Get(def.TicketCurrency) >= (count == 10 ? def.Gacha.TokenCost10 : def.Gacha.TokenCost1);
 
-        public static long DiamondCost(SummonEventTypeDef def, int count) => count == 10 ? def.DiamondCost10 : def.DiamondCost1;
 
         /// <summary>Exchange item limit caption: "Event limit 1/3".</summary>
         public static string LimitText(SummonEventProgress p, SummonExchangeItemDef x) =>

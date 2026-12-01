@@ -69,8 +69,12 @@ public class EconomyLongHaulTests
     /// <summary>
     /// Weeks until the focus hero reaches 10★ through hero summon events: every event pays <c>HeroEventPulls</c> tickets
     /// (F2P model), all pulled; pull-count milestones claimed; exchange tokens saved for the focus hero's events (its copy,
-    /// then its shards); shards spent on unlock / stars. A spender adds Diamond 10-pulls in the focus hero's events.
+    /// then its shards); shards spent on unlock / stars. A spender adds bought tickets (event Packs; summons never take
+    /// Diamonds) in the focus hero's events, at <see cref="PackDiamondsPerTicket"/> of its money per ticket.
     /// </summary>
+    /// <summary>The spender model's ticket price in Diamond-equivalent money (the old Diamond price of a hero pull).</summary>
+    private const long PackDiamondsPerTicket = 180;
+
     private static double WeeksToFocus10(long seed, long diamondsPerDay, int maxWeeks = 260)
     {
         var m = C.EconomyConfig.F2p;
@@ -89,11 +93,11 @@ public class EconomyLongHaulTests
             while (s.Wallet.Get(def.TicketCurrency) >= 10) Exec(new SummonPull { EventType = SummonEventType.Hero, Count = 10 });
             while (s.Wallet.Get(def.TicketCurrency) >= 1) Exec(new SummonPull { EventType = SummonEventType.Hero, Count = 1 });
             if (focus)
-                while (budget >= def.DiamondCost10)
+                while (budget >= 10 * PackDiamondsPerTicket)
                 {
-                    budget -= def.DiamondCost10;
-                    s.Wallet.Add(Currencies.Diamonds, def.DiamondCost10);
-                    Exec(new SummonPull { EventType = SummonEventType.Hero, Count = 10, Payment = SummonPayment.Diamonds });
+                    budget -= 10 * PackDiamondsPerTicket;
+                    s.Wallet.Add(def.TicketCurrency, 10);
+                    Exec(new SummonPull { EventType = SummonEventType.Hero, Count = 10 });
                 }
             foreach (var ms in def.Milestones)
                 if (SummonEventSystem.MilestoneClaimable(s.Summons.Events[SummonEventType.Hero], ms)) Exec(new SummonMilestoneClaim { EventType = SummonEventType.Hero, Pulls = ms.Pulls });

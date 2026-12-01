@@ -15,9 +15,10 @@ namespace RogueStars.Client.Screens
 {
     /// <summary>
     /// Summon event hub (docs/design/summon-events.md): the featured hero / mount centre stage under a spotlight, time left,
-    /// currencies, the Luck meter with its rule, the pull-count milestone track, Skip Animation, 1× / 10× Draw (tickets, or
-    /// Diamonds when tickets are short), and the side column: Exchange Shop, Packs, Pass, Tasks with badges. Hero and mount
-    /// events switch with the tabs under the top bar. Opened from the hub's left column ("Summon").
+    /// the event's name (each hero / mount has its own), its pull currencies as the home's pills, the Luck meter with its rule,
+    /// the pull-count milestone track, Skip Animation, 1× / 10× Draw (the event's tickets only, never Diamonds) and the home's
+    /// side rail: Exchange, Packs, Pass, Tasks with badges. Hero and mount events are separate screens (owner, 2026-12-01),
+    /// each with its own entry on the hub.
     /// </summary>
     public sealed class SummonEventScreen : UiScreen
     {
@@ -36,12 +37,6 @@ namespace RogueStars.Client.Screens
 
         private SummonEventTypeDef Def => Content.SummonType(Type);
 
-        public override void OnShow()
-        {
-            var avail = SummonView.Available(State, Content);
-            if (avail.Count > 0 && !avail.Contains(Type)) { Type = avail[0]; Rebuild(); }
-        }
-
         protected override void Build(RectTransform body)
         {
             var def = Def;
@@ -57,30 +52,14 @@ namespace RogueStars.Client.Screens
                 return;
             }
             string featuredName = SummonView.FeaturedName(Content, Type, ev.FeaturedId);
-            SummonKit.TopBar(body, featuredName, null,
-                ("diamond", State.Wallet.Get(Currencies.Diamonds), "diamonds"),
-                (SummonArt.IconOfCurrency(def.TokenCurrency), State.Wallet.Get(def.TokenCurrency), "tokens"),
-                (SummonArt.IconOfCurrency(def.TicketCurrency), State.Wallet.Get(def.TicketCurrency), "tickets"));
-            var avail = SummonView.Available(State, Content);
-            if (avail.Count > 1) TypeTabs(body, avail);
-            float stageH = Mathf.Max(1150, BodyFrame.rect.height - 112 - (avail.Count > 1 ? 76 + 18 : 0) - 18 - 48);
+            // the event's own name (owner, 2026-12-01: every hero has its event) and its pull currencies as the home's pills
+            var bar = SummonKit.TopBar(body, Content.SummonEventName(ev.FeaturedId, featuredName), null);
+            CurrencyPills(bar, def);
+            float stageH = Mathf.Max(1150, BodyFrame.rect.height - 112 - 18 - 48);
             float stageW = Mathf.Max(640, BodyFrame.rect.width - 48);
             Stage(body, def, ev, prog, stageW, stageH);
             BuildFooter(def, ev);
         }
-
-        private void TypeTabs(RectTransform body, List<SummonEventType> avail)
-        {
-            var row = Ui.Row(body, 76, 10, null, 0, "TypeTabs");
-            foreach (var t in avail)
-            {
-                var tt = t;
-                var face = tt == Type ? SummonArt.Accent(tt) : SummonKit.Plum;
-                Ui.Button(row, Content.SummonType(tt).Name, () => { Type = tt; Rebuild(); }, face, -1, 76, true, 30).name = "Tab:" + tt;
-            }
-        }
-
-        // ---- stage ---------------------------------------------------------------------------------------------
 
         private void Stage(RectTransform body, SummonEventTypeDef def, SummonEventInfo ev, SummonEventProgress prog, float width, float height)
         {
@@ -103,18 +82,22 @@ namespace RogueStars.Client.Screens
             var time = SummonKit.Chunky(stage.transform, "", 34, Color.white, TextAnchor.MiddleLeft, "TimeLeft");
             SummonKit.Place(time, new Vector2(0, 1), new Vector2(30, -24), new Vector2(620, 50));
             Live(time, () => SummonView.TimeLeft(ev.EndMs, Now));
-            var owned = SummonKit.Chunky(stage.transform, OwnedLine(ev.FeaturedId), 28, Theme.Hex(0xE8DAFF), TextAnchor.MiddleLeft, "Owned");
+            var owned = SummonKit.Chunky(stage.transform, SummonView.FeaturedName(Content, Type, ev.FeaturedId) + " · " + OwnedLine(ev.FeaturedId), 28, Theme.Hex(0xE8DAFF), TextAnchor.MiddleLeft, "Owned");
             SummonKit.Place(owned, new Vector2(0, 1), new Vector2(30, -74), new Vector2(620, 44));
 
-            // side column
-            var side = Ui.Column(stage.transform, 22, 12, new Color(0.1f, 0.06f, 0.2f, 0.72f), "SideColumn");
-            SummonKit.Place(side, new Vector2(1, 1), new Vector2(-22, -190), new Vector2(190, 4 * 206 + 24));
-            side.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
-            side.GetComponent<VerticalLayoutGroup>().childForceExpandWidth = false;
-            SummonKit.SideButton(side, "exchange", "Exchange", 0, () => App.Router.Push(new SummonExchangeScreen(Type)), 160);
-            SummonKit.SideButton(side, "packs", "Packs", SummonView.PacksBadge(State, Content, Type, Now), () => PacksSheet(), 160);
-            SummonKit.SideButton(side, "pass", "Pass", SummonView.PassBadge(State, Content, Type, Now), () => App.Router.Push(new SummonPassScreen(Type)), 160);
-            SummonKit.SideButton(side, "tasks", "Tasks", SummonView.TaskBadge(State, Content, Type, Now), () => TasksSheet(), 160);
+            // the home's side rail (owner, 2026-12-01: the same look and feel): Exchange, Packs, Pass, Tasks with red "!" badges
+            var entries = new List<KitV2.RailEntry>
+            {
+                new KitV2.RailEntry { Name = "Side:exchange", Label = "Exchange", Icon = SummonArt.Icon("exchange"), OnClick = () => App.Router.Push(new SummonExchangeScreen(Type)) },
+                new KitV2.RailEntry { Name = "Side:packs", Label = "Packs", Icon = SummonArt.Icon("packs"), Badge = SummonView.PacksBadge(State, Content, Type, Now) > 0, OnClick = () => PacksSheet() },
+                new KitV2.RailEntry { Name = "Side:pass", Label = "Pass", Icon = SummonArt.Icon("pass"), Badge = SummonView.PassBadge(State, Content, Type, Now) > 0, OnClick = () => App.Router.Push(new SummonPassScreen(Type)) },
+                new KitV2.RailEntry { Name = "Side:tasks", Label = "Tasks", Icon = SummonArt.Icon("tasks"), Badge = SummonView.TaskBadge(State, Content, Type, Now) > 0, OnClick = () => TasksSheet() },
+            };
+            var railHolder = Ui.Rect(stage.transform, "SideRail");
+            railHolder.anchorMin = railHolder.anchorMax = railHolder.pivot = new Vector2(1, 1);
+            railHolder.sizeDelta = new Vector2(KitV2.RailWidth, KitV2.RailHeight(entries));
+            railHolder.anchoredPosition = new Vector2(-22, -170);
+            KitV2.SideRail(railHolder, "Rail", 0, 0, entries, null);
 
             // Luck gem, meter and rule
             float luckY = 330;
@@ -207,24 +190,30 @@ namespace RogueStars.Client.Screens
             if (ev != null)
             {
                 var next = SummonEventSystem.NextEvent(State, Content, Type, Now);
-                var nt = Ui.Label(bottom, next == null ? "" : "Next: " + SummonView.FeaturedName(Content, Type, next.FeaturedId), Theme.FontSmall, Theme.Hex(0xB8A8E0), TextAnchor.MiddleRight, "Next");
+                var nt = Ui.Label(bottom, next == null ? "" : "Next: " + Content.SummonEventName(next.FeaturedId, SummonView.FeaturedName(Content, Type, next.FeaturedId)), Theme.FontSmall, Theme.Hex(0xB8A8E0), TextAnchor.MiddleRight, "Next");
                 Ui.Size(nt, -1, 110, 1);
             }
         }
 
         private void DrawButton(Transform row, SummonEventTypeDef def, SummonEventInfo ev, int count)
         {
-            bool tickets = SummonView.PaysWithTickets(State, def, count);
+            // the event's pull currency only (owner, 2026-12-01: never Diamonds); short = disabled, the cost in red
+            bool can = SummonView.PaysWithTickets(State, def, count);
             long need = count == 10 ? def.Gacha.TokenCost10 : def.Gacha.TokenCost1;
-            long dia = SummonView.DiamondCost(def, count);
-            bool can = tickets || State.Wallet.Get(Currencies.Diamonds) >= dia;
-            string caption = count + "× Draw";
-            var face = tickets ? SummonKit.Lime : Theme.Premium;
-            // SM2: the cost ("1 Crest", "10 Crests"); red when the balance is short (the balance is in the top bar)
-            var b = SummonKit.ActionButton(row, caption, tickets ? SummonArt.IconOfCurrency(def.TicketCurrency) : "diamond",
-                tickets ? TicketCost(need, def.TicketCurrency) : Fmt.Num(dia),
-                () => Pull(count, tickets ? SummonPayment.Tickets : SummonPayment.Diamonds, ev.Id), face, -1, 150, can, "Draw:" + count);
+            var b = SummonKit.ActionButton(row, count + "× Draw", SummonArt.IconOfCurrency(def.TicketCurrency), TicketCost(need, def.TicketCurrency),
+                () => Pull(count, ev.Id), SummonKit.Lime, -1, 150, can, "Draw:" + count);
             if (!can) MarkShort(b);
+        }
+
+        /// <summary>The event's pull currencies as the home's pills: its tickets (the green "+" opens its Packs) and its exchange tokens.</summary>
+        private void CurrencyPills(RectTransform bar, SummonEventTypeDef def)
+        {
+            const float w = 230, gap = 14;
+            var holder = Ui.Rect(bar, "Pills");
+            Ui.Size(holder, 2 * w + gap, 69, 0, 0);
+            KitV2.CurrencyPill(holder, 0, 0, w, KitV2.CurrencyIcon(def.TicketCurrency), Fmt.Num(State.Wallet.Get(def.TicketCurrency)), () => PacksSheet(), "Pill:tickets");
+            KitV2.CurrencyPill(holder, w + gap, 0, w, KitV2.CurrencyIcon(def.TokenCurrency), Fmt.Num(State.Wallet.Get(def.TokenCurrency)),
+                () => App.Router.Push(new SummonExchangeScreen(Type)), "Pill:tokens");
         }
 
         /// <summary>"1 Crest" / "10 Crests" (the event type's pull currency).</summary>
@@ -235,9 +224,9 @@ namespace RogueStars.Client.Screens
             foreach (var t in b.GetComponentsInChildren<TMP_Text>(true)) if (t.name == "Count") t.color = Theme.Bad;
         }
 
-        public void Pull(int count, SummonPayment pay, string eventId)
+        public void Pull(int count, string eventId)
         {
-            Run(new SummonPull { EventType = Type, Count = count, Payment = pay, EventId = eventId }, r =>
+            Run(new SummonPull { EventType = Type, Count = count, EventId = eventId }, r =>
             {
                 if (!r.Ok) return;
                 var result = r.Payload as SummonPullResult ?? (r.Payload as JToken)?.ToObject<SummonPullResult>(ClientJson.WireSerializer);
@@ -269,15 +258,14 @@ namespace RogueStars.Client.Screens
                 foreach (int n in new[] { 1, 10 })
                 {
                     int count = n;
-                    bool tickets = SummonView.PaysWithTickets(State, def, count);
                     o.Again.Add(new RevealAction
                     {
                         Caption = "Draw ×" + n, Name = "Again:" + n,
-                        Icon = tickets ? SummonArt.IconOfCurrency(def.TicketCurrency) : "diamond",
-                        Cost = tickets ? TicketCost(count == 10 ? def.Gacha.TokenCost10 : def.Gacha.TokenCost1, def.TicketCurrency) : Fmt.Num(SummonView.DiamondCost(def, count)),
-                        Can = tickets || State.Wallet.Get(Currencies.Diamonds) >= SummonView.DiamondCost(def, count),
-                        Face = tickets ? SummonKit.Lime : Theme.Premium,
-                        OnClick = () => Pull(count, tickets ? SummonPayment.Tickets : SummonPayment.Diamonds, result.EventId),
+                        Icon = SummonArt.IconOfCurrency(def.TicketCurrency),
+                        Cost = TicketCost(count == 10 ? def.Gacha.TokenCost10 : def.Gacha.TokenCost1, def.TicketCurrency),
+                        Can = SummonView.PaysWithTickets(State, def, count),
+                        Face = SummonKit.Lime,
+                        OnClick = () => Pull(count, result.EventId),
                     });
                 }
             }
