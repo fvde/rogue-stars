@@ -849,22 +849,33 @@ namespace RogueStars.Client.Screens
 
         // the two heads on the side view, centred right above the fruit they fight over (owner, 2026-12-01): the worm left (it
         // looks right), the Mossling right (it looks left); width per pixel of the cutouts so both expressions keep one scale
-        private const float HeadPx = 1.2f;
-        private Vector2 SideFruit => new Vector2(0, (0.5f - 0.42f) * _H);
-        private Vector2 WormHeadAt => SideFruit + new Vector2(-235, 400);
-        private Vector2 MossHeadAt => SideFruit + new Vector2(245, 410);
+        // (owner: heads big enough that their cut-off ends leave the screen, the stump and fruit low)
+        private const float HeadPx = 1.5f;
+        private Vector2 _sideFruit;
+        private Vector2 SideFruit => _sideFruit;
+        // side by side, never overlapping (owner): the worm's face ends where the Mossling's begins
+        private Vector2 WormHeadAt => SideFruit + new Vector2(-300, 470);
+        private Vector2 MossHeadAt => SideFruit + new Vector2(345, 480);
+
+        /// <summary>The side view, zoomed and lowered so the stump and the fruit sit near the bottom of the screen.</summary>
+        private void SideCover()
+        {
+            var bg = Cover("stump_side", 1.3f);
+            bg.anchoredPosition = new Vector2(0, -_H * 0.15f) * _k; // as low as the picture's extra height allows
+            _sideFruit = At(bg, 0.5f, 0.42f);
+        }
 
         private void SideCamera(float z, float t, float tremble)
         {
             _layer.localScale = new Vector3(z, z, 1);
-            var focus = SideFruit + new Vector2(0, 260);
+            var focus = SideFruit + new Vector2(0, 500);
             _layer.anchoredPosition = (-focus * (z - 1) + new Vector2(Noise(t * 30, 3), Noise(t * 30, 4)) * tremble) * _k;
         }
 
         // 4A. Rage: the side view; the worm and the Mossling glare at each other over the fruit. A dramatic zoom, a tremble.
         private void Rage()
         {
-            Cover("stump_side", 1.0f);
+            SideCover();
             var worm = Add("worm_rage", WormHeadAt.x, WormHeadAt.y, 434 * HeadPx);
             var moss = Add("mossling_rage", MossHeadAt.x, MossHeadAt.y, 472 * HeadPx);
             On(t =>
@@ -873,17 +884,17 @@ namespace RogueStars.Client.Screens
                 float tr = 5 + 4 * Seg(t, 0.4f, AliensDurations[3]);
                 Put(worm, WormHeadAt.x - 140 * (1 - s) + Noise(t * 26, 5) * tr, WormHeadAt.y + Noise(t * 26, 6) * tr, 0, 1);
                 Put(moss, MossHeadAt.x + 140 * (1 - s) + Noise(t * 26, 7) * tr, MossHeadAt.y + Noise(t * 26, 8) * tr, 0, 1);
-                SideCamera(Mathf.Lerp(1, 1.14f, Ease.OutCubic(Seg(t, 0.15f, 0.9f))), t, 3);
+                SideCamera(Mathf.Lerp(1, 1.06f, Ease.OutCubic(Seg(t, 0.15f, 0.9f))), t, 3);
             });
         }
 
         // 4B. Friendship: in an instant both get huge heart eyes; hearts burst out of them and float up.
         private void Friendship()
         {
-            Cover("stump_side", 1.0f);
+            SideCover();
             var worm = Add("worm_hearts", WormHeadAt.x, WormHeadAt.y, 454 * HeadPx);
             var moss = Add("mossling_hearts", MossHeadAt.x, MossHeadAt.y, 488 * HeadPx);
-            var bursts = new[] { Add("heart_burst", WormHeadAt.x + 20, WormHeadAt.y + 380, 520), Add("heart_burst", MossHeadAt.x - 20, MossHeadAt.y + 400, 520) };
+            var bursts = new[] { Add("heart_burst", WormHeadAt.x + 20, WormHeadAt.y + 470, 560), Add("heart_burst", MossHeadAt.x - 20, MossHeadAt.y + 490, 560) };
             string[] kinds = { "heart_large", "heart_small", "heart_left" };
             var hearts = new List<(RectTransform rt, Vector2 from, float delay, float drift)>();
             for (int i = 0; i < 8; i++)
@@ -909,7 +920,7 @@ namespace RogueStars.Client.Screens
                     Put(h.rt, h.from.x + h.drift * u + Mathf.Sin(t * 4 + h.delay * 9) * 18, h.from.y + 520 * Ease.OutCubic(u), Mathf.Sin(t * 3 + h.delay) * 10,
                         0.6f + 0.6f * Ease.OutBack(Seg(u, 0, 0.3f)), 1 - u * u);
                 }
-                SideCamera(1.14f, t, 0);
+                SideCamera(1.06f, t, 0);
             });
         }
 

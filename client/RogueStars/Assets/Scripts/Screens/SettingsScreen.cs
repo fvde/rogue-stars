@@ -74,6 +74,19 @@ namespace RogueStars.Client.Screens
             Sec(storyCard, "Story");
             Nt(storyCard, "How your worm came to the planet.");
             Btn(storyCard, "Watch the story", () => App.Router.Push(new StoryScreen()), Theme.Accent, -1, "WatchStory");
+            // the unlock stories, once their unlock happened (owner, 2026-12-01: every unlocked animation can be watched again)
+            var stories = new (string feature, StoryKind kind, string label)[]
+            {
+                (Features.Parts, StoryKind.Parts, "Watch: Worm Parts"),
+                (Features.WormLevel, StoryKind.Biomass, "Watch: Worm Levels"),
+                (Features.Aliens, StoryKind.Aliens, "Watch: Aliens"),
+            };
+            foreach (var st in stories)
+            {
+                if (!Features.IsUnlocked(State, Content, st.feature)) continue;
+                var kind = st.kind;
+                Btn(storyCard, st.label, () => App.Router.Push(new StoryScreen(kind)), Theme.Accent, -1, "WatchStory:" + kind);
+            }
 
             // Owner dev tools: offline in the editor/development builds, online only when the server's allowlist says so (session devTools).
             var tools = Session.Service?.DevTools;

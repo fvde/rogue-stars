@@ -2,6 +2,7 @@ using System.Linq;
 using NUnit.Framework;
 using RogueStars.Client.Screens;
 using RogueStars.Client.UiKit;
+using RogueStars.Rules.Systems;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -71,6 +72,23 @@ namespace RogueStars.Client.Tests
             Assert.That(b.gameObject.activeInHierarchy, Is.True);
             b.onClick.Invoke();
             Assert.That(_f.App.Router.Current, Is.InstanceOf<StoryScreen>());
+        }
+
+        [Test]
+        public void Settings_OffersEveryUnlockedStory_AndNoLockedOne()
+        {
+            var st = _f.Service.State;
+            st.Onboarding.Unlocked[Features.Parts] = 1;
+            st.Onboarding.Unlocked[Features.Aliens] = 1;
+            st.Onboarding.Unlocked.Remove(Features.WormLevel);
+            st.Flags.Remove(Features.DevUnlockAllFlag);
+            _f.App.Router.Push(new SettingsScreen());
+            var root = _f.App.Router.Current.Root;
+            Assert.That(Named<Button>(root, "WatchStory:" + StoryKind.Parts), Is.Not.Null);
+            Assert.That(Named<Button>(root, "WatchStory:" + StoryKind.Aliens), Is.Not.Null);
+            Assert.That(Named<Button>(root, "WatchStory:" + StoryKind.Biomass), Is.Null, "Worm Levels are still locked");
+            Named<Button>(root, "WatchStory:" + StoryKind.Aliens).onClick.Invoke();
+            Assert.That(((StoryScreen)_f.App.Router.Current).Kind, Is.EqualTo(StoryKind.Aliens));
         }
 
         [Test]
