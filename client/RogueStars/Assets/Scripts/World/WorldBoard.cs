@@ -184,7 +184,7 @@ namespace RogueStars.Client.World
         /// </summary>
         public bool Globe;
         /// <summary>Globe radius (world units), how far above the globe's front the worm's spot sits, the camera's pitch.</summary>
-        public float GlobeRadius = 13f, GlobeTilt = 18f, GlobePitch = 36f, GlobeDistance = 24f, GlobeZoom = 1.3f;
+        public float GlobeRadius = 16f, GlobeTilt = 18f, GlobePitch = 36f, GlobeDistance = 24f, GlobeZoom = 1.3f;
         private GameObject _globe;
         private Light _sun;
         /// <summary>The ground pass (globe, tile slabs, sun) on its own layer and camera, drawn before the standing sprites.</summary>
@@ -206,7 +206,7 @@ namespace RogueStars.Client.World
         }
 
         /// <summary>The camera's angle over the ground at the worm's spot (owner, 2026-12-01: 45°, the isometric view's angle).</summary>
-        public float GlobeView = 45f;
+        public float GlobeView = 60f;
 
         private Vector3 GlobeCameraPos
         {
