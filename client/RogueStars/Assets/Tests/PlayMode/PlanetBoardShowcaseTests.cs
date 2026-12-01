@@ -66,6 +66,21 @@ namespace RogueStars.Client.PlayTests
             yield return Shot("planet");
             for (int i = 0; i < 6; i++) yield return Frame();
 
+            // gestures (owner, 2026-12-01): a drag moves the camera around the planet at its fixed angle (the point under the
+            // finger follows it), a pinch moves it closer / further
+            var hs = screen.HolderSize;
+            var mid = hs / 2;
+            foreach (var step in new[] { new Vector2(-25, 0), new Vector2(25, 0), new Vector2(25, 0), new Vector2(-25, 0), new Vector2(0, 25), new Vector2(0, -25), new Vector2(0, -25), new Vector2(0, 25) })
+            {
+                for (int i = 0; i < 12; i++) { screen.MoveView(mid, mid + step, 1); yield return Frame(); }
+                Debug.Log("[Planet] drag " + step + " cam " + screen.CameraCentre);
+            }
+            for (int i = 0; i < 14; i++) { screen.MoveView(mid, mid, 1.04f); yield return Frame(); }
+            Debug.Log("[Planet] pinch in: distance " + screen.World.GlobeDistance);
+            for (int i = 0; i < 28; i++) { screen.MoveView(mid, mid, 1 / 1.04f); yield return Frame(); }
+            Debug.Log("[Planet] pinch out: distance " + screen.World.GlobeDistance);
+            for (int i = 0; i < 14; i++) { screen.MoveView(mid, mid, 1.04f); yield return Frame(); }
+
             // the worm walks: the planet turns under it
             for (int roll = 0; roll < 4; roll++)
             {
@@ -85,8 +100,7 @@ namespace RogueStars.Client.PlayTests
 
             // a pan sideways and back: the camera moves, the planet turns
             var holder = new Vector2(540, 1200);
-            for (int i = 0; i < 24; i++) { screen.MoveView(new Vector2(270, 600), new Vector2(270 - 14, 600), 1); yield return Frame(); }
-            for (int i = 0; i < 24; i++) { screen.MoveView(new Vector2(270, 600), new Vector2(270 + 14, 600), 1); yield return Frame(); }
+
             Debug.Log("[Planet] frames " + _frame);
         }
 

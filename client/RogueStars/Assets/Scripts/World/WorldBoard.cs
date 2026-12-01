@@ -222,8 +222,24 @@ namespace RogueStars.Client.World
             pos = GlobeCentre + normal * R;
         }
 
-        /// <summary>The camera's angle over the ground at the worm's spot (owner, 2026-12-01: 45°, the isometric view's angle).</summary>
+        /// <summary>The camera's angle over the ground at the worm's spot (owner, 2026-12-01: 60°).</summary>
         public float GlobeView = 60f;
+        /// <summary>The camera's turn around the worm's spot (degrees; drag sideways).</summary>
+        public float GlobeYaw;
+        /// <summary>The camera distance the lens is sized for: pinching changes <see cref="GlobeDistance"/> and the view gets closer / further.</summary>
+        public const float GlobeLensDistance = 24f;
+        public const float MinGlobeView = 25, MaxGlobeView = 85, MinGlobeDistance = 12, MaxGlobeDistance = 45;
+
+        /// <summary>
+        /// The player's gestures on the globe (owner, 2026-12-01): a drag orbits the camera around the worm's spot (sideways turns
+        /// it, up / down tilts the viewing angle), the spot itself stays; a pinch moves the camera closer to or further from the planet.
+        /// </summary>
+        public void OrbitGlobe(float yawDegrees, float viewDegrees, float zoom)
+        {
+            GlobeYaw = Mathf.Repeat(GlobeYaw + yawDegrees + 180, 360) - 180;
+            GlobeView = Mathf.Clamp(GlobeView + viewDegrees, MinGlobeView, MaxGlobeView);
+            GlobeDistance = Mathf.Clamp(GlobeDistance / Mathf.Max(0.01f, zoom), MinGlobeDistance, MaxGlobeDistance);
+        }
 
         private Vector3 GlobeCameraPos
         {
@@ -242,7 +258,7 @@ namespace RogueStars.Client.World
         {
             Cam.orthographic = false;
             float halfH = Width * GlobeZoom / Mathf.Max(0.01f, Cam.aspect) / 2;
-            Cam.fieldOfView = 2 * Mathf.Atan(halfH / GlobeDistance) * Mathf.Rad2Deg;
+            Cam.fieldOfView = 2 * Mathf.Atan(halfH / GlobeLensDistance) * Mathf.Rad2Deg; // a fixed lens: the distance is the zoom
             Cam.nearClipPlane = 0.3f;
             Cam.farClipPlane = 300;
             if (_vignette != null) _vignette.gameObject.SetActive(false);
@@ -301,7 +317,7 @@ namespace RogueStars.Client.World
             var focus = GridOf(_flatCentre);
             Reanchor(focus);
             GroundFrame(focus, out var spot, out var sn, out var sx, out var sy);
-            var ahead = (sx + sy).normalized;
+            var ahead = Quaternion.AngleAxis(GlobeYaw, sn) * (sx + sy).normalized; // turned by the player's drag
             float va = GlobeView * Mathf.Deg2Rad;
             var camPos = spot + (Mathf.Sin(va) * sn - Mathf.Cos(va) * ahead).normalized * GlobeDistance;
             var look = spot + ahead * 1.6f;
