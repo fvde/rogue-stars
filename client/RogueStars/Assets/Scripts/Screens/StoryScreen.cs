@@ -828,8 +828,8 @@ namespace RogueStars.Client.Screens
 
         // the camera that carries panel 1 into panel 2 (owner, 2026-12-01): it pushes past the worm in the foreground into
         // the valley until the worm has left the frame; the building panel starts on exactly this shot
-        private const float PushZ = 1.4f;
-        private static readonly Vector2 PushFocus = new Vector2(0, 600);
+        private const float PushZ = 1.5f;
+        private static readonly Vector2 PushFocus = new Vector2(0, 270); // as low (towards the city) as still takes the worm out of frame
 
         // 1. The vision: close to the camera, the worm in a construction helmet far too big studies its city blueprint,
         // bouncing with excitement (face and blueprint in view); then the camera pushes into the empty valley past it.
@@ -842,8 +842,8 @@ namespace RogueStars.Client.Screens
             {
                 float b = Mathf.Abs(Mathf.Sin(t * 5.2f));
                 Put(worm, at.x, at.y + 26 * b, Mathf.Sin(t * 2.6f) * 2, 1, 1, 1 - 0.04f * (1 - b));
-                float push = Ease.InOutSine(Seg(t, 1.3f, CityDurations[0]));
-                Cam(Mathf.Lerp(1.02f, PushZ, push), Vector2.Lerp(new Vector2(0, -_H / 2 + 420), PushFocus, push));
+                // one smooth push from the first frame towards where the city will stand (owner: no detour to the worm)
+                Cam(Mathf.Lerp(1f, PushZ, Ease.InOutSine(Seg(t, 0, CityDurations[0]))), PushFocus);
             });
         }
 
@@ -887,16 +887,18 @@ namespace RogueStars.Client.Screens
                     Put(dusts[i], foot.x, foot.y + 40 + 30 * d, 0, 0.6f + 0.6f * Ease.OutCubic(d), 0.9f * (1 - d));
                     shake += 12 * (1 - Seg(a, 0.1f, 0.45f)) * (a > 0.1f ? 1 : 0);
                 }
-                // the camera drifts towards the newest building, settling from the push-in of the first panel
-                Vector2 focus = At(valley, 0.5f, 0.62f);
+                // from the first panel's shot the camera moves only with the pops: each new building pulls it over (and a
+                // little further out, so the whole city fits by the last one)
+                Vector2 focus = PushFocus;
+                float z = PushZ;
                 for (int k = 0; k < order.Length; k++)
                 {
                     var b = CityBuildings[order[k]];
-                    float w = Ease.InOutSine(Seg(t, b.PopAt - 0.2f, b.PopAt + 0.2f));
-                    focus = Vector2.Lerp(focus, BuildingAt(valley, b), w * 0.6f);
+                    float w = Ease.InOutSine(Seg(t, b.PopAt, b.PopAt + 0.45f));
+                    focus = Vector2.Lerp(focus, BuildingAt(valley, b), w * 0.5f);
+                    z = Mathf.Lerp(z, 1.1f, w * 0.3f);
                 }
-                float settle = Ease.InOutSine(Seg(t, 0, 1.0f));
-                Cam(Mathf.Lerp(PushZ, 1.1f, settle), Vector2.Lerp(PushFocus, focus, settle), new Vector2(Noise(t * 30, 13), Noise(t * 30, 14)) * shake);
+                Cam(z, focus, new Vector2(Noise(t * 30, 13), Noise(t * 30, 14)) * shake);
             });
         }
 
