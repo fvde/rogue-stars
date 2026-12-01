@@ -269,7 +269,8 @@ namespace RogueStars.Client.Screens
 
         public UiModal Reveal(GachaPullResult result, GachaType type, string bannerId)
         {
-            var o = new RevealOptions { Title = result.Items.Count > 1 ? result.Items.Count + "× " + PullName(type) : PullName(type), Skip = SummonEventScreen.SkipAnimation };
+            // the portal chamber (owner's sketch 05): one animation for the Aliens, Parts and Blueprints pulls
+            var o = new RevealOptions { Title = result.Items.Count > 1 ? result.Items.Count + "× " + PullName(type) : PullName(type), Skip = SummonEventScreen.SkipAnimation, Chamber = true };
             if (Content.GachaConfig.Types.TryGetValue(type, out var def))
             {
                 foreach (int n in new[] { 1, 10 })

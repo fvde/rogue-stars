@@ -32,6 +32,8 @@ namespace RogueStars.Client.Screens
         public string Note = "";
         /// <summary>Draws the art into the card's art box (alien sprite, hero, currency icon); null = a rarity-coloured placeholder glyph.</summary>
         public Action<RectTransform> Art;
+        /// <summary>What the item is, for its tooltip (an alien's or a building's description), or empty.</summary>
+        public string Info = "";
     }
 
     /// <summary>A button at the end of the reveal (Pull ×1 / ×10 again).</summary>
@@ -62,6 +64,11 @@ namespace RogueStars.Client.Screens
         /// <summary>A banner that replaces the rarity banner ("×3!" for a City pop of three pulls); null = the rarity rule.</summary>
         public string Banner;
         public string BannerSub;
+        /// <summary>
+        /// The portal chamber (owner's sketch 05, 2026-12-01; the Shop's Aliens, Parts and Blueprints pulls): the worm's hand
+        /// smacks the red button, the portal escalates through the rarity colours up to the best pull, the items pour out.
+        /// </summary>
+        public bool Chamber;
     }
 
     /// <summary>
@@ -194,9 +201,31 @@ namespace RogueStars.Client.Screens
                     Amount = it.Amount > 1 ? "×" + SummonView.Compact(it.Amount) : "",
                     // a pull result is always shown (published odds); one without a use yet waits in the reward stash
                     Note = s != null && !RewardGate.HasUse(s, c, r, now) ? "kept for later" : "",
+                    Info = InfoOf(r, c),
                 });
             }
             return list;
+        }
+
+        /// <summary>The tooltip line of a pulled item: an alien's or a building's description, a part's identity.</summary>
+        public static string InfoOf(Reward r, ContentDb c)
+        {
+            if (r == null || c == null) return "";
+            switch (r.Kind)
+            {
+                case RewardKinds.Alien: return c.AlienType(r.Id)?.Description ?? "";
+                case RewardKinds.Blueprint: return c.Blueprint(r.Id)?.Description ?? "";
+                case RewardKinds.Part: return c.PartsConfig.Defs.TryGetValue(r.Id, out var pd) ? pd.Identity ?? "" : "";
+                default: return "";
+            }
+        }
+
+        /// <summary>"Legendary alien", "Rare part", "Epic blueprint": the tooltip's kind line.</summary>
+        public static string KindLine(RevealItem it)
+        {
+            string kind = it.Kind == RewardKinds.Alien ? "alien" : it.Kind == RewardKinds.Part ? "part" : it.Kind == RewardKinds.Blueprint ? "blueprint"
+                : it.Kind == RewardKinds.Rune ? "rune" : it.Kind == RewardKinds.Hero || it.Kind == RewardKinds.HeroShards ? "hero" : it.Kind == RewardKinds.Mount ? "mount" : "";
+            return kind.Length == 0 ? it.Tier.ToString() : it.Tier + " " + kind;
         }
 
         public static List<RevealItem> FromSummon(SummonPullResult result, ContentDb c)
@@ -285,7 +314,7 @@ namespace RogueStars.Client.Screens
     }
 
     /// <summary>Drives one reveal: its own step queue (so tests can advance it in edit mode) and the skip-to-end.</summary>
-    public sealed class PullRevealPlayer : MonoBehaviour
+    public sealed partial class PullRevealPlayer : MonoBehaviour
     {
         private sealed class Step { public float Duration; public Action<float> Update; public Action Done; }
 
@@ -317,6 +346,7 @@ namespace RogueStars.Client.Screens
             var tap = root.gameObject.AddComponent<Button>();
             tap.transition = Selectable.Transition.None;
             tap.onClick.AddListener(() => { if (!Finished) Skip(); });
+            if (o.Chamber) BuildChamber(root);
 
             if (!string.IsNullOrEmpty(o.Title))
             {
@@ -490,6 +520,7 @@ namespace RogueStars.Client.Screens
         /// <summary>Queues the whole ceremony.</summary>
         public void Play()
         {
+            if (_o.Chamber) { PlayChamber(); return; }
             var best = PullReveal.Best(_items);
             int crack = PullReveal.CrackStrength(best);
             bool single = _items.Count == 1;
@@ -565,6 +596,7 @@ namespace RogueStars.Client.Screens
         /// <summary>Advances the queued steps by <paramref name="dt"/> seconds (tests drive it in edit mode).</summary>
         public void Advance(float dt)
         {
+            if (!Finished) Clock += dt;
             while (dt > 0 && !Finished)
             {
                 if (_current == null)
@@ -608,10 +640,12 @@ namespace RogueStars.Client.Screens
             if (_hint != null) _hint.gameObject.SetActive(false);
             foreach (var i in PullReveal.FlipOrder(_items)) Flip(i, false);
             foreach (var c in _cards) { c.gameObject.SetActive(true); c.localScale = Vector3.one; }
+            if (_o.Chamber) ChamberFinish();
             Celebrate();
             if (!BannerShown) Banner();
             Finished = true;
             EndButtons();
+            Tooltips();
         }
 
         /// <summary>A Legendary / Mythic reveal ends on the kit's celebration (burst, stars, confetti) behind the cards.</summary>
