@@ -449,8 +449,9 @@ namespace RogueStars.Client.Screens
             On(t =>
             {
                 // the alarm jolts the camera in, then it swings over towards the opening portal
-                float jz = 1 + 0.1f * Ease.OutBack(Seg(t, 0, 0.35f));
-                Cam(jz, Vector2.Lerp(new Vector2(0, -60), new Vector2(260, 520), Ease.InOutSine(Seg(t, 0.6f, Durations[1]))));
+                float swing = Ease.InOutSine(Seg(t, 0.6f, Durations[1]));
+                float jz = 1 + 0.1f * Ease.OutBack(Seg(t, 0, 0.35f)) + 0.15f * swing;
+                Cam(jz, Vector2.Lerp(new Vector2(0, -60), new Vector2(150, 300), swing)); // the pod, then between it and the portal
                 float open = Ease.OutBack(Seg(t, 0.35f, 1.6f));
                 Put(portal, 290, 620, -t * 110, open * (1 + 0.05f * Mathf.Sin(t * 7)));
                 float jolt = 1 + 0.08f * (1 - Seg(t, 0, 0.25f));
@@ -592,7 +593,7 @@ namespace RogueStars.Client.Screens
             {
                 // a push-in on the worm; when the portal glows the camera turns to it with the worm
                 float look = Ease.InOutSine(Seg(t, 1.8f, 3.2f));
-                Cam(Mathf.Lerp(1.04f, 1.14f, Ease.InOutSine(Seg(t, 0, 1.6f))), Vector2.Lerp(new Vector2(0, CraterY + 300), new Vector2(170, GroundTop - 60), look));
+                Cam(Mathf.Lerp(1.04f, 1.14f, Ease.InOutSine(Seg(t, 0, 1.6f))) + 0.08f * look, Vector2.Lerp(new Vector2(0, CraterY + 300), new Vector2(170, GroundTop - 60), look));
                 float glow = Seg(t, 1.8f, 2.6f);
                 Put(portal, 310, GroundTop - 150, -t * 80, (0.6f + 0.4f * glow) * (1 + 0.06f * Mathf.Sin(t * 5)), glow);
                 glintGroup.alpha = glow;
@@ -1173,13 +1174,16 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>
-        /// The camera (owner, 2026-12-01: camera moves, not moving backgrounds): the whole scene zoomed <paramref name="z"/> (≥ 1,
-        /// so no edge shows) towards <paramref name="focus"/>, plus a shake offset.
+        /// The camera (owner, 2026-12-01: camera moves, not moving backgrounds; they pan towards the main point of action): the
+        /// whole scene zoomed <paramref name="z"/> (≥ 1) and panned so <paramref name="focus"/> comes to the middle of the screen,
+        /// as far as the zoom leaves room (no edge of the screen-covering pictures ever shows), plus a shake offset.
         /// </summary>
         private void Cam(float z, Vector2 focus, Vector2 shake = default)
         {
             _layer.localScale = new Vector3(z, z, 1);
-            _layer.anchoredPosition = (-focus * (z - 1) + shake) * _k;
+            float mx = 540 * (z - 1), my = _H / 2 * (z - 1);
+            var off = new Vector2(Mathf.Clamp(-focus.x * z, -mx, mx), Mathf.Clamp(-focus.y * z, -my, my));
+            _layer.anchoredPosition = (off + shake) * _k;
         }
 
 
