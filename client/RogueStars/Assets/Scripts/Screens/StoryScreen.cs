@@ -242,7 +242,8 @@ namespace RogueStars.Client.Screens
             var trt = title.rectTransform;
             trt.anchorMin = trt.anchorMax = new Vector2(0.5f, 0.5f);
             trt.sizeDelta = new Vector2(960, 280) * _k;
-            trt.anchoredPosition = new Vector2(0, _H * 0.24f) * _k;
+            float titleY = Kind == StoryKind.Biomass ? _H * 0.36f : _H * 0.24f; // the Biomass story: clear of the floating god worm
+            trt.anchoredPosition = new Vector2(0, titleY) * _k;
             title.textWrappingMode = TMPro.TextWrappingModes.Normal;
             Button b = RSControls.Available
                 ? RSControls.Button(_end, actionText, Act, RSColor.Green, 640 * _k, 160 * _k, true, null, 64 * _k, "GetParts").Button
@@ -250,7 +251,7 @@ namespace RogueStars.Client.Screens
             var brt = (RectTransform)b.transform;
             brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(0.5f, 0.5f);
             brt.sizeDelta = new Vector2(640, 160) * _k;
-            brt.anchoredPosition = new Vector2(0, _H * 0.24f - 260) * _k;
+            brt.anchoredPosition = new Vector2(0, titleY - 260) * _k;
             var le = b.GetComponent<LayoutElement>(); if (le != null) le.ignoreLayout = true;
             ActionButton = b;
             float t0 = _t;
@@ -345,6 +346,7 @@ namespace RogueStars.Client.Screens
             _updates.Clear();
             Ui.Clear(_layer);
             _layer.anchoredPosition = Vector2.zero;
+            _layer.localScale = Vector3.one; // the camera: scenes pan / zoom the whole layer
             _rng = new System.Random(7 + i);
             if (_ring != null) _ring.fillAmount = 1;
             if (Kind == StoryKind.Biomass)
@@ -572,97 +574,122 @@ namespace RogueStars.Client.Screens
 
         // ---- the Biomass story (owner's script, 2026-12-01) ---------------------------------------------------------------
 
-        // the fridge: its closed art is 1086 px wide; the open art (1536 px) lines up with it at scale 1.235, its centre
-        // 183 px left and 17 px up of the closed one's (measured on the side and base light strips)
-        private const float FridgeW = 680;
-        private float FridgeK => FridgeW / 1086f;
-        private Vector2 FridgeAt => new Vector2(220, -_H / 2 + 400 + (1411 - 724) * FridgeK);
-        private Vector2 OpenFridgeAt => FridgeAt + new Vector2(-183.3f, 16.7f) * FridgeK;
+        // the fridge stands at the back of the kitchen, on the floor line of the empty wall (kitchen art: x 0.80, y 0.487),
+        // about a quarter of the picture high. Its closed art is 1086 px wide (cabinet 1406 px high, base at 1411); the open art
+        // (1536 px) lines up with it at scale 1.235, its centre 183 px left and 17 px up (measured on the light strips).
+        private float _fridgeW;
+        private Vector2 _fridgeAt;
+        private float FridgeK => _fridgeW / 1086f;
+        private Vector2 OpenFridgeAt => _fridgeAt + new Vector2(-183.3f, 16.7f) * FridgeK;
         private float OpenFridgeW => 1536 * 1.235f * FridgeK;
-        private Vector2 SleepyAt => new Vector2(-300, -_H / 2 + 420);
+        private Vector2 FridgeBase => _fridgeAt - new Vector2(0, (1411 - 724) * FridgeK);
 
-        // 1. Morning: half asleep, the worm inches across the kitchen towards the fridge, head drooping, yawning.
-        private void Morning()
+        private RectTransform Kitchen()
         {
             var bg = Cover("kitchen", 1.12f);
-            var fridge = Add("fridge_closed", FridgeAt.x, FridgeAt.y, FridgeW);
-            var worm = Add("worm_sleepy", SleepyAt.x, SleepyAt.y, 840);
+            float bw = bg.sizeDelta.x / _k, bh = bg.sizeDelta.y / _k;
+            var basePt = new Vector2(-bw / 2 + 0.80f * bw, bh / 2 - 0.487f * bh);
+            _fridgeW = 0.25f * bh * 1086f / 1406f;
+            _fridgeAt = basePt + new Vector2(0, (1411 - 724) * FridgeK);
+            return bg;
+        }
+
+        // the worm's way: from the front left (large) to the foot of the fridge (small: far away)
+        private Vector2 CrawlFrom => new Vector2(-330, -_H / 2 + 330);
+        private Vector2 CrawlTo => FridgeBase + new Vector2(-_fridgeW * 0.95f, 40);
+        private const float CrawlFar = 0.42f;
+
+        // 1. Morning: half asleep, the worm inches across the kitchen floor towards the fridge at the back wall, shrinking
+        // with the distance, head drooping.
+        private void Morning()
+        {
+            Kitchen();
+            var fridge = Add("fridge_closed", _fridgeAt.x, _fridgeAt.y, _fridgeW);
+            var worm = Add("worm_sleepy", CrawlFrom.x, CrawlFrom.y, 900);
             On(t =>
             {
-                bg.anchoredPosition = new Vector2(30 - 50 * Seg(t, 0, 3.4f), 0) * _k;
-                Put(fridge, FridgeAt.x, FridgeAt.y, 0, 1);
-                // an inchworm crawl: it stretches (moving on), then bunches up (resting), slowly, with a sleepy sway
                 float phase = t * 1.8f;
                 float stretch = Mathf.Max(0, Mathf.Sin(phase));
-                float x = Mathf.Lerp(-900, SleepyAt.x, Ease.OutCubic(Seg(t, 0, 3.2f))) + 14 * stretch;
-                Put(worm, x, SleepyAt.y + Mathf.Abs(Mathf.Sin(phase)) * 10, Mathf.Sin(t * 1.3f) * 4 - 2, 1, 1, 1 - 0.06f * stretch);
-                worm.localScale = new Vector3(1 + 0.07f * stretch, 1 - 0.06f * stretch, 1);
+                float u = Ease.InOutSine(Seg(t, 0, 3.4f)) * 0.8f; // most of the way; the rest in the next scene
+                var p = Vector2.Lerp(CrawlFrom, CrawlTo, u);
+                float size = Mathf.Lerp(1, CrawlFar, u);
+                Put(worm, p.x, p.y + Mathf.Abs(Mathf.Sin(phase)) * 10 * size, Mathf.Sin(t * 1.3f) * 4 - 2, size);
+                worm.localScale = new Vector3(size * (1 + 0.07f * stretch), size * (1 - 0.06f * stretch), 1);
             });
         }
 
-        // 2. Breakfast: the fridge rattles, swings open and glows green — shelves full of shiny Biomass; the worm wakes up
-        // with a jump.
+        // 2. Breakfast: the worm reaches the fridge; it rattles, swings open and glows green — shelves full of shiny
+        // Biomass; the worm is amazed (the parts story's face) and the camera moves in on the glowing fridge.
         private void Breakfast()
         {
-            var bg = Cover("kitchen", 1.12f);
-            var glow = Glow(OpenFridgeAt + new Vector2(60, 40), 900, new Color(0.55f, 1f, 0.35f, 0));
-            var closed = Add("fridge_closed", FridgeAt.x, FridgeAt.y, FridgeW);
+            Kitchen();
+            var glow = Glow(OpenFridgeAt + new Vector2(_fridgeW * 0.1f, _fridgeW * 0.08f), _fridgeW * 1.8f, new Color(0.55f, 1f, 0.35f, 0));
+            var closed = Add("fridge_closed", _fridgeAt.x, _fridgeAt.y, _fridgeW);
             var open = Add("fridge_open", OpenFridgeAt.x, OpenFridgeAt.y, OpenFridgeW);
-            var worm = Add("worm_sleepy", SleepyAt.x, SleepyAt.y, 840);
+            var sleepy = Add("worm_sleepy", CrawlTo.x, CrawlTo.y, 900);
+            var amazed = Add("Parts/worm_amazed", CrawlTo.x - 40, CrawlTo.y + 20, 900 * CrawlFar * 1.15f);
             var green = Ui.Rect(_layer, "BiomassSparkles");
             green.anchorMin = green.anchorMax = new Vector2(0.5f, 0.5f);
-            green.anchoredPosition = (FridgeAt + new Vector2(-40, 60)) * _k;
+            green.anchoredPosition = (_fridgeAt + new Vector2(-_fridgeW * 0.1f, _fridgeW * 0.1f)) * _k;
             var greenGroup = green.gameObject.AddComponent<CanvasGroup>();
-            UiParticles.Sparkles(green, 300 * _k, new Color(0.7f, 1f, 0.5f, 1f), 12);
+            UiParticles.Sparkles(green, _fridgeW * 0.6f * _k, new Color(0.7f, 1f, 0.5f, 1f), 12);
+            var focus = _fridgeAt + new Vector2(-_fridgeW * 0.25f, 0);
             On(t =>
             {
-                bg.anchoredPosition = new Vector2(-20, 0) * _k;
-                const float openAt = 0.55f;
+                const float openAt = 0.7f;
+                // the last stretch of the crawl
+                float u = Mathf.Lerp(0.8f, 1f, Ease.OutCubic(Seg(t, 0, openAt)));
+                var p = Vector2.Lerp(CrawlFrom, CrawlTo, u);
+                float size = Mathf.Lerp(1, CrawlFar, u);
+                if (t < openAt) { Put(sleepy, p.x, p.y, Mathf.Sin(t * 1.3f) * 4, size); Hide(amazed); }
+                else
+                {
+                    Hide(sleepy);
+                    float pop = Seg(t, openAt, openAt + 0.3f);
+                    Put(amazed, CrawlTo.x - 40, CrawlTo.y + 20 + 30 * Mathf.Sin(Mathf.PI * pop), 0, 1 + 0.08f * Mathf.Sin(Mathf.PI * pop));
+                }
                 if (t < openAt)
                 {
                     Hide(open);
-                    float r = Seg(t, 0.15f, openAt);
-                    Put(closed, FridgeAt.x + Mathf.Sin(t * 60) * 6 * r, FridgeAt.y, Mathf.Sin(t * 45) * 1.5f * r, 1);
+                    float r = Seg(t, 0.3f, openAt);
+                    Put(closed, _fridgeAt.x + Mathf.Sin(t * 60) * 4 * r, _fridgeAt.y, Mathf.Sin(t * 45) * 1.5f * r, 1);
                 }
-                else
-                {
-                    Hide(closed);
-                    float pop = Seg(t, openAt, openAt + 0.3f);
-                    Put(open, OpenFridgeAt.x, OpenFridgeAt.y, 0, 1 + 0.06f * Mathf.Sin(Mathf.PI * pop));
-                }
+                else { Hide(closed); Put(open, OpenFridgeAt.x, OpenFridgeAt.y, 0, 1 + 0.05f * Mathf.Sin(Mathf.PI * Seg(t, openAt, openAt + 0.3f))); }
                 float g = Seg(t, openAt, openAt + 0.4f);
-                glow.color = new Color(0.55f, 1f, 0.35f, 0.75f * g * (0.85f + 0.15f * Mathf.Sin(t * 5)));
+                glow.color = new Color(0.55f, 1f, 0.35f, 0.8f * g * (0.85f + 0.15f * Mathf.Sin(t * 5)));
                 greenGroup.alpha = g;
-                // woken up: two eager hops towards the fridge
-                float w = Seg(t, openAt + 0.15f, openAt + 1.4f);
-                float hop = Mathf.Abs(Mathf.Sin(w * Mathf.PI * 2)) * 70 * (w > 0 && w < 1 ? 1 : 0);
-                Put(worm, SleepyAt.x - 30 * Mathf.Sin(Mathf.PI * w), SleepyAt.y + hop, -6 * Mathf.Sin(w * Mathf.PI * 2), 1 + 0.05f * Mathf.Sin(Mathf.PI * w));
+                // the camera moves in on the glowing fridge (the whole scene scales and shifts, nothing in it moves)
+                float z = Ease.InOutSine(Seg(t, openAt + 0.2f, 3.0f));
+                float zoom = Mathf.Lerp(1, 1.8f, z);
+                _layer.localScale = new Vector3(zoom, zoom, 1);
+                _layer.anchoredPosition = -focus * zoom * z * _k;
             });
         }
 
-        // 3. Ascension: in a flash the worm is in the golden sky, rising, growing, flexing — a muscular deity hovering in
-        // divine light.
+        // 3. Ascension: in a flash the worm is in the golden sky; it floats up, grows and flexes — a muscular deity
+        // hovering in divine light.
         private void Ascension()
         {
             var bg = Cover("divine_sky", 1.15f);
-            var halo = Glow(new Vector2(0, 80), 1500, new Color(1f, 0.85f, 0.4f, 0));
-            var worm = Add("worm_god", 0, 60, 1080);
+            var halo = Glow(new Vector2(0, -60), 1500, new Color(1f, 0.85f, 0.4f, 0));
+            var worm = Add("worm_god", 0, -60, 1080);
             var gold = Ui.Rect(_layer, "GoldSparkles");
             gold.anchorMin = gold.anchorMax = new Vector2(0.5f, 0.5f);
-            gold.anchoredPosition = new Vector2(0, 80) * _k;
+            gold.anchoredPosition = new Vector2(0, -60) * _k;
             UiParticles.Sparkles(gold, 460 * _k, new Color(1f, 0.85f, 0.45f, 1f), 14);
             var flash = Overlay(Color.white);
             On(t =>
             {
-                bg.localScale = Vector3.one * (1 + 0.06f * Seg(t, 0, 4.5f));
+                // floats up from below and keeps rising slowly
                 float rise = Ease.OutBack(Seg(t, 0.1f, 1.4f));
-                float y = Mathf.Lerp(-_H / 2 - 300, 60, rise) + Mathf.Sin(t * 2.2f) * 22 * Seg(t, 1.2f, 1.6f);
-                // flexes: two quick swells with a little shake
+                float y = Mathf.Lerp(-_H / 2 - 300, -160, rise) + 40 * Seg(t, 1.4f, 6f) + Mathf.Sin(t * 2.2f) * 22 * Seg(t, 1.2f, 1.6f);
                 float flex = 0.07f * (Bump2(t, 1.9f) + Bump2(t, 2.7f));
                 float grow = Mathf.Lerp(0.6f, 1.05f, Ease.OutCubic(Seg(t, 0.1f, 1.6f)));
                 Put(worm, Noise(t * 25, 9) * 10 * (Bump2(t, 1.9f) + Bump2(t, 2.7f)), y, 0, grow * (1 + flex));
+                halo.rectTransform.anchoredPosition = new Vector2(0, y) * _k;
                 halo.color = new Color(1f, 0.85f, 0.4f, 0.85f * Seg(t, 0.4f, 1.2f) * (0.85f + 0.15f * Mathf.Sin(t * 3)));
                 halo.rectTransform.localScale = Vector3.one * (1 + 0.08f * Mathf.Sin(t * 2) + flex);
+                gold.anchoredPosition = new Vector2(0, y) * _k;
                 flash.color = new Color(1, 1, 1, 1 - Seg(t, 0, 0.45f));
             });
         }
@@ -786,37 +813,35 @@ namespace RogueStars.Client.Screens
 
         private static float Bump(float t, float at) => Mathf.Max(0, 1 - Mathf.Abs(t - at) / 0.15f);
 
-        // 3. Amazement (and the closing panel): an ultra close-up at ground level. The worm's head fills about half the
-        // screen on the left (its body runs off the edge), the two new arms lie on the ground right in front of it; the eyes
-        // sparkle. The background is larger than the screen and the camera drifts slowly towards the arms (the foreground a
-        // little less: depth).
+        // 3. Amazement (and the closing panel): an ultra close-up at ground level (owner's scribble, 2026-12-01). The worm's
+        // head fills the lower left, low and large; the two arms stick up out of the ground at the lower right, their ends
+        // below the screen's edge. Every piece stands still: the camera pans slowly towards the arms.
         private void Amazement()
         {
-            var bg = Cover("closeup", 1.3f);
-            var worm = Add("worm_amazed", -521, -40, 1450);
-            var armL = Add("worm_arm_l", 250, -_H / 2 + 700, 560);
-            var armR = Add("worm_arm_r", 300, -_H / 2 + 430, 560);
-            var shine = new[] { Add("sparkles", 200, -_H / 2 + 860, 260), Add("sparkles", 420, -_H / 2 + 560, 220) };
+            var bg = Cover("closeup", 1.35f);
+            var worm = Add("worm_amazed", -470, -_H / 2 + 560, 1650);
+            var armL = Add("worm_arm_l", 215, -_H / 2 + 240, 700);
+            var armR = Add("worm_arm_r", 505, -_H / 2 + 200, 700);
+            var shine = new[] { Add("sparkles", 200, -_H / 2 + 660, 240), Add("sparkles", 470, -_H / 2 + 600, 200) };
             var glint = Ui.Rect(_layer, "ArmSparkles");
             glint.anchorMin = glint.anchorMax = new Vector2(0.5f, 0.5f);
-            UiParticles.Sparkles(glint, 300 * _k, new Color(1f, 0.85f, 0.4f, 1f), 9);
+            glint.anchoredPosition = new Vector2(340, -_H / 2 + 560) * _k;
+            UiParticles.Sparkles(glint, 220 * _k, new Color(1f, 0.85f, 0.4f, 1f), 9);
+            // the arms out of the ground side by side (owner: never crossed): hands up, each arm runs straight down below the screen
+            Put(armL, 215, -_H / 2 + 240, -110, 1);
+            Put(armR, 505, -_H / 2 + 200, 112, 1);
+            Put(worm, -470, -_H / 2 + 560, 0, 1);
             On(t =>
             {
-                // the camera pans towards the arms (right and down): the scene moves left and up, the background most
+                // the camera pans right towards the arms (the whole scene moves, nothing in it)
                 float u = Ease.InOutSine(Seg(t, 0, 5.5f));
-                var far = new Vector2(-130, 90) * u;
-                var near = new Vector2(-70, 45) * u;
-                bg.anchoredPosition = far * _k;
-                Put(armL, 250 + near.x, -_H / 2 + 700 + near.y + Mathf.Sin(t * 1.3f) * 3, -10, 1);
-                Put(armR, 300 + near.x, -_H / 2 + 430 + near.y + Mathf.Sin(t * 1.5f + 1) * 3, 12, 1);
+                _layer.anchoredPosition = new Vector2(60 - 170 * u, -20 * u) * _k;
                 for (int i = 0; i < shine.Length; i++)
                 {
                     float k = 0.5f + 0.5f * Mathf.Sin(t * 3.2f + i * 2.1f);
-                    Put(shine[i], (i == 0 ? 200 : 420) + near.x, (i == 0 ? -_H / 2 + 860 : -_H / 2 + 560) + near.y, t * 20, 0.7f + 0.4f * k, 0.4f + 0.6f * k);
+                    var img = shine[i].GetComponent<Image>();
+                    if (img != null) img.color = new Color(1, 1, 1, 0.4f + 0.6f * k);
                 }
-                glint.anchoredPosition = (new Vector2(300, -_H / 2 + 620) + near) * _k;
-                // breathing in awe, a little shiver of excitement
-                Put(worm, -521 + near.x * 0.8f + Noise(t * 6, 8) * 3, -40 + near.y * 0.8f, Mathf.Sin(t * 1.2f) * 1.2f, 1, 1, 1 + 0.012f * Mathf.Sin(t * 2.6f));
             });
         }
 
