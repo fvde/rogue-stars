@@ -129,8 +129,6 @@ namespace RogueStars.Client.Screens
                 var name = KitLabel.Label(hero, FeaturedName(head.Kind, head.Id), 54, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Featured", false);
                 At(name.rectTransform, 0.5f, 0, 0, 160, all.Count > 1 ? 480 : 820, 66); // clear of the side names
                 KitLabel.Fit(name, 30);
-                var ribbon = KitShop.Tag(hero, KitRarity.Of((int)head.Tier).Ribbon, head.Tier.ToString(), 300, 90, "FeaturedTier");
-                At(ribbon, 0.5f, 0, 0, 70, 300, 90);
                 if (all.Count > 3)
                 {
                     var more = KitLabel.Label(hero, "+" + (all.Count - 3) + " more featured", 28, Theme.Cream, TextAlignmentOptions.Center, false, KitLabelStyle.Outlined, "MoreFeatured", false);
@@ -282,6 +280,7 @@ namespace RogueStars.Client.Screens
                     o.Again.Add(new RevealAction
                     {
                         Caption = "Pull ×" + n, Name = "Again:" + n,
+                        Short = tokens ? Fmt.Num(tokenCost) : Fmt.Num(diaCost), // the chamber's "1 ×" / "10 ×" with the icon
                         Icon = tokens ? SummonArt.IconOfCurrency(def.TokenCurrency) : "diamond",
                         Cost = tokens ? TokenCost(tokenCost, def.TokenCurrency) : Fmt.Num(diaCost),
                         Can = tokens || State.Wallet.Get(Currencies.Diamonds) >= diaCost,

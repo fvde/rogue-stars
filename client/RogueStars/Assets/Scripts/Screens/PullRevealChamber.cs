@@ -20,11 +20,16 @@ namespace RogueStars.Client.Screens
     {
         public const string ArtPath = "Art/Pulls/";
         private static readonly string[] PortalArt = { "portal_common", "portal_rare", "portal_epic", "portal_legendary", "portal_mythic" };
+        /// <summary>Each portal swirl's centre on its 480 px canvas (fraction, y down; measured on the art's opaque box).</summary>
+        private static readonly Vector2[] PortalCentre =
+        {
+            new Vector2(0.501f, 0.527f), new Vector2(0.5f, 0.526f), new Vector2(0.499f, 0.518f), new Vector2(0.499f, 0.504f), new Vector2(0.492f, 0.484f),
+        };
 
         /// <summary>Seconds each escalation step lasts (Common … Mythic): every step a little longer (owner: the longer, the better).</summary>
-        public static float StepDuration(int tier) => 0.7f + 0.15f * tier;
+        public static float StepDuration(int tier) => 1.2f + 0.35f * tier; // owner, 2026-12-01: about twice as long, each step longer
 
-        /// <summary>The whole escalation for a best rarity (Common 0.7 s … Mythic 4.6 s).</summary>
+        /// <summary>The whole escalation for a best rarity (Common 1.2 s … Mythic 9.5 s).</summary>
         public static float EscalationDuration(Rarity best)
         {
             float d = 0;
@@ -63,9 +68,10 @@ namespace RogueStars.Client.Screens
             _light.raycastTarget = false;
             Ui.Stretch(_light.rectTransform);
 
-            // the portal in the ring (its centre 0.405 down the art), a glow behind it and a shockwave ring
-            var at = new Vector2(0.5f, 1 - 0.405f);
-            float pw = _cw * 0.62f;
+            // the portal in the ring: the ring's empty disc is centred 0.502 across and 0.455 down the art, 0.57 of its width
+            // across (measured on the art); a glow behind it and a shockwave ring
+            var at = new Vector2(0.502f, 1 - 0.455f);
+            float pw = _cw * 0.6f;
             _halo = Piece(_chamber, ScreenArt.Glow() ?? UiShapes.Circle, at, new Vector2(pw * 1.5f, pw * 1.5f), "PortalHalo");
             _halo.color = new Color(1, 1, 1, 0);
             _portalStack = Ui.Rect(_chamber, "PortalStack");
@@ -77,6 +83,9 @@ namespace RogueStars.Client.Screens
                 _portals[i].sprite = ArtCatalog.Load(ArtPath + PortalArt[i]);
                 _portals[i].raycastTarget = false; _portals[i].preserveAspect = true;
                 Ui.Stretch(_portals[i].rectTransform);
+                // each swirl's own centre sits a little off its canvas centre: shift it so every colour spins on the ring's centre
+                var c = PortalCentre[i];
+                _portals[i].rectTransform.anchoredPosition = new Vector2((0.5f - c.x) * pw, (c.y - 0.5f) * pw);
             }
             _bolts = Ui.Rect(_portalStack, "Bolts");
             Ui.Stretch(_bolts);
@@ -92,12 +101,14 @@ namespace RogueStars.Client.Screens
             _button = Piece(_chamber, _buttonUp, new Vector2(0.5f, 0.19f), new Vector2(bw, bw * 480f / 620), "Button");
             _button.preserveAspect = true;
             var press = new Vector2(0, 0.19f * _cw / aspect + bw * 0.12f) - new Vector2(0, _cw / aspect / 2); // the button's top, from the centre
-            _handAt = press + new Vector2(_cw * 0.035f, _cw * 0.165f); // the palm flat on the button
-            _handFrom = _handAt + new Vector2(_cw * 0.45f, _cw * 0.55f);
+            // owner, 2026-12-01: the hand comes from the bottom: the arm rises out of the bottom edge right of the button, the hand
+            // arcs over and slaps down on it
+            _handAt = press + new Vector2(_cw * 0.13f, -_cw * 0.05f); // the sprite's middle: the hand at its tip lands on the button
+            _handFrom = _handAt + new Vector2(_cw * 0.25f, -_cw * 0.7f);
             var handArt = ArtCatalog.Load("Art/Story/Parts/worm_arm_r");
             var hand = Piece(_chamber, handArt, new Vector2(0.5f, 0.5f), new Vector2(_cw * 0.5f, _cw * 0.5f * (handArt != null ? handArt.rect.height / handArt.rect.width : 0.7f)), "Hand");
             _hand = hand.rectTransform;
-            _hand.localRotation = Quaternion.Euler(0, 0, -62); // the hand points down at the button, the arm up to the right
+            _hand.localRotation = Quaternion.Euler(0, 0, 155); // the arm reaches up from below-right, the hand over the button
             _hand.anchoredPosition = _handFrom;
             _hand.gameObject.SetActive(false);
             var impactArt = ArtCatalog.Load("Art/Story/Parts/impact");
@@ -300,6 +311,7 @@ namespace RogueStars.Client.Screens
         /// <summary>One item flies out of the portal to its place in the grid, face up.</summary>
         private void Pour(int i)
         {
+            if (i == BestIndex && _hero != null) { HeroOut(); return; }
             Flip(i, false);
             var card = _cards[i];
             card.gameObject.SetActive(true);
@@ -346,6 +358,13 @@ namespace RogueStars.Client.Screens
             _light.color = new Color(c.r, c.g, c.b, 0.05f + 0.05f * best);
             _dimChamber.color = new Color(0.03f, 0.02f, 0.07f, 0.6f);
             Ui.Clear(_bolts);
+            if (_hero != null)
+            {
+                _hero.gameObject.SetActive(true);
+                UiTweens.FinishAll(_hero.gameObject);
+                _hero.localScale = Vector3.one;
+                if (BestIndex >= 0 && BestIndex < _cards.Count) _cards[BestIndex].gameObject.SetActive(false);
+            }
             foreach (var card in _cards)
             {
                 var front = card.Find("Front");
@@ -355,6 +374,118 @@ namespace RogueStars.Client.Screens
             }
         }
 
+        // ---- the best item, big in front of the portal --------------------------------------------------------------------
+
+        private RectTransform _hero, _heroArt;
+        private Image _heroGlow;
+
+        /// <summary>The best pulled item (the only one of a single pull): its card stays out of the grid.</summary>
+        public int BestIndex { get; private set; } = -1;
+
+        /// <summary>
+        /// The rarest pulled item (or the only one) stands big right in front of the portal (owner, 2026-12-01): just its art and
+        /// its name, no box, in a glow of its rarity's colour; the other items go into the grid below. Named "Hero".
+        /// </summary>
+        private void BuildHero(RectTransform root)
+        {
+            var order = PullReveal.FlipOrder(_items);
+            if (order.Count == 0 || _chamber == null) return;
+            BestIndex = order[order.Count - 1];
+            var it = _items[BestIndex];
+            var c = Theme.RarityColor(it.Tier);
+            _hero = Ui.Rect(_chamber, "Hero");
+            _hero.anchorMin = _hero.anchorMax = _portalStack.anchorMin;
+            _hero.sizeDelta = new Vector2(560, 640);
+            _hero.anchoredPosition = new Vector2(0, 10);
+            _heroGlow = Ui.Panel(_hero, new Color(c.r, c.g, c.b, 0.9f), "HeroGlow");
+            _heroGlow.sprite = ScreenArt.Glow() ?? UiShapes.Circle; _heroGlow.raycastTarget = false;
+            var grt = _heroGlow.rectTransform;
+            grt.anchorMin = grt.anchorMax = new Vector2(0.5f, 0.5f);
+            grt.sizeDelta = new Vector2(820, 820);
+            grt.anchoredPosition = new Vector2(0, 40);
+            UiPulse.On(_heroGlow, 0.08f, 1.6f, 0.6f);
+            _heroArt = Ui.Rect(_hero, "HeroArt");
+            _heroArt.anchorMin = _heroArt.anchorMax = new Vector2(0.5f, 0.5f);
+            _heroArt.sizeDelta = new Vector2(470, 470);
+            _heroArt.anchoredPosition = new Vector2(0, 50);
+            if (it.Art != null) it.Art(_heroArt);
+            var name = SummonKit.Chunky(_hero, it.Name ?? "", 56, Color.white, TextAnchor.MiddleCenter, "HeroName");
+            name.enableAutoSizing = true; name.fontSizeMin = 30; name.fontSizeMax = 56;
+            SummonKit.Place(name, new Vector2(0.5f, 0), new Vector2(0, 10), new Vector2(620, 80));
+            _hero.gameObject.SetActive(false);
+        }
+
+        /// <summary>The best item bursts out of the portal: it pops up big in front of it, with a flash and sparks.</summary>
+        private void HeroOut()
+        {
+            var tier = _items[BestIndex].Tier;
+            _hero.gameObject.SetActive(true);
+            Shockwave(Theme.RarityColor(tier), 2.6f);
+            if (tier >= Rarity.Legendary) Flash(tier >= Rarity.Mythic ? 0.7f : 0.45f);
+            var order = PullReveal.FlipOrder(_items);
+            if (order.Count > 0 && order[order.Count - 1] == BestIndex) Banner();
+            FlipLog.Add(BestIndex);
+            if (!Application.isPlaying) { _hero.localScale = Vector3.one; return; }
+            var go = _hero.gameObject;
+            _hero.localScale = Vector3.one * 0.1f;
+            UiTweens.Play(go, "hero", 0.55f, k =>
+            {
+                if (_hero == null) return;
+                float g = Mathf.Clamp01(k);
+                float back = 1 + 2.7f * (g - 1) * (g - 1) * (g - 1) + 1.7f * (g - 1) * (g - 1);
+                _hero.localScale = Vector3.one * Mathf.LerpUnclamped(0.1f, 1, back);
+            }, () => { if (_hero != null) _hero.localScale = Vector3.one; });
+        }
+
+        // ---- the end buttons: OK · 1 × (icon) · 10 × (icon) ---------------------------------------------------------------
+
+        /// <summary>
+        /// One row of buttons, each exactly as wide as its content (owner, 2026-12-01): OK, then "1 ×" and "10 ×" with the
+        /// currency's icon. Named "Close" and the actions' names ("Again:1", "Again:10").
+        /// </summary>
+        private void ChamberButtons()
+        {
+            _end = Ui.Rect(_root, "Buttons");
+            SummonKit.Place(_end, new Vector2(0.5f, 0), new Vector2(0, 120), new Vector2(1000, 112));
+            var row = _end.gameObject.AddComponent<HorizontalLayoutGroup>();
+            row.spacing = 24; row.childAlignment = TextAnchor.MiddleCenter;
+            row.childControlWidth = row.childControlHeight = true; row.childForceExpandWidth = row.childForceExpandHeight = false;
+            var modal = _modal;
+            FitButton(_end, _o.CloseCaption, null, SummonKit.Plum, true, "Close", () => modal.Close());
+            foreach (var a in _o.Again)
+            {
+                var act = a;
+                FitButton(_end, (act.Short ?? act.Caption) + (act.Short != null ? " ×" : ""), act.Short != null ? act.Icon : null, act.Face, act.Can, act.Name,
+                    () => { modal.Close(); act.OnClick?.Invoke(); });
+            }
+        }
+
+        private const float ButtonH = 112, ButtonFont = 46, ButtonIcon = 60, ButtonPad = 44;
+
+        private static Button FitButton(Transform parent, string caption, string icon, Color face, bool can, string name, System.Action onClick)
+        {
+            var b = Ui.Button(parent, "", onClick, face, -1, ButtonH, can, 30);
+            b.name = name;
+            var faceRt = b.targetGraphic.rectTransform;
+            var content = Ui.Row(faceRt, ButtonH, 12, null, 0, "Content");
+            Ui.Stretch(content);
+            var hl = content.GetComponent<HorizontalLayoutGroup>();
+            hl.childAlignment = TextAnchor.MiddleCenter; hl.childForceExpandWidth = false; hl.childControlWidth = true;
+            var ink = can ? Theme.TextOn(face) : new Color(Theme.Text.r, Theme.Text.g, Theme.Text.b, UiButtonLook.DisabledTextAlpha);
+            var t = Ui.Display(content, caption, (int)ButtonFont, ink, TextAnchor.MiddleCenter, "Caption");
+            t.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+            float w = t.GetPreferredValues(caption).x;
+            Ui.Size(t, w, ButtonH, 0, 0);
+            if (icon != null)
+            {
+                var img = SummonKit.Img(content, SummonArt.Icon(icon), "Icon");
+                Ui.Size(img, ButtonIcon, ButtonIcon, 0);
+                w += 12 + ButtonIcon;
+            }
+            Ui.Size((RectTransform)b.transform, w + 2 * ButtonPad, ButtonH, 0, 0);
+            return b;
+        }
+
         // ---- rewards: a tap on an item shows its tooltip ---------------------------------------------------------------
 
         private RectTransform _tip;
@@ -362,6 +493,15 @@ namespace RogueStars.Client.Screens
         /// <summary>Every card answers a tap with its tooltip (name, rarity and kind, what it is) once the reveal is over.</summary>
         private void Tooltips()
         {
+            if (_hero != null && _hero.GetComponent<Button>() == null)
+            {
+                var hit = _hero.gameObject.AddComponent<Image>();
+                hit.color = new Color(1, 1, 1, 0);
+                var hb = _hero.gameObject.AddComponent<Button>();
+                hb.transition = Selectable.Transition.None;
+                hb.targetGraphic = hit;
+                hb.onClick.AddListener(() => ShowTip(BestIndex));
+            }
             for (int i = 0; i < _cards.Count; i++)
             {
                 int idx = i;
@@ -395,7 +535,7 @@ namespace RogueStars.Client.Screens
             if (!string.IsNullOrEmpty(it.Note)) lines.Add(it.Note);
             var box = KitV2.Tooltip(layer.rectTransform, it.Name, string.Join("\n", lines), 640, false, Theme.RarityColor(it.Tier));
             LayoutRebuilder.ForceRebuildLayoutImmediate(box); // the box fits its text before it is placed
-            var card = _cards[i];
+            var card = i == BestIndex && _hero != null ? _heroArt : _cards[i];
             Vector2 at = layer.rectTransform.InverseTransformPoint(card.position);
             float half = layer.rectTransform.rect.width / 2 - 340;
             box.anchoredPosition = new Vector2(Mathf.Clamp(at.x, -half, half), at.y + card.rect.height / 2 + 24);

@@ -40,6 +40,8 @@ namespace RogueStars.Client.Screens
     public sealed class RevealAction
     {
         public string Caption;
+        /// <summary>The chamber's one-line button: "<Short> ×" and the icon ("1 ×", "10 ×"); null = <see cref="Caption"/>.</summary>
+        public string Short;
         public string Icon;
         public string Cost;
         public bool Can = true;
@@ -393,7 +395,7 @@ namespace RogueStars.Client.Screens
             // the cards: 5 per row (one big card for a single pull)
             bool single = items.Count == 1;
             _grid = Ui.Rect(root, "Cards");
-            _grid.anchorMin = _grid.anchorMax = new Vector2(0.5f, 0.56f);
+            _grid.anchorMin = _grid.anchorMax = new Vector2(0.5f, o.Chamber ? 0.27f : 0.56f); // the chamber: under the portal (the best item stands in front of it)
             _grid.pivot = new Vector2(0.5f, 0.5f);
             int cols = single ? 1 : Mathf.Min(5, items.Count);
             int rows = single ? 1 : (items.Count + 4) / 5;
@@ -403,8 +405,10 @@ namespace RogueStars.Client.Screens
             gl.cellSize = new Vector2(w, h); gl.spacing = new Vector2(gap, gap);
             gl.constraint = GridLayoutGroup.Constraint.FixedColumnCount; gl.constraintCount = cols;
             gl.childAlignment = TextAnchor.MiddleCenter;
+            if (o.Chamber && single) { w = PullReveal.CardW; h = PullReveal.CardH; }
             for (int i = 0; i < items.Count; i++) _cards.Add(Card(_grid, items[i], w, h));
             modal.Body = _grid;
+            if (o.Chamber) BuildHero(root);
 
             _flash = Ui.Panel(root, Color.white, "Flash");
             Ui.Stretch(_flash.rectTransform);
@@ -444,13 +448,13 @@ namespace RogueStars.Client.Screens
                 Ui.Stretch(face.rectTransform, w * 0.09f, h * 0.07f, w * 0.09f, h * 0.07f);
             }
             else UiShapes.Outline(front.rectTransform, Color.Lerp(color, Color.white, 0.25f), 24, 5, "Frame");
-            float art = w * 0.72f;
+            float art = w * 0.86f; // owner, 2026-12-01: the item fills its box (was 0.72)
             // a soft glow in the tier's colour behind the art (owner, 2026-12-01: the aura art had dirty edges)
             var glow = Ui.Panel(front.transform, new Color(color.r, color.g, color.b, it.Tier >= Rarity.Epic ? 0.85f : 0.55f), "ArtGlow");
             glow.sprite = ScreenArt.Glow() ?? UiShapes.Circle; glow.raycastTarget = false;
-            SummonKit.Place(glow, new Vector2(0.5f, 1), new Vector2(0, -h * 0.08f), new Vector2(art * 1.1f, art * 1.1f));
+            SummonKit.Place(glow, new Vector2(0.5f, 1), new Vector2(0, -h * 0.04f), new Vector2(art * 1.1f, art * 1.1f));
             var box = Ui.Rect(front.transform, "ArtBox");
-            SummonKit.Place(box, new Vector2(0.5f, 1), new Vector2(0, -h * 0.1f), new Vector2(art, art));
+            SummonKit.Place(box, new Vector2(0.5f, 1), new Vector2(0, -h * 0.06f), new Vector2(art, art));
             if (it.Art != null) it.Art(box); else Glyph(box, it.Kind, color);
 
             float s = w / PullReveal.CardW;
@@ -458,7 +462,7 @@ namespace RogueStars.Client.Screens
             {
                 var a = SummonKit.Chunky(front.transform, it.Amount, (int)(28 * s), Color.white, TextAnchor.MiddleCenter, "Amount");
                 a.enableAutoSizing = true; a.fontSizeMin = 12; a.fontSizeMax = (int)(28 * s);
-                SummonKit.Place(a, new Vector2(0.5f, 1), new Vector2(0, -h * 0.1f - art + 4 * s), new Vector2(w - 16, 34 * s));
+                SummonKit.Place(a, new Vector2(0.5f, 1), new Vector2(0, -h * 0.06f - art + 4 * s), new Vector2(w - 16, 34 * s));
             }
             var name = SummonKit.Chunky(front.transform, it.Name ?? "", (int)(21 * s), Color.white, TextAnchor.MiddleCenter, "Name");
             name.enableAutoSizing = true; name.fontSizeMin = 12; name.fontSizeMax = (int)(21 * s);
@@ -757,6 +761,7 @@ namespace RogueStars.Client.Screens
         private void EndButtons()
         {
             if (_end != null) return;
+            if (_o.Chamber) { ChamberButtons(); return; }
             _end = Ui.Rect(_root, "Buttons");
             SummonKit.Place(_end, new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(940, 260));
             var col = _end.gameObject.AddComponent<VerticalLayoutGroup>();
