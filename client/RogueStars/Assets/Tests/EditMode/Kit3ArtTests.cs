@@ -148,7 +148,7 @@ namespace RogueStars.Client.Tests
                 }
                 Assert.That(Kit3Art.IsV3(KitV2.Panel(t).parent.GetComponent<Image>().sprite), Is.True, "panel");
                 Assert.That(Kit3Art.IsV3(KitV2.SectionHeader(t, "S").GetComponent<Image>().sprite), Is.True, "section header");
-                Assert.That(Kit3Art.IsV3(KitV2.Badge((RectTransform)t).GetComponent<Image>().sprite), Is.True, "badge");
+                Assert.That(KitV2.Badge((RectTransform)t).Find("Red").GetComponent<Image>().color, Is.EqualTo(KitV2.BadgeRedFill), "badge: the flat red dot (owner, 2026-12-01)");
                 var tog = KitV2.Toggle(t, "Music", false, null);
                 Assert.That(tog.name, Is.EqualTo("Toggle:Music"));
                 Assert.That(tog.Toggle.isOn, Is.False);

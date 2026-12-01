@@ -357,42 +357,30 @@ namespace RogueStars.Client.App
             var rl = row.GetComponent<HorizontalLayoutGroup>();
             rl.childAlignment = TextAnchor.MiddleRight; rl.childForceExpandWidth = false; rl.childForceExpandHeight = false;
             Ui.Size(row, -1, 140, 1);
+            // the home's currency pills (owner, 2026-12-01: every page shares the home's controls, only the currencies differ):
+            // icon, number, green "+" (stamina refills, the others explain the currency), the regen timer under a timed one
+            if (shownIds.Count > MaxKitChips) shownIds.RemoveRange(MaxKitChips, shownIds.Count - MaxKitChips);
             foreach (var cid in shownIds)
             {
                 string id = cid;
-                var cell = Ui.Column(row, 2, 0, null, "Cell:" + id);
-                cell.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
-                Ui.Size(cell, ChipWidth, 140, 0);
-                var chip = HubKit.RoundPanel(cell, new Color32(0x16, 0x12, 0x2A, 255), "ChipBg:" + id);
-                Ui.Size(chip, ChipWidth, 56, 0);
-                var cb = chip.gameObject.AddComponent<Button>(); // tap: what it is for and where to spend it
-                cb.targetGraphic = chip;
-                cb.onClick.AddListener(() => ShowCurrency(id));
-                KitV2.BarIcon(chip.rectTransform, KitV2.CurrencyIcon(id), "Icon", 56); // the one bar icon slot
-                var t = Screens.SliceKit.Chunky(chip.transform, "", 28, Color.white, TextAnchor.MiddleCenter, "Chip:" + id);
-                t.enableAutoSizing = true; t.fontSizeMin = 16; t.fontSizeMax = t.fontSize;
-                Ui.Stretch(t.rectTransform, KitV2.BarTextLeft(56), 0, 6, 0);
-                _live.Add(new KeyValuePair<TMP_Text, Func<string>>(t, () => ChipText(id)));
+                float w = KitPillWidth(s.Content, id);
+                var cell = Ui.Rect(row, "Cell:" + id);
+                Ui.Size(cell, w, 69 + 34, 0);
+                Action plus = id == Currencies.Stamina ? (Action)(() => StaminaModal.Show(_app.Router.Current, _app)) : () => ShowCurrency(id);
+                var pill = KitV2.CurrencyPill(cell, 0, 0, w, KitCurrencyIcon(id), ChipText(id), plus, "ChipBg:" + id);
+                var amount = pill.Find("Amount").GetComponent<TMP_Text>();
+                amount.name = "Chip:" + id;
+                _live.Add(new KeyValuePair<TMP_Text, Func<string>>(amount, () => ChipText(id)));
                 if (s.Content.Regen(id) != null)
                 {
-                    // the regen timer sits under its pill (it ran into the next chip)
-                    var timer = Screens.SliceKit.Chunky(cell, "", 22, new Color32(0xC9, 0xCF, 0xF5, 255), TextAnchor.UpperCenter, "Timer:" + id);
-                    Ui.Size(timer, ChipWidth, 28, 0);
+                    var timer = KitV2.Text(cell, "", 0, 71, w, 32, 26.7f, new Color32(0xC9, 0xCF, 0xF5, 255), TextAnchor.MiddleCenter, "Timer:" + id);
                     _live.Add(new KeyValuePair<TMP_Text, Func<string>>(timer, () => RegenTimer(id)));
                 }
             }
-            if (HubLayout.VisibleCurrencies(s.State, s.Content).Count > 0)
-            {
-                // the wallet: every balance and what it is for
-                var wallet = Ui.Panel(row, new Color(0, 0, 0, 0), "CurrencyDetails");
-                Ui.Size(wallet, 64, 64, 0);
-                var wb = wallet.gameObject.AddComponent<Button>();
-                wb.targetGraphic = wallet;
-                wb.onClick.AddListener(ShowDetails);
-                var wi = Ui.Panel(wallet.transform, Color.white, "Icon");
-                wi.sprite = World.SummonArt.Icon("wallet"); wi.preserveAspect = true; wi.raycastTarget = false;
-                Ui.Stretch(wi.rectTransform);
-            }
+            // the profile takes what the pills leave (as on the home: the name shrinks, never the pills)
+            float pillsW = 0;
+            foreach (var cid in shownIds) pillsW += KitPillWidth(s.Content, cid) + 6;
+            Ui.Size(profile, Mathf.Clamp(1080 - 24 - 12 - pillsW, 220, ProfileWidth), 140, 0);
             Tick();
         }
 
@@ -581,7 +569,7 @@ namespace RogueStars.Client.App
         }
 
         /// <summary>The top bar's band (reference home: a dark purple band under the portrait and the currencies).</summary>
-        public static readonly Color BarBg = new Color32(0x2A, 0x22, 0x46, 255);
+        public static readonly Color BarBg = KitV2.Navy; // the home's top bar colour
 
         private long _power;
         private long _powerVersion = -1;
@@ -606,7 +594,7 @@ namespace RogueStars.Client.App
             var buttons = new List<ModalButton>();
             if (s.IsUnlocked(RogueStars.Rules.Systems.Features.Parts)) buttons.Add(new ModalButton("Worm", () => _app.Open("worm"), Theme.Accent));
             // the home's kit top bar has no wallet button: its profile opens every balance
-            if (_builtHost != null && HubLayout.VisibleCurrencies(s.State, s.Content).Count > 0) buttons.Add(new ModalButton("Resources", () => ShowDetails()));
+            if (HubLayout.VisibleCurrencies(s.State, s.Content).Count > 0) buttons.Add(new ModalButton("Resources", () => ShowDetails())); // every balance (no wallet icon in the bar)
             buttons.Add(new ModalButton("Settings", () => _app.Open("settings")));
             buttons.Add(new ModalButton("Close", null));
             Ui.Modal(_app.ModalLayer, s.State.DisplayName ?? s.State.PlayerId, b =>

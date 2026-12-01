@@ -106,7 +106,7 @@ namespace RogueStars.Client.Tests
             {
                 var c = KitReveal.Crate(root.transform, 4, 400);
                 Assert.That(c.Stage.Root.name, Is.EqualTo("CrateStage"));
-                Assert.That(c.Stage.Aura.sprite, Is.SameAs(Kit3Art.Get(KitReveal.AuraId(4))));
+                Assert.That(c.Stage.Aura.sprite, Is.SameAs(World.ScreenArt.Glow()), "a soft glow in the tier's colour (owner, 2026-12-01)");
                 Assert.That(c.Stage.Pedestal.sprite, Is.SameAs(Kit3Art.Get(KitReveal.PedestalId(4))));
                 Assert.That(c.Crate.sprite, Is.SameAs(Kit3Art.Get(KitReveal.CrateId(4, false))));
                 int done = 0;

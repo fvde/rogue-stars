@@ -1,5 +1,6 @@
 using System;
 using RogueStars.Client.App;
+using RogueStars.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -110,6 +111,16 @@ namespace RogueStars.Client.UiKit
         /// </summary>
         public static Button PriceButton(Transform parent, string colour, string text, Sprite icon, Action onClick, float width, float height, bool interactable = true, string name = null)
         {
+            if (RSControls.Available)
+            {
+                // the modular control (owner, 2026-12-01: the 9-sliced price_button art stretched its painted highlights into
+                // white streaks round the button); the price in "Text" as before
+                var color = colour == Money ? RSColor.Green : colour == Coins ? RSColor.Gold : colour == Off ? RSColor.Gray
+                    : colour == Summon ? RSColor.Purple : RSColor.Blue;
+                var st = RSControls.Button(parent, text, onClick, color, width, height, interactable, null, height * 0.42f, name ?? "Price:" + text, RSShape.Rect, icon);
+                st.label.name = "Text";
+                return st.Button;
+            }
             var rt = Ui.Rect(parent, name ?? "Price:" + text);
             Ui.Size(rt, width < 0 ? -1 : width, height, width < 0 ? 1 : 0, 0);
             var img = rt.gameObject.AddComponent<Image>();

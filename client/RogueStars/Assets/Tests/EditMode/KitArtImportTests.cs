@@ -196,8 +196,9 @@ namespace RogueStars.Client.Tests
             {
                 var dot = Kit.NotifyDot(go.transform);
                 var img = dot.GetComponent<UnityEngine.UI.Image>();
-                Assert.That(img.sprite, Is.SameAs(KitArt.Get("badge_red")), "the old red dot draws kit v2's badge_red");
-                Assert.That(img.color, Is.EqualTo(Color.white), "untinted");
+                // the flat red dot with a thin dark rim (owner, 2026-12-01: the shaded badge art read as noise at this size)
+                Assert.That(img.color, Is.EqualTo(KitV2.Ink), "the rim");
+                Assert.That(dot.Find("Red").GetComponent<UnityEngine.UI.Image>().color, Is.EqualTo(KitV2.BadgeRedFill));
                 var chip = Kit.CurrencyChip(go.transform, Currencies.Diamonds, "12");
                 Assert.That(chip.GetComponent<UnityEngine.UI.Image>().sprite, Is.SameAs(KitArt.Get("currency_pill")));
                 Assert.That(chip.GetComponent<UnityEngine.UI.Image>().type, Is.EqualTo(UnityEngine.UI.Image.Type.Sliced));

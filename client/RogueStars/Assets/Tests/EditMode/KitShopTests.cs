@@ -81,7 +81,7 @@ namespace RogueStars.Client.Tests
             Assert.That(card, Is.Not.Null);
             Assert.That(card.GetComponent<Image>().sprite.name, Does.StartWith("product_frame_"));
             var b = Named<Button>(card, "Buy:" + it.Id);
-            Assert.That(b.GetComponent<Image>().sprite.name, Is.EqualTo("price_button_blue"));
+            Assert.That(b.GetComponentInParent<RogueStars.UI.RSButtonState>(), Is.Not.Null, "the modular button (owner, 2026-12-01: no stretched price_button art)");
         }
     }
 }

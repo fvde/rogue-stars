@@ -142,19 +142,16 @@ namespace RogueStars.Client.UiKit
             holder.anchoredPosition = new Vector2(-BadgeInset, -BadgeInset);
             var img = holder.gameObject.AddComponent<Image>();
             img.raycastTarget = false;
-            var s = KitArt.Get("badge_red");
-            if (s != null) { img.sprite = s; img.type = Image.Type.Simple; img.preserveAspect = true; img.color = Color.white; }
-            else
-            {
-                img.color = Ink;
-                img.sprite = UiShapes.Circle;
-                var red = Ui.Rect(holder, "Red");
-                float rim = Mathf.Max(2, size * 0.07f);
-                Ui.Stretch(red, rim, rim, rim, rim);
-                var ri = red.gameObject.AddComponent<Image>();
-                ri.raycastTarget = false; ri.color = BadgeRedFill; ri.sprite = UiShapes.Circle;
-            }
-            Text(holder, BadgeGlyph, 0, 0, size, size, size * 0.6f, Color.white, TextAnchor.MiddleCenter, "Text");
+            // a flat red dot, a thin dark rim and a plain white "!" (owner, 2026-12-01: the shaded badge art with an outlined
+            // glyph read as noise at this size)
+            img.color = Ink;
+            img.sprite = UiShapes.Circle;
+            var red = Ui.Rect(holder, "Red");
+            float rim = Mathf.Max(2, size * 0.06f);
+            Ui.Stretch(red, rim, rim, rim, rim);
+            var ri = red.gameObject.AddComponent<Image>();
+            ri.raycastTarget = false; ri.color = BadgeRedFill; ri.sprite = UiShapes.Circle;
+            Text(holder, BadgeGlyph, 0, 0, size, size, size * 0.62f, Color.white, TextAnchor.MiddleCenter, "Text", false);
             ReserveCorner(owner, holder);
             return holder;
         }

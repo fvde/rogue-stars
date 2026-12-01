@@ -137,6 +137,48 @@ namespace RogueStars.Client.App
         }
 
         /// <summary>A glow sweep across a pill (stamina refilled, T03).</summary>
+        /// <summary>
+        /// A few icons float straight up into <paramref name="to"/> (stamina added, owner 2026-12-01): they rise from about four
+        /// chip heights below it, a little apart, fade in, shrink into the chip's icon and the chip pops once they are in.
+        /// </summary>
+        public static void FloatUp(RectTransform layer, Sprite icon, RectTransform to, int count = 4, float size = 64)
+        {
+            if (layer == null || to == null || icon == null) return;
+            var corners = new Vector3[4];
+            to.GetWorldCorners(corners);
+            float h = corners[1].y - corners[0].y, w = corners[3].x - corners[0].x;
+            var end = new Vector3(Mathf.Lerp(corners[0].x, corners[3].x, 0.18f), (corners[0].y + corners[1].y) / 2, corners[0].z); // the canvas plane
+            int landed = 0;
+            for (int i = 0; i < count; i++)
+            {
+                var img = Ui.Panel(layer, Color.white, "FloatIcon");
+                img.raycastTarget = false;
+                img.sprite = icon; img.preserveAspect = true;
+                var rt = img.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.sizeDelta = new Vector2(size, size);
+                float side = (i - (count - 1) / 2f) * w * 0.22f;
+                var start = end + new Vector3(side, -h * (3.5f + 0.4f * (i % 2)), 0);
+                rt.position = start;
+                img.color = new Color(1, 1, 1, 0);
+                float delay = i * 0.1f, life = 0.75f;
+                var go = img.gameObject;
+                UiTweens.Play(go, "float", life + delay, t =>
+                {
+                    if (rt == null) return;
+                    float u = Mathf.Clamp01((t * (life + delay) - delay) / life);
+                    float e = u * u * (3 - 2 * u);
+                    rt.position = Vector3.Lerp(start, end, e);
+                    rt.localScale = Vector3.one * Mathf.Lerp(1f, 0.6f, e);
+                    img.color = new Color(1, 1, 1, Mathf.Clamp01(u * 5) * (u > 0.9f ? (1 - u) * 10 : 1));
+                }, () =>
+                {
+                    Ui.DestroyGo(go);
+                    if (++landed == count) Pop(to, 0.12f);
+                });
+            }
+        }
+
         public static void GlowSweep(RectTransform pill, Color color)
         {
             if (pill == null) return;

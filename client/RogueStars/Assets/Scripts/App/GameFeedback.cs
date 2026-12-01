@@ -166,8 +166,9 @@ namespace RogueStars.Client.App
                 case "city_collected": FlyCurrency(A(1), A(2)); break;
                 case "stamina_refilled":
                 {
+                    // stamina icons float up off the chip (owner, 2026-12-01: no sweep over the bar)
                     var chip = _app.Bar.ChipOf(Currencies.Stamina);
-                    if (chip != null) FeedbackFx.GlowSweep(chip, Theme.CurrencyColor(Currencies.Stamina));
+                    if (chip != null) FeedbackFx.FloatUp(_layer, SummonArt.CurrencyIcon(Currencies.Stamina), chip, 4);
                     break;
                 }
                 case "purchase": FlyToWallet(SummonArt.Icon("diamond")); break;

@@ -62,11 +62,20 @@ namespace RogueStars.Client.UiKit
             var root = Ui.Rect(parent, name);
             root.sizeDelta = new Vector2(w, w * 1.2f);
             var st = new Stage { Root = root, Rarity = rarity };
-            st.Aura = Piece(root, AuraId(rarity), "Aura", 0.5f, 0.58f, 1.0f, 1.0f / 1.2f);
-            if (Application.isPlaying && st.Aura != null)
+            // a soft round glow in the tier's colour (owner, 2026-12-01: the aura art's glow was cut off at its image edges and
+            // left a ragged box behind the featured item); breathing, no spin
+            var glow = World.ScreenArt.Glow();
+            if (glow != null)
             {
-                st.Aura.gameObject.AddComponent<UiSpin>().DegreesPerSecond = 14;
-                UiPulse.On(st.Aura, 0.04f, 2.4f, 0.75f);
+                var art = Ui.Rect(root, "Aura");
+                art.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                Place(art, 0.5f, 0.58f, 1.15f, 1.15f / 1.2f);
+                var img = art.gameObject.AddComponent<Image>();
+                img.sprite = glow; img.raycastTarget = false; img.preserveAspect = true;
+                var c = Theme.RarityColor((Rarity)Mathf.Clamp(rarity, 0, 4));
+                img.color = new Color(c.r, c.g, c.b, 0.85f);
+                st.Aura = img;
+                if (Application.isPlaying) UiPulse.On(st.Aura, 0.05f, 2.4f, 0.75f);
             }
             st.Pedestal = Piece(root, PedestalId(rarity), "Pedestal", 0.5f, 0.2f, 1.0f, 0.72f / 1.2f);
             st.Slot = Ui.Rect(root, "Slot");
@@ -186,6 +195,9 @@ namespace RogueStars.Client.UiKit
             var s = Kit3Art.Get(id);
             if (s == null) return null;
             var rt = Ui.Rect(parent, name);
+            // an overlay: a parent with a layout group must not make room for it (owner, 2026-12-01: claiming the daily gift
+            // briefly grew its card)
+            rt.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             Place(rt, cx, cy, sw, sh);
             var img = rt.gameObject.AddComponent<Image>();
             Kit3Art.Apply(img, s);

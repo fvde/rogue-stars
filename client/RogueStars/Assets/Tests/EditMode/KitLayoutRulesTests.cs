@@ -257,12 +257,11 @@ namespace RogueStars.Client.Tests
             SummonKit.Badge(summon, 13);
             var badges = Host.GetComponentsInChildren<RectTransform>(true).Where(t => t.name == "Badge" || t.name == "NotifyDot").ToList();
             Assert.That(badges.Count, Is.EqualTo(2 + 2 + 1 + 1));
-            var art = KitArt.Get("badge_red");
             foreach (var b in badges)
             {
                 Assert.That(b.Find("Text").GetComponent<TMP_Text>().text, Is.EqualTo("!"), b.parent.name + ": the red \"!\", never a word or a count");
                 Assert.That(b.sizeDelta, Is.EqualTo(new Vector2(KitV2.BadgeSize, KitV2.BadgeSize)), b.parent.name + ": one size");
-                if (art != null) Assert.That(b.GetComponent<Image>().sprite, Is.SameAs(art), b.parent.name + ": badge_red");
+                Assert.That(b.Find("Red").GetComponent<Image>().color, Is.EqualTo(KitV2.BadgeRedFill), b.parent.name + ": the flat red dot");
             }
         }
 
