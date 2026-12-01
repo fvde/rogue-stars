@@ -10,36 +10,39 @@ using UnityEngine.UI;
 namespace RogueStars.Client.Screens
 {
     /// <summary>
-    /// The Shop (owner, 2026-11-27): the one screen for pulls and purchases, the hub's "Shop" tab. Two rows of section chips in
-    /// the footer: the pull sections Aliens / Blueprints / Parts first (ShopScreen.Pulls.cs, each once its pull feature is
-    /// unlocked), then the offer sections, there from the start (no unlock, owner 2026-11-27): Offers, Diamonds, Passes, Items, Ads (catalogue,
-    /// offers, Diamond items and rewarded ads). Offers, Diamond packs and passes are real-money products (GameSession.Purchase: IStoreGateway →
-    /// dev receipt offline / /v1/iap/verify online); Diamonds buy only pulls (owner, 2026-11-29). Kit v3 showpieces (batch 2): the Diamond ladder, offers on premium_panel, items in product frames. The "Passes" chip opens the Passes page (<see cref="PassesScreen"/>: daily gift,
-    /// Monthly Pass, the Forever products, season pass, funds) instead of switching the section.
+    /// The Shop (owner, 2026-11-27; tabs 2026-12-01): the one screen for pulls and purchases, the hub's "Shop" tab. Its tabs
+    /// are the home's side rail down the left (<see cref="ShopRail"/>): Portal (the pulls: Parts, Aliens, Blueprints, each a
+    /// row of its running banners: ShopScreen.Pulls.cs), Passes (the Passes page, <see cref="PassesScreen"/>, with the same
+    /// rail), Offers, Diamonds, Items. Free things sit where they belong (free and ad pulls on their pull buttons, the Diamond
+    /// ad on Diamonds, the other ad rewards on Items) and give their tab the red "!". Offers, Diamond packs and passes are
+    /// real-money products (GameSession.Purchase); Diamonds buy only pulls (owner, 2026-11-29).
     /// </summary>
     public sealed partial class ShopScreen : UiScreen
     {
-        private static readonly string[] Tabs = { "Offers", "Diamonds", "Passes", "Items", "Ads" };
-        /// <summary>Index of the "Offers" chip (the hub's Offer icon opens it).</summary>
+        /// <summary>The Offers tab (the hub's Offer icon opens it).</summary>
         public const int OffersTab = 0;
-        /// <summary>Index of the "Passes" chip: opens the Passes page.</summary>
+        /// <summary>The Passes tab (opens the Passes page).</summary>
         public const int PassesTab = 2;
-        /// <summary>The open section: a pull type, or (null) the offer chip <see cref="_tab"/>.</summary>
-        private GachaType? _pull;
-        private int _tab;
-        /// <summary>False until a section was chosen (the first unlocked section then opens).</summary>
-        private bool _chosen;
+        private static readonly string[] TabSections = { ShopRail.Offers, ShopRail.Diamonds, ShopRail.Passes, ShopRail.Items };
+
+        private string _section = ShopRail.Portal;
+        /// <summary>The pull type the screen was opened for (the story's "Get 10 …", the Aliens screen's Shop chip).</summary>
+        private GachaType? _focus;
+        private readonly ShopRail _rail = new ShopRail();
 
         public ShopScreen() { }
 
-        /// <summary>Opens on the pull section of <paramref name="type"/> (the Aliens screen's Shop chip).</summary>
-        public ShopScreen(GachaType type) { _pull = type; _chosen = true; }
+        /// <summary>Opens on the Portal with the row of <paramref name="type"/> in focus.</summary>
+        public ShopScreen(GachaType type) { _focus = type; }
 
-        /// <summary>Opens on an offer section (<see cref="OffersTab"/>: the hub's Offer icon).</summary>
-        public ShopScreen(int offerTab) { _tab = offerTab; _chosen = true; }
+        /// <summary>Opens on an offer tab (<see cref="OffersTab"/>: the hub's Offer icon).</summary>
+        public ShopScreen(int offerTab) { _section = TabSections[Mathf.Clamp(offerTab, 0, TabSections.Length - 1)]; }
+
+        /// <summary>Opens on a rail section (<see cref="ShopRail.Sections"/>).</summary>
+        public static ShopScreen Of(string section) => new ShopScreen { _section = section };
 
         /// <summary>
-        /// Start the section's free 10× pull as soon as the screen is up (the parts discovery's "Get 10 Parts"); nothing when
+        /// Start the focused type's free 10× pull as soon as the screen is up (the discovery stories' "Get 10 …"); nothing when
         /// no free pull waits.
         /// </summary>
         public bool AutoFreePull { get; set; }
@@ -48,79 +51,56 @@ namespace RogueStars.Client.Screens
         public override void Frame(float dt)
         {
             base.Frame(dt);
-            if (!AutoFreePull || _autoPulled || Root == null) return;
+            if (!AutoFreePull || _autoPulled || Root == null || !_focus.HasValue) return;
             _autoPulled = true;
+            string name = PullButtonName(_focus.Value, 10, GachaPayment.Free, false);
             foreach (var b in Root.GetComponentsInChildren<UnityEngine.UI.Button>(true))
-                if (b.name == "Pull:10:free" && b.interactable) { b.onClick.Invoke(); break; }
+                if (b.name == name && b.interactable) { b.onClick.Invoke(); break; }
         }
 
         public override string Title => "Shop";
         /// <summary>The board nav along the bottom (shared by every main tab).</summary>
         protected override string ActiveMainTab => HubLayout.ShopTab;
-        // the pulls come with Parts / Aliens / the City; the offers need no unlock (no intro)
 
-        /// <summary>The section chips sit at the bottom (kit chip tabs in the footer, pulls above offers), the back button in the header.</summary>
-        public override float FooterHeight => HasPullRow ? 124 + 84 + FooterSpacing : 124;
+        /// <summary>The open section's name ("Portal", "Offers"): tests and screenshots.</summary>
+        public string Section => ShopRail.Label(_section);
 
-        private GameState Loaded => App?.Session?.State;
-        private bool HasPullRow => Loaded != null && PullSections(Loaded, Content).Count > 0;
-
-        /// <summary>The open section's name ("Aliens", "Offers"): tests and screenshots.</summary>
-        public string Section => _pull.HasValue ? PullSectionName(_pull.Value) : Tabs[_tab];
+        /// <summary>Opens a rail section (Passes: the Passes page in the Shop's place).</summary>
+        public void Select(string section)
+        {
+            if (section == ShopRail.Passes) { App.Router.Replace(new PassesScreen()); return; }
+            _section = section;
+            Refresh();
+        }
 
         protected override void Build(RectTransform body)
         {
-            var pulls = PullSections(State, Content);
-            // an unavailable or not yet chosen section falls back to the first one there is (the first pull section, else Offers)
-            if (_pull.HasValue && !pulls.Contains(_pull.Value)) { _pull = null; _chosen = false; }
-            if (!_chosen) { _pull = pulls.Count > 0 ? (GachaType?)pulls[0] : null; _tab = OffersTab; _chosen = true; }
-
-            if (Footer != null)
-            {
-                if (pulls.Count > 0)
-                {
-                    var names = new List<string>();
-                    var free = new List<bool>();
-                    foreach (var t in pulls) { names.Add(PullSectionName(t)); free.Add(State.Gacha.FreePulls(t) > 0); } // a free 10× waits there
-                    int sel = _pull.HasValue ? pulls.IndexOf(_pull.Value) : -1;
-                    Part(Footer, "pulls", K(string.Join(",", names), string.Join(",", free), sel), f =>
-                        Kit.TabChips(f, names, sel, i => { _pull = pulls[i]; Refresh(); }, 84, free).Buttons[0].transform.parent.name = "PullSections");
-                }
-                // the offer sections: always there (no unlock)
-                var dots = new bool[Tabs.Length];
-                dots[PassesTab] = ShopSystem.PassClaimables(State, Content, Now).Count > 0; // something to claim on the Passes page
-                int tab = _pull.HasValue ? -1 : _tab;
-                Part(Footer, "offers", K(dots[PassesTab], tab), f =>
-                    Kit.TabChips(f, Tabs, tab, i =>
-                    {
-                        if (i == PassesTab) { App.Router.Push(new PassesScreen()); return; }
-                        _pull = null; _tab = i; Refresh();
-                    }, 84, dots).Buttons[0].transform.parent.name = "OfferSections");
-            }
+            ShopRail.KeepClear(body);
+            _rail.Build(BodyFrame, _section, State, Content, Now, Select);
             // the section's content is one part: it changes with commands (a new version), payments, ad rewards on their way
             // and the offers' clock; a refresh without any of these keeps it
             Part(body, "content", ContentKey(), BuildContent);
         }
 
-        /// <summary>In place: the section chips and the section's content are keyed parts.</summary>
+        /// <summary>In place: the section's content is a keyed part (the rail keeps itself).</summary>
         protected override bool InPlace => true;
 
         private string ContentKey()
         {
-            var k = new System.Text.StringBuilder(VersionKey(_pull, _tab, _standard, Session.IsOnline, Session.PurchasesDisabled, Now / 60000));
+            var k = new System.Text.StringBuilder(VersionKey(_section, Session.IsOnline, Session.PurchasesDisabled, Now / 60000));
             foreach (var id in Session.PendingPayments) k.Append(id).Append(',');
-            if (!_pull.HasValue && _tab == 4) foreach (var id in Content.AdPlacements.Keys) if (Session.IsAdPending(id)) k.Append(id).Append(',');
+            foreach (var id in Content.AdPlacements.Keys) if (Session.IsAdPending(id)) k.Append(id).Append(',');
             return k.ToString();
         }
 
         private void BuildContent(RectTransform body)
         {
-            if (_pull.HasValue) { BuildPulls(body, _pull.Value); return; }
+            if (_section == ShopRail.Portal) { BuildPortal(body); return; }
             // G7: store / offline hints are for developers only
             if (Debug.isDebugBuild) Note(body, !Session.IsOnline ? "Offline mode: purchases complete instantly with dev receipts." : "Store: " + Session.Store.Name + ".").name = "DevHint";
-            switch (_tab)
+            switch (_section)
             {
-                case 0:
+                case ShopRail.Offers:
                     _featuredId = null;
                     Featured(body);
                     Products(body, ProductKind.StarterPack);
@@ -128,9 +108,8 @@ namespace RogueStars.Client.Screens
                     Products(body, ProductKind.FlashOffer);
                     Products(body, ProductKind.GiftPack);
                     break;
-                case 1: DiamondsTab(body); break;
-                case 3: Items(body); break;
-                case 4: Ads(body); break;
+                case ShopRail.Diamonds: AdCards(body, ShopRail.Diamonds); DiamondsTab(body); break;
+                case ShopRail.Items: AdCards(body, ShopRail.Items); Items(body); break;
             }
         }
 
@@ -147,7 +126,7 @@ namespace RogueStars.Client.Screens
         {
             var list = OfKind(kind);
             if (list.Count == 0) return;
-            list.RemoveAll(p => !Usable(p) || !Active(p) || (_tab == OffersTab && p.Id == _featuredId));
+            list.RemoveAll(p => !Usable(p) || !Active(p) || (_section == ShopRail.Offers && p.Id == _featuredId));
             if (list.Count == 0) return;
             Kit.Ribbon(body, SectionTitle(kind)).name = "Section:" + kind;
             ProductGrid(body, list);
@@ -550,19 +529,39 @@ namespace RogueStars.Client.Screens
             KitShop.Anchor((RectTransform)b.transform, 0.1f, 0.08f, 0.9f, 0.26f);
         }
 
-        private void Ads(RectTransform body)
+        /// <summary>
+        /// The rewarded ads of a Shop section (owner, 2026-12-01: no Ads tab, each ad where it belongs): the Diamond ad on
+        /// Diamonds, the other ads with a reward on Items. Pull ads sit on their pull buttons; summon ads in their events.
+        /// </summary>
+        public static List<AdPlacementDef> AdsFor(GameState s, ContentDb c, long now, string section)
+        {
+            var list = new List<AdPlacementDef>();
+            foreach (var a in c.AdPlacements.Values)
+            {
+                if (a.Rewards.Count == 0 || a.Id.StartsWith("summon_", System.StringComparison.Ordinal) || !RewardGate.AnyUsable(s, c, a.Rewards, now)) continue;
+                bool diamonds = a.Rewards.Exists(r => r.Kind == RewardKinds.Currency && r.Id == Currencies.Diamonds);
+                if ((section == ShopRail.Diamonds) == diamonds) list.Add(a);
+            }
+            return list;
+        }
+
+        /// <summary>A section's free ad rewards on top: name, what it gives, views left; Watch (Claim with No Ads), the red "!" while left.</summary>
+        private void AdCards(RectTransform body, string section)
         {
             bool noAds = ShopSystem.HasNoAds(State, Content);
-            if (noAds) Note(body, "No Ads owned: rewards are instant.");
-            foreach (var a in Content.AdPlacements.Values)
+            foreach (var a in AdsFor(State, Content, Now, section))
             {
-                if (a.Rewards.Count == 0 || !RewardGate.AnyUsable(State, Content, a.Rewards, Now)) continue;
                 var ad = a;
                 int left = ShopSystem.AdViewsLeft(State, Content, ad.Id, Now);
-                var row = Ui.Row(body, 90, 10, Theme.Panel, 12);
-                Ui.Label(row, ad.Name + "\n<size=22>" + Fmt.Rewards(ad.Rewards, Content, State, Now) + " — " + left + "/" + ad.DailyCap + " left today</size>", Theme.FontSmall);
+                var row = Ui.Row(body, 110, 10, Theme.Panel, 12, "Ad:" + ad.Id);
+                Ui.Size(Ui.Label(row, ad.Name + "\n<size=22>" + Fmt.Rewards(ad.Rewards, Content, State, Now) + " · " + left + "/" + ad.DailyCap + " left today</size>", Theme.FontSmall), -1, -1, 1);
                 if (Session.IsAdPending(ad.Id)) AdPending(row); // T51: a spinner until the server grants the reward
-                else Kit.Button(row, noAds ? "Claim" : "Watch", () => Session.WatchAd(ad.Id), KitButtonColor.Positive, 220, 76, left > 0);
+                else
+                {
+                    var b = Kit.Button(row, noAds ? "Claim" : "Free", () => Session.WatchAd(ad.Id), KitButtonColor.Positive, 220, 86, left > 0);
+                    b.name = "Watch:" + ad.Id;
+                    if (left > 0) Kit.NotifyDot(b.transform);
+                }
             }
         }
 

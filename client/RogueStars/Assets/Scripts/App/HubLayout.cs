@@ -37,7 +37,8 @@ namespace RogueStars.Client.App
         public const string ShopTab = "shop";
 
         /// <summary>
-        /// Bottom tabs (daily features) in the board nav's order (Shop, Worm, Planet, City, Arena; "New · home"), always all five
+        /// Bottom tabs (daily features) in the board nav's order (Shop, Worm, Planet, City, Aliens; "New · home"; the Arena moved
+        /// to the right rail, owner 2026-12-01), always all five
         /// in the same places (owner, 2026-11-28: "always the same, with future elements locked"): the Planet and the Shop are
         /// always open (the Shop's offers need no unlock, owner 2026-11-27; its pull sections come with their own features),
         /// the others are <see cref="Entry.Locked"/> until their <see cref="Entry.Feature"/> unlocks.
@@ -52,7 +53,7 @@ namespace RogueStars.Client.App
             if (Features.IsUnlocked(s, c, Features.BiomassFarm)) list.Add(new Entry("city", "City", "#", "city"));
             else if (Features.IsUnlocked(s, c, Features.AlienSquad)) list.Add(new Entry("city", "Camp", "#", "city") { Icon = CampIcon });
             else list.Add(Gate(s, c, new Entry("city", "City", "#", "city"), Features.AlienSquad));
-            list.Add(Gate(s, c, new Entry("arena", "Arena", "X", "arena"), Features.Arena));
+            list.Add(Gate(s, c, new Entry("aliens", "Aliens", "A", "aliens"), Features.Aliens));
             return list;
         }
 
@@ -75,7 +76,8 @@ namespace RogueStars.Client.App
         public static UnityEngine.Sprite TabIcon(Entry e)
         {
             if (e.Icon == CampIcon) return World.CityArt.Saucer();
-            string kit = e.Id == ShopTab ? "icon_shop" : e.Id == PlanetTab ? "icon_planet" : e.Id == "city" ? "icon_city" : e.Id == "arena" ? "icon_arena" : null;
+            string kit = e.Id == ShopTab ? "icon_shop" : e.Id == PlanetTab ? "icon_planet" : e.Id == "city" ? "icon_city" : null;
+            if (e.Id == "aliens") return UiKit.KitArt.Get("icon_aliens") ?? UiKit.ArtCatalog.Alien("alien_blorp") ?? World.ScreenArt.HubIcon(e.Icon); // no kit icon yet: an alien
             return (kit != null ? UiKit.KitArt.Get(kit) : null) ?? World.ScreenArt.HubIcon(e.Icon);
         }
 
@@ -89,6 +91,7 @@ namespace RogueStars.Client.App
         {
             if (tabId == "worm" && GearGuide.HasAffordableUpgrade(s, c)) return true;
             if (tabId == ShopTab && !LeftRail(s, c, now).Exists(x => x.Id == "pass") && ShopSystem.PassClaimables(s, c, now).Count > 0) return true;
+            if (tabId == ShopTab && Screens.ShopRail.AnyFree(s, c, now)) return true; // a free pull or ad reward waits (owner, 2026-12-01)
             return IsNewToday(s, c, now, tabId);
         }
 
@@ -97,7 +100,7 @@ namespace RogueStars.Client.App
         {
             // the Shop tab itself is always there (its offers need no unlock): NEW on the day a pull section opens
             if (tabId == ShopTab) return UnlockedToday(s, c, now, Features.PartPulls) || UnlockedToday(s, c, now, Features.AlienPulls) || UnlockedToday(s, c, now, Features.Blueprints);
-            string feature = tabId == "worm" ? Features.Parts : tabId == "city" ? Features.AlienSquad : tabId == "arena" ? Features.Arena : null;
+            string feature = tabId == "worm" ? Features.Parts : tabId == "city" ? Features.AlienSquad : tabId == "aliens" ? Features.Aliens : null;
             return feature != null && UnlockedToday(s, c, now, feature);
         }
 
@@ -123,8 +126,9 @@ namespace RogueStars.Client.App
         }
 
         /// <summary>
-        /// Right rail, top to bottom: daily quests, the summon event (hero / mount, from the Heroes unlock), mail, then the
-        /// invasions (added by the hub), then "More" (each only when it applies). The Shop is a bottom tab, no entry here.
+        /// Right rail, top to bottom: daily quests, the summon events (hero / mount), the Arena (owner, 2026-12-01: off the nav),
+        /// mail, then the invasions (added by the hub; each only when it applies). No "More" any more (owner, 2026-12-01): every
+        /// screen has its place (City menus, the Worm's features, the nav, this rail).
         /// </summary>
         public static List<Entry> RightRail(GameState s, ContentDb c, long now)
         {
@@ -133,9 +137,9 @@ namespace RogueStars.Client.App
             // hero and mount summons are separate events, each with its own entry (owner, 2026-12-01)
             if (Features.IsUnlocked(s, c, Features.Heroes)) list.Add(new Entry("summon", "Hero Event", "&", "summon") { Icon = "summon" });
             if (Features.IsUnlocked(s, c, Features.Mounts)) list.Add(new Entry("summon_mount", "Mount Event", "&", "summon_mount") { Icon = "summon_mount" });
+            if (Features.IsUnlocked(s, c, Features.Arena)) list.Add(new Entry("arena", "Arena", "X", "arena") { Icon = "arena" });
             // Mail from day 1, but not before the first run (the very first hub is PLAY and the Shop only, even with the welcome mail waiting).
             if (Features.IsUnlocked(s, c, Features.Parts)) list.Add(new Entry("mail", "Mail", "@", "mail") { Icon = "mail" });
-            if (MoreScreens(s, c).Count > 0) list.Add(new Entry("more", "More", "+", null) { Icon = "more" });
             return list;
         }
 
@@ -159,25 +163,8 @@ namespace RogueStars.Client.App
             return best;
         }
 
-        /// <summary>Unlocked catalog screens that have no tab or column entry (opened from "More").</summary>
-        public static List<ScreenEntry> MoreScreens(GameState s, ContentDb c)
-        {
-            // parts: its inventory is on the Worm tab (the Runes button opens the screen), so day 1 stays PLAY + Worm.
-            var direct = new HashSet<string> { "portals", "settings", "worm", "parts", "city", "signals", "arena", "quests", "shop", "passes", "mail", "summon", "summon_mount", "guild" };
-            var list = new List<ScreenEntry>();
-            foreach (var e in ScreenCatalog.All)
-            {
-                if (direct.Contains(e.Id)) continue;
-                if (e.Id == "observatory" && Features.IsUnlocked(s, c, Features.Invasions)) continue; // the left column
-                if (e.FeatureId != null && !Features.IsUnlocked(s, c, e.FeatureId)) continue;
-                if (e.Visible != null && !e.Visible(s)) continue;
-                list.Add(e);
-            }
-            return list;
-        }
-
         /// <summary>
-        /// Every catalog screen the hub can open for this state: PLAY (portals), tabs, both columns, "More" and the profile
+        /// Every catalog screen the hub can open for this state: PLAY (portals), tabs, both columns, the City's menus, the Worm's features and the profile
         /// chip (settings, worm). Tests assert this covers every unlocked catalog screen.
         /// </summary>
         public static HashSet<string> Reachable(GameState s, ContentDb c, long now)
@@ -190,7 +177,15 @@ namespace RogueStars.Client.App
             foreach (var l in LeftRail(s, c, now)) if (l.ScreenId != null) set.Add(l.ScreenId);
             if (Features.IsUnlocked(s, c, Features.Guilds)) set.Add("guild"); // the Guild edge tab
             if (Features.IsUnlocked(s, c, Features.Invasions)) set.Add("observatory");
-            foreach (var m in MoreScreens(s, c)) set.Add(m.Id);
+            // the City's building menus (laboratory, forge, breeding; the Launch Pod opens the Aliens tab) and the Worm's features
+            if (set.Contains("city")) foreach (var m in new[] { (Features.Laboratory, "laboratory"), (Features.Forge, "forge"), (Features.Breeding, "breeding") })
+                if (Features.IsUnlocked(s, c, m.Item1)) set.Add(m.Item2);
+            if (set.Contains("worm"))
+            {
+                if (Features.IsUnlocked(s, c, Features.Heroes)) set.Add("heroes");
+                if (Features.IsUnlocked(s, c, Features.Mounts)) set.Add("mounts");
+                if (Features.IsUnlocked(s, c, Features.Laboratory)) set.Add("laboratory");
+            }
             set.Add("passes"); // Shop → "Passes" (and the Pass icon once the season pass is unlocked)
             return set;
         }
@@ -241,7 +236,7 @@ namespace RogueStars.Client.App
                 case Features.Guilds: return new Entry(featureId, "FIND A GUILD", null, "guild");
                 case Features.Invasions: return new Entry(featureId, "DEFEND THE PLANET", null, "observatory");
                 case Features.Burrow: return new Entry(featureId, "DIG IN", null, "portals");
-                case Features.Forge: return new Entry(featureId, "OPEN THE FORGE", null, "parts");
+                case Features.Forge: return new Entry(featureId, "OPEN THE FORGE", null, "forge");
                 case Features.DarkSide: return new Entry(featureId, "CROSS OVER", null, "portals");
                 case Features.RunMiniboss: case Features.RunTwoDice: case Features.RunCampfire:
                 case Features.RunSignatures: case Features.RunMinigames: case Features.AutoRoll:

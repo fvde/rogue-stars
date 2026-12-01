@@ -9,8 +9,8 @@ namespace RogueStars.Client.Screens
 {
     /// <summary>
     /// Parts: the same gear inventory as the Worm tab without the worm (every owned part, filters, sort, detail, merge
-    /// picker, Replicator, awakening: <see cref="GearScreen"/>) plus the rune inventory tab. Opened by the Worm's Runes
-    /// button, the Forge unlock and deep links.
+    /// picker, awakening: <see cref="GearScreen"/>) plus the rune inventory tab. Opened by the Worm's Runes button and deep
+    /// links. Feeding and the Replicator are the Forge building's (<see cref="ForgeScreen"/>).
     /// </summary>
     public sealed class PartsScreen : GearScreen
     {

@@ -36,6 +36,7 @@ namespace RogueStars.Client.App
             new ScreenEntry { Id = "parts", Title = "Parts", FeatureId = Features.Parts, Workstream = "Progression", Create = () => new PartsScreen() },
             // "signals": the former pull screen's id, kept as an alias of the Shop (deep links, old builds' routes).
             new ScreenEntry { Id = "signals", Title = "Shop", Workstream = "Progression", Create = () => new ShopScreen() },
+            new ScreenEntry { Id = "forge", Title = "Forge", FeatureId = Features.Forge, Workstream = "Progression", Create = () => new ForgeScreen() },
             new ScreenEntry { Id = "laboratory", Title = "Laboratory", FeatureId = Features.Laboratory, Workstream = "Run", Create = () => new LaboratoryScreen() },
             new ScreenEntry { Id = "heroes", Title = "Heroes", FeatureId = Features.Heroes, Workstream = "Progression", Create = () => new HeroesScreen() },
             new ScreenEntry { Id = "mounts", Title = "Mounts", FeatureId = Features.Mounts, Workstream = "Progression", Create = () => new MountsScreen() },
@@ -56,9 +57,6 @@ namespace RogueStars.Client.App
             new ScreenEntry { Id = "observatory", Title = "Observatory", FeatureId = Features.Invasions, Workstream = "Meta", Create = () => new ObservatoryScreen() },
             new ScreenEntry { Id = "arena", Title = "Arena", FeatureId = Features.Arena, Workstream = "Meta", Create = () => new ArenaScreen() },
             new ScreenEntry { Id = "guild", Title = "Guild", FeatureId = Features.Guilds, Workstream = "Meta", Create = () => new GuildScreen() },
-            // Run Quests: the journal of the story characters met on the board ("More"; docs/design/run-quests/recipe.md). No
-            // feature gate (Run Quests are part of the game from the start): it shows up once the player met someone.
-            new ScreenEntry { Id = "journal", Title = "Journal", Workstream = "Run", Visible = s => s.RunQuests.Encounters > 0, Create = () => new JournalScreen() },
             new ScreenEntry { Id = "settings", Title = "Settings", Workstream = "Client", Create = () => new SettingsScreen() },
         };
 

@@ -159,7 +159,7 @@ namespace RogueStars.Client.Tests
         {
             Unlock(Features.Parts, Features.PartPulls);
             _f.App.Open("shop");
-            var all = AllTabTexts("Offers", "Diamonds", "Items", "Ads");
+            var all = AllTabTexts("Offers", "Diamonds", "Items");
             _f.App.Open("passes"); // the Passes page (Shop → "Passes"): daily gift, passes, Forever products, season pass, funds
             Assert.That(_f.App.Router.Current, Is.InstanceOf<PassesScreen>());
             all.AddRange(Texts(_f.App.Router.Current.Root));

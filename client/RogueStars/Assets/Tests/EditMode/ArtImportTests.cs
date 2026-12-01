@@ -320,7 +320,7 @@ namespace RogueStars.Client.Tests
             }
             // held back: hollow_cantor is cut off at the edge (elder_magma / chrono_wyrm ship with the biome rosters)
             Assert.That(content.Enemies.ContainsKey("boss_hollow_cantor"), Is.True);
-            Assert.That(content.Blueprints.Count, Is.EqualTo(24));
+            Assert.That(content.Blueprints.Count, Is.EqualTo(25)); // + the Forge (owner, 2026-12-01; the former Plate Foundry art)
             // the buildings come from the owner's clean set now (CityImportRules, 2026-11-29), no longer from the picks
             Assert.That(plan.Count(i => i.Dest.StartsWith(ArtCatalog.BuildingFolder + "/")), Is.Zero, "no building picks left to overwrite the clean set");
             var clean = CityImportRules.Plan("/clean", d => content.Blueprints.Keys.Select(id => d + "/" + id + ".png").Append(d + "/" + CityArt.PlazaId + ".png"));

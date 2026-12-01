@@ -52,8 +52,7 @@ namespace RogueStars.Client.Screens
             _edit = true;
             _selected = null;
             _digPatch = null;
-            _workersOpen = false;
-            _targetWidth = CityWorld.EditWidth;
+            _workersOpen = false; // the zoom stays where it is (owner, 2026-12-01)
             _world?.SetMarks(null);
             Rebuild();
         }
@@ -65,14 +64,13 @@ namespace RogueStars.Client.Screens
             _stroke = null;
             Undo.Clear();
             ClearGhost();
-            _targetWidth = CityWorld.OverviewWidth;
             _tool = CityTool.Move;
             Rebuild();
         }
 
         public void SetTool(CityTool tool)
         {
-            if (!_edit) { _edit = true; _targetWidth = CityWorld.EditWidth; }
+            if (!_edit) _edit = true;
             _tool = tool;
             ClearGhost();
             Rebuild();
@@ -106,7 +104,7 @@ namespace RogueStars.Client.Screens
         /// <summary>Picks a building from the rail: the ghost appears on a suggested spot (the best valid spot near the streets).</summary>
         public void StartPlace(string blueprintId, string storedUid)
         {
-            if (!_edit) { _edit = true; _targetWidth = CityWorld.EditWidth; }
+            if (!_edit) _edit = true;
             _tool = CityTool.Move;
             var def = Content.Blueprint(blueprintId);
             if (def == null) return;
@@ -129,7 +127,7 @@ namespace RogueStars.Client.Screens
         {
             var b = CitySystem.Building(State, uid);
             if (b == null || !b.Placed) return;
-            if (!_edit) { _edit = true; _targetWidth = CityWorld.EditWidth; }
+            if (!_edit) _edit = true;
             _ghost = CityGhost.ForMove(State, Content, uid, b.X, b.Y, b.Rotated);
             ShowGhost();
         }
@@ -395,7 +393,7 @@ namespace RogueStars.Client.Screens
         {
             _drag = src;
             if (src.BlueprintId == null) return;
-            if (!_edit) { _edit = true; _targetWidth = CityWorld.EditWidth; } // rebuilt when the drag ends (the card is being dragged)
+            if (!_edit) _edit = true; // rebuilt when the drag ends (the card is being dragged)
             _tool = CityTool.Move;
             _ghost = new CityGhost { BlueprintId = src.BlueprintId, Uid = src.Uid, X = -50, Y = -50 };
             _ghostDragging = true;

@@ -148,7 +148,7 @@ namespace RogueStars.Sim
                     {
                         // Replicator: spare Mythics that are neither copies of an equipped def nor this step's other Mythics
                         var spare = pool.Where(p => !equippedDefs.Contains(p.DefId) && !others.Contains(p)).Take(cfg.ReplicateMythics).ToList();
-                        if (spare.Count < cfg.ReplicateMythics) break;
+                        if (!Unlocked(Features.Forge) || spare.Count < cfg.ReplicateMythics) break;
                         if (Bal(Currencies.Ore) < cfg.ReplicateOre) { _oreReserve = Math.Max(_oreReserve, cfg.ReplicateOre); break; }
                         if (!Ok(new PartReplicate { TargetUid = uid, MaterialUids = spare.Select(p => p.Uid).ToList() })) break;
                         continue;
@@ -164,6 +164,7 @@ namespace RogueStars.Sim
         /// <summary>Every spare standard part (not equipped) becomes Metal (its level Ore and runes come back).</summary>
         private void FeedSpares()
         {
+            if (!Unlocked(Features.Forge)) return; // the Forge's work
             var spare = S.Parts.Items.Values.Where(p => PartsSystem.IsFeedable(S, C, p)).OrderBy(p => p.Uid, StringComparer.Ordinal).Select(p => p.Uid).ToList();
             if (spare.Count > 0) Exec(new PartFeed { Uids = spare });
         }

@@ -1,6 +1,7 @@
 using System;
 using RogueStars.Client.World.Anim;
 using System.Collections.Generic;
+using System.Linq;
 using RogueStars.Client.App;
 using RogueStars.Client.UiKit;
 using RogueStars.Client.World;
@@ -27,6 +28,16 @@ namespace RogueStars.Client.Screens
         /// <summary>The board nav along the bottom (shared by every main tab).</summary>
         protected override string ActiveMainTab => "city";
         public override float HeaderHeight => 0;
+        /// <summary>Build and worker mode are full-screen (owner, 2026-12-01): no resource bar, no nav, only the mode's UI.</summary>
+        protected override bool HidesChrome => _edit || _workersOpen;
+
+        /// <summary>
+        /// The camera of the last City visit (owner, 2026-12-01: the zoom stays, no snapping back to a default): kept for the
+        /// session's player, restored when the City opens again.
+        /// </summary>
+        private static string _viewOwner;
+        private static Vector2 _savedCam;
+        private static float _savedWidth;
 
         private CityWorld _world;
         private RectTransform _holder, _overlay, _pinLayer;
@@ -120,8 +131,12 @@ namespace RogueStars.Client.Screens
             _world.Sync(State, Content, Now, _edit);
             if (float.IsNaN(_cam.x))
             {
-                var t = Content.CityTuning;
-                _cam = _world.Pos(t.FireX, t.FireY) + new Vector2(0, -0.6f);
+                if (_viewOwner == State.PlayerId && _savedWidth > 0) { _cam = _savedCam; _width = _targetWidth = _savedWidth; }
+                else
+                {
+                    var t = Content.CityTuning;
+                    _cam = _world.Pos(t.FireX, t.FireY) + new Vector2(0, -0.6f);
+                }
             }
             ApplyCamera();
 
@@ -136,13 +151,19 @@ namespace RogueStars.Client.Screens
                 }
                 else
                 {
-                    Part(_overlay, "dock", DockKey(), o => Dock());
-                    if (IsTablet) Part(_overlay, "rail", VersionKey(_selected, _workersOpen, _digPatch), o => Rail(false));
-                    if (_workersOpen) Part(_overlay, "workers", VersionKey(), o => WorkersStrip());
-                    if (_selected != null) Part(_overlay, "card", CardKey(), o => Card());
-                    if (_digPatch != null) Part(_overlay, "dig", VersionKey(_digPatch), o => DigPopup());
+                    if (_workersOpen) Part(_overlay, "workers", K(IdleCount()), o => WorkersBar()); // the mode's own bar only
+                    else
+                    {
+                        Part(_overlay, "dock", DockKey(), o => Dock());
+                        if (IsTablet) Part(_overlay, "rail", VersionKey(_selected, _digPatch), o => Rail(false));
+                        if (_selected != null) Part(_overlay, "card", CardKey(), o => Card());
+                        if (_digPatch != null) Part(_overlay, "dig", VersionKey(_digPatch), o => DigPopup());
+                    }
                 }
             }
+            // the pins (goods bubbles, timers, chips) belong to the diorama: under every overlay part (bars, rails, the card),
+            // which Part() orders from the overlay's first child up (owner, 2026-12-01: bubbles showed over the card and the rail)
+            _pinLayer.SetAsFirstSibling();
             UpdatePins();
         }
 
@@ -151,18 +172,16 @@ namespace RogueStars.Client.Screens
 
         private string HudKey()
         {
-            var k = new System.Text.StringBuilder(K(_edit, CampMode, CityDayNight.Phase(Now)));
+            var k = new System.Text.StringBuilder(K(_edit, _workersOpen, CampMode, CityDayNight.Phase(Now), IdleCount()));
             if (!CampMode) foreach (var kv in Rates(State, Content, Now)) k.Append(kv.Key).Append(Fmt.Num(kv.Value)).Append(',');
             return k.ToString();
         }
 
         private string DockKey()
         {
-            int idle = 0;
-            foreach (var a in State.Aliens.Owned.Values) if (string.IsNullOrEmpty(a.WorkBuildingId)) idle++;
-            bool any = false;
-            foreach (var b in State.City.Buildings) if (CitySystem.IsBuilt(b) && b.Stored >= 1 && Content.Blueprint(b.BlueprintId)?.ProduceCurrency != null) any = true;
-            return K(idle, any, _workersOpen);
+            var k = new System.Text.StringBuilder();
+            foreach (var m in Menus) k.Append(m.Blueprint).Append(MenuState(m.Blueprint)).Append(',');
+            return k.ToString();
         }
 
         /// <summary>The building card: any command, the selection, and what the selected building shows that time changes.</summary>
@@ -177,12 +196,14 @@ namespace RogueStars.Client.Screens
 
         public override void OnShow()
         {
+            ApplyChrome();
             _world?.SetActive(true);
             if (!_subscribed && Session != null) { Session.EventRaised += OnEvent; _subscribed = true; }
         }
 
         public override void OnHide()
         {
+            RestoreChrome();
             _world?.SetActive(false);
             if (_subscribed) { Session.EventRaised -= OnEvent; _subscribed = false; }
         }
@@ -194,6 +215,7 @@ namespace RogueStars.Client.Screens
             if (_world == null) return;
             _cam = _world.ClampCentre(_cam);
             _world.SetView(_cam, _width);
+            if (State != null) { _viewOwner = State.PlayerId; _savedCam = _cam; _savedWidth = _targetWidth; }
         }
 
         /// <summary>Pans / zooms: the world point under <paramref name="from"/> goes under <paramref name="to"/> (holder px), <paramref name="zoom"/>× closer.</summary>
@@ -210,10 +232,11 @@ namespace RogueStars.Client.Screens
             UpdatePins();
         }
 
-        /// <summary>Two zoom stops: a pinch settles on the closer one.</summary>
+        /// <summary>A pinch ends: the zoom stays where the fingers left it (owner, 2026-12-01: no snapping to a stop).</summary>
         internal void SettleZoom()
         {
-            _targetWidth = Mathf.Abs(_width - CityWorld.EditWidth) < Mathf.Abs(_width - CityWorld.OverviewWidth) ? CityWorld.EditWidth : CityWorld.OverviewWidth;
+            _targetWidth = _width;
+            if (State != null) _savedWidth = _width;
         }
 
         /// <summary>Centres the camera on map point (x, y), optionally at a zoom width (showcase, "find" buttons).</summary>
@@ -314,7 +337,10 @@ namespace RogueStars.Client.Screens
                 else if (def?.ProduceCurrency != null && b.Stored >= 1 && RewardGate.CurrencyHasUse(State, Content, def.ProduceCurrency, Now))
                     status = K(Math.Floor(b.Stored), b.Stored >= CitySystem.StorageCap(State, Content, b) - 1e-6);
             }
-            return K(anchor.x, anchor.y, b.TimerId, b.Level, _edit, built, status, built && !CitySystem.IsActive(State, Content, b));
+            string workers = "";
+            if (_workersOpen) { foreach (var a in CitySystem.Workers(State, b.Uid)) workers += a.TypeId + a.Stars + ","; workers += CitySystem.WorkerSlots(State, Content, b); }
+            string place = _edit ? Fmt.Num(Math.Round(CityLayout.PlacementPct(State, Content, b.Uid))) : "";
+            return K(anchor.x, anchor.y, b.TimerId, b.Level, _edit, _workersOpen, workers, place, built, status, built && !CitySystem.IsActive(State, Content, b));
         }
 
         /// <summary>A building's pins: its tap target, the timer / chances / goods bubble, Zz (edit mode: its level).</summary>
@@ -327,6 +353,7 @@ namespace RogueStars.Client.Screens
                 var tap = pin.gameObject.AddComponent<Button>();
                 tap.transition = Selectable.Transition.None;
                 tap.onClick.AddListener(() => Select(uid));
+                if (_workersOpen) { if (HasWorkerSlots(b)) WorkerPins(b, anchor.Value); return; } // worker mode: only the slots
 
                 if (b.TimerId != null)
                 {
@@ -375,14 +402,20 @@ namespace RogueStars.Client.Screens
         /// <summary>Edit mode: just the level over each building (no goods, no Zz).</summary>
         private void LevelPin(CityBuilding b, Vector2 anchor)
         {
-            if (b.Level < 1) return;
+            // one chip per building: its level and, in green, its placement bonus (owner, 2026-12-01: build mode shows it)
+            double place = CityLayout.PlacementPct(State, Content, b.Uid), flat = CityLayout.PlacementFlat(State, Content, b.Uid);
+            string bonus = place > 0 ? "+" + Fmt.Pct(Math.Round(place)) : flat > 0 ? "+" + Fmt.Num(flat) : null;
+            if (b.Level < 1 && bonus == null) return;
+            string text = (b.Level >= 1 ? "Lv " + b.Level : "") + (bonus != null ? (b.Level >= 1 ? " · " : "") + "<color=#8FE39A>" + bonus + "</color>" : "");
             var lv = Ui.RoundPanel(_pinLayer, new Color(0.1f, 0.07f, 0.18f, 0.85f), 18, "Level:" + b.Uid);
             lv.raycastTarget = false;
             var lrt = lv.rectTransform;
-            lrt.anchorMin = lrt.anchorMax = new Vector2(0, 1); lrt.sizeDelta = new Vector2(96, 40);
+            lrt.anchorMin = lrt.anchorMax = new Vector2(0, 1); lrt.sizeDelta = new Vector2(bonus != null ? 190 : 96, 40);
             _pins.Add(new Pin { Rt = lrt, World = anchor, Offset = new Vector2(0, 4) });
-            var lt = SliceKit.Chunky(lv.transform, "Lv " + b.Level, 24, Color.white, TextAnchor.MiddleCenter, "Text");
+            var lt = SliceKit.Chunky(lv.transform, text, 24, Color.white, TextAnchor.MiddleCenter, "Text");
+            lt.richText = true;
             Ui.Stretch(lt.rectTransform);
+            if (bonus != null) lv.name = "Placement:" + b.Uid; // tests: the bonus chip
         }
 
         /// <summary>A round status bubble over a building: icon + count; bounces when full.</summary>
@@ -420,7 +453,7 @@ namespace RogueStars.Client.Screens
 
         private void Hud()
         {
-            if (_edit) return; // edit mode has its own top bar
+            if (_edit || _workersOpen) return; // the modes have their own top bar
             var back = Ui.Button(_overlay, "<", () => App.Router.Pop(), new Color(0.12f, 0.1f, 0.22f, 0.92f), 96, 96, true, Theme.FontTitle);
             back.name = "BackButton";
             SummonKit.Place((RectTransform)back.transform, new Vector2(0, 1), new Vector2(20, -16), new Vector2(96, 96));
@@ -446,35 +479,98 @@ namespace RogueStars.Client.Screens
             }
             string phase = CityDayNight.Phase(Now);
             var sun = SliceKit.Chunky(_overlay, phase == "night" ? "☾" : phase == "day" ? "☀" : "◐", 44, phase == "night" ? new Color(0.8f, 0.85f, 1f) : Theme.Gold, TextAnchor.MiddleCenter, "DayPhase");
-            SummonKit.Place(sun, new Vector2(1, 1), new Vector2(-136, -24), new Vector2(80, 80));
+            SummonKit.Place(sun, new Vector2(0, 1), new Vector2(700, -24), new Vector2(80, 80));
+            if (CampMode) return;
+            // the modes on the right rail (owner, 2026-12-01: the home's side rail, the same control): Build and Workers
+            var modes = new List<KitV2.RailEntry>
+            {
+                new KitV2.RailEntry { Name = "Dock:Build", Label = "Build", Icon = KitArt.Get("icon_build") ?? DockIcon("build"), OnClick = EnterEdit },
+                new KitV2.RailEntry { Name = "Dock:Workers", Label = "Workers", Icon = KitArt.Get("icon_workers") ?? DockIcon("workers"), Badge = IdleCount() > 0, OnClick = OpenWorkers },
+            };
+            SideRail(modes, "ModesRail", false);
         }
 
-        private void Dock()
+        /// <summary>A City rail (the home's <see cref="KitV2.SideRail"/>) on the overlay: left under the rates pill, or right.</summary>
+        private void SideRail(List<KitV2.RailEntry> entries, string name, bool left)
         {
-            float h = 176;
-            var dock = Ui.Rect(_overlay, "Dock");
-            dock.anchorMin = new Vector2(0, 0); dock.anchorMax = new Vector2(1, 0); dock.pivot = new Vector2(0.5f, 0);
-            dock.sizeDelta = new Vector2(0, h); dock.anchoredPosition = new Vector2(0, 12);
-            var row = Ui.Row(dock, h, 14, null, 0, "Row");
-            Ui.Stretch(row, 20, 0, 20, 0);
-            var hl = row.GetComponent<HorizontalLayoutGroup>();
-            hl.childForceExpandWidth = false; hl.childAlignment = TextAnchor.MiddleCenter;
-            DockButton(row, "Build", "build", EnterEdit, "Dock:Build", 0);
+            if (entries.Count == 0) return;
+            var holder = Ui.Rect(_overlay, name);
+            holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(left ? 0 : 1, 1);
+            holder.sizeDelta = new Vector2(KitV2.RailWidth, KitV2.RailHeight(entries));
+            holder.anchoredPosition = new Vector2(left ? 16 : -16, -130);
+            KitV2.SideRail(holder, "Entries", 0, 0, entries, null); // not "Rail": that is the edit mode's build rail
+        }
+
+        /// <summary>Aliens not working anywhere and not in the squad.</summary>
+        private int IdleCount()
+        {
             int idle = 0;
             foreach (var a in State.Aliens.Owned.Values) if (string.IsNullOrEmpty(a.WorkBuildingId)) idle++;
-            DockButton(row, "Workers", "workers", () => { _workersOpen = !_workersOpen; _selected = null; _digPatch = null; Refresh(); }, "Dock:Workers", idle, _workersOpen);
-            DockButton(row, "Output", "output", OutputSheet, "Dock:Output", 0);
-            bool any = false;
-            foreach (var b in State.City.Buildings) if (CitySystem.IsBuilt(b) && b.Stored >= 1 && Content.Blueprint(b.BlueprintId)?.ProduceCurrency != null) any = true;
-            var collect = Ui.Button(row, "COLLECT\n<size=26>ALL</size>", () => Run(new CityCollect()), Theme.Hex(0xF6C94A), 300, 150, any, 40);
-            collect.name = "CollectAll";
+            return idle;
         }
 
-        private void DockButton(Transform row, string caption, string icon, Action onClick, string name, int badge, bool active = false)
+        /// <summary>The City's building menus along the bottom (owner, 2026-12-01), each open once its building is placed.</summary>
+        private static readonly (string Blueprint, string Label, string Screen)[] Menus =
+        {
+            (ContentDb.LaboratoryId, "Laboratory", "laboratory"), (ContentDb.ForgeId, "Forge", "forge"),
+            (ContentDb.LaunchPodId, "Launch Pod", "aliens"), ("bp_breeding_pen", "Breeding Pen", "breeding"),
+        };
+
+        /// <summary>A menu's state: 0 = blueprint not owned (hidden), 1 = owned but not placed (locked), 2 = placed (open).</summary>
+        private int MenuState(string blueprint)
+        {
+            if (CitySystem.Owned(State, blueprint) == null) return 0;
+            foreach (var b in State.City.Buildings) if (b.BlueprintId == blueprint && b.Placed) return 2;
+            return 1;
+        }
+
+        /// <summary>The building menus on the left rail (owner, 2026-12-01), each open once its building is placed (locked before).</summary>
+        private void Dock()
+        {
+            var entries = new List<KitV2.RailEntry>();
+            foreach (var m in Menus)
+            {
+                int state = MenuState(m.Blueprint);
+                if (state == 0) continue;
+                var menu = m;
+                entries.Add(new KitV2.RailEntry
+                {
+                    Name = "Menu:" + menu.Screen, Label = menu.Label, Icon = MenuIcon(menu.Blueprint),
+                    OnClick = state == 2 ? () => App.Open(menu.Screen) : (Action)(() => App.Feedback.Tip("Place the " + menu.Label + " in the City first")),
+                });
+            }
+            SideRail(entries, "MenusRail", true);
+            // a menu whose building is not placed yet: dimmed with the lock, like a locked nav tab
+            var rail = _overlay.Find("MenusRail");
+            if (rail == null) return;
+            foreach (var m in Menus)
+            {
+                if (MenuState(m.Blueprint) != 1) continue;
+                var hit = rail.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(t => t.name == "Menu:" + m.Screen);
+                var icon = hit != null ? hit.GetComponentsInChildren<Image>(true).FirstOrDefault(i => i.name == "Icon") : null;
+                if (icon != null) KitV2.LockedIcon(hit, icon);
+            }
+        }
+
+        /// <summary>A building menu's icon: the kit icon when it exists, else the building's own picture.</summary>
+        private Sprite MenuIcon(string blueprint)
+        {
+            string kit = blueprint == ContentDb.LaboratoryId ? "icon_laboratory" : blueprint == ContentDb.ForgeId ? "icon_forge"
+                : blueprint == ContentDb.LaunchPodId ? "icon_launch_pod" : "icon_breeding_pen";
+            return KitArt.Get(kit) ?? CityArt.Building(Content.Blueprint(blueprint));
+        }
+
+        private void DockButton(Transform row, string caption, string icon, Action onClick, string name, int badge, bool active = false, Sprite sprite = null, bool open = true)
         {
             var b = Ui.Button(row, "", onClick, active ? Theme.Hex(0x7C5CE0) : new Color(0.16f, 0.12f, 0.3f, 0.95f), 150, 150, true, 20);
             b.name = name;
-            var img = SummonKit.Img(b.transform, DockIcon(icon), "Icon");
+            var img = SummonKit.Img(b.transform, sprite ?? DockIcon(icon), "Icon");
+            if (!open)
+            {
+                img.color = KitV2.LockedTint;
+                var lk = SummonKit.Img(b.transform, KitV2.LockSprite(), "Lock");
+                SummonKit.Place(lk, new Vector2(0.5f, 1), new Vector2(0, -33), new Vector2(40, 40));
+            }
             SummonKit.Place(img, new Vector2(0.5f, 1), new Vector2(0, -14), new Vector2(76, 76));
             var t = SliceKit.Chunky(b.transform, caption, 28, Color.white, TextAnchor.MiddleCenter, "Caption");
             SummonKit.Place(t, new Vector2(0.5f, 0), new Vector2(0, 14), new Vector2(150, 40));
@@ -539,6 +635,7 @@ namespace RogueStars.Client.Screens
         {
             var c = CellAt(px);
             if (_edit) { EditTap(c); return; }
+            if (_workersOpen) return; // worker mode: the slots over the buildings are the targets; Done leaves
             // the building's sprite stands above its footprint: test the tile under the finger and the one below it
             string uid = BuildingAt(c.x, c.y) ?? BuildingAt(c.x + 1, c.y + 1);
             if (uid != null) { Select(uid); return; }
@@ -680,7 +777,8 @@ namespace RogueStars.Client.Screens
                 }
                 else
                 {
-                    var eb = Ui.Button(wrow, "+", () => { _workersOpen = true; Refresh(); }, new Color(0.3f, 0.26f, 0.5f, 1), 80, 80, true, 40);
+                    string buid = b.Uid;
+                    var eb = Ui.Button(wrow, "+", () => { if (def.Id == ContentDb.LaunchPodId) App.Open("aliens"); else WorkerPicker(buid); }, new Color(0.3f, 0.26f, 0.5f, 1), 80, 80, true, 40);
                     eb.name = "EmptySlot";
                     if (Application.isPlaying) UiPulse.On(eb.GetComponentInChildren<Image>(), 0.06f, 1.2f, 0.6f);
                 }
@@ -765,6 +863,8 @@ namespace RogueStars.Client.Screens
                 Ui.Button(arow, "★ " + shards + "/" + need, () => Run(new BlueprintStarUp { BlueprintId = def.Id }), Theme.Warn, -1, 72, shards >= need, 24).name = "StarUp";
             if (def.Id == ContentDb.ShardReactorId)
                 Ui.Button(card, "Open the Shard Reactor", () => App.Router.Push(new ReactorScreen()), Theme.Purple, -1, 72, CitySystem.IsActive(State, Content, b), 26).name = "OpenReactor";
+            if (def.Id == ContentDb.ForgeId) // feeding and the Replicator: open from the moment the blueprint is owned (owner, 2026-12-01)
+                Ui.Button(card, "Open the Forge", () => App.Open("forge"), Theme.Purple, -1, 72, true, 26).name = "OpenForge";
             if (def.Id == ContentDb.LaboratoryId)
                 Ui.Button(card, "Open the Laboratory", () => App.Open("laboratory"), Theme.Purple, -1, 72, CitySystem.IsActive(State, Content, b), 26).name = "OpenLaboratory";
         }
@@ -1063,47 +1163,146 @@ namespace RogueStars.Client.Screens
 
         // ---- workers ----------------------------------------------------------------------------------------------------------
 
-        /// <summary>The idle aliens strip over the dock: drag one onto a building (empty slots pulse); idle first.</summary>
-        private void WorkersStrip()
+        /// <summary>Worker mode (owner, 2026-12-01): slots with the aliens over every building, a tap on a slot picks who works there.</summary>
+        public void OpenWorkers()
         {
-            var strip = Ui.RoundPanel(_overlay, new Color(0.08f, 0.06f, 0.16f, 0.94f), 30, "WorkersStrip");
-            var srt = strip.rectTransform;
-            srt.anchorMin = new Vector2(0, 0); srt.anchorMax = new Vector2(1, 0); srt.pivot = new Vector2(0.5f, 0);
-            srt.sizeDelta = new Vector2(-24, 236); srt.anchoredPosition = new Vector2(0, 200);
-            var hint = SliceKit.Chunky(strip.transform, "Drag an alien onto a building", 28, Theme.Cream, TextAnchor.MiddleLeft, "Hint");
-            SummonKit.Place(hint, new Vector2(0, 1), new Vector2(24, -8), new Vector2(800, 44));
-            var view = Ui.Rect(strip.transform, "Viewport");
-            Ui.Stretch(view, 12, 56, 12, 10);
-            view.gameObject.AddComponent<RectMask2D>();
-            var content = Ui.Rect(view, "Content");
-            content.anchorMin = new Vector2(0, 0); content.anchorMax = new Vector2(0, 1); content.pivot = new Vector2(0, 0.5f);
-            var sr = view.gameObject.AddComponent<ScrollRect>();
-            sr.content = content; sr.horizontal = true; sr.vertical = false; sr.viewport = view; sr.movementType = ScrollRect.MovementType.Clamped;
-            var hl = content.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hl.spacing = 12; hl.childControlWidth = false; hl.childControlHeight = false; hl.childForceExpandWidth = false; hl.childAlignment = TextAnchor.MiddleLeft;
-            content.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-            var list = new List<OwnedAlien>(State.Aliens.Owned.Values);
-            list.Sort((a, b) =>
-            {
-                int ia = string.IsNullOrEmpty(a.WorkBuildingId) ? 0 : 1, ib = string.IsNullOrEmpty(b.WorkBuildingId) ? 0 : 1;
-                return ia != ib ? ia.CompareTo(ib) : string.CompareOrdinal(a.TypeId, b.TypeId);
-            });
-            if (list.Count == 0) Ui.Label(content, "No aliens yet: pull them in the Shop (Aliens).", Theme.FontSmall, Theme.TextDim);
-            foreach (var a in list)
-            {
-                var chip = Ui.RoundPanel(content, string.IsNullOrEmpty(a.WorkBuildingId) ? new Color(0.22f, 0.36f, 0.28f, 1) : new Color(0.2f, 0.17f, 0.32f, 1), 22, "Alien:" + a.TypeId);
-                chip.rectTransform.sizeDelta = new Vector2(150, 164);
-                var img = SummonKit.Img(chip.transform, ArtCatalog.Alien(a.TypeId) ?? HudArt.AlienCritter(Theme.Good), "Art");
-                SummonKit.Place(img, new Vector2(0.5f, 1), new Vector2(0, -6), new Vector2(100, 100));
-                UiCreature.Attach(img, true);
-                string where = string.IsNullOrEmpty(a.WorkBuildingId) ? "idle" : Content.Blueprint(CitySystem.Building(State, a.WorkBuildingId)?.BlueprintId)?.Name ?? "";
-                var t = Ui.Label(chip.transform, (Content.AlienType(a.TypeId)?.Name ?? a.TypeId) + "\n<size=18>" + where + "</size>", 20, Color.white, TextAnchor.MiddleCenter, "Name");
-                SummonKit.Place(t, new Vector2(0.5f, 0), new Vector2(0, 4), new Vector2(146, 56));
-                t.textWrappingMode = TextWrappingModes.Normal;
-                var drag = chip.gameObject.AddComponent<CityDragSource>();
-                drag.Screen = this; drag.AlienId = a.TypeId; drag.Scroll = sr; drag.Horizontal = true;
-            }
+            if (CampMode) return;
+            _workersOpen = true;
+            _selected = null;
+            _digPatch = null;
+            Rebuild();
         }
+
+        /// <summary>Leaves worker mode.</summary>
+        public void CloseWorkers()
+        {
+            _workersOpen = false;
+            Rebuild();
+        }
+
+        /// <summary>Worker mode's own top bar (the only UI besides the slots): title, the idle count, Done.</summary>
+        private void WorkersBar()
+        {
+            var top = Ui.RoundPanel(_overlay, new Color(0.1f, 0.07f, 0.2f, 0.94f), 32, "WorkersBar");
+            var trt = top.rectTransform;
+            trt.anchorMin = new Vector2(0, 1); trt.anchorMax = new Vector2(1, 1); trt.pivot = new Vector2(0.5f, 1);
+            trt.sizeDelta = new Vector2(-28, 112); trt.anchoredPosition = new Vector2(0, -14);
+            var title = SliceKit.Chunky(top.transform, "Workers", 44, Color.white, TextAnchor.MiddleLeft, "Title");
+            SummonKit.Place(title, new Vector2(0, 0.5f), new Vector2(28, 14), new Vector2(420, 60));
+            int idle = IdleCount();
+            var hint = Ui.Label(top.transform, "Tap a slot to choose who works there · " + idle + " idle", 22, Theme.Cream, TextAnchor.MiddleLeft, "Hint");
+            SummonKit.Place(hint, new Vector2(0, 0.5f), new Vector2(28, -30), new Vector2(700, 34));
+            var done = Ui.Button(top.transform, "Done", CloseWorkers, Theme.Hex(0xF6C94A), 190, 84, true, 34);
+            done.name = "WorkersDone";
+            SummonKit.Place((RectTransform)done.transform, new Vector2(1, 0.5f), new Vector2(-124, 0), new Vector2(190, 84));
+        }
+
+        /// <summary>Buildings with worker slots in worker mode (the Launch Pod's seats are the squad: the Aliens screen).</summary>
+        private bool HasWorkerSlots(CityBuilding b) =>
+            b.BlueprintId != ContentDb.LaunchPodId && CitySystem.IsBuilt(b) && CitySystem.WorkerSlots(State, Content, b) > 0;
+
+        /// <summary>
+        /// A building's worker pins: one round slot per worker seat (the alien's face, or "+" when free; tap = pick who works there)
+        /// and under them the bonus its workers give (production buildings: +% output; others: running or asleep).
+        /// </summary>
+        private void WorkerPins(CityBuilding b, Vector2 anchor)
+        {
+            string uid = b.Uid;
+            var def = Content.Blueprint(b.BlueprintId);
+            int slots = CitySystem.WorkerSlots(State, Content, b);
+            var workers = CitySystem.Workers(State, uid);
+            const float slot = 88, gap = 10;
+            float w = slots * slot + (slots - 1) * gap;
+            var row = Ui.Rect(_pinLayer, "WorkerSlots:" + uid);
+            row.anchorMin = row.anchorMax = new Vector2(0, 1);
+            row.pivot = new Vector2(0.5f, 0);
+            row.sizeDelta = new Vector2(w, slot + 46);
+            _pins.Add(new Pin { Rt = row, World = anchor, Offset = new Vector2(0, 6) });
+            for (int i = 0; i < slots; i++)
+            {
+                bool filled = i < workers.Count;
+                var btn = Ui.Button(row, filled ? "" : "+", () => WorkerPicker(uid), filled ? new Color(0.22f, 0.4f, 0.3f, 0.96f) : new Color(0.3f, 0.26f, 0.5f, 0.96f), slot, slot, true, 44);
+                btn.name = filled ? "WorkerSlot:" + uid + ":" + workers[i].TypeId : "WorkerSlot:" + uid + ":empty";
+                var brt = (RectTransform)btn.transform;
+                brt.anchorMin = brt.anchorMax = new Vector2(0, 1); brt.pivot = new Vector2(0, 1);
+                brt.anchoredPosition = new Vector2(i * (slot + gap), 0);
+                brt.sizeDelta = new Vector2(slot, slot);
+                UiShapes.Outline(brt, filled ? Theme.Good : Theme.Cream, 26, 4);
+                if (filled)
+                {
+                    var img = SummonKit.Img(btn.transform, ArtCatalog.Alien(workers[i].TypeId) ?? HudArt.AlienCritter(Theme.Good), "Alien");
+                    Ui.Stretch(img.rectTransform, 6, 6, 6, 6);
+                }
+                else if (Application.isPlaying) UiPulse.On(btn.GetComponentInChildren<Image>(), 0.06f, 1.2f, 0.6f);
+            }
+            string bonus = def?.ProduceCurrency != null
+                ? (workers.Count > 0 ? "+" + Fmt.Pct(Math.Round(CitySystem.WorkerBonusPct(State, Content, b))) + " " + Fmt.CurrencyName(def.ProduceCurrency) : "Zz: needs a worker")
+                : CitySystem.IsActive(State, Content, b) ? "Working" : "Zz: needs a worker";
+            var chip = Ui.RoundPanel(row, new Color(0.1f, 0.07f, 0.18f, 0.9f), 18, "WorkerBonus:" + uid);
+            chip.raycastTarget = false;
+            var crt = chip.rectTransform;
+            crt.anchorMin = new Vector2(0.5f, 0); crt.anchorMax = new Vector2(0.5f, 0); crt.pivot = new Vector2(0.5f, 0);
+            crt.sizeDelta = new Vector2(Mathf.Max(w, 230), 40); crt.anchoredPosition = Vector2.zero;
+            var t = SliceKit.Chunky(chip.transform, bonus, 24, workers.Count > 0 ? Theme.Good : new Color(0.75f, 0.8f, 1f), TextAnchor.MiddleCenter, "Text");
+            Ui.Stretch(t.rectTransform);
+        }
+
+        /// <summary>
+        /// Who works in a building: every alien not in the squad, with the bonus it would give here (production: its work bonus on
+        /// the building's output) and where it works now; a tap puts it to work here (moving it from its old job), its own row
+        /// sends it home. Squad aliens are set in the Aliens screen.
+        /// </summary>
+        public void WorkerPicker(string uid)
+        {
+            var b = CitySystem.Building(State, uid);
+            var def = Content.Blueprint(b?.BlueprintId);
+            if (b == null || def == null) return;
+            int slots = CitySystem.WorkerSlots(State, Content, b);
+            Ui.Clear(App.ModalLayer);
+            Modal(def.Name + " · workers " + CitySystem.Workers(State, uid).Count + "/" + slots, box =>
+            {
+                var list = new List<OwnedAlien>();
+                foreach (var a in State.Aliens.Owned.Values)
+                    if (!State.Aliens.Squad.Contains(a.TypeId)) list.Add(a);
+                // here first, then the best bonus for this building, idle before busy
+                list.Sort((x, y) =>
+                {
+                    int hx = x.WorkBuildingId == uid ? 0 : 1, hy = y.WorkBuildingId == uid ? 0 : 1;
+                    if (hx != hy) return hx.CompareTo(hy);
+                    double bx = WorkerBonusHere(x, def), by = WorkerBonusHere(y, def);
+                    if (bx != by) return by.CompareTo(bx);
+                    int ix = string.IsNullOrEmpty(x.WorkBuildingId) ? 0 : 1, iy = string.IsNullOrEmpty(y.WorkBuildingId) ? 0 : 1;
+                    return ix != iy ? ix.CompareTo(iy) : string.CompareOrdinal(x.TypeId, y.TypeId);
+                });
+                if (list.Count == 0) { Note(box, "No aliens to put to work. Pull them in the Shop (Aliens).").name = "NoAliens"; return; }
+                bool full = CitySystem.Workers(State, uid).Count >= slots;
+                foreach (var a in list)
+                {
+                    var alien = a;
+                    bool here = a.WorkBuildingId == uid;
+                    var row = Ui.Row(box, 104, 12, new Color(0.16f, 0.12f, 0.3f, 0.95f), 10, "Pick:" + a.TypeId);
+                    var img = SummonKit.Img(row, ArtCatalog.Alien(a.TypeId) ?? HudArt.AlienCritter(Theme.Good), "Alien");
+                    Ui.Size(img, 84, 84, 0);
+                    var where = CitySystem.Building(State, a.WorkBuildingId);
+                    string at = here ? "works here" : where != null ? "works at " + (Content.Blueprint(where.BlueprintId)?.Name ?? "") : "idle";
+                    var name = Ui.Label(row, (Content.AlienType(a.TypeId)?.Name ?? a.TypeId) + " " + Fmt.Stars(a.Stars) + "\n<size=20>" + at + "</size>", 26, Color.white, TextAnchor.MiddleLeft, "Name");
+                    Ui.Size(name, -1, 104, 1);
+                    string bonus = def.ProduceCurrency != null ? "+" + Fmt.Pct(Math.Round(WorkerBonusHere(a, def))) + " " + Fmt.CurrencyName(def.ProduceCurrency) : "Staffs it";
+                    var bt = SliceKit.Chunky(row, bonus, 26, Theme.Good, TextAnchor.MiddleRight, "Bonus");
+                    Ui.Size(bt, 210, 104, 0);
+                    var go = Ui.Button(row, here ? "Remove" : "Assign", () =>
+                    {
+                        Ui.Clear(App.ModalLayer);
+                        Run(new AlienAssign { AlienTypeId = alien.TypeId, BuildingUid = here ? null : uid });
+                    }, here ? Theme.Bad : Theme.Good, 170, 80, here || !full, 26);
+                    go.name = here ? "Remove:" + a.TypeId : "Assign:" + a.TypeId;
+                }
+                if (full) Note(box, "Every slot is taken: remove a worker first.").name = "Full";
+            }, new ModalButton("Close", () => Ui.Clear(App.ModalLayer)));
+        }
+
+        private double WorkerBonusHere(OwnedAlien a, BlueprintDef def) =>
+            def.ProduceCurrency != null ? AlienSystem.WorkBonusPct(State, Content, a, def.ProduceCurrency) : 0;
 
         /// <summary>Drops an alien on a building (the Launch Pod = the squad).</summary>
         public void AssignAlien(string alienId, string uid)

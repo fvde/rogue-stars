@@ -46,7 +46,7 @@ public class CityTests
     // ---- content ----
 
     [Fact]
-    public void Content_TwentyFourBuildings_CopiesByRarity_FootprintFromTheArt()
+    public void Content_TwentyFiveBuildings_CopiesByRarity_FootprintFromTheArt()
     {
         var c = new ContentDb();
         var ids = new[]
@@ -54,7 +54,7 @@ public class CityTests
             "bp_biomass_farm", "bp_grain_farm", "bp_ore_mine", "bp_fuel_refinery", "bp_gear_works", "bp_training_grounds",
             "bp_diamond_mine", "bp_token_relay", "bp_signal_beacon", "bp_part_fabricator", "bp_launch_pod", "bp_barracks_dome", "bp_command_spire",
             "bp_breeding_pen", "bp_gene_lab", "bp_laboratory", "bp_observatory", "bp_shard_reactor", "bp_stamina_well", "bp_regen_spire",
-            "bp_supply_depot", "bp_scout_post", "bp_war_academy", "bp_stasis_beacon",
+            "bp_supply_depot", "bp_scout_post", "bp_war_academy", "bp_stasis_beacon", "bp_forge",
         };
         Assert.Equal(ids.OrderBy(x => x, StringComparer.Ordinal), c.Blueprints.Keys.OrderBy(x => x, StringComparer.Ordinal));
         int[] copies = { 3, 3, 2, 2, 1 };
@@ -63,12 +63,12 @@ public class CityTests
         {
             Assert.Equal(d.Id == ContentDb.LaunchPodId ? 1 : copies[(int)d.Rarity], d.Copies);
             Assert.Equal(ContentDb.ArtFootprints.TryGetValue(d.Id, out var art) ? art : foot[(int)d.Rarity], (d.Width, d.Height));
-            bool noSkill = d.Id == ContentDb.LaunchPodId || d.Id == ContentDb.LaboratoryId || d.Id == ContentDb.ShardReactorId;
+            bool noSkill = d.Id == ContentDb.LaunchPodId || d.Id == ContentDb.LaboratoryId || d.Id == ContentDb.ShardReactorId || d.Id == ContentDb.ForgeId;
             Assert.Equal(noSkill, d.Placement == null);
         }
         Assert.Equal(8, c.Blueprints.Values.Count(d => d.CostType == BuildingCostType.Biomass));
         Assert.Equal(6, c.Blueprints.Values.Count(d => d.CostType == BuildingCostType.Ore));
-        Assert.Equal(10, c.Blueprints.Values.Count(d => d.CostType == BuildingCostType.Both));
+        Assert.Equal(11, c.Blueprints.Values.Count(d => d.CostType == BuildingCostType.Both));
         Assert.Equal(Rarity.Mythic, c.Blueprint(ContentDb.LaboratoryId).Rarity);
         Assert.Equal(Rarity.Legendary, c.Blueprint("bp_scout_post").Rarity);
         Assert.Equal(Rarity.Legendary, c.Blueprint("bp_war_academy").Rarity);

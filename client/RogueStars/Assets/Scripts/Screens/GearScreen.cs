@@ -24,12 +24,6 @@ namespace RogueStars.Client.Screens
     /// </summary>
     public abstract class GearScreen : UiScreen
     {
-        /// <summary>
-        /// The Feed / Replicator tools (inventory header button, part sheet button): the forge's work (owner, 2026-12-01: off
-        /// the Worm's inventory; the Parts screen the Forge opens keeps them).
-        /// </summary>
-        protected virtual bool ShowsFeed => true;
-
         private GearSort _sort = GearSort.Best;
 
         // climb / Replicator picker
@@ -99,8 +93,7 @@ namespace RogueStars.Client.Screens
             wrap.GetComponent<KitDesignFit>().SetDesignHeight(designH);
             var design = (RectTransform)wrap.Find("Design");
 
-            int feedable = ShowsFeed ? PartPlanner.Feedable(State, Content, Locks).Count : 0;
-            Part(design, "inv:head", K(title, list.Count, _sort, feedable), d =>
+            Part(design, "inv:head", K(title, list.Count, _sort), d =>
             {
                 KitV2.Box(d, "grid_edge", 0, 0, 1080, 8, KitV2.Ink, 1, 0, null, null, "PanelEdge");
                 var head = KitV2.Box(d, "grid_header", 0, 8, 1080, 133, KitV2.GridHeader, 1, 0, null, null, "InventoryHead");
@@ -108,11 +101,6 @@ namespace RogueStars.Client.Screens
                 KitV2.SmallButton(d, "button_small_blue", 27, 29, 213, 85, KitV2.Blue, GearGuide.SortLabel(_sort), () => SetSort(GearGuide.NextSort(_sort)), "SortToggle");
                 var t = KitV2.Text(d, title + " · " + list.Count, 250, 43, 600, 59, 53.3f, Color.white, TextAnchor.MiddleCenter, "InventoryTitle");
                 KitFit.On(t, 28);
-                if (ShowsFeed)
-                {
-                    var feed = KitV2.SmallButton(d, "button_small_yellow", 874, 29, 179, 85, KitV2.Yellow, "Feed", OpenFeed, "FeedSpares");
-                    if (feedable > 0) KitV2.Badge((RectTransform)feed.transform, "FeedBadge");
-                }
             });
 
             ShownParts.Clear();
@@ -236,7 +224,7 @@ namespace RogueStars.Client.Screens
                     SkillsSection(b, p, def);
                     RunesSection(b, p);
                     if (!def.IsMythic)
-                        SheetLabel(b, "Standard parts never merge or climb. A spare one feeds into " + PartsSystem.MetalValue(Content, p) + " Metal for the Mythic ladder.", 22, SheetDim, "StdNote");
+                        SheetLabel(b, "Standard parts never merge or climb. In the Forge a spare one feeds into " + PartsSystem.MetalValue(Content, p) + " Metal for the Mythic ladder.", 22, SheetDim, "StdNote");
                 }, 18, 888);
                 Actions(box, p, def, slot, locked, cap);
                 CloseButton(box, () => { _sheetAwakened = false; m.Close(); });
@@ -484,7 +472,7 @@ namespace RogueStars.Client.Screens
                     SheetButton(row, "Awaken", State.Wallet.Get(ProgressionCurrencies.PartAwakenCores) + "/" + cfg.AwakenCost + " cores", BtnPurple, () => AwakenModal(uid), true, -1, "OpenAwaken");
             }
 
-            // lock, reset, Forge, feed
+            // lock, reset, Forge (feeding spares is the Forge building's: ForgeScreen)
             var small = Ui.Row(acts, 80, 12, null, 0, "SmallRow");
             SheetButton(small, locked ? "Unlock" : "Lock", null, locked ? BtnYellow : BtnGrey, () =>
             {
@@ -498,19 +486,6 @@ namespace RogueStars.Client.Screens
                 bool forge = p.ForgedSlots < cfg.Forge.Count;
                 SheetButton(small, "Forge", forge ? cfg.Forge[p.ForgedSlots].Diamonds + " Diamonds" : "done", BtnPurple, () => Run(new PartForgeUnlock { Uid = uid }, _ => Reopen(uid)), forge, -1, "Forge", 80);
             }
-            if (ShowsFeed && !def.IsMythic && !slot.HasValue)
-                SheetButton(small, "Feed", "+" + PartsSystem.MetalValue(Content, p) + " Metal", BtnYellow, () => Feed(uid), PartsSystem.IsFeedable(State, Content, p) && !Locks.Contains(uid), -1, "Feed", 80);
-        }
-
-        private void Feed(string uid)
-        {
-            var p = PartsSystem.Get(State, uid);
-            if (p == null) return;
-            void Go() { var cmd = new PartFeed(); cmd.Uids.Add(uid); Ui.Clear(App.ModalLayer); Run(cmd); }
-            if (p.Rarity < (int)PartRarity.Legendary) { Go(); return; }
-            Modal("Feed " + PartName(Content, p) + "?", b => Note(b, RarityName(Content, p.Rarity) + ": becomes " + PartsSystem.MetalValue(Content, p)
-                + " Metal for the Mythic ladder; its level Ore and runes come back."),
-                new ModalButton("Cancel", () => Reopen(uid)), new ModalButton("Feed", Go, BtnYellow));
         }
 
         /// <summary>A level up landed: kit v3's <c>04 upgrade_effect</c> flashes over the part's tile in its sheet (play mode only).</summary>

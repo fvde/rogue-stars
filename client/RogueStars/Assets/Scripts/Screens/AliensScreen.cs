@@ -14,15 +14,17 @@ using UnityEngine.UI;
 namespace RogueStars.Client.Screens
 {
     /// <summary>
-    /// Owned aliens (aliens pass): stars are the only progression. The screen shows the squad on its stage (read-only: the squad
-    /// is managed ONLY at the City's Launch Pod, owner review 2026-11-29), the collection's bonus row and the collection grid; a
-    /// tap on an alien opens its sub-menu (<see cref="ShowAlien"/>): the alien on its lit rarity pedestal, the ability of its
-    /// star, what the next star changes, how often it acts, its synergies and traits (genes stay hidden until they do
-    /// something); star up, breed (Grain's sink) and work. No levels, no stats.
+    /// Owned aliens (aliens pass), a main tab (owner, 2026-12-01): squad selection and starring up, nothing else (breeding is the
+    /// City's Breeding Pen, work the City's worker mode). The squad on its stage (tap a seat to choose who flies along: the
+    /// Launch Pod's seats), the collection's bonus row and the collection grid; a tap on an alien opens its sub-menu
+    /// (<see cref="ShowAlien"/>): the alien on its lit rarity pedestal, the ability of its star, what the next star changes, how
+    /// often it acts, its synergies and traits; star up and join / leave the squad. No levels, no stats.
     /// </summary>
     public sealed class AliensScreen : UiScreen
     {
         public override string Title => "Aliens";
+        /// <summary>A main tab (owner, 2026-12-01: in the Arena's place in the nav).</summary>
+        protected override string ActiveMainTab => "aliens";
 
         private List<OwnedAlien> Sorted()
         {
@@ -178,9 +180,11 @@ namespace RogueStars.Client.Screens
                     // an empty seat: a dark, unlit pedestal
                     if (st.Aura != null) st.Aura.gameObject.SetActive(false);
                     if (st.Pedestal != null) st.Pedestal.color = new Color(0.45f, 0.45f, 0.55f, 0.55f);
-                    var empty = Kit.Title(seat, "Empty\nseat", 28, new Color(1, 1, 1, 0.55f), TextAnchor.MiddleCenter, "EmptySeat");
+                    bool open = i < slots && CitySystem.LaunchPod(State) != null;
+                    var empty = Kit.Title(seat, open ? "+\nChoose" : "Empty\nseat", 28, new Color(1, 1, 1, open ? 0.85f : 0.55f), TextAnchor.MiddleCenter, "EmptySeat");
                     empty.rectTransform.anchorMin = empty.rectTransform.anchorMax = new Vector2(0.5f, 0.45f);
                     empty.rectTransform.sizeDelta = new Vector2(220, 120); empty.rectTransform.anchoredPosition = Vector2.zero;
+                    if (open) KitV2.Tap(seat, SeatPicker);
                 }
             }
             string hint = SquadHint(Content, State.Aliens.Squad);
@@ -192,8 +196,34 @@ namespace RogueStars.Client.Screens
             }
         }
 
-        /// <summary>Where the squad is set (the Aliens screen only shows it).</summary>
-        public const string SquadWhere = "Seats are set at the Launch Pod in the City.";
+        /// <summary>How the squad is set (here: tap a seat; the seats come from the Launch Pod in the City).</summary>
+        public const string SquadWhere = "Tap a seat to choose who flies with you.";
+
+        /// <summary>
+        /// Who takes a free seat: every owned alien not in the squad, best rarity and stars first, with where it works now (joining
+        /// the squad takes it off that job: squad aliens work nowhere else).
+        /// </summary>
+        public void SeatPicker()
+        {
+            var pod = CitySystem.LaunchPod(State);
+            if (pod == null) return;
+            Ui.Clear(App.ModalLayer);
+            Modal("Choose a squad member", b =>
+            {
+                int n = 0;
+                foreach (var a in Sorted())
+                {
+                    if (State.Aliens.Squad.Contains(a.TypeId)) continue;
+                    n++;
+                    string id = a.TypeId;
+                    var work = CitySystem.Building(State, a.WorkBuildingId);
+                    string where = work != null ? " · leaves " + (Content.Blueprint(work.BlueprintId)?.Name ?? "its job") : "";
+                    Ui.Button(b, (Content.AlienType(id)?.Name ?? id) + " " + Fmt.Stars(a.Stars) + where,
+                        () => { Ui.Clear(App.ModalLayer); Run(new AlienAssign { AlienTypeId = id, BuildingUid = pod.Uid }); }, Theme.Button, -1, 84).name = "Seat:" + id;
+                }
+                if (n == 0) Note(b, "Every alien already flies with the squad.").name = "NoneLeft";
+            }, new ModalButton("Close", null)).Root.name = "Modal:Seat";
+        }
 
         /// <summary>A collection card: rarity colour, picture, stars, a star-up "!" when it can star up, a shard progress pill. Tap: its sub-menu.</summary>
         private void CollectionCard(Transform grid, OwnedAlien a)
@@ -223,8 +253,8 @@ namespace RogueStars.Client.Screens
 
         /// <summary>
         /// Open an alien's sub-menu (a sheet over the screen): its picture on its lit rarity pedestal, name, rarity tag, stars and
-        /// synergies; the ability, next star, frequency, traits and work; Star up, Breed and Work. No squad buttons: the squad is
-        /// managed at the Launch Pod. <paramref name="celebrate"/>: a star-up just landed (<c>04 upgrade_effect</c> on the pedestal).
+        /// synergies; the ability, next star, frequency and traits; Star up and the squad (join / leave). No breeding, no work
+        /// (owner, 2026-12-01: the City's). <paramref name="celebrate"/>: a star-up just landed (<c>04 upgrade_effect</c> on the pedestal).
         /// </summary>
         public void ShowAlien(string typeId, bool celebrate = false)
         {
@@ -293,9 +323,14 @@ namespace RogueStars.Client.Screens
             string id = a.TypeId;
             Kit.Button(row, a.Stars >= AlienSystem.MaxStars ? "Max ★" : "Star up\n<size=20>" + shards + "/" + need + " shards</size>",
                 () => Run(new AlienStarUp { AlienTypeId = id }, r => { if (r == null || r.Ok) ShowAlien(id, true); }), KitButtonColor.Gold, -1, 90, a.Stars < AlienSystem.MaxStars && shards >= need, 26).name = "StarUp";
-            bool breeding = Features.IsUnlocked(State, Content, Features.Breeding);
-            Kit.Button(row, "Breed\n<size=20>for shards</size>", () => { Ui.Clear(App.ModalLayer); App.Router.Push(new BreedingScreen(id)); }, KitButtonColor.Positive, -1, 90, breeding, 26).name = "Breed";
-            Kit.Button(row, "Work\n<size=20>" + (inSquad ? "in squad" : workAt != null ? "assigned" : "idle") + "</size>", () => AssignModal(a), KitButtonColor.Secondary, -1, 90, true, 26).name = "Assign";
+            // the squad (owner, 2026-12-01: squad selection lives here); joining takes the alien off its City job
+            var pod = CitySystem.LaunchPod(State);
+            int seats = CitySystem.SquadSlots(State, Content);
+            bool full = AlienSystem.ActiveSquad(State, Content).Count >= seats;
+            if (inSquad)
+                Kit.Button(row, "Leave squad", () => Run(new AlienAssign { AlienTypeId = id, BuildingUid = null }, _ => ShowAlien(id)), KitButtonColor.Secondary, -1, 90, true, 26).name = "LeaveSquad";
+            else
+                Kit.Button(row, full ? "Squad full" : "Join squad", () => Run(new AlienAssign { AlienTypeId = id, BuildingUid = pod?.Uid }, _ => ShowAlien(id)), KitButtonColor.Positive, -1, 90, pod != null && !full, 26).name = "JoinSquad";
         }
 
         /// <summary>
@@ -408,41 +443,6 @@ namespace RogueStars.Client.Screens
             if (double.IsInfinity(every) || every <= 0) return "never acts";
             double r = Math.Max(1, Math.Round(every * 2) / 2);
             return r <= 1 ? "acts every turn" : "acts about every " + Fmt.OneDecimal(r) + " turns";
-        }
-
-        /// <summary>
-        /// Where the alien works (City buildings with worker seats). The Launch Pod is not listed: the squad is managed only there,
-        /// so a squad alien first gets its seat freed at the Launch Pod.
-        /// </summary>
-        private void AssignModal(OwnedAlien a)
-        {
-            string id = a.TypeId;
-            Ui.Clear(App.ModalLayer);
-            Modal("Work: " + (Content.AlienType(a.TypeId)?.Name ?? a.TypeId), b =>
-            {
-                var at = CitySystem.Building(State, a.WorkBuildingId);
-                if (at != null && at.BlueprintId == ContentDb.LaunchPodId)
-                {
-                    Note(b, "It flies with the squad. Free its seat at the Launch Pod in the City to put it to work.").name = "InSquadNote";
-                    return;
-                }
-                Ui.Button(b, "Unassign (idle)", () => Run(new AlienAssign { AlienTypeId = id, BuildingUid = null }, _ => ShowAlien(id)), Theme.Button, -1, 80, a.WorkBuildingId != null);
-                int options = 0;
-                foreach (var building in State.City.Buildings)
-                {
-                    var bld = building;
-                    var def = Content.Blueprint(bld.BlueprintId);
-                    if (def == null || !CitySystem.IsBuilt(bld) || bld.BlueprintId == ContentDb.LaunchPodId) continue;
-                    int slots = CitySystem.WorkerSlots(State, Content, bld);
-                    if (slots <= 0) continue;
-                    int used = CitySystem.Workers(State, bld.Uid).Count;
-                    options++;
-                    string bonus = def.ProduceCurrency != null ? " +" + Fmt.Pct(AlienSystem.WorkBonusPct(State, Content, a, def.ProduceCurrency)) : "";
-                    Ui.Button(b, def.Name + " " + bld.Uid.Substring(bld.Uid.IndexOf('#')) + " (" + used + "/" + slots + ")" + bonus,
-                        () => Run(new AlienAssign { AlienTypeId = id, BuildingUid = bld.Uid }, _ => ShowAlien(id)), Theme.Button, -1, 80, used < slots && a.WorkBuildingId != bld.Uid);
-                }
-                if (options == 0) Note(b, "No built building with worker slots.");
-            }, new ModalButton("Back", () => ShowAlien(id)));
         }
     }
 }

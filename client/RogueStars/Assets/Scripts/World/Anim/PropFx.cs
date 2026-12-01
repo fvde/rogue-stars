@@ -109,6 +109,7 @@ namespace RogueStars.Client.World.Anim
             { "bp_scout_post", new PropLook(FxKind.Flame, ("_Distort", 0.014f), ("_BaseY", 0.2f)) { AutoMask = true } },
             { "bp_war_academy", Shimmer(0.6f, 0.5f, 0.25f) },
             { "bp_stasis_beacon", Pulse(Violet, 0.7f, 1.3f, 0.15f) },
+            { "bp_forge", new PropLook(FxKind.Flame, ("_Distort", 0.016f), ("_BaseY", 0.2f), ("_Flicker", 0.3f)) { AutoMask = true, Smoke = true, Emit = new Vector2(0.5f, 0.7f), EmitWidth = 0.2f, SmokeTint = new Color(0.34f, 0.34f, 0.37f, 0.9f) } },
         };
 
         /// <summary>The look of a prop sprite by its name (null = none).</summary>

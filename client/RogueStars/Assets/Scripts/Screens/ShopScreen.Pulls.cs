@@ -23,9 +23,8 @@ namespace RogueStars.Client.Screens
     /// </summary>
     public sealed partial class ShopScreen
     {
-        /// <summary>Pull sections in display order; each shows once its pull feature is unlocked (GachaSystem.FeatureFor).</summary>
-        private static readonly GachaType[] PullTypes = { GachaType.Alien, GachaType.Blueprint, GachaType.Part };
-        private bool _standard;
+        /// <summary>Pull rows top to bottom (owner, 2026-12-01: Parts, Aliens, Blueprints); each once its pull feature is unlocked.</summary>
+        private static readonly GachaType[] PullTypes = { GachaType.Part, GachaType.Alien, GachaType.Blueprint };
 
         /// <summary>The section name of a pull type: "Aliens", "Blueprints", "Parts" (chips, banner, intro texts).</summary>
         public static string PullSectionName(GachaType type) =>
@@ -40,118 +39,129 @@ namespace RogueStars.Client.Screens
             return list;
         }
 
-        /// <summary>Height of the featured banner (<c>05 modal_reward</c>: gold wings and star on top, light rays from the bottom).</summary>
-        public const float BannerHeight = 800;
+        /// <summary>A banner card on the Portal: its width and height (board px) and the gap between cards.</summary>
+        public const float CardWidth = 660, CardHeight = 600, CardGap = 20; // the next banner peeks in: the row scrolls sideways
 
         /// <summary>
-        /// A pull section: the Featured / Standard chips (while a banner runs), the banner (<see cref="BannerHero"/>), then the
-        /// pull buttons: the free 10× (gold, the red "!"), Pull ×1 / ×10 with the pull currency (<c>price_button_purple</c>) and
-        /// with Diamonds (<c>price_button_blue</c>), the ad pull. A cost the balance does not cover turns red.
+        /// The Portal (owner, 2026-12-01): one row per unlocked pull type (Parts, Aliens, Blueprints), each a sideways strip
+        /// of its running banners (the featured banner, then the standard pool) as compact cards.
         /// </summary>
-        private void BuildPulls(RectTransform body, GachaType type)
+        private void BuildPortal(RectTransform body)
         {
-            if (!Content.GachaConfig.Types.TryGetValue(type, out var def)) { Note(body, "Not available."); return; }
-
-            var banner = GachaSystem.ActiveBanner(Content, type, Now);
-            if (banner != null)
+            var types = PullSections(State, Content);
+            if (types.Count == 0) { Note(body, "The portal opens with your first parts: clear the first level.").name = "PortalLocked"; return; }
+            foreach (var type in types)
             {
-                var mode = Kit.TabChips(body, new[] { "Featured", "Standard" }, _standard ? 1 : 0, i => { _standard = i == 1; Refresh(); }, 76);
-                mode.Buttons[0].transform.parent.name = "BannerMode";
-                foreach (var b in mode.Buttons) b.name = "Mode:" + b.name.Substring(b.name.IndexOf(':') + 1); // not section chips ("Tab:")
-            }
-            bool useBanner = banner != null && !_standard;
-            string bannerId = useBanner ? banner.Id : null;
-            BannerHero(body, type, useBanner ? banner : null);
-
-            long tokens = State.Wallet.Get(def.TokenCurrency);
-            long dia = State.Wallet.Get(Currencies.Diamonds);
-            var tokenIcon = KitV2.CurrencyIcon(def.TokenCurrency);
-            var diaIcon = KitV2.CurrencyIcon(Currencies.Diamonds);
-            int free = State.Gacha.FreePulls(type);
-            if (free > 0)
-            {
-                var fb = KitShop.PriceButton(body, KitShop.Coins, "Free 10× pull" + (free > 1 ? " (" + free + ")" : ""), tokenIcon,
-                    () => Pull(type, 10, GachaPayment.Free, bannerId), -1, 100, true, "Pull:10:free");
-                Kit.NotifyDot(fb.transform); // the one red "!": a free 10× waits
-            }
-            var grid = Ui.Row(body, 0, 18, null, 0, "PullButtons");
-            grid.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
-            foreach (int n in new[] { 1, 10 })
-            {
-                int count = n;
-                long tokenCost = n == 1 ? def.TokenCost1 : def.TokenCost10, diaCost = n == 1 ? def.DiamondCost1 : def.DiamondCost10;
-                var col = Ui.Column(grid, 10, 0, null, "Pull×" + n);
-                Ui.Size(col, -1, -1, 1);
-                var cap = KitLabel.Label(col, "Pull ×" + n, 42, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Caption", false);
-                Ui.Size(cap.rectTransform, -1, 52, 1, 0);
-                PullButton(col, KitShop.Summon, tokenIcon, Fmt.Num(tokenCost), tokens >= tokenCost, () => Pull(type, count, GachaPayment.Tokens, bannerId), "Pull:" + n + ":tokens");
-                PullButton(col, KitShop.Diamonds, diaIcon, Fmt.Num(diaCost), dia >= diaCost, () => Pull(type, count, GachaPayment.Diamonds, bannerId), "Pull:" + n + ":diamonds");
-            }
-            if (!string.IsNullOrEmpty(def.AdPlacementId))
-            {
-                int left = ShopSystem.AdViewsLeft(State, Content, def.AdPlacementId, Now);
-                KitShop.PriceButton(body, left > 0 ? KitShop.Coins : KitShop.Off, "Free pull (ad) · " + left + " left today", null, () => Session.Ads.Show(def.AdPlacementId, ad =>
-                {
-                    if (ad.Ok) Pull(type, 1, GachaPayment.Ad, bannerId, ad.Value);
-                }), -1, 100, left > 0, "Pull:1:ad");
+                if (!Content.GachaConfig.Types.TryGetValue(type, out var def)) continue;
+                Kit.Ribbon(body, PullSectionName(type)).name = "Row:" + type;
+                var view = Ui.Rect(body, "Banners:" + type);
+                Ui.Size(view, -1, CardHeight, 1, 0);
+                view.gameObject.AddComponent<RectMask2D>();
+                var strip = Ui.Rect(view, "Strip");
+                strip.anchorMin = new Vector2(0, 0); strip.anchorMax = new Vector2(0, 1); strip.pivot = new Vector2(0, 0.5f);
+                var hl = strip.gameObject.AddComponent<HorizontalLayoutGroup>();
+                hl.spacing = CardGap; hl.childControlWidth = false; hl.childControlHeight = false; hl.childForceExpandWidth = false; hl.childAlignment = TextAnchor.MiddleLeft;
+                strip.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+                var sr = view.gameObject.AddComponent<ScrollRect>();
+                sr.content = strip; sr.viewport = view; sr.horizontal = true; sr.vertical = false; sr.movementType = ScrollRect.MovementType.Elastic;
+                var banner = GachaSystem.ActiveBanner(Content, type, Now);
+                if (banner != null) BannerCard(strip, type, def, banner);
+                BannerCard(strip, type, def, null);
             }
         }
 
         /// <summary>
-        /// The banner on <c>05 modal_reward</c>: the headline featured item big on its tier's pedestal and aura
-        /// (<see cref="KitReveal.Pedestal"/>), up to two more featured items on smaller pedestals beside it (named), the headline's
-        /// name and its tier on the tier's ribbon (<see cref="KitRarity"/>); on top the banner's name, the time left and the round
-        /// "?" (<see cref="PullInfo"/>). The standard pool shows an Epic crate (every 10× holds an Epic or better).
+        /// One banner as a card: its name, the time left and the "?" on top, the featured items on their pedestals (the standard
+        /// pool: an Epic crate), then the pull buttons of the pull results (<see cref="PullOption"/>: "1 ×" / "10 ×" with the
+        /// pull currency, the Diamond price when short, FREE for a free or ad pull, with the red "!").
         /// </summary>
-        private void BannerHero(RectTransform body, GachaType type, ActiveBannerInfo banner)
+        private void BannerCard(RectTransform strip, GachaType type, GachaTypeDef def, ActiveBannerInfo banner)
         {
-            var hero = Ui.Rect(body, "BannerCard");
-            Ui.Size(hero, -1, BannerHeight, 1, 0);
-            var frame = hero.gameObject.AddComponent<Image>();
-            frame.raycastTarget = false;
+            bool std = banner == null;
+            var card = Ui.Rect(strip, std ? "Card:" + type + ":standard" : "Card:" + type);
+            card.sizeDelta = new Vector2(CardWidth, CardHeight);
+            var frame = card.gameObject.AddComponent<Image>();
+            frame.raycastTarget = true; // drags on the card scroll the strip
             if (!Kit3Art.Apply(frame, Kit3Art.Get(Kit3Art.Panels + "modal_reward"))) frame.color = Theme.PanelAlt;
 
             var th = banner?.Theme;
             if (th == null)
             {
-                var crate = KitReveal.Crate(hero, (int)Rarity.Epic, 440, "FeaturedStage");
-                At(crate.Stage.Root, 0.5f, 0, 0, 90, 440, 528);
+                var crate = KitReveal.Crate(card, (int)Rarity.Epic, 260, "FeaturedStage");
+                At(crate.Stage.Root, 0.5f, 0, 0, 150, 260, 312);
             }
             else
             {
-                // the headline item and the further featured ones, Mythic before Legendary
                 var all = new List<BannerFeature>();
                 foreach (var tier in new[] { Rarity.Mythic, Rarity.Legendary }) all.AddRange(th.FeaturedIn(tier));
                 if (all.Count == 0) all.Add(new BannerFeature { Kind = th.FeaturedKind, Id = th.FeaturedId, Rarity = th.FeaturedRarity, Tier = th.FeaturedTier });
-                var head = all[0];
-                for (int i = 1; i < all.Count && i <= 2; i++) FeaturedStage(hero, all[i], i == 1 ? 0.15f : 0.85f, 210, 250, "FeaturedSide" + i, true);
-                FeaturedStage(hero, head, 0.5f, 380, 210, "FeaturedStage", false);
-                var name = KitLabel.Label(hero, FeaturedName(head.Kind, head.Id), 54, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Featured", false);
-                At(name.rectTransform, 0.5f, 0, 0, 160, all.Count > 1 ? 480 : 820, 66); // clear of the side names
-                KitLabel.Fit(name, 30);
-                if (all.Count > 3)
-                {
-                    var more = KitLabel.Label(hero, "+" + (all.Count - 3) + " more featured", 28, Theme.Cream, TextAlignmentOptions.Center, false, KitLabelStyle.Outlined, "MoreFeatured", false);
-                    At(more.rectTransform, 0.85f, 0, 0, 170, 220, 40);
-                    KitLabel.Fit(more, 20);
-                }
+                for (int i = 1; i < all.Count && i <= 2; i++) FeaturedStage(card, all[i], i == 1 ? 0.17f : 0.83f, 150, 170, "FeaturedSide" + i, true);
+                FeaturedStage(card, all[0], 0.5f, 260, 150, "FeaturedStage", false);
             }
-
-            // on top of the stage: the name, the "?", the time left on an amber ribbon over the frame's top left
-            var title = KitLabel.Label(hero, th != null ? th.Name : "Standard " + PullSectionName(type), 58, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "BannerName", false);
-            At(title.rectTransform, 0.5f, 1, 0, -100, 640, 72);
-            KitLabel.Fit(title, 34);
+            var title = KitLabel.Label(card, th != null ? th.Name : "Standard " + PullSectionName(type), 44, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "BannerName", false);
+            At(title.rectTransform, 0.5f, 1, 0, -64, 560, 58);
+            KitLabel.Fit(title, 26);
             if (banner != null)
             {
-                var tag = KitShop.Tag(hero, "amber", "", 400, 84, "Tag:Ends");
-                At(tag, 0, 1, 220, -10, 400, 84);
-                var ends = tag.Find("Face/Text").GetComponent<TMP_Text>();
-                ends.name = "EndsIn";
+                var ends = KitLabel.Label(card, "", 26, Theme.Cream, TextAlignmentOptions.Center, false, KitLabelStyle.Outlined, "EndsIn", false);
+                At(ends.rectTransform, 0.5f, 1, 0, -118, 420, 34);
                 Live(ends, () => Fmt.Duration(banner.EndMs - Now) + " left");
             }
-            var help = KitV2.HelpButton(hero, () => PullInfo(type, banner?.Id), 92);
+            var help = KitV2.HelpButton(card, () => PullInfo(type, banner?.Id), 72);
             help.name = "PullInfo";
-            At((RectTransform)help.transform, 1, 1, -96, -90, 92, 92);
+            At((RectTransform)help.transform, 1, 1, -70, -60, 72, 72);
+
+            // the pull buttons: the pull results' buttons (one row, each as wide as its content)
+            var row = Ui.Rect(card, "PullButtons");
+            At(row, 0.5f, 0, 0, 26, CardWidth - 40, 112);
+            var rl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            rl.spacing = 24; rl.childAlignment = TextAnchor.MiddleCenter;
+            rl.childControlWidth = rl.childControlHeight = true; rl.childForceExpandWidth = rl.childForceExpandHeight = false;
+            string bannerId = banner?.Id;
+            foreach (int n in new[] { 1, 10 })
+            {
+                var o = PullOption(type, def, n);
+                int count = n;
+                var b = PullRevealPlayer.FitButton(row, o.Caption, o.Icon, o.Face, o.Can, PullButtonName(type, n, o.Pay, std), () => DoPull(type, count, o.Pay, bannerId));
+                if (o.Free) Kit.NotifyDot(b.transform); // the one red "!": something free waits
+            }
+        }
+
+        /// <summary>How a pull button reads and pays (the Portal's cards and the pull results share it).</summary>
+        public struct PullChoice
+        {
+            public string Caption, Icon;
+            public Color Face;
+            public bool Can, Free;
+            public GachaPayment Pay;
+        }
+
+        /// <summary>
+        /// One pull button (owner, 2026-12-01): FREE when a free 10× (10) or an ad pull (1) waits; else "1 ×" / "10 ×" with the
+        /// pull currency's icon while the balance covers it; else the Diamond price with the Diamond icon (red when short).
+        /// </summary>
+        public PullChoice PullOption(GachaType type, GachaTypeDef def, int n)
+        {
+            if (n == 10 && State.Gacha.FreePulls(type) > 0)
+                return new PullChoice { Caption = "FREE", Face = Theme.Hex(0xF6C94A), Can = true, Free = true, Pay = GachaPayment.Free };
+            if (n == 1 && ShopRail.AdPullLeft(State, Content, type, Now))
+                return new PullChoice { Caption = "FREE", Icon = "ad", Face = Theme.Hex(0xF6C94A), Can = true, Free = true, Pay = GachaPayment.Ad };
+            long tokenCost = n == 1 ? def.TokenCost1 : def.TokenCost10, diaCost = n == 1 ? def.DiamondCost1 : def.DiamondCost10;
+            if (State.Wallet.Get(def.TokenCurrency) >= tokenCost)
+                return new PullChoice { Caption = n + " ×", Icon = SummonArt.IconOfCurrency(def.TokenCurrency), Face = Theme.Accent, Can = true, Pay = GachaPayment.Tokens };
+            return new PullChoice { Caption = Fmt.Num(diaCost), Icon = "diamond", Face = Theme.Premium, Can = State.Wallet.Get(Currencies.Diamonds) >= diaCost, Pay = GachaPayment.Diamonds };
+        }
+
+        /// <summary>"Pull:Part:10:Free" (the featured card), "…:std" on the standard pool's card.</summary>
+        public static string PullButtonName(GachaType type, int n, GachaPayment pay, bool standard) =>
+            "Pull:" + type + ":" + n + ":" + pay + (standard ? ":std" : "");
+
+        /// <summary>Runs a pull; an ad pull shows its ad first.</summary>
+        private void DoPull(GachaType type, int count, GachaPayment pay, string bannerId)
+        {
+            if (pay != GachaPayment.Ad) { Pull(type, count, pay, bannerId); return; }
+            if (!Content.GachaConfig.Types.TryGetValue(type, out var def)) return;
+            Session.Ads.Show(def.AdPlacementId, ad => { if (ad.Ok) Pull(type, 1, GachaPayment.Ad, bannerId, ad.Value); });
         }
 
         /// <summary>A featured item on its tier's pedestal and aura, the art bobbing above the disc; side ones smaller, named.</summary>
@@ -194,14 +204,6 @@ namespace RogueStars.Client.Screens
 
         /// <summary>"1 Signal" / "10 Crates" (the pull type's currency).</summary>
         public static string TokenCost(long n, string currency) => Fmt.Amount(n, currency);
-
-        /// <summary>A pull price button (kit v3 <c>price_button_&lt;colour&gt;</c>, currency icon + cost); the cost turns red when the balance is short.</summary>
-        private static void PullButton(Transform col, string colour, Sprite icon, string cost, bool can, System.Action onClick, string name)
-        {
-            var b = KitShop.PriceButton(col, colour, cost, icon, onClick, -1, 96, can, name);
-            if (can) return;
-            foreach (var t in b.GetComponentsInChildren<TMP_Text>(true)) if (t.name == "Text") t.color = Theme.Bad; // SM2/SG2: the price, not have/need
-        }
 
         /// <summary>Every featured item, by tier: "Laboratory (Mythic) · Blueprint Relay, Alien Signal Beacon, Part Fabricator (Legendary)".</summary>
         private string FeaturedLine(BannerTheme th)
@@ -274,18 +276,12 @@ namespace RogueStars.Client.Screens
                 foreach (int n in new[] { 1, 10 })
                 {
                     int count = n;
-                    long tokenCost = n == 1 ? def.TokenCost1 : def.TokenCost10;
-                    long diaCost = n == 1 ? def.DiamondCost1 : def.DiamondCost10;
-                    bool tokens = State.Wallet.Get(def.TokenCurrency) >= tokenCost;
+                    var c = PullOption(type, def, n);
                     o.Again.Add(new RevealAction
                     {
-                        Caption = "Pull ×" + n, Name = "Again:" + n,
-                        Short = tokens ? Fmt.Num(tokenCost) : Fmt.Num(diaCost), // the chamber's "1 ×" / "10 ×" with the icon
-                        Icon = tokens ? SummonArt.IconOfCurrency(def.TokenCurrency) : "diamond",
-                        Cost = tokens ? TokenCost(tokenCost, def.TokenCurrency) : Fmt.Num(diaCost),
-                        Can = tokens || State.Wallet.Get(Currencies.Diamonds) >= diaCost,
-                        Face = tokens ? Theme.Accent : Theme.Premium,
-                        OnClick = () => Pull(type, count, tokens ? GachaPayment.Tokens : GachaPayment.Diamonds, bannerId),
+                        Caption = c.Caption, Name = "Again:" + n, Plain = true, Icon = c.Icon, Cost = c.Caption,
+                        Can = c.Can, Face = c.Face,
+                        OnClick = () => DoPull(type, count, c.Pay, bannerId),
                     });
                 }
             }

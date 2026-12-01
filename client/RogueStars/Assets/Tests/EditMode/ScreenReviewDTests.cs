@@ -126,6 +126,7 @@ namespace RogueStars.Client.Tests
             AlienSystem.Owned(S, "alien_blorp").WorkBuildingId = pod.Uid;
             S.Aliens.Squad.Clear();
             S.Aliens.Squad.Add("alien_blorp");
+            S.Flags.Add(Features.DevUnlockAllFlag); // the squad commands need the Aliens feature
             CityLayout.Invalidate(S);
             _f.Service.Refresh(_ => { });
         }
@@ -147,25 +148,22 @@ namespace RogueStars.Client.Tests
             var aura = seat.Find("Aura");
             Assert.That(aura != null && aura.gameObject.activeSelf, Is.True, "lit");
 
-            // a card tap opens the sub-menu: Star up, Breed, Work; never Squad / Bench
+            // a card tap opens the sub-menu (owner, 2026-12-01): Star up and the squad; no Breed, no Work
             root.GetComponentsInChildren<Button>(true).First(b => b.name == "Alien:alien_zib").onClick.Invoke();
             Assert.That(screen.OpenAlien, Is.EqualTo("alien_zib"));
             var sheet = _f.App.ModalLayer.GetComponentsInChildren<RectTransform>(true).First(r => r.name == "Modal:Alien");
             var buttons = sheet.GetComponentsInChildren<Button>(true).Select(b => b.name).ToList();
-            Assert.That(buttons, Does.Contain("StarUp").And.Contain("Breed").And.Contain("Assign"));
-            Assert.That(sheet.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text == "Squad" || t.text == "Bench"), Is.False);
+            Assert.That(buttons, Does.Contain("StarUp").And.Contain("JoinSquad"));
+            Assert.That(buttons, Does.Not.Contain("Breed").And.Not.Contain("Assign"));
             Assert.That(sheet.GetComponentsInChildren<RectTransform>(true).Any(r => r.name == "DetailStage"), Is.True, "on its pedestal");
 
-            // Work never offers the Launch Pod (squad seats are set there)
-            sheet.GetComponentsInChildren<Button>(true).First(b => b.name == "Assign").onClick.Invoke();
-            var podName = C.Blueprint(ContentDb.LaunchPodId).Name;
-            Assert.That(_f.App.ModalLayer.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text.StartsWith(podName)), Is.False, "no Launch Pod option");
-
-            // a squad alien's Work sheet sends the player to the Launch Pod instead
+            // squad selection lives here now: a squad member leaves, another joins in its seat
             screen.ShowAlien("alien_blorp");
-            _f.App.ModalLayer.GetComponentsInChildren<Button>(true).First(b => b.name == "Assign").onClick.Invoke();
-            Assert.That(_f.App.ModalLayer.GetComponentsInChildren<TMP_Text>(true).Any(t => t.name == "InSquadNote"), Is.True);
-            Assert.That(S.Aliens.Squad, Is.EqualTo(new[] { "alien_blorp" }), "nothing on the Aliens screen changed the squad");
+            _f.App.ModalLayer.GetComponentsInChildren<Button>(true).First(b => b.name == "LeaveSquad").onClick.Invoke();
+            Assert.That(S.Aliens.Squad, Does.Not.Contain("alien_blorp"));
+            screen.ShowAlien("alien_zib");
+            _f.App.ModalLayer.GetComponentsInChildren<Button>(true).First(b => b.name == "JoinSquad").onClick.Invoke();
+            Assert.That(S.Aliens.Squad, Does.Contain("alien_zib"));
         }
     }
 }

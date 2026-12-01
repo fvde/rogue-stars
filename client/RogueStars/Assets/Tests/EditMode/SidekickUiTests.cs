@@ -132,8 +132,7 @@ namespace RogueStars.Client.Tests
             Assert.That(AliensScreen.SquadTitle(2, 0), Is.EqualTo("Squad 2 · build the Launch Pod for seats"));
             Assert.That(AliensScreen.TraitText(c.AlienTrait("trait_scholar")), Is.EqualTo("+15% Hero XP, Schematics and Signals production when working."));
             Assert.That(texts.Any(t => t.Contains("deals 25% less")), Is.True, "3★ Stone Guard");
-            Assert.That(texts.Any(t => t.StartsWith("Breed")), Is.True, "a Breed shortcut (Grain's sink)");
-            Assert.That(texts.Any(t => t == "Squad" || t == "Bench"), Is.False, "no squad buttons: the squad is managed only at the Launch Pod");
+            Assert.That(texts.Any(t => t.StartsWith("Breed")), Is.False, "no breeding here: the City's Breeding Pen (owner, 2026-12-01)");
         }
 
         [Test]

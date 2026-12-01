@@ -55,7 +55,7 @@ namespace RogueStars.Client.Tests
         private List<string> LockedTabs() =>
             Hub.MainNav.GetComponentsInChildren<Button>(true).Where(b => b.name.StartsWith("Tab:") && b.transform.Find("Lock") != null).Select(b => b.name).ToList();
 
-        private static readonly string[] AllTabs = { "Tab:shop", "Tab:worm", "Tab:planet", "Tab:city", "Tab:arena" };
+        private static readonly string[] AllTabs = { "Tab:shop", "Tab:worm", "Tab:planet", "Tab:city", "Tab:aliens" };
 
         /// <summary>The quick band's slots shown locked.</summary>
         private List<string> LockedQuick() =>
@@ -63,8 +63,10 @@ namespace RogueStars.Client.Tests
 
         /// <summary>A screen's own section tabs ("Tab:Offers" ...), without the board nav's main tabs at the bottom.</summary>
         private static List<string> SectionTabs(UiScreen screen) =>
-            screen.Root.GetComponentsInChildren<Button>(true).Where(b => b.name.StartsWith("Tab:") && (screen.MainNav == null || !b.transform.IsChildOf(screen.MainNav)))
-                .Select(b => b.name).ToList();
+            screen.Root.GetComponentsInChildren<Button>(true).Where(b => b.name.StartsWith("Shop:")).Select(b => b.name).ToList();
+
+        private static List<string> Rows(UiScreen screen) =>
+            screen.Root.GetComponentsInChildren<RectTransform>(true).Where(t => t.name.StartsWith("Row:")).Select(t => t.name).ToList();
 
         private void Unlock(params string[] ids)
         {
@@ -101,7 +103,7 @@ namespace RogueStars.Client.Tests
             // the kit top bar (profile, currency pills) lives in the hub's own header now
             // the nav and the quick band keep every slot: the rest is there, locked (owner, 2026-11-28)
             Assert.That(Tabs(), Is.EqualTo(AllTabs), "all five tabs from day 1");
-            Assert.That(LockedTabs(), Is.EqualTo(new[] { "Tab:worm", "Tab:city", "Tab:arena" }));
+            Assert.That(LockedTabs(), Is.EqualTo(new[] { "Tab:worm", "Tab:city", "Tab:aliens" }));
             Assert.That(LockedQuick(), Is.EqualTo(new[] { "Feature:map", "Feature:gather", "Feature:patrol" }));
             var others = buttons.Where(n => n != "PlayButton" && !n.StartsWith("Tab:") && !n.StartsWith("Feature:") && n != "Side:offer" && n != "TapTarget"
                 && n != "ProfileChip" && !n.StartsWith("ChipBg:")).ToList();
@@ -126,12 +128,12 @@ namespace RogueStars.Client.Tests
             Assert.That(bar, Is.Not.Null);
             Assert.That(HubLayout.Reachable(S, C, _f.Service.NowMs), Is.EquivalentTo(new[] { "portals", "settings", "shop", "signals", "passes" }));
 
-            // the Shop opens on Offers: no pull section before Parts
+            // the Shop opens on the Portal (owner, 2026-12-01: the rail's tabs are always the same); no pull row before Parts
             hub.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Tab:shop").onClick.Invoke();
             var shop = (ShopScreen)_f.App.Router.Current;
-            Assert.That(shop.Section, Is.EqualTo("Offers"));
-            Assert.That(SectionTabs(shop),
-                Is.EqualTo(new[] { "Tab:Offers", "Tab:Diamonds", "Tab:Passes", "Tab:Items", "Tab:Ads" }));
+            Assert.That(shop.Section, Is.EqualTo("Portal"));
+            Assert.That(SectionTabs(shop), Is.EqualTo(new[] { "Shop:portal", "Shop:passes", "Shop:offers", "Shop:diamonds", "Shop:items" }));
+            Assert.That(shop.Root.GetComponentsInChildren<RectTransform>(true).Any(t => t.name == "PortalLocked"), Is.True, "no pull rows yet");
             Assert.That(C.Feature("shop"), Is.Null, "no unlock record, intro or teaser entry for the offers");
         }
 
@@ -166,7 +168,7 @@ namespace RogueStars.Client.Tests
             Assert.That(_f.App.Router.Current, Is.InstanceOf<HubScreen>(), "back returns to the hub, not to the moment");
 
             Assert.That(Tabs(), Is.EqualTo(AllTabs), "the board nav's order");
-            Assert.That(LockedTabs(), Is.EqualTo(new[] { "Tab:city", "Tab:arena" }));
+            Assert.That(LockedTabs(), Is.EqualTo(new[] { "Tab:city", "Tab:aliens" }));
             var wormTab = Hub.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Tab:worm");
             Assert.That(wormTab.transform.Find("Badge/Text").GetComponent<TMP_Text>().text, Is.EqualTo(KitV2.BadgeGlyph), "unlocked today: the red \"!\" (no \"NEW\")");
             Assert.That(Named(Hub.Root, "GoalText").text, Does.Contain("Equip your starter parts"));
@@ -195,22 +197,23 @@ namespace RogueStars.Client.Tests
         {
             // the nav always holds the five tabs in the same places; they unlock in place
             Assert.That(Tabs(), Is.EqualTo(AllTabs));
-            Assert.That(LockedTabs(), Is.EqualTo(new[] { "Tab:worm", "Tab:city", "Tab:arena" }), "the Shop from the start: its offers need no unlock");
+            Assert.That(LockedTabs(), Is.EqualTo(new[] { "Tab:worm", "Tab:city", "Tab:aliens" }), "the Shop from the start: its offers need no unlock");
             Unlock(Features.Parts);
             Assert.That(Tabs(), Is.EqualTo(AllTabs));
-            Assert.That(LockedTabs(), Is.EqualTo(new[] { "Tab:city", "Tab:arena" }));
+            Assert.That(LockedTabs(), Is.EqualTo(new[] { "Tab:city", "Tab:aliens" }));
             Assert.That(LockedQuick(), Is.EqualTo(new[] { "Feature:gather", "Feature:patrol" }));
             Assert.That(ButtonNames(Hub.Root), Does.Contain("Side:quests"));
             Unlock(Features.BiomassFarm);
-            Assert.That(LockedTabs(), Is.EqualTo(new[] { "Tab:arena" }));
+            Assert.That(LockedTabs(), Is.EqualTo(new[] { "Tab:aliens" }));
             Assert.That(LockedQuick(), Is.EqualTo(new[] { "Feature:patrol" }));
             Unlock(Features.WormLevel, Features.PartPulls);
             Assert.That(Tabs(), Is.EqualTo(AllTabs));
             Assert.That(ButtonNames(Hub.Root), Does.Not.Contain("Side:shop"), "one Shop: the bottom tab, no second entry in the right column");
             Assert.That(ButtonNames(Hub.Root), Does.Not.Contain("Side:more"), "nothing else unlocked yet");
             Unlock(Features.Laboratory);
-            Assert.That(ButtonNames(Hub.Root), Does.Contain("Side:more"));
-            Unlock(Features.Arena, Features.SeasonPass);
+            Assert.That(ButtonNames(Hub.Root), Does.Not.Contain("Side:more"), "the Laboratory is a City menu (owner, 2026-12-01): no More");
+            Unlock(Features.Aliens, Features.Arena, Features.SeasonPass);
+            Assert.That(ButtonNames(Hub.Root), Does.Contain("Side:arena"), "the Arena: the right rail");
             Assert.That(Tabs(), Is.EqualTo(AllTabs));
             Assert.That(LockedTabs(), Is.Empty);
             Assert.That(ButtonNames(Hub.Root), Does.Contain("Side:pass"));
@@ -222,8 +225,8 @@ namespace RogueStars.Client.Tests
             var visible = HubLayout.VisibleCurrencies(S, C);
             Assert.That(visible, Does.Contain(Currencies.Biomass).And.Contain(Currencies.Diamonds).And.Contain(Currencies.Data).And.Contain(Currencies.ArenaTickets)
                 .And.Contain(Currencies.Ore).And.Contain(Currencies.PartTokens).And.Contain(Currencies.InvasionAttempts));
-            Assert.That(visible, Does.Not.Contain(Currencies.Grain).And.Not.Contain(Currencies.Fuel).And.Not.Contain(Currencies.HeroXp)
-                .And.Not.Contain(Currencies.AlienTokens).And.Not.Contain(Currencies.GuildMarks));
+            // the Aliens (now a nav tab, unlocked above) bring Grain and Alien Signals
+            Assert.That(visible, Does.Not.Contain(Currencies.Fuel).And.Not.Contain(Currencies.HeroXp).And.Not.Contain(Currencies.GuildMarks));
         }
 
         [Test]
@@ -237,21 +240,20 @@ namespace RogueStars.Client.Tests
             Hub.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Tab:shop").onClick.Invoke();
             var shop = (ShopScreen)_f.App.Router.Current;
             Assert.That(shop.Title, Is.EqualTo("Shop"));
-            Assert.That(shop.Section, Is.EqualTo("Parts"));
+            Assert.That(shop.Section, Is.EqualTo("Portal"));
             var chips = SectionTabs(shop);
-            Assert.That(chips, Is.EqualTo(new[] { "Tab:Parts", "Tab:Offers", "Tab:Diamonds", "Tab:Passes", "Tab:Items", "Tab:Ads" }),
-                "only the unlocked pull section, the offers always");
-            var parts = shop.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Tab:Parts");
-            Assert.That(parts.GetComponentsInChildren<RectTransform>(true).Any(t => t.name == "NotifyDot"), Is.EqualTo(S.Gacha.FreePulls(GachaType.Part) > 0), "a dot while a free 10× waits");
+            Assert.That(chips, Is.EqualTo(new[] { "Shop:portal", "Shop:passes", "Shop:offers", "Shop:diamonds", "Shop:items" }), "the rail: always the same tabs");
+            Assert.That(Rows(shop), Is.EqualTo(new[] { "Row:Part" }), "only the unlocked pull row");
+            var portal = shop.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Shop:portal");
+            Assert.That(portal.GetComponentsInChildren<RectTransform>(true).Any(t => t.name == "Badge"), Is.EqualTo(ShopRail.Badge(S, C, _f.Service.NowMs, ShopRail.Portal)), "a dot while something free waits");
 
             Unlock(Features.Aliens);
             _f.App.Router.Reset(new HubScreen());
             _f.App.Open("signals"); // the former pull screen's id: an alias of the Shop
             shop = (ShopScreen)_f.App.Router.Current;
-            Assert.That(shop.Section, Is.EqualTo("Aliens"), "the first pull section");
-            chips = SectionTabs(shop);
-            Assert.That(chips, Is.EqualTo(new[] { "Tab:Aliens", "Tab:Parts", "Tab:Offers", "Tab:Diamonds", "Tab:Passes", "Tab:Items", "Tab:Ads" }));
-            shop.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Tab:Diamonds").onClick.Invoke();
+            Assert.That(shop.Section, Is.EqualTo("Portal"));
+            Assert.That(Rows(shop), Is.EqualTo(new[] { "Row:Part", "Row:Alien" }), "Parts, then Aliens (owner, 2026-12-01)");
+            shop.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Shop:diamonds").onClick.Invoke();
             Assert.That(shop.Section, Is.EqualTo("Diamonds"));
             Assert.That(shop.Root.GetComponentsInChildren<RectTransform>(true).Any(t => t.name == "Section:DiamondPack"), Is.True);
 
@@ -276,15 +278,11 @@ namespace RogueStars.Client.Tests
             Assert.That(reachable, Does.Not.Contain("arena"));
 
             _f.Service.DevSetFlag(Features.DevUnlockAllFlag, true);
-            S.RunQuests.Encounters = 1; // the journal shows up once a Run Quest character was met
             reachable = HubLayout.Reachable(S, C, _f.Service.NowMs);
             foreach (var e in ScreenCatalog.All) Assert.That(reachable, Does.Contain(e.Id), e.Id + " not reachable with everything unlocked");
-            var hub = Hub;
-            hub.ShowMore();
-            var more = _f.App.ModalLayer.GetComponentsInChildren<Button>(true).Select(b => b.name).ToList();
-            foreach (var m in HubLayout.MoreScreens(S, C)) Assert.That(more, Does.Contain("More:" + m.Id));
-            _f.App.ModalLayer.GetComponentsInChildren<Button>(true).First(b => b.name == "More:laboratory").onClick.Invoke();
-            Assert.That(_f.App.Router.Current, Is.InstanceOf<LaboratoryScreen>());
+            // no "More" any more (owner, 2026-12-01): every screen has its place
+            Assert.That(ButtonNames(Hub.Root), Does.Not.Contain("Side:more"));
+            Assert.That(ButtonNames(Hub.Root), Does.Contain("Side:arena"), "the Arena is on the right rail");
         }
 
         [Test]

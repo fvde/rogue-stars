@@ -386,11 +386,16 @@ namespace RogueStars.Client.Tests
             var city = OpenCity();
             Assert.That(Named<Button>(city.Root, "Dock:Build"), Is.Not.Null);
             Assert.That(Named<Button>(city.Root, "Dock:Workers"), Is.Not.Null);
-            Assert.That(Named<Button>(city.Root, "Dock:Output"), Is.Not.Null);
-            Assert.That(Named<Button>(city.Root, "CollectAll"), Is.Not.Null);
+            // owner, 2026-12-01: Build and Workers at the top, the building menus at the bottom; no Output / Collect all
+            Assert.That(Named<Button>(city.Root, "Dock:Output"), Is.Null);
+            Assert.That(Named<Button>(city.Root, "CollectAll"), Is.Null);
             Assert.That(Named<RectTransform>(city.Root, "Rail"), Is.Null, "phones: the rail only in edit mode");
             Assert.That(Named<TMP_Text>(city.Root, "Zz:" + uid), Is.Not.Null, "nobody works there");
             city.Select(uid);
+            // the pins belong to the diorama: under the card, the rails and the bars (owner, 2026-12-01: bubbles over the card)
+            var pins = Named<RectTransform>(city.Root, "Pins");
+            Assert.That(pins.GetSiblingIndex(), Is.EqualTo(0), "the pin layer is the overlay's bottom child");
+            Assert.That(Named<RectTransform>(city.Root, "BuildingCard").IsChildOf(pins), Is.False);
             var card = Named<RectTransform>(city.Root, "BuildingCard");
             Assert.That(card, Is.Not.Null);
             Assert.That(Named<TMP_Text>(card, "LevelLine").text, Does.StartWith("Lv 1/10"));
@@ -529,7 +534,7 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void Screen_WorkersAssignByDrop_UnstaffedBecomesActive()
+        public void Screen_WorkerMode_SlotPicker_UnstaffedBecomesActive()
         {
             Grant(Farm);
             _f.Service.DevGrant(new[] { new Reward(RewardKinds.Alien, "alien_blorp", 1) });
@@ -539,9 +544,20 @@ namespace RogueStars.Client.Tests
             var city = OpenCity();
             Assert.That(city.World.IsDim(uid), Is.True, "Zz: lights off");
             city.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Dock:Workers").onClick.Invoke();
-            Assert.That(Named<Image>(city.Root, "Alien:alien_blorp"), Is.Not.Null);
-            city.AssignAlien("alien_blorp", uid);
+            // worker mode (owner, 2026-12-01): full screen (no nav, no resource bar), slots over the buildings
+            Assert.That(city.WorkersOpen, Is.True);
+            Assert.That(city.MainNav, Is.Null, "no nav in worker mode");
+            Assert.That(_f.App.Bar.Hidden, Is.True, "no resource bar in worker mode");
+            Assert.That(Named<Button>(city.Root, "Dock:Build"), Is.Null, "only the mode's UI");
+            Named<Button>(city.Root, "WorkerSlot:" + uid + ":empty").onClick.Invoke();
+            var pick = _f.App.ModalLayer.GetComponentsInChildren<Button>(true).First(b => b.name == "Assign:alien_blorp");
+            pick.onClick.Invoke();
             Assert.That(CitySystem.IsActive(S, C, CitySystem.Building(S, uid)), Is.True);
+            Assert.That(Named<Button>(city.Root, "WorkerSlot:" + uid + ":alien_blorp"), Is.Not.Null, "the slot shows its alien");
+            Assert.That(Named<TMP_Text>(city.Root, "WorkerBonus:" + uid) ?? city.Root.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(t => t.transform.parent.name == "WorkerBonus:" + uid), Is.Not.Null, "the worker bonus shows");
+            Named<Button>(city.Root, "WorkersDone").onClick.Invoke();
+            Assert.That(city.MainNav, Is.Not.Null);
+            Assert.That(_f.App.Bar.Hidden, Is.False);
             Assert.That(city.World.IsDim(uid), Is.False);
             Assert.That(Named<TMP_Text>(city.Root, "Zz:" + uid), Is.Null);
         }

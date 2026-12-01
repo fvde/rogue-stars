@@ -50,6 +50,7 @@ namespace RogueStars.Client.World
             { ContentDb.LaboratoryId, "prop:event_shrine" },
             { "bp_observatory", "set:time_clock" },
             { ContentDb.ShardReactorId, "prop:chest_signature" },
+            { ContentDb.ForgeId, "prop:magma_forge" }, // stand-in until the Forge's own building art lands
             { "bp_stamina_well", "marker:portal" },
             { "bp_regen_spire", "marker:minigame" },
             { "bp_supply_depot", "marker:shop" },

@@ -26,9 +26,6 @@ namespace RogueStars.Client.Screens
 
         public override string Title => "Worm";
 
-        /// <summary>No Feed on the Worm's inventory (owner, 2026-12-01): feeding is the forge's (the Parts screen).</summary>
-        protected override bool ShowsFeed => false;
-
         /// <summary>G1 T26: an equipped part flies from the tapped button into its slot, the slot pulses.</summary>
         public override bool OnFeedback(GameEvent e)
         {

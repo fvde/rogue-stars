@@ -53,7 +53,7 @@ namespace RogueStars.Client.Tests
             var slots = root.GetComponentsInChildren<Button>(true).Where(b => b.name.StartsWith("Feature:")).Select(b => b.name).ToArray();
             Assert.That(slots, Is.EqualTo(new[] { "Feature:map", "Feature:gather", "Feature:patrol" }));
             var labels = root.GetComponentsInChildren<Button>(true).Where(b => b.name.StartsWith("Feature:"))
-                .Select(b => b.GetComponentsInChildren<TMP_Text>(true).First().text).ToArray();
+                .Select(b => b.GetComponentsInChildren<TMP_Text>(true).First(t => t.text != "!").text).ToArray(); // "!" = the red badge
             Assert.That(labels, Is.EqualTo(new[] { "Portal Map", "Gather", "Patrol" }));
             Assert.That(root.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text == "Dark Side" || t.text == "Chapter"), Is.False, "no Dark Side shortcut for now (owner 2026-11-30), no Chapter");
             // Gather opens the City (the City's gather), the Portal Map the map
@@ -142,7 +142,7 @@ namespace RogueStars.Client.Tests
             foreach (var name in new[] { "LeftColumn", "RightColumn" })
             {
                 var rail = Named<RectTransform>(root, name);
-                var bg = Named<Image>(rail, "Rail");
+                var bg = Named<Image>(rail, "RailBg");
                 Assert.That(Kit3Art.IsV3(bg.sprite), Is.False, name + ": no panel_hologram (inner highlight)");
                 Assert.That(bg.color, Is.EqualTo(KitV2.RailCalm));
             }

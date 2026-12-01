@@ -23,6 +23,16 @@ namespace RogueStars.Client.Screens
     public sealed class PassesScreen : UiScreen
     {
         public override string Title => "Passes";
+        /// <summary>A Shop tab (owner, 2026-12-01): the Shop's rail and the nav, like every other Shop tab.</summary>
+        protected override string ActiveMainTab => HubLayout.ShopTab;
+        private readonly ShopRail _rail = new ShopRail();
+
+        /// <summary>A rail tap: another Shop tab in this page's place.</summary>
+        private void Select(string section)
+        {
+            if (section == ShopRail.Passes) return;
+            App.Router.Replace(ShopScreen.Of(section));
+        }
         public override float FooterHeight => 140;
 
         /// <summary>Card colours: daily gift plum, Monthly Pass gold, No Ads purple, Daily Diamonds Forever pink-red, gift packs blue.</summary>
@@ -105,6 +115,8 @@ namespace RogueStars.Client.Screens
 
         protected override void Build(RectTransform body)
         {
+            ShopRail.KeepClear(body);
+            _rail.Build(BodyFrame, ShopRail.Passes, State, Content, Now, Select);
             BuildFooter();
             var gift = ShopSystem.DailyGift(Content);
             if (gift != null) Part(body, "gift", K(gift.Id, ShopSystem.CanClaimDailyGift(State, Content, Now)), DailyGiftCard);

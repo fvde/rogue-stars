@@ -26,7 +26,7 @@ public class OnboardingTests
         (Features.RunMinigames, 14), (Features.BiomassFarm, 15),
         (Features.Heroes, 18), (Features.SignatureLightning, 19), (Features.Mounts, 26), (Features.Runes, 28), (Features.Funds, 30),
         (Features.Arena, 32), (Features.SignatureCounter, 34), (Features.SeasonPass, 36), (Features.Overcharged, 40),
-        (Features.Guilds, 42), (Features.Invasions, 44), (Features.Burrow, 46), (Features.Forge, 50),
+        (Features.Guilds, 42), (Features.Invasions, 44), (Features.Burrow, 48),
         (Features.DarkSide, 53), (Features.SignatureAlien, 59), (Features.SignatureTime, 89),
     };
 
@@ -37,7 +37,7 @@ public class OnboardingTests
     public static readonly (string id, string blueprint)[] BuildingFeatures =
     {
         (Features.Laboratory, ContentDb.LaboratoryId), (Features.GrainFarm, "bp_grain_farm"),
-        (Features.OreMine, "bp_ore_mine"), (Features.Breeding, "bp_breeding_pen"),
+        (Features.OreMine, "bp_ore_mine"), (Features.Breeding, "bp_breeding_pen"), (Features.Forge, ContentDb.ForgeId),
     };
 
     /// <summary>Features that unlock in another feature's moment (member → group): the Launch Pod with the Aliens, Ice with the campfires.</summary>
@@ -121,7 +121,7 @@ public class OnboardingTests
         {
             foreach (var l in later) Assert.True(L(first) < L(l), first + " must unlock before " + l);
         }
-        Before(Features.Parts, Features.Runes, Features.Forge, Features.WormLevel);
+        Before(Features.Parts, Features.Runes, Features.WormLevel);
         Before(Features.WormLevel, Features.BiomassFarm); // the farm's Biomass has a use the moment it is built
         Before(Features.Aliens, Features.BiomassFarm); // aliens staff the buildings
         Assert.Equal(Features.Aliens, c.Feature(Features.AlienSquad)!.GroupId); // the Launch Pod (squad) comes with the Aliens

@@ -268,6 +268,23 @@ public class PartsTests
         Assert.Contains("forged", Fail(e, ref s, new PartFeed { Uids = { forged.Uid } }));
     }
 
+    [Fact]
+    public void FeedAndReplicator_AreTheForges_UnlockedTheMomentItsBlueprintIsOwned()
+    {
+        var e = Engine(); var s = TestHelpers.NewLockedPlayer(e);
+        s.Counters[Requirements.MainLevelCounter] = 60; // every level feature open: the Forge is the blueprint's, never a level's
+        e.Settle(s, TestHelpers.T0);
+        var spare = Add(s, "c_legs_swift", PartRarity.Common);
+        Assert.False(Features.IsUnlocked(s, e.Content, Features.Forge));
+        Assert.Equal("feature locked", Fail(e, ref s, new PartFeed { Uids = { spare.Uid } }));
+        Assert.Equal("feature locked", Fail(e, ref s, new PartReplicate { TargetUid = spare.Uid }));
+        RogueStars.Rules.Tests.City.Kit.GrantBlueprint(e, s, ContentDb.ForgeId);
+        e.Settle(s, TestHelpers.T0);
+        Assert.True(Features.IsUnlocked(s, e.Content, Features.Forge));
+        Ok(e, ref s, new PartFeed { Uids = { spare.Uid } });
+        Assert.Equal(Rarity.Mythic, e.Content.Blueprint(ContentDb.ForgeId).Rarity);
+    }
+
     // ---- Replicator ----------------------------------------------------------------------------------------------------
 
     [Fact]

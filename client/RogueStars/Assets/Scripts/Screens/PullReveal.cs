@@ -42,6 +42,8 @@ namespace RogueStars.Client.Screens
         public string Caption;
         /// <summary>The chamber's one-line button: "<Short> ×" and the icon ("1 ×", "10 ×"); null = <see cref="Caption"/>.</summary>
         public string Short;
+        /// <summary>The chamber shows <see cref="Caption"/> as it is, with <see cref="Icon"/> (the Shop's pull buttons: "FREE", "10 ×", "1350").</summary>
+        public bool Plain;
         public string Icon;
         public string Cost;
         public bool Can = true;

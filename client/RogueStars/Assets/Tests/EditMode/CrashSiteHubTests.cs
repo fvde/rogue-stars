@@ -207,7 +207,7 @@ namespace RogueStars.Client.Tests
             Btn(hub.Root, "Tab:city").onClick.Invoke();
             var city = (CityScreen)_f.App.Router.Current;
             Assert.That(city.CampMode, Is.False);
-            foreach (var n in new[] { "Dock:Build", "Dock:Workers", "Dock:Output", "CollectAll" })
+            foreach (var n in new[] { "Dock:Build", "Dock:Workers", "Menu:aliens" })
                 Assert.That(Has(city.Root, n), Is.True, n);
             city.Select(CitySystem.LaunchPod(S).Uid);
             var card = city.Root.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "BuildingCard");

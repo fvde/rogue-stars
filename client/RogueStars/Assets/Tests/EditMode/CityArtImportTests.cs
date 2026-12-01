@@ -27,7 +27,7 @@ namespace RogueStars.Client.Tests
         public void EveryBlueprint_AndThePlaza_HaveArtWithAValidPlatePivot()
         {
             var ids = new ContentDb().Blueprints.Keys.Append(CityArt.PlazaId).ToList();
-            Assert.That(ids.Count, Is.EqualTo(25), "24 blueprints + the plaza");
+            Assert.That(ids.Count, Is.EqualTo(26), "25 blueprints + the plaza");
             foreach (var id in ids)
             {
                 var sprite = ArtCatalog.Building(id);

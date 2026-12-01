@@ -455,6 +455,7 @@ namespace RogueStars.Client.Screens
             foreach (var a in _o.Again)
             {
                 var act = a;
+                if (act.Plain) { FitButton(_end, act.Caption, act.Icon, act.Face, act.Can, act.Name, () => { modal.Close(); act.OnClick?.Invoke(); }); continue; }
                 FitButton(_end, (act.Short ?? act.Caption) + (act.Short != null ? " ×" : ""), act.Short != null ? act.Icon : null, act.Face, act.Can, act.Name,
                     () => { modal.Close(); act.OnClick?.Invoke(); });
             }
@@ -462,7 +463,8 @@ namespace RogueStars.Client.Screens
 
         private const float ButtonH = 112, ButtonFont = 46, ButtonIcon = 60, ButtonPad = 44;
 
-        private static Button FitButton(Transform parent, string caption, string icon, Color face, bool can, string name, System.Action onClick)
+        /// <summary>The chamber's end button, as wide as its caption and icon (the Shop's pull buttons use the same).</summary>
+        public static Button FitButton(Transform parent, string caption, string icon, Color face, bool can, string name, System.Action onClick)
         {
             var b = Ui.Button(parent, "", onClick, face, -1, ButtonH, can, 30);
             b.name = name;

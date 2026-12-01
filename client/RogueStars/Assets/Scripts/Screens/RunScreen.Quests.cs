@@ -113,7 +113,7 @@ namespace RogueStars.Client.Screens
         /// <summary>The story so far (the journal) on top of the encounter.</summary>
         private void QuestJournalModal(RunQuestDef q)
         {
-            Modal(q.Character + " · story so far", b => JournalScreen.Entries(b, Content, State, q, 12), new ModalButton("Close", null));
+            Modal(q.Character + " · story so far", b => QuestJournal.Entries(b, Content, State, q, 12), new ModalButton("Close", null));
         }
     }
 }

@@ -176,7 +176,7 @@ namespace RogueStars.Client.Screens
             Part(_design, "title", TitleKey(), f => BuildTitle());
             var quick = QuickEntries();
             var quickIds = new System.Text.StringBuilder();
-            foreach (var q in quick) quickIds.Append(q.Name).Append(q.Locked).Append(',');
+            foreach (var q in quick) quickIds.Append(q.Name).Append(q.Locked).Append(q.Badge).Append(',');
             Part(_design, "quick", K(quickIds.ToString(), _h), f => BuildQuick(quick));
             Part(_design, "guide", GuideKey(), f => BuildGuide());
             var run = State.Run.Active;
@@ -260,12 +260,6 @@ namespace RogueStars.Client.Screens
             foreach (var entry in HubLayout.RightRail(State, Content, Now))
             {
                 var e = entry;
-                if (e.Id == "more")
-                {
-                    AddEvents(right, shown, true); // invasions above "More"
-                    if (Session.IsUnlocked(Features.Invasions) && (events.Count == 0 || events.Count > HubLayout.MaxLiveIcons))
-                        right.Add(new KitV2.RailEntry { Name = "Side:observatory", Label = "Events", Icon = ArtCatalog.HubIcon("observatory") ?? KitArt.Get("icon_invasion") ?? HudArt.Icon("skull"), OnClick = () => App.Open("observatory") });
-                }
                 var r = Rail(e);
                 // one marker for "something to do here": the red "!" (owner, 2026-11-28), never a count
                 if (e.Id == "quests") r.Badge = QuestCount() > 0;
@@ -274,12 +268,9 @@ namespace RogueStars.Client.Screens
                 else if (e.Id == "mail") r.Badge = MailSystem.UnreadCount(State) > 0;
                 right.Add(r);
             }
-            if (!HubLayout.RightRail(State, Content, Now).Exists(x => x.Id == "more"))
-            {
-                AddEvents(right, shown, true);
-                if (Session.IsUnlocked(Features.Invasions) && (events.Count == 0 || events.Count > HubLayout.MaxLiveIcons))
-                    right.Add(new KitV2.RailEntry { Name = "Side:observatory", Label = "Events", Icon = ArtCatalog.HubIcon("observatory") ?? KitArt.Get("icon_invasion") ?? HudArt.Icon("skull"), OnClick = () => App.Open("observatory") });
-            }
+            AddEvents(right, shown, true);
+            if (Session.IsUnlocked(Features.Invasions) && (events.Count == 0 || events.Count > HubLayout.MaxLiveIcons))
+                right.Add(new KitV2.RailEntry { Name = "Side:observatory", Label = "Events", Icon = ArtCatalog.HubIcon("observatory") ?? KitArt.Get("icon_invasion") ?? HudArt.Icon("skull"), OnClick = () => App.Open("observatory") });
             return (left, right);
         }
 
@@ -362,23 +353,8 @@ namespace RogueStars.Client.Screens
 
         private void OpenEntry(HubLayout.Entry e)
         {
-            if (e.Id == "more") { ShowMore(); return; }
             if (e.Id == "offer") { App.Router.Push(new ShopScreen(ShopScreen.OffersTab)); return; } // the Shop's Offers section
             if (e.ScreenId != null) App.Open(e.ScreenId);
-        }
-
-        /// <summary>Every other unlocked screen (laboratory, aliens, heroes, mounts, breeding ...).</summary>
-        public void ShowMore()
-        {
-            Modal("More", b =>
-            {
-                var grid = Ui.Grid(b, new Vector2(280, 130), 3, 14);
-                foreach (var entry in HubLayout.MoreScreens(State, Content))
-                {
-                    var e = entry;
-                    HubKit.RoundButton(grid, e.Title, () => { Ui.Clear(App.ModalLayer); App.Router.Push(e.Create()); }, HubKit.Card, HubKit.Ink, -1, 130).name = "More:" + e.Id;
-                }
-            }, new ModalButton("Close", null));
         }
 
         // ---- title ---------------------------------------------------------------------------------------------------
@@ -530,7 +506,32 @@ namespace RogueStars.Client.Screens
             // Portal Patrol (owner, 2026-11-30): idle rewards for clearing portals; the Dark Side shortcut is gone for now
             Quick(list, "patrol", "Patrol", KitArt.Get("icon_portal_patrol") ?? ScreenArt.HubIcon("patrol"), Features.Patrol, null,
                 () => PatrolPanel.Show(App));
+            // red "!" (owner, 2026-12-01): Gather when a City store is full, Patrol when a patrol can go or its haul is full
+            list[1].Badge = !list[1].Locked && CityStoreFull();
+            list[2].Badge = !list[2].Locked && PatrolWaiting();
             return list;
+        }
+
+        /// <summary>A City building's store is full (goods or pull chances): collecting is waiting.</summary>
+        private bool CityStoreFull()
+        {
+            foreach (var b in State.City.Buildings)
+            {
+                var def = Content.Blueprint(b.BlueprintId);
+                if (def == null || !b.Placed || !CitySystem.IsBuilt(b)) continue;
+                if (def.Pull != null) { if (CitySystem.ChancesReady(b) >= CitySystem.ChanceStorage(Content, def, b.Level)) return true; }
+                else if (def.ProduceCurrency != null && RewardGate.CurrencyHasUse(State, Content, def.ProduceCurrency, Now)
+                         && b.Stored >= CitySystem.StorageCap(State, Content, b) - 1e-6) return true;
+            }
+            return false;
+        }
+
+        /// <summary>A quick patrol is left today (and the stamina for it), or the patrol's haul reached its cap.</summary>
+        private bool PatrolWaiting()
+        {
+            var info = PatrolSystem.Info(State, Content, Now);
+            bool quick = info.QuickLeft > 0 && State.Wallet.CanAfford(Currencies.Stamina, info.QuickStamina);
+            return info.Unlocked && (quick || info.ElapsedMs >= info.CapMs);
         }
 
         private void Quick(List<KitV2.QuickEntry> list, string id, string label, Sprite icon, string feature, string screen, System.Action open = null)

@@ -213,7 +213,7 @@ namespace RogueStars.Rules.Content
             }
             g.Rotations.Add(partBanners);
             // Blueprint banners (owner, 2026-11-25; docs/design/pull-system.md "Banner schedule"): weekly from Monday 00:00 UTC, a 6-week
-            // cycle where the core blueprint banner returns every other week (Laboratory featured in Mythic, the three pull buildings
+            // cycle (8 weeks with the Forge) where the core blueprint banner returns every other week (Laboratory featured in Mythic, the three pull buildings
             // in Legendary; nothing else rotates into it) between the themed Mythic banners.
             var core = GachaThemeOf(CoreBlueprintBannerId, "Core Blueprints", RewardKinds.Blueprint, LaboratoryId, 1, mythic);
             foreach (var id in new[] { "bp_token_relay", "bp_signal_beacon", "bp_part_fabricator" })
@@ -229,6 +229,9 @@ namespace RogueStars.Rules.Content
                     GachaThemeOf("bp_reactor_ignition", "Reactor Ignition", RewardKinds.Blueprint, ShardReactorId, 1, mythic),
                     core,
                     GachaThemeOf("bp_stasis_week", "Stasis Beacon Week", RewardKinds.Blueprint, "bp_stasis_beacon", 1, mythic),
+                    core,
+                    // the Forge (owner, 2026-12-01): part feeding and the Replicator live in it
+                    GachaThemeOf("bp_forge_fire", "Forge Fire", RewardKinds.Blueprint, ForgeId, 1, mythic),
                 },
             });
             g.Rotations.Add(new BannerRotation

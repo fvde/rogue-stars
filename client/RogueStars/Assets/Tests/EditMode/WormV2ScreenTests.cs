@@ -59,6 +59,12 @@ namespace RogueStars.Client.Tests
             return (PartsScreen)_f.App.Router.Current;
         }
 
+        private ForgeScreen OpenForge()
+        {
+            _f.App.Router.Push(new ForgeScreen());
+            return (ForgeScreen)_f.App.Router.Current;
+        }
+
         private WormScreen OpenWorm()
         {
             _f.App.Open("worm");
@@ -109,7 +115,7 @@ namespace RogueStars.Client.Tests
             foreach (var f in new[] { "heroes", "runes", "mounts", "laboratory" }) Assert.That(Named(worm.Root, "Feature:" + f), Is.Not.Null, f);
             foreach (var t in new[] { "Parts", "Levels", "Stats" }) Assert.That(Named(worm.Root, "Tab:" + t), Is.Not.Null, t);
             Assert.That(Named(worm.Root, "SortToggle"), Is.Not.Null);
-            Assert.That(Named(worm.Root, "FeedSpares"), Is.Null, "feeding is the forge's (the Parts screen), not the Worm's (owner, 2026-12-01)");
+            Assert.That(Named(worm.Root, "FeedSpares"), Is.Null, "feeding is the Forge building's, not the Worm's (owner, 2026-12-01)");
             Assert.That(Named(worm.Root, "Tab:worm"), Is.Not.Null, "the board nav");
             Assert.That(Child(worm.Root, "BackButton"), Is.Null, "a main tab: no back button");
         }
@@ -144,17 +150,17 @@ namespace RogueStars.Client.Tests
         // ---- part sheet buttons per state -----------------------------------------------------------------
 
         [Test]
-        public void Sheet_CommonSpare_EquipLevelLockFeed_NoClimbNoAwaken()
+        public void Sheet_CommonSpare_EquipLevelLock_NoFeedNoClimbNoAwaken()
         {
             var uid = Grant("c_head_keen", PartRarity.Common, 1)[0];
-            var worm = OpenParts(); // Feed lives on the Parts screen (the forge's)
+            var worm = OpenParts();
             worm.Detail(uid);
             Assert.That(Child(Modal, "Modal:PartDetail"), Is.Not.Null);
             Assert.That(Named(Modal, "Equip:Head"), Is.Not.Null);
             Assert.That(Named(Modal, "Unequip"), Is.Null);
             Assert.That(Named(Modal, "PartLevelUp"), Is.Not.Null);
             Assert.That(Named(Modal, "PartLock"), Is.Not.Null);
-            Assert.That(Named(Modal, "Feed"), Is.Not.Null);
+            Assert.That(Named(Modal, "Feed"), Is.Null, "feeding is the Forge building's (owner, 2026-12-01)");
             Assert.That(Named(Modal, "OpenClimb"), Is.Null);
             Assert.That(Named(Modal, "OpenAwaken"), Is.Null);
             Assert.That(Child(Modal, "Ladder"), Is.Null, "no ladder on a standard part");
@@ -164,7 +170,6 @@ namespace RogueStars.Client.Tests
             Named(Modal, "PartLock").onClick.Invoke();
             Assert.That(S.Parts.Items[uid].Locked, Is.True);
             Assert.That(Named(Modal, "PartLock").GetComponentInChildren<TMP_Text>().text, Does.StartWith("Unlock"));
-            Assert.That(Named(Modal, "Feed").interactable, Is.False, "a locked part is never fed");
         }
 
         [Test]
@@ -271,8 +276,9 @@ namespace RogueStars.Client.Tests
             var mythic = Grant(Crown, PartRarity.Mythic, 1)[0];
             var worn = Grant("e_head_swift", PartRarity.Epic, 1)[0];
             Equip(worn, PartSlot.Head);
-            var worm = OpenParts(); // Feed lives on the Parts screen (the forge's)
-            Named(worm.Root, "FeedSpares").onClick.Invoke();
+            Assert.That(Named(OpenParts().Root, "FeedSpares"), Is.Null, "not on the Parts screen either");
+            var worm = OpenForge(); // feeding is the Forge building's (owner, 2026-12-01)
+            Named(worm.Root, "OpenFeed").onClick.Invoke();
             Assert.That(Child(Modal, "Modal:Feed"), Is.Not.Null);
             // default: every spare Common and Rare; locked, worn and Mythic parts are never offered
             var expected = PartPlanner.Feedable(S, C, null).Where(p => p.Rarity <= (int)PartRarity.Rare).Select(p => p.Uid).ToList();
@@ -304,9 +310,8 @@ namespace RogueStars.Client.Tests
             var target = Grant(Blaster, PartRarity.MythicS, 1)[0];
             var spares = new List<string> { Grant(Crown, PartRarity.Mythic, 1)[0], Grant("myth_rimeguard_plate", PartRarity.Mythic, 1)[0], Grant("myth_storm_coil", PartRarity.Mythic, 1)[0], Grant(Cannon, PartRarity.Mythic, 1)[0] };
             GrantCurrency(Currencies.Ore, C.PartsConfig.ReplicateOre);
-            var worm = OpenParts(); // Feed lives on the Parts screen (the forge's)
-            Named(worm.Root, "FeedSpares").onClick.Invoke();
-            Named(Modal, "FeedTab:replicator").onClick.Invoke();
+            var worm = OpenForge(); // the Replicator is the Forge building's (owner, 2026-12-01)
+            Named(worm.Root, "OpenReplicator").onClick.Invoke();
             Assert.That(Named(Modal, "Replicate:" + target), Is.Not.Null, "one tile per owned Mythic");
             Named(Modal, "Replicate:" + target).onClick.Invoke();
             Assert.That(Child(Modal, "Modal:Picker"), Is.Not.Null);
@@ -422,9 +427,9 @@ namespace RogueStars.Client.Tests
             Assert.That(worm.ShownParts[0], Is.EqualTo(leg));
             var guardIdx = guards.Select(u => worm.ShownParts.IndexOf(u)).OrderBy(i => i).ToList();
             Assert.That(guardIdx.Last() - guardIdx.First(), Is.EqualTo(2), "the copies sit side by side");
-            // the Feed sheet (the Parts screen's: the forge) offers each Common copy on its own; feeding drops exactly those tiles
-            var parts = OpenParts();
-            Named(parts.Root, "FeedSpares").onClick.Invoke();
+            // the Forge's Feed sheet offers each Common copy on its own; feeding drops exactly those tiles
+            var parts = OpenForge();
+            Named(parts.Root, "OpenFeed").onClick.Invoke();
             var fed = parts.FeedSelection.ToList();
             Assert.That(fed, Is.SupersetOf(commons));
             foreach (var uid in commons) Assert.That(Named(Modal, "FeedPart:" + uid), Is.Not.Null, uid);

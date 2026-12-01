@@ -240,6 +240,15 @@ namespace RogueStars.Client.App
 
         public ResourceBar(ClientApp app, RectTransform root) { _app = app; _root = root; }
 
+        /// <summary>Hides the app's bar while a screen is in a full-screen mode (<see cref="UiScreen.HidesChrome"/>).</summary>
+        public void SetHidden(bool hidden)
+        {
+            if (_root != null && _root.gameObject.activeSelf == hidden) _root.gameObject.SetActive(!hidden);
+        }
+
+        /// <summary>The app's bar is hidden (a full-screen mode).</summary>
+        public bool Hidden => _root != null && !_root.gameObject.activeSelf;
+
         /// <summary>
         /// Profile chip (worm level, name, power; opens the profile) and the currency chips the player has a use for yet
         /// (<see cref="HubLayout.VisibleCurrencies"/>: stamina always, the rest as their features unlock).

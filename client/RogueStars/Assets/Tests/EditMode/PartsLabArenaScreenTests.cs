@@ -170,7 +170,9 @@ namespace RogueStars.Client.Tests
             Grant("myth_storm_coil", PartRarity.Mythic, 1);
             GrantCurrency(Currencies.Ore, C.PartsConfig.ReplicateOre);
             long ore = S.Wallet.Get(Currencies.Ore);
-            var screen = OpenParts();
+            _f.Service.DevGrant(new[] { new Reward(RewardKinds.Blueprint, ContentDb.ForgeId, 1) }); _f.Service.DevSetFlag(Features.DevUnlockAllFlag, true); // the Replicator is the Forge's (owner, 2026-12-01)
+            _f.App.Router.Push(new ForgeScreen());
+            var screen = (ForgeScreen)_f.App.Router.Current;
             screen.OpenMergePicker(target, true);
             var plan = screen.PickerPlan;
             Assert.That(plan.Replicate, Is.True);

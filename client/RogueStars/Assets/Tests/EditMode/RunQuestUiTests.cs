@@ -204,37 +204,22 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void Journal_IsUnderMore_AndShowsTheBonus_ChapterReached_AndTheStorySoFar()
+        public void NoJournalScreen_TheStorySoFarIsTheRunsSheet()
         {
-            S.Flags.Remove(Features.DevUnlockAllFlag);
-            Assert.That(HubLayout.MoreScreens(S, C).Any(e => e.Id == "journal"), Is.False, "hidden until the first meeting");
-            S.RunQuests.Encounters = 1;
-            Assert.That(HubLayout.MoreScreens(S, C).Any(e => e.Id == "journal"), Is.True, "no feature gate: after the first meeting, whatever the level");
+            // owner, 2026-12-01: the journal is gone; the run's "Story so far" keeps the lines
+            Assert.That(ScreenCatalog.Find("journal"), Is.Null);
             var p = new QuestProgress { Node = "m09", CoinBonus = 1 };
-            p.Journal.Add(new QuestJournalEntry { Chapter = 1, NodeId = "m01", Line = "I opened Mothwick’s parcel." });
             p.Journal.Add(new QuestJournalEntry { Chapter = 8, NodeId = "m08", Line = "Pim gave me Starglint." });
             S.RunQuests.Quests[Q] = p;
-            _f.App.Router.Push(new JournalScreen());
-            var root = _f.App.Router.Current.Root;
-            string texts = Texts(root);
-            Assert.That(texts, Does.Contain("Starglint: +1 coin on every coin gain in runs"));
-            Assert.That(texts, Does.Contain("Mothwick"));
-            Assert.That(texts, Does.Contain("Reached chapter 9"));
-            Assert.That(texts, Does.Not.Contain("/ 30"), "no total");
-            Assert.That(texts, Does.Not.Contain("left"), "no chapters left");
-            Assert.That(texts, Does.Contain("Next time: A Letter for Mothwick (a choice)"));
-            Assert.That(texts, Does.Contain("Chapter 8 · Starglint"));
-            Assert.That(texts, Does.Contain("Pim gave me Starglint."));
-            Assert.That(FindNamed(root, "Portrait").GetComponent<Image>().sprite, Is.Not.Null);
-        }
-
-        [Test]
-        public void Journal_BeforeTheFirstMeeting_SaysNoOneCameYet()
-        {
-            _f.App.Router.Push(new JournalScreen());
-            string texts = Texts(_f.App.Router.Current.Root);
-            Assert.That(texts, Does.Contain("No visitors yet"));
-            Assert.That(texts, Does.Contain("Starglint: not earned yet"));
+            var holder = new GameObject("Holder", typeof(RectTransform)).transform;
+            try
+            {
+                QuestJournal.Entries(holder, C, S, C.RunQuest(Q), 12);
+                string texts = Texts(holder);
+                Assert.That(texts, Does.Contain("Chapter 8 · Starglint"));
+                Assert.That(texts, Does.Contain("Pim gave me Starglint."));
+            }
+            finally { Object.DestroyImmediate(holder.gameObject); }
         }
     }
 }

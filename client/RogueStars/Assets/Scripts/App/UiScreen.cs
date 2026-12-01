@@ -265,9 +265,37 @@ namespace RogueStars.Client.App
         /// <summary>The nav along the bottom (null without <see cref="ActiveMainTab"/>; tests).</summary>
         public RectTransform MainNav => _mainTabs;
 
+        /// <summary>
+        /// A full-screen mode of the screen (the City's build and worker modes, owner 2026-12-01): no resource bar and no nav,
+        /// only the mode's own UI. Read on every build; the screen's root then reaches up over the bar's strip.
+        /// </summary>
+        protected virtual bool HidesChrome => false;
+
+        private bool? _chromeHidden;
+
+        /// <summary>Shows or hides the resource bar for <see cref="HidesChrome"/> (the nav follows in <see cref="BuildMainTabs"/>).</summary>
+        protected void ApplyChrome()
+        {
+            bool hide = HidesChrome;
+            if (_chromeHidden == hide || Root == null) return;
+            _chromeHidden = hide;
+            App.Bar?.SetHidden(hide);
+            if (!CoversResourceBar) Root.offsetMax = new Vector2(Root.offsetMax.x, hide ? ClientApp.TopBarHeight : 0);
+        }
+
+        /// <summary>The resource bar back (the screen is left while a full-screen mode is on).</summary>
+        protected void RestoreChrome()
+        {
+            if (_chromeHidden != true) return;
+            _chromeHidden = null;
+            App.Bar?.SetHidden(false);
+            if (!CoversResourceBar && Root != null) Root.offsetMax = new Vector2(Root.offsetMax.x, 0);
+        }
+
         private void BuildMainTabs()
         {
-            if (ActiveMainTab == null || App.Session.State == null)
+            ApplyChrome();
+            if (ActiveMainTab == null || HidesChrome || App.Session.State == null)
             {
                 if (_mainTabs != null) Ui.DestroyGo(_mainTabs.gameObject);
                 _mainTabs = null; _mainTabsKey = null; _navFit = null;

@@ -325,6 +325,8 @@ namespace RogueStars.Client.UiKit
             public string Name, Label;
             /// <summary>Shows the red "!" marker.</summary>
             public bool Badge;
+            /// <summary>The open tab of a rail used as tabs (the Shop's and the City's menus): a warm highlight behind it.</summary>
+            public bool Active;
             public Sprite Icon;
             public Func<string> Timer;
             public Action OnClick;
@@ -334,6 +336,9 @@ namespace RogueStars.Client.UiKit
         /// Board metrics of a rail entry: icon 110, <see cref="IconLabelGap"/>, label lines of <see cref="RailFont"/> (never over
         /// the icon), timer chip 32 + 2, gap 16.
         /// </summary>
+        /// <summary>The open entry of a tab rail: a warm translucent plate with a gold rim.</summary>
+        public static readonly Color RailActive = new Color(1f, 0.78f, 0.25f, 0.32f), RailActiveRim = new Color(1f, 0.84f, 0.35f, 0.95f);
+
         public const float RailWidth = 181, RailIcon = 110, RailFont = 28, RailPad = 21, RailGap = 16;
 
         /// <summary>Height of one rail label line (<see cref="LabelHeight"/> of <see cref="RailFont"/>).</summary>
@@ -367,7 +372,7 @@ namespace RogueStars.Client.UiKit
             var rail = Place(parent, name, x, y, RailWidth, h);
             // owner 2026-11-29 ("a sidebar with the additional highlight inside? It's too much"): one calm background, no inner
             // highlight or double frame: a translucent navy rounded panel with a single thin rim
-            var railBg = Place(rail, "Rail", 0, 0, RailWidth, h).gameObject.AddComponent<Image>();
+            var railBg = Place(rail, "RailBg", 0, 0, RailWidth, h).gameObject.AddComponent<Image>();
             railBg.raycastTarget = false;
             Fallback(railBg, RailCalm, 32, 3, RailRim);
             float cy = RailPad;
@@ -375,6 +380,12 @@ namespace RogueStars.Client.UiKit
             {
                 float eh = RailEntryHeight(e);
                 var hit = Place(rail, e.Name, 0, cy - 8, RailWidth, eh + 16);
+                if (e.Active)
+                {
+                    var on = Place(hit, "Active", 8, 0, RailWidth - 16, eh + 16).gameObject.AddComponent<Image>();
+                    on.raycastTarget = false;
+                    Fallback(on, RailActive, 26, 3, RailActiveRim);
+                }
                 string label = RailLabel(e.Label);
                 int lines = label.Split('\n').Length;
                 // icon over label (the one rule: boxes never overlap), the timer chip under the label
@@ -404,6 +415,8 @@ namespace RogueStars.Client.UiKit
             public Sprite Icon;
             /// <summary>Not unlocked yet: the slot keeps its place, dimmed with the lock (<see cref="LockedIcon"/>).</summary>
             public bool Locked;
+            /// <summary>The red "!": something waits there (Patrol: a patrol to take or a full haul; Gather: a full store).</summary>
+            public bool Badge;
             public Action OnClick;
         }
 
@@ -423,6 +436,7 @@ namespace RogueStars.Client.UiKit
                 var hit = Place(band, e.Name, i * QuickPitch, 0, QuickPitch, QuickBandHeight);
                 var (icon, label) = IconLabel(hit, e.Icon, e.Label, 4, 0, QuickPitch - 8, QuickBandHeight, 133, 31, 20, 10);
                 if (e.Locked) { LockedIcon(hit, icon); label.color = LockedLabel; }
+                else if (e.Badge) Badge(icon.rectTransform, "Badge");
                 var click = e.OnClick;
                 Tap(hit, () => click?.Invoke());
             }

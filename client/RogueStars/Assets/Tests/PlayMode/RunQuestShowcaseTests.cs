@@ -136,22 +136,6 @@ namespace RogueStars.Client.PlayTests
             Btn(_app.ModalLayer, "QuestOption:0").onClick.Invoke();
             yield return Wait(12f); // the battle playback, then the defeat screen
             yield return Shot("quest_14_battle_lost_defeat");
-
-            // 9. the journal (More → Journal)
-            Ui.Clear(_app.ModalLayer);
-            while (_app.Router.Current is RunScreen) _app.Router.Pop();
-            p = s.RunQuests.Quests[Q];
-            p.Completed = false; p.Node = "m20"; p.CoinBonus = 2;
-            p.Journal.Clear();
-            foreach (var id in new[] { "m01", "m02a", "m03", "m04", "m05a", "m06a", "m07", "m08", "m09", "m10b", "m11b", "m12", "m13", "m14", "m15", "m16a", "m17a", "m18a", "m19" })
-            {
-                var n = q.Node(id);
-                var o = n.Options.First(x => x.Action != QuestOptionAction.Wait);
-                p.Journal.Add(new QuestJournalEntry { Chapter = n.Chapter, NodeId = id, Choice = o.Text, Line = o.Journal });
-            }
-            _app.Router.Push(new JournalScreen());
-            yield return Wait(0.8f);
-            yield return Shot("quest_13_journal");
         }
 
         /// <summary>The run waits at Mothwick's encounter on <paramref name="node"/> (null = keep the progress as it is).</summary>

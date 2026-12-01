@@ -339,6 +339,7 @@ namespace RogueStars.Rules.Systems
         private static CommandResult HandleFeed(PartFeed cmd, CommandContext ctx)
         {
             var s = ctx.State;
+            Features.Require(s, ctx.Content, Features.Forge); // the Forge's work (owner, 2026-12-01)
             long metal = ValidateFeed(s, ctx.Content, cmd.Uids);
             foreach (var uid in cmd.Uids) Consume(s, s.Parts.Items[uid]);
             s.Wallet.Add(Currencies.Metal, metal);
@@ -412,6 +413,7 @@ namespace RogueStars.Rules.Systems
         private static CommandResult HandleReplicate(PartReplicate cmd, CommandContext ctx)
         {
             var s = ctx.State; var cfg = ctx.Content.PartsConfig;
+            Features.Require(s, ctx.Content, Features.Forge); // the Forge's work (owner, 2026-12-01)
             ValidateReplicate(s, ctx.Content, cmd.TargetUid, cmd.MaterialUids);
             ProgressionUtil.Spend(s, Currencies.Ore, cfg.ReplicateOre);
             foreach (var uid in cmd.MaterialUids) Consume(s, s.Parts.Items[uid]);

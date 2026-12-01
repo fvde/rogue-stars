@@ -147,16 +147,19 @@ namespace RogueStars.Client.Tests
             _f.App.Open("shop");
             var shop = _f.App.Router.Current;
             var texts = shop.Root.GetComponentsInChildren<Button>(true).Select(b => b.name).ToList();
-            Assert.That(texts, Does.Contain("Tab:Passes").And.Not.Contain("Tab:Forever"));
-            var passes = shop.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Tab:Passes");
-            Assert.That(passes.GetComponentsInChildren<RectTransform>(true).Any(t => t.name == "NotifyDot"), Is.True, "the free gift waits");
+            Assert.That(texts, Does.Contain("Shop:passes").And.Not.Contain("Shop:forever"));
+            var passes = shop.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Shop:passes");
+            Assert.That(passes.GetComponentsInChildren<RectTransform>(true).Any(t => t.name == "Badge"), Is.True, "the free gift waits");
             passes.onClick.Invoke();
-            Assert.That(_f.App.Router.Current, Is.InstanceOf<PassesScreen>());
-            _f.App.Router.Pop();
-            Assert.That(_f.App.Router.Current, Is.SameAs(shop));
+            var page = _f.App.Router.Current;
+            Assert.That(page, Is.InstanceOf<PassesScreen>());
+            Assert.That(page.MainNav, Is.Not.Null, "a Shop tab: the nav shows (owner, 2026-12-01)");
+            Assert.That(page.Root.GetComponentsInChildren<Button>(true).Any(b => b.name == "Shop:items"), Is.True, "the Shop's rail");
             // the free daily gift lives on the Passes page only
-            shop.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Tab:Items").onClick.Invoke();
-            Assert.That(shop.Root.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text.Contains("Daily Free Gift")), Is.False);
+            page.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Shop:items").onClick.Invoke();
+            var items = _f.App.Router.Current;
+            Assert.That(items, Is.InstanceOf<ShopScreen>());
+            Assert.That(items.Root.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text.Contains("Daily Free Gift")), Is.False);
         }
 
         [Test]
@@ -168,7 +171,6 @@ namespace RogueStars.Client.Tests
             Assert.That(HubLayout.UnlockAction(Features.SeasonPass).ScreenId, Is.EqualTo("passes"));
             Assert.That(HubLayout.UnlockAction(Features.Funds).ScreenId, Is.EqualTo("passes"));
             Assert.That(HubLayout.Reachable(S, C, _f.Service.NowMs), Does.Contain("passes"));
-            Assert.That(HubLayout.MoreScreens(S, C).Any(e => e.Id == "passes"), Is.False);
         }
     }
 }

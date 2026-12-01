@@ -108,7 +108,7 @@ namespace RogueStars.Client.PlayTests
             foreach (var id in OnboardingSystem.PendingCelebrations(S, _svc.Content).ToArray()) _svc.ExecuteNow(new FeatureCelebrate { FeatureId = id });
             _svc.DevGrant(new[] { Reward.Cur(Currencies.Ore, 15_200), Reward.Cur(Currencies.Diamonds, 640) });
             _svc.Refresh(_ => { });
-            foreach (var tab in new[] { "shop", "worm", "planet", "city", "arena" })
+            foreach (var tab in new[] { "shop", "worm", "planet", "city", "aliens" })
                 foreach (bool after in new[] { false, true })
                 {
                     KitV2.NavStyleOverride = after ? KitV2.NavLayout.Touching : KitV2.NavLayout.Spaced;

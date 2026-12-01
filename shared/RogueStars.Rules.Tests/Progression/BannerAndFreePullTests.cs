@@ -42,7 +42,7 @@ public class BannerAndFreePullTests
         var c = ContentDb.Default;
         var rot = c.GachaConfig.Rotations.Single(r => r.Type == GachaType.Blueprint);
         Assert.Equal(7 * Day, rot.DurationMs);
-        Assert.Equal(6, rot.Themes.Count);
+        Assert.Equal(8, rot.Themes.Count); // with the Forge Fire week (owner, 2026-12-01)
         for (int i = 0; i < rot.Themes.Count; i++)
             Assert.Equal(i % 2 == 0, rot.Themes[i].Id == ContentDb.CoreBlueprintBannerId); // every other week
         var core = rot.Themes[0];

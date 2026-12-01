@@ -251,13 +251,13 @@ namespace RogueStars.Rules.Content
             F(Features.Funds, "Funds", 30, 0, null, "Growth funds pay out Diamonds as you clear main levels.");
             F(Features.Arena, "Arena", 32, 50, null, "Fight other players' worms for league points and Arena Medals.");
             B(Features.Breeding, "Breeding Pen", "bp_breeding_pen", 50, null, "Breed two aliens for a child with better genes.");
+            B(Features.Forge, "Forge", ForgeId, 50, null, "The Forge is yours: feed spare parts into Metal for the Mythic ladder, replicate Mythics and forge extra slots into your best parts.");
             S(SkillFamily.Counter);
             F(Features.SeasonPass, "Season Pass", 36, 0, null, "Earn pass points from daily quests for a track of rewards every season.");
             F(Features.Overcharged, "Overcharged Levels", 40, 50, null, "Replay cleared levels with harder modifiers for bigger rewards.");
             F(Features.Guilds, "Guilds", 42, 50, null, "Join a guild: chat, a guild shop and invasions together.");
             F(Features.Invasions, "Invasions", 44, 50, null, "Invaders attack the planet: deal damage with your guild for rewards.");
-            F(Features.Burrow, "Burrow", 46, 50, null, "Dig ever deeper with Burrow keys: cash out or risk it all.");
-            F(Features.Forge, "Forge", 50, 50, null, "Forge extra slots into your best parts.");
+            F(Features.Burrow, "Burrow", 48, 50, null, "Dig ever deeper with Burrow keys: cash out or risk it all.");
             F(Features.DarkSide, "Dark Side of the Planet", 53, 100, null, "An endless dark campaign that pays in laboratory Data.");
             S(SkillFamily.AlienSynergy);
             S(SkillFamily.Time);

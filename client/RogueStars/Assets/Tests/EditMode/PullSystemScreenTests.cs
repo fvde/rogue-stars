@@ -46,8 +46,9 @@ namespace RogueStars.Client.Tests
             // the main view keeps what is featured, the costs and the pull buttons (owner review 2026-11-29)
             Assert.That(FindText(screen.Root.transform, "PityMythic"), Is.Null);
             Assert.That(FindText(screen.Root.transform, "PityRule"), Is.Null);
-            Assert.That(Find(screen.Root.transform, "Pull:1:tokens"), Is.Not.Null);
-            Assert.That(Find(screen.Root.transform, "Pull:10:diamonds"), Is.Not.Null);
+            // the Portal's Parts row: the pull results' buttons on each card ("Pull:Part:1:…", "Pull:Part:10:…")
+            Assert.That(screen.Root.GetComponentsInChildren<Button>(true).Any(b => b.name.StartsWith("Pull:Part:1:")), Is.True);
+            Assert.That(screen.Root.GetComponentsInChildren<Button>(true).Any(b => b.name.StartsWith("Pull:Part:10:")), Is.True);
             Find(screen.Root.transform, "PullInfo").onClick.Invoke();
             var layer = _f.App.ModalLayer;
             var mythic = FindText(layer, "PityMythic");
@@ -81,9 +82,9 @@ namespace RogueStars.Client.Tests
             _f.App.Router.Push(screen);
             var banner = GachaSystem.ActiveBanner(C, GachaType.Alien, _f.App.Session.NowMs);
             Assume.That(banner, Is.Not.Null);
-            var card = screen.Root.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "BannerCard");
+            var card = screen.Root.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "Card:Alien");
             Assert.That(FindText(card, "BannerName").text, Is.EqualTo(banner.Theme.Name));
-            Assert.That(FindText(card, "Featured").text, Is.EqualTo(C.AlienType(banner.Theme.FeaturedId).Name));
+            Assert.That(screen.Root.GetComponentsInChildren<RectTransform>(true).Any(t => t.name == "Card:Alien:standard"), Is.True, "then the standard pool, scrolled to sideways");
             Assert.That(card.GetComponentsInChildren<RectTransform>(true).Any(t => t.name == "FeaturedStage"), Is.True);
             Assert.That(card.GetComponentsInChildren<Image>(true).First(i => i.name == "FeaturedSprite").sprite, Is.Not.Null);
             Assert.That(FindText(card, "FeaturedShare"), Is.Null);

@@ -242,6 +242,8 @@ namespace RogueStars.Rules.Content
     {
         public const string LaunchPodId = "bp_launch_pod";
         public const string LaboratoryId = "bp_laboratory";
+        /// <summary>The Forge (owner, 2026-12-01): a Mythic building whose blueprint unlocks part feeding and the Replicator.</summary>
+        public const string ForgeId = "bp_forge";
 
         public readonly Dictionary<string, BlueprintDef> Blueprints = new Dictionary<string, BlueprintDef>();
         /// <summary>Diggable patches in content order.</summary>
@@ -399,6 +401,10 @@ namespace RogueStars.Rules.Content
             lab.Boons.Add(new BuildingBoon { Kind = BoonKind.ResearchSpeedPct, Base = 10, GrowsWithStars = false });
             lab.Milestones.Add(new StarMilestone { Stars = 5, Kind = BoonKind.ResearchSlots, Value = 1, Description = "+1 research slot" });
             lab.Milestones.Add(new StarMilestone { Stars = 10, Kind = BoonKind.ResearchSlots, Value = 1, Description = "+1 research slot" });
+            // The Forge (owner, 2026-12-01): unlocked the moment its blueprint is pulled (Features.Forge); feeding spare parts, the
+            // Replicator and the part slot forging are its work.
+            CityDef(ForgeId, "Forge", Rarity.Mythic, BuildingCategory.Utility, BuildingCostType.Both,
+                "Feeds spare parts into Metal, replicates Mythics and forges extra slots into your best parts.", null);
             var obs = CityDef("bp_observatory", "Observatory", Rarity.Rare, BuildingCategory.Utility, BuildingCostType.Both,
                 "Charts the stars: more XP in runs.",
                 Skill(PlacementKind.Cliffside, 20, 20, "+20% run XP on the land edge."));

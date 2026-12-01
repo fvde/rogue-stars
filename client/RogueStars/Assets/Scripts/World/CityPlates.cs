@@ -48,6 +48,7 @@ namespace RogueStars.Client.World
             ["bp_city_plaza"] = new CityPlate(964, 720, 3.0f, 328.0f, 962.0f, 329.8f, 481.5f, 0.4f),
             ["bp_command_spire"] = new CityPlate(907, 961, 4.0f, 211.5f, 902.0f, 214.3f, 446.3f, -0.8f),
             ["bp_diamond_mine"] = new CityPlate(964, 833, 5.0f, 210.0f, 959.0f, 241.1f, 455.2f, 0.3f),
+            ["bp_forge"] = new CityPlate(536, 576, 2.0f, 171.3f, 534.0f, 182.6f, 260.2f, 2.3f),
             ["bp_fuel_refinery"] = new CityPlate(964, 709, 6.0f, 168.4f, 959.0f, 288.2f, 347.4f, -0.7f),
             ["bp_gear_works"] = new CityPlate(961, 691, 5.0f, 184.6f, 956.0f, 283.8f, 381.0f, -3.9f),
             ["bp_gene_lab"] = new CityPlate(959, 918, 6.0f, 196.6f, 954.0f, 250.8f, 428.8f, -3.8f),

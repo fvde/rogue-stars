@@ -26,7 +26,6 @@ namespace RogueStars.Client.Screens
 
         public override string Title => "Arena";
         /// <summary>The board nav along the bottom (shared by every main tab).</summary>
-        protected override string ActiveMainTab => "arena";
 
         public override void OnShow() => Load();
 
