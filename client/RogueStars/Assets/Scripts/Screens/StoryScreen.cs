@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using RogueStars.Client.App;
 using RogueStars.Client.UiKit;
 using RogueStars.Client.World;
+using RogueStars.Rules.Systems;
 using RogueStars.UI;
 using UnityEngine;
 using UnityEngine.UI;
@@ -18,13 +19,17 @@ namespace RogueStars.Client.Screens
     /// ring turns into a replay button and Skip into Continue. Shown once on a new player's first launch, and from Settings.
     /// </summary>
     /// <summary>The stories the player can play: the crash (first launch) and the parts discovery (the Parts unlock).</summary>
-    public enum StoryKind { Crash, Parts }
+    public enum StoryKind { Crash, Parts, Biomass }
 
     public sealed class StoryScreen : UiScreen
     {
         public const string SeenKey = "story_crash_seen";
         public const string ArtPath = "Art/Story/Crash/";
         public const string PartsArtPath = "Art/Story/Parts/";
+        public const string BiomassArtPath = "Art/Story/Biomass/";
+
+        /// <summary>The Biomass story's closing panel (owner, 2026-12-01).</summary>
+        public const string BiomassTitle = "Worm Levels Unlocked", BiomassAction = "Feed Worm";
 
         /// <summary>The parts discovery's closing panel: the title and the call to action (owner, 2026-12-01).</summary>
         public const string PartsTitle = "Worm Parts Unlocked", PartsAction = "Get 10 Parts";
@@ -52,10 +57,14 @@ namespace RogueStars.Client.Screens
         /// <summary>Seconds per scene: the crash story, the parts discovery.</summary>
         public static readonly float[] Durations = { 3.2f, 3.0f, 3.0f, 3.2f, 3.4f, 4.4f };
         public static readonly float[] PartsDurations = { 3.0f, 3.6f, 3.0f };
+        public static readonly float[] BiomassDurations = { 3.4f, 3.0f, 3.6f };
         public static int SceneCount => Durations.Length;
 
         /// <summary>This story's scene lengths.</summary>
-        public float[] SceneDurations => Kind == StoryKind.Parts ? PartsDurations : Durations;
+        public float[] SceneDurations => Kind == StoryKind.Parts ? PartsDurations : Kind == StoryKind.Biomass ? BiomassDurations : Durations;
+        /// <summary>A story that ends on an unlock's title and button (parts, biomass); the crash story ends on Continue.</summary>
+        public bool IsUnlock => Kind != StoryKind.Crash;
+        private string StoryArtPath => Kind == StoryKind.Parts ? PartsArtPath : Kind == StoryKind.Biomass ? BiomassArtPath : ArtPath;
         public int Scenes => SceneDurations.Length;
         /// <summary>The parts discovery's "Get 10 Parts" (null before its closing panel).</summary>
         public Button ActionButton { get; private set; }
@@ -134,7 +143,7 @@ namespace RogueStars.Client.Screens
         public void Tap()
         {
             if (Scene < 0) return;
-            if (Ended) { if (Kind == StoryKind.Crash) Close(); return; } // the parts discovery ends on its button
+            if (Ended) { if (!IsUnlock) Close(); return; } // an unlock story ends on its button
             if (Scene < Scenes - 1) StartScene(Scene + 1); else End();
         }
 
@@ -155,7 +164,7 @@ namespace RogueStars.Client.Screens
         /// </summary>
         public void Close()
         {
-            if (Kind == StoryKind.Parts) { Claim(() => { if (App?.Router?.Current == this) App.Router.Pop(); }); return; }
+            if (IsUnlock) { Claim(() => { if (App?.Router?.Current == this) App.Router.Pop(); }); return; }
             Seen = true;
             if (App?.Router?.Current == this) App.Router.Pop();
         }
@@ -163,8 +172,20 @@ namespace RogueStars.Client.Screens
         /// <summary>Skip: the crash story leaves; the parts discovery jumps to its closing panel (the button is the way on).</summary>
         public void Skip()
         {
-            if (Kind == StoryKind.Parts && !Ended) { if (Scene != Scenes - 1) StartScene(Scenes - 1); End(); return; }
+            if (IsUnlock && !Ended) { if (Scene != Scenes - 1) StartScene(Scenes - 1); End(); return; }
             Close();
+        }
+
+        /// <summary>The closing panel's button: the parts discovery's pull, the Biomass story's "Feed Worm" (the worm screen).</summary>
+        public void Act()
+        {
+            if (Kind == StoryKind.Parts) { GetParts(); return; }
+            Claim(() =>
+            {
+                if (App?.Router?.Current != this) return;
+                var target = ScreenCatalog.Find(HubLayout.UnlockAction(Features.WormLevel).ScreenId);
+                if (target != null) App.Router.Replace(target.Create()); else App.Router.Pop();
+            });
         }
 
         /// <summary>"Get 10 Parts": claim the unlock, open the Shop on the part pulls and start the free 10× pull.</summary>
@@ -202,29 +223,30 @@ namespace RogueStars.Client.Screens
         private void End()
         {
             Ended = true;
-            if (Kind == StoryKind.Parts) PartsEnd();
+            if (IsUnlock) UnlockEnd();
             if (_ring != null) _ring.transform.parent.gameObject.SetActive(false);
             if (_replay != null) _replay.gameObject.SetActive(true);
-            if (Kind == StoryKind.Parts) { if (_skipState != null) _skipState.gameObject.SetActive(false); return; }
+            if (IsUnlock) { if (_skipState != null) _skipState.gameObject.SetActive(false); return; }
             if (_skipLabel != null) _skipLabel.text = "Continue";
             if (_skipState != null) { _skipState.SetSkin(RSControls.Theme.Skin(RSColor.Green, RSShape.Rect)); _skipState.Refresh(); }
         }
 
         /// <summary>The parts discovery's closing panel (over the last scene): the big title pops in, shortly after the button.</summary>
-        private void PartsEnd()
+        private void UnlockEnd()
         {
+            string titleText = Kind == StoryKind.Biomass ? BiomassTitle : PartsTitle, actionText = Kind == StoryKind.Biomass ? BiomassAction : PartsAction;
             _end = Ui.Rect(_ui, "PartsEnd");
             Ui.Stretch(_end);
             _end.SetAsFirstSibling();
-            var title = KitLabel.Label(_end, PartsTitle, 112 * _k, Color.white, TMPro.TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "PartsTitle", false);
+            var title = KitLabel.Label(_end, titleText, 112 * _k, Color.white, TMPro.TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "PartsTitle", false);
             var trt = title.rectTransform;
             trt.anchorMin = trt.anchorMax = new Vector2(0.5f, 0.5f);
             trt.sizeDelta = new Vector2(960, 280) * _k;
             trt.anchoredPosition = new Vector2(0, _H * 0.24f) * _k;
             title.textWrappingMode = TMPro.TextWrappingModes.Normal;
             Button b = RSControls.Available
-                ? RSControls.Button(_end, PartsAction, GetParts, RSColor.Green, 640 * _k, 160 * _k, true, null, 64 * _k, "GetParts").Button
-                : Ui.Button(_end, PartsAction, GetParts, Theme.Good);
+                ? RSControls.Button(_end, actionText, Act, RSColor.Green, 640 * _k, 160 * _k, true, null, 64 * _k, "GetParts").Button
+                : Ui.Button(_end, actionText, Act, Theme.Good);
             var brt = (RectTransform)b.transform;
             brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(0.5f, 0.5f);
             brt.sizeDelta = new Vector2(640, 160) * _k;
@@ -325,6 +347,17 @@ namespace RogueStars.Client.Screens
             _layer.anchoredPosition = Vector2.zero;
             _rng = new System.Random(7 + i);
             if (_ring != null) _ring.fillAmount = 1;
+            if (Kind == StoryKind.Biomass)
+            {
+                switch (i)
+                {
+                    case 0: Morning(); break;
+                    case 1: Breakfast(); break;
+                    default: Ascension(); break;
+                }
+                foreach (var u in _updates) u(0);
+                return;
+            }
             if (Kind == StoryKind.Parts)
             {
                 switch (i)
@@ -537,6 +570,117 @@ namespace RogueStars.Client.Screens
             });
         }
 
+        // ---- the Biomass story (owner's script, 2026-12-01) ---------------------------------------------------------------
+
+        // the fridge: its closed art is 1086 px wide; the open art (1536 px) lines up with it at scale 1.235, its centre
+        // 183 px left and 17 px up of the closed one's (measured on the side and base light strips)
+        private const float FridgeW = 680;
+        private float FridgeK => FridgeW / 1086f;
+        private Vector2 FridgeAt => new Vector2(220, -_H / 2 + 400 + (1411 - 724) * FridgeK);
+        private Vector2 OpenFridgeAt => FridgeAt + new Vector2(-183.3f, 16.7f) * FridgeK;
+        private float OpenFridgeW => 1536 * 1.235f * FridgeK;
+        private Vector2 SleepyAt => new Vector2(-300, -_H / 2 + 420);
+
+        // 1. Morning: half asleep, the worm inches across the kitchen towards the fridge, head drooping, yawning.
+        private void Morning()
+        {
+            var bg = Cover("kitchen", 1.12f);
+            var fridge = Add("fridge_closed", FridgeAt.x, FridgeAt.y, FridgeW);
+            var worm = Add("worm_sleepy", SleepyAt.x, SleepyAt.y, 840);
+            On(t =>
+            {
+                bg.anchoredPosition = new Vector2(30 - 50 * Seg(t, 0, 3.4f), 0) * _k;
+                Put(fridge, FridgeAt.x, FridgeAt.y, 0, 1);
+                // an inchworm crawl: it stretches (moving on), then bunches up (resting), slowly, with a sleepy sway
+                float phase = t * 1.8f;
+                float stretch = Mathf.Max(0, Mathf.Sin(phase));
+                float x = Mathf.Lerp(-900, SleepyAt.x, Ease.OutCubic(Seg(t, 0, 3.2f))) + 14 * stretch;
+                Put(worm, x, SleepyAt.y + Mathf.Abs(Mathf.Sin(phase)) * 10, Mathf.Sin(t * 1.3f) * 4 - 2, 1, 1, 1 - 0.06f * stretch);
+                worm.localScale = new Vector3(1 + 0.07f * stretch, 1 - 0.06f * stretch, 1);
+            });
+        }
+
+        // 2. Breakfast: the fridge rattles, swings open and glows green — shelves full of shiny Biomass; the worm wakes up
+        // with a jump.
+        private void Breakfast()
+        {
+            var bg = Cover("kitchen", 1.12f);
+            var glow = Glow(OpenFridgeAt + new Vector2(60, 40), 900, new Color(0.55f, 1f, 0.35f, 0));
+            var closed = Add("fridge_closed", FridgeAt.x, FridgeAt.y, FridgeW);
+            var open = Add("fridge_open", OpenFridgeAt.x, OpenFridgeAt.y, OpenFridgeW);
+            var worm = Add("worm_sleepy", SleepyAt.x, SleepyAt.y, 840);
+            var green = Ui.Rect(_layer, "BiomassSparkles");
+            green.anchorMin = green.anchorMax = new Vector2(0.5f, 0.5f);
+            green.anchoredPosition = (FridgeAt + new Vector2(-40, 60)) * _k;
+            var greenGroup = green.gameObject.AddComponent<CanvasGroup>();
+            UiParticles.Sparkles(green, 300 * _k, new Color(0.7f, 1f, 0.5f, 1f), 12);
+            On(t =>
+            {
+                bg.anchoredPosition = new Vector2(-20, 0) * _k;
+                const float openAt = 0.55f;
+                if (t < openAt)
+                {
+                    Hide(open);
+                    float r = Seg(t, 0.15f, openAt);
+                    Put(closed, FridgeAt.x + Mathf.Sin(t * 60) * 6 * r, FridgeAt.y, Mathf.Sin(t * 45) * 1.5f * r, 1);
+                }
+                else
+                {
+                    Hide(closed);
+                    float pop = Seg(t, openAt, openAt + 0.3f);
+                    Put(open, OpenFridgeAt.x, OpenFridgeAt.y, 0, 1 + 0.06f * Mathf.Sin(Mathf.PI * pop));
+                }
+                float g = Seg(t, openAt, openAt + 0.4f);
+                glow.color = new Color(0.55f, 1f, 0.35f, 0.75f * g * (0.85f + 0.15f * Mathf.Sin(t * 5)));
+                greenGroup.alpha = g;
+                // woken up: two eager hops towards the fridge
+                float w = Seg(t, openAt + 0.15f, openAt + 1.4f);
+                float hop = Mathf.Abs(Mathf.Sin(w * Mathf.PI * 2)) * 70 * (w > 0 && w < 1 ? 1 : 0);
+                Put(worm, SleepyAt.x - 30 * Mathf.Sin(Mathf.PI * w), SleepyAt.y + hop, -6 * Mathf.Sin(w * Mathf.PI * 2), 1 + 0.05f * Mathf.Sin(Mathf.PI * w));
+            });
+        }
+
+        // 3. Ascension: in a flash the worm is in the golden sky, rising, growing, flexing — a muscular deity hovering in
+        // divine light.
+        private void Ascension()
+        {
+            var bg = Cover("divine_sky", 1.15f);
+            var halo = Glow(new Vector2(0, 80), 1500, new Color(1f, 0.85f, 0.4f, 0));
+            var worm = Add("worm_god", 0, 60, 1080);
+            var gold = Ui.Rect(_layer, "GoldSparkles");
+            gold.anchorMin = gold.anchorMax = new Vector2(0.5f, 0.5f);
+            gold.anchoredPosition = new Vector2(0, 80) * _k;
+            UiParticles.Sparkles(gold, 460 * _k, new Color(1f, 0.85f, 0.45f, 1f), 14);
+            var flash = Overlay(Color.white);
+            On(t =>
+            {
+                bg.localScale = Vector3.one * (1 + 0.06f * Seg(t, 0, 4.5f));
+                float rise = Ease.OutBack(Seg(t, 0.1f, 1.4f));
+                float y = Mathf.Lerp(-_H / 2 - 300, 60, rise) + Mathf.Sin(t * 2.2f) * 22 * Seg(t, 1.2f, 1.6f);
+                // flexes: two quick swells with a little shake
+                float flex = 0.07f * (Bump2(t, 1.9f) + Bump2(t, 2.7f));
+                float grow = Mathf.Lerp(0.6f, 1.05f, Ease.OutCubic(Seg(t, 0.1f, 1.6f)));
+                Put(worm, Noise(t * 25, 9) * 10 * (Bump2(t, 1.9f) + Bump2(t, 2.7f)), y, 0, grow * (1 + flex));
+                halo.color = new Color(1f, 0.85f, 0.4f, 0.85f * Seg(t, 0.4f, 1.2f) * (0.85f + 0.15f * Mathf.Sin(t * 3)));
+                halo.rectTransform.localScale = Vector3.one * (1 + 0.08f * Mathf.Sin(t * 2) + flex);
+                flash.color = new Color(1, 1, 1, 1 - Seg(t, 0, 0.45f));
+            });
+        }
+
+        private static float Bump2(float t, float at) => Mathf.Max(0, 1 - Mathf.Abs(t - at) / 0.25f);
+
+        /// <summary>A soft round glow (ScreenArt.Glow) at (x, y), <paramref name="size"/> wide, tinted.</summary>
+        private Image Glow(Vector2 at, float size, Color c)
+        {
+            var img = Ui.Panel(_layer, c, "Glow");
+            img.sprite = ScreenArt.Glow(); img.raycastTarget = false;
+            var rt = img.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(size, size) * _k;
+            rt.anchoredPosition = at * _k;
+            return img;
+        }
+
         // ---- the parts discovery (owner's script, 2026-12-01) ----------------------------------------------------------
 
         private Vector2 PortalAt => new Vector2(250, GroundTop + 420);
@@ -682,7 +826,7 @@ namespace RogueStars.Client.Screens
         /// <summary>A full-screen picture of this story (covers the screen, aspect kept).</summary>
         private RectTransform Cover(string art, float zoom = 1)
         {
-            var sprite = ArtCatalog.Load((Kind == StoryKind.Parts ? PartsArtPath : ArtPath) + art);
+            var sprite = ArtCatalog.Load(StoryArtPath + art);
             var img = Ui.Panel(_layer, Color.white, art);
             img.sprite = sprite; img.raycastTarget = false;
             var rt = img.rectTransform;
@@ -703,7 +847,7 @@ namespace RogueStars.Client.Screens
 
         /// <summary>A piece of this story's art ("Crash/ground" reaches into another story's folder).</summary>
         private RectTransform Add(string art, float x, float y, float w) =>
-            Piece(ArtCatalog.Load(art.Contains("/") ? "Art/Story/" + art : (Kind == StoryKind.Parts ? PartsArtPath : ArtPath) + art), x, y, w, art);
+            Piece(ArtCatalog.Load(art.Contains("/") ? "Art/Story/" + art : StoryArtPath + art), x, y, w, art);
 
         private RectTransform Piece(Sprite sprite, float x, float y, float w, string name)
         {

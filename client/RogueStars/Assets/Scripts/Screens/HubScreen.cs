@@ -803,6 +803,7 @@ namespace RogueStars.Client.Screens
             if (group == null) return false;
             // the Parts unlock is told as a story (owner, 2026-12-01: the parts discovery), its last panel's button claims it
             if (group.Contains(Features.Parts)) App.Router.Push(new StoryScreen(StoryKind.Parts, group));
+            else if (group.Contains(Features.WormLevel)) App.Router.Push(new StoryScreen(StoryKind.Biomass, group)); // the Biomass story
             else App.Router.Push(new UnlockScreen(group));
             return true;
         }

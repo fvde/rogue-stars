@@ -101,6 +101,26 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
+        public void BiomassStory_EndsOnFeedWorm_WhichClaimsWormLevelsAndOpensTheWorm()
+        {
+            foreach (var art in new[] { "kitchen", "divine_sky", "fridge_closed", "fridge_open", "worm_sleepy", "worm_god" })
+                Assert.That(ArtCatalog.Load(StoryScreen.BiomassArtPath + art), Is.Not.Null, art);
+            _f.Service.State.Onboarding.Unlocked[RogueStars.Rules.Systems.Features.WormLevel] = _f.Service.NowMs;
+            _f.App.Router.Push(new StoryScreen(StoryKind.Biomass, new System.Collections.Generic.List<string> { RogueStars.Rules.Systems.Features.WormLevel }));
+            var s = (StoryScreen)_f.App.Router.Current;
+            Canvas.ForceUpdateCanvases();
+            s.Frame(0.016f);
+            Assert.That(s.Scenes, Is.EqualTo(3));
+            for (int i = 0; i < 30 && !s.Ended; i++) s.Step(0.5f);
+            s.Step(1.5f);
+            Assert.That(Named<TMPro.TMP_Text>(s.Root, "PartsTitle").text, Is.EqualTo(StoryScreen.BiomassTitle));
+            Assert.That(s.ActionButton.GetComponentInChildren<TMPro.TMP_Text>().text, Is.EqualTo(StoryScreen.BiomassAction));
+            s.ActionButton.onClick.Invoke();
+            Assert.That(_f.Service.State.Onboarding.Celebrated, Does.Contain(RogueStars.Rules.Systems.Features.WormLevel));
+            Assert.That(_f.App.Router.Current, Is.InstanceOf<WormScreen>(), "Feed Worm opens the worm");
+        }
+
+        [Test]
         public void SkipLeaves_AndTheStoryCountsAsSeen()
         {
             var s = Open();
