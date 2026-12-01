@@ -37,6 +37,8 @@ namespace RogueStars.Client.World
         /// <summary>Icon by id (ArtCatalog <c>Art/Summon/Icons/&lt;id&gt;</c>, else drawn).</summary>
         public static Sprite Icon(string id)
         {
+            // the free (ad) pull / reward icon: the kit's TV with the gift (owner's menu icons, 2026-12-01)
+            if (id == "ad") { var kit = KitArt.Get("icon_free_ad"); if (kit != null) return kit; }
             var art = ArtCatalog.Load(IconFolder + "/" + id);
             if (art != null) return art;
             // approved currency art under its own id, else the drawn stand-in (metal: the Gear Core icon)
