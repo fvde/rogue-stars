@@ -63,6 +63,17 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
+        public void SettingsAlwaysOffersTheStory()
+        {
+            _f.App.Router.Push(new SettingsScreen());
+            var b = Named<Button>(_f.App.Router.Current.Root, "WatchStory");
+            Assert.That(b, Is.Not.Null, "Settings has the story button (outside the hidden animation card)");
+            Assert.That(b.gameObject.activeInHierarchy, Is.True);
+            b.onClick.Invoke();
+            Assert.That(_f.App.Router.Current, Is.InstanceOf<StoryScreen>());
+        }
+
+        [Test]
         public void SkipLeaves_AndTheStoryCountsAsSeen()
         {
             var s = Open();
