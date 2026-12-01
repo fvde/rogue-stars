@@ -835,7 +835,7 @@ namespace RogueStars.Client.Screens
         private void ApplyCamera()
         {
             if (_world == null || float.IsNaN(_cam.x)) return;
-            _world.SetView(_cam, CameraWidth * _planetOver);
+            _world.SetView(_cam, CameraWidth);
             if (_holder != null)
                 foreach (var kv in _pins)
                     if (kv.Key != null) kv.Key.anchoredPosition = Overlay(kv.Value) + PinOffset(kv.Key);
@@ -856,50 +856,13 @@ namespace RogueStars.Client.Screens
         public Vector2 OverlayPoint(Vector2 local) => Overlay(local);
 
         /// <summary>A board-local world point in the overlay (top-left anchored).</summary>
-        private Vector2 Overlay(Vector2 local) => _world != null ? Bend(_world.ToOverlay(local, _holderSize)) : Vector2.zero;
+        private Vector2 Overlay(Vector2 local) => _world != null ? _world.ToOverlay(local, _holderSize) : Vector2.zero;
 
         // ---- experiment (exp/planet-board): the board on a planet ----------------------------------------------------------
 
-        /// <summary>The board wrapped onto a planet (PlanetBend shader); the pins and tap targets follow the same bend.</summary>
+        /// <summary>The board as a curved world (WorldBoard.Curved): the pieces stand on a small planet; pins follow them.</summary>
         public static bool Planet = true;
-        /// <summary>The planet's radius and centre in units of the view's half height (centre below the middle: the horizon arcs at the top).</summary>
-        public const float PlanetRadius = 1.1f;
-        public static readonly Vector2 PlanetCentre = new Vector2(0, -0.3f);
-        private float _planetOver = 1, _planetAspect = 0.45f;
 
-        /// <summary>How much wider than the view the board camera renders so the bend never samples past its edge.</summary>
-        public static float PlanetOverscale(float aspect)
-        {
-            float k = 1;
-            for (int i = 0; i <= 64; i++)
-            {
-                float t = i / 64f;
-                foreach (var p in new[] { new Vector2(-aspect + 2 * aspect * t, 1), new Vector2(-aspect + 2 * aspect * t, -1), new Vector2(-aspect, -1 + 2 * t), new Vector2(aspect, -1 + 2 * t) })
-                {
-                    var d = p - PlanetCentre;
-                    float r = d.magnitude;
-                    float s = PlanetRadius * Mathf.Asin(Mathf.Min(0.999f, r / PlanetRadius));
-                    var q = PlanetCentre + d * (r > 1e-5f ? s / r : 1);
-                    k = Mathf.Max(k, Mathf.Abs(q.y), Mathf.Abs(q.x) / aspect);
-                }
-            }
-            return Mathf.Min(k, 2f);
-        }
-
-        /// <summary>A flat overlay point (holder px, y down from the top) on the planet: where the shader shows it.</summary>
-        private Vector2 Bend(Vector2 px)
-        {
-            if (!Planet || _holderSize.y <= 0) return px;
-            float hh = _holderSize.y / 2;
-            // flat view coordinates in half heights (the render is _planetOver wider than the view)
-            var q = new Vector2((px.x - _holderSize.x / 2) / hh, (px.y + hh) / hh) * _planetOver; // y up
-            var d = q - PlanetCentre;
-            float s = d.magnitude;
-            if (s < 1e-5f) return px;
-            float ang = Mathf.Min(s / PlanetRadius, Mathf.PI / 2);
-            var p = PlanetCentre + d * (PlanetRadius * Mathf.Sin(ang) / s);
-            return new Vector2(p.x * hh + _holderSize.x / 2, -(hh - p.y * hh));
-        }
 
         /// <summary>
         /// One camera frame: the player's view stays put; a return eases (smoothstep, <see cref="ReturnSeconds"/>) from where
@@ -1085,27 +1048,13 @@ namespace RogueStars.Client.Screens
             var canvas = Root.GetComponentInParent<Canvas>();
             float scale = canvas != null && canvas.rootCanvas != null ? canvas.rootCanvas.scaleFactor : 1;
             if (scale <= 0) scale = 1;
-            _planetAspect = frameW / Mathf.Max(1, frameH);
-            _planetOver = Planet ? PlanetOverscale(_planetAspect) : 1;
-            var rt = _world.EnsureTarget(Mathf.RoundToInt(frameW * scale * _planetOver), Mathf.RoundToInt(frameH * scale * _planetOver));
+            var rt = _world.EnsureTarget(Mathf.RoundToInt(frameW * scale), Mathf.RoundToInt(frameH * scale));
+            _world.Curved = Planet; // experiment: the curved world (WorldBoard.ApplyCurve)
             var view = Ui.Rect(holder, "BoardView");
             Ui.Stretch(view);
             var raw = view.gameObject.AddComponent<RawImage>();
             raw.texture = rt;
             raw.color = Color.white;
-            if (Planet)
-            {
-                var shader = Resources.Load<Shader>("Shaders/PlanetBend");
-                if (shader != null)
-                {
-                    var mat = new Material(shader);
-                    mat.SetFloat("_Radius", PlanetRadius);
-                    mat.SetVector("_Center", PlanetCentre);
-                    mat.SetFloat("_Aspect", _planetAspect);
-                    mat.SetFloat("_Over", _planetOver);
-                    raw.material = mat;
-                }
-            }
             // one-finger drag pans, pinch / the mouse wheel zoom; the board view and the tap-target overlay share the
             // gesture (a drag that starts on a fork target pans, a tap on it still picks)
             _gestures = new BoardGestureState { Space = holder, OnMove = MoveView };

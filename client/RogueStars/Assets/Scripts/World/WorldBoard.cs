@@ -36,6 +36,14 @@ namespace RogueStars.Client.World
         private void OnDestroy() => OnGone?.Invoke();
     }
 
+    /// <summary>Runs the board's curved-world pass after every other update, right before the board camera draws.</summary>
+    [DefaultExecutionOrder(10000)]
+    public sealed class CurvedWorldDriver : MonoBehaviour
+    {
+        public WorldBoard Board;
+        private void LateUpdate() => Board?.ApplyCurve();
+    }
+
     /// <summary>What one tile of the world board is drawn with (landing tints its top and clears its marker).</summary>
     public sealed class TileView
     {
@@ -114,12 +122,149 @@ namespace RogueStars.Client.World
         public int ScatterCount { get; private set; }
         public bool Disposed { get; private set; }
 
+        // ---- experiment (exp/planet-board): a curved world ------------------------------------------------------------------
+
+        /// <summary>
+        /// The board as a small planet (owner, 2026-12-01: "a curved world, where the board pieces stand on"): every piece keeps
+        /// its flat spot (set by the board code) and is drawn where that spot lies on a sphere under the camera: the arc length
+        /// from the planet's top becomes the distance on the screen (r = R sin(s / R)), pieces lean outward with the curve and
+        /// shrink a little towards the horizon, never squashed; past the horizon they are hidden. The planet's disc (lit from
+        /// the top-left, an atmosphere rim) is drawn behind them, space around it.
+        /// </summary>
+        public bool Curved;
+        /// <summary>Planet radius and centre in units of the view's half height (centre below the middle: the horizon arcs at the top).</summary>
+        public float PlanetRadius = 1.1f;
+        public Vector2 PlanetCentre = new Vector2(0, -0.3f);
+        public static readonly Color SpaceColour = new Color32(0x05, 0x05, 0x10, 255);
+
+        private struct Flat { public Vector3 Pos, BentPos, Scale, BentScale; public Quaternion Rot, BentRot; }
+        private readonly Dictionary<Transform, Flat> _flat = new Dictionary<Transform, Flat>();
+        private SpriteRenderer _planet;
+
+        /// <summary>The planet's centre and radius (board-local world units) for the camera now.</summary>
+        private void Planet(out Vector2 centre, out float radius)
+        {
+            float hh = ViewHeight / 2;
+            centre = CameraCentre + PlanetCentre * hh;
+            radius = PlanetRadius * hh;
+        }
+
+        /// <summary>
+        /// Where a flat board point is drawn on the planet, how much a piece standing there leans (degrees, + = left) and its
+        /// scale; false past the horizon.
+        /// </summary>
+        public bool Bend(Vector2 flat, out Vector2 bent, out float lean, out float scale)
+        {
+            Planet(out var c, out float R);
+            var d = flat - c;
+            float s = d.magnitude;
+            bent = flat; lean = 0; scale = 1;
+            if (s < 1e-5f) return true;
+            float ang = s / R;
+            if (ang >= Mathf.PI / 2 * 0.97f) return false;
+            var dir = d / s;
+            bent = c + dir * (R * Mathf.Sin(ang));
+            // a piece stands along the planet's normal: it leans sideways with the horizontal curve, shrinks with distance
+            lean = -Mathf.Asin(Mathf.Clamp(Mathf.Sin(ang) * dir.x, -1, 1)) * Mathf.Rad2Deg * 0.85f;
+            scale = 0.6f + 0.4f * Mathf.Cos(ang);
+            return true;
+        }
+
+        /// <summary>The curved-world pass (CurvedWorldDriver, every frame after the board code moved its pieces).</summary>
+        public void ApplyCurve()
+        {
+            if (Disposed) return;
+            if (!Curved || _content == null) { if (_planet != null) _planet.gameObject.SetActive(false); return; }
+            var root = _content.transform;
+            for (int i = 0; i < root.childCount; i++)
+            {
+                var t = root.GetChild(i);
+                if (t.name == "IslandMask") { t.gameObject.SetActive(false); continue; } // the flat island's backdrop has no place on a planet
+                // the board code moved it since the last pass (or it is new): that is its flat state now
+                if (!_flat.TryGetValue(t, out var f) || t.localPosition != f.BentPos || t.localRotation != f.BentRot || t.localScale != f.BentScale)
+                    f = new Flat { Pos = t.localPosition, Rot = t.localRotation, Scale = t.localScale };
+                bool shown = Bend(f.Pos, out var bent, out float lean, out float k);
+                f.BentPos = new Vector3(bent.x, bent.y, f.Pos.z);
+                f.BentRot = f.Rot * Quaternion.Euler(0, 0, lean);
+                f.BentScale = shown ? f.Scale * k : Vector3.zero;
+                t.localPosition = f.BentPos;
+                t.localRotation = f.BentRot;
+                t.localScale = f.BentScale;
+                _flat[t] = f;
+            }
+            if (_flat.Count > root.childCount * 2) { var dead = new List<Transform>(); foreach (var kv in _flat) if (kv.Key == null) dead.Add(kv.Key); foreach (var x in dead) _flat.Remove(x); }
+            PlanetDisc();
+        }
+
+        /// <summary>The planet's disc behind every piece, sized and placed for the camera now.</summary>
+        private void PlanetDisc()
+        {
+            if (_planet == null)
+            {
+                var go = new GameObject("Planet") { layer = Layer };
+                go.transform.SetParent(Root.transform, false);
+                _planet = go.AddComponent<SpriteRenderer>();
+                _planet.sprite = PlanetSprite();
+                _planet.sortingOrder = -32000;
+                Cam.backgroundColor = SpaceColour;
+            }
+            _planet.gameObject.SetActive(true);
+            Cam.backgroundColor = SpaceColour; // the board build sets its own background: space wins on a planet
+            Planet(out var c, out float R);
+            // the sprite is the disc plus its glow: the disc spans DiscFraction of the sprite's width
+            float size = _planet.sprite.bounds.size.x;
+            float k = 2 * R / (size * DiscFraction);
+            _planet.transform.localPosition = new Vector3(c.x, c.y, 40);
+            _planet.transform.localScale = new Vector3(k, k, 1);
+        }
+
+        private const float DiscFraction = 0.86f;
+        private static Sprite _planetSprite;
+
+        /// <summary>A lit planet disc (the clean board's navy, lighter top-left, darker limb) inside a soft cyan atmosphere glow.</summary>
+        private static Sprite PlanetSprite()
+        {
+            if (_planetSprite != null) return _planetSprite;
+            const int n = 512;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[n * n];
+            var baseCol = new Color(0.13f, 0.16f, 0.27f);
+            var light = new Vector3(-0.45f, 0.55f, 0.7f).normalized;
+            var rim = new Color(0.45f, 0.85f, 1f);
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float u = (x + 0.5f) / n * 2 - 1, v = (y + 0.5f) / n * 2 - 1;
+                    float r = Mathf.Sqrt(u * u + v * v) / DiscFraction;
+                    Color c;
+                    if (r < 1)
+                    {
+                        var nrm = new Vector3(u / DiscFraction, v / DiscFraction, Mathf.Sqrt(Mathf.Max(0, 1 - r * r)));
+                        float lit = Mathf.Max(0, Vector3.Dot(nrm, light));
+                        c = baseCol * (0.55f + 0.75f * lit) * Mathf.Lerp(1, 0.6f, Mathf.Pow(r, 6));
+                        c = Color.Lerp(c, rim, Mathf.SmoothStep(0, 1, (r - 0.965f) / 0.035f) * 0.7f);
+                        c.a = 1;
+                    }
+                    else
+                    {
+                        float g = Mathf.Exp(-(r - 1) * 16);
+                        c = new Color(rim.r, rim.g, rim.b, g * 0.75f);
+                    }
+                    px[y * n + x] = c;
+                }
+            tex.SetPixels32(px);
+            tex.Apply();
+            _planetSprite = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100);
+            return _planetSprite;
+        }
+
         public WorldBoard(string name = "WorldBoard")
         {
             int n = _instances++;
             _origin = new Vector3(5000 + (n % 8) * 3000, -5000, 0);
             Root = new GameObject(name) { layer = Layer };
             Root.transform.position = _origin;
+            Root.AddComponent<CurvedWorldDriver>().Board = this;
             var camGo = new GameObject("BoardCamera") { layer = Layer };
             camGo.transform.SetParent(Root.transform, false);
             camGo.transform.localPosition = new Vector3(0, 0, -50);
@@ -197,6 +342,7 @@ namespace RogueStars.Client.World
         /// </summary>
         public Vector2 ToOverlay(Vector2 local, Vector2 overlaySize)
         {
+            if (Curved) Bend(local, out local, out _, out _); // pins and tap targets sit where the piece is drawn
             var c = CameraCentre;
             float hw = Width / 2, hh = ViewHeight / 2;
             float vx = (local.x - c.x + hw) / Width, vy = (local.y - c.y + hh) / ViewHeight;
