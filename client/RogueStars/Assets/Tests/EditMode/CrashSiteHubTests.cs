@@ -226,10 +226,9 @@ namespace RogueStars.Client.Tests
             Assert.That(Hub.ShowPendingUnlock(), Is.True);
             var moment = (UnlockScreen)_f.App.Router.Current;
             Assert.That(moment.FeatureIds, Is.EqualTo(new[] { Features.Aliens, Features.AlienSquad }));
-            Assert.That(moment.PageCount, Is.EqualTo(C.Feature(Features.Aliens).Intro.Count + C.Feature(Features.AlienSquad).Intro.Count));
-            moment.ShowPage(moment.PageCount - 2);
-            Assert.That(moment.Root.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "StepText").text, Does.Contain("join your runs"));
-            moment.ShowPage(moment.PageCount - 1);
+            // one banner, one sentence (owner, 2026-12-01): the group says its first member's line
+            Assert.That(moment.Root.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "UnlockLine").text, Is.EqualTo("Unlocked Aliens"));
+            Assert.That(moment.CanOpen, Is.True);
             moment.Claim();
             Assert.That(S.Onboarding.Celebrated, Does.Contain(Features.AlienSquad));
             Assert.That(_f.App.Router.Current, Is.InstanceOf<AliensScreen>());

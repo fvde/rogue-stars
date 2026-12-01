@@ -8,6 +8,7 @@ using RogueStars.Rules.Systems;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using RogueStars.UI;
 
 namespace RogueStars.Client.Screens
 {
@@ -39,12 +40,15 @@ namespace RogueStars.Client.Screens
         public IReadOnlyList<string> FeatureIds => _ids;
         public bool IsReplay => _replay;
         public int Page => _page;
-        public int PageCount => _pages.Count;
-        public bool OnLastPage => _page >= _pages.Count - 1;
+        /// <summary>The replay's panels; the unlock moment itself is one banner (one page).</summary>
+        public int PageCount => _replay ? _pages.Count : 1;
+        public bool OnLastPage => !_replay || _page >= _pages.Count - 1;
+        /// <summary>True when the banner's button opens the feature ("Check it out"); false = "Got it" (nothing to open: run content).</summary>
+        public bool CanOpen { get; private set; }
         public override string Title => _replay ? "How it works" : "New unlock";
         public override float HeaderHeight => 0;
         public override bool ShowBack => false;
-        public override float FooterHeight => 360;
+        public override float FooterHeight => _replay ? 360 : 0; // the unlock banner carries its own button
         /// <summary>The single guided action of the last panel (null on earlier panels and in a replay).</summary>
         public Button Action { get; private set; }
 
@@ -76,6 +80,7 @@ namespace RogueStars.Client.Screens
         protected override void Build(RectTransform body)
         {
             CollectPages();
+            if (!_replay) { BuildBanner(body); return; }
             var def = Primary;
             var names = new List<string>();
             foreach (var id in _ids) { var f = Content.Feature(id); if (f != null) names.Add(f.Name); }
@@ -122,6 +127,94 @@ namespace RogueStars.Client.Screens
                 skip.name = "IntroSkip";
                 var next = HubKit.RoundButton(row, "NEXT", Next, HubKit.Gold, HubKit.OrangeInk, 520, 150, 52);
                 next.name = "IntroNext";
+            }
+        }
+
+        /// <summary>
+        /// The unlock moment (owner, 2026-12-01): one banner — the worm banner with the feature's one sentence ("Unlocked a second
+        /// dice"), the unlock gift under it — and one button: "Check it out" opens the feature, "Got it" (run content: nothing to
+        /// open) just closes. Both claim the celebration.
+        /// </summary>
+        private void BuildBanner(RectTransform body)
+        {
+            var def = Primary;
+            // on the whole screen, not in the (scrolling, content-sized) body
+            var old = Root.Find("UnlockBanner");
+            if (old != null) Ui.DestroyGo(old.gameObject); // a rebuild replaces it
+            var stage = Ui.Rect(Root, "UnlockBanner");
+            Ui.Stretch(stage);
+
+            const float w = 960, bw = 600, bh = 150;
+            float h = KitRun.Height(KitRun.LevelUp, w);
+            // one unit (owner, 2026-12-01): the banner with its button tucked under the bottom rim, on an animated glow
+            var unit = Ui.Rect(stage, "Unit");
+            unit.anchorMin = unit.anchorMax = unit.pivot = new Vector2(0.5f, 0.5f);
+            unit.sizeDelta = new Vector2(w, h + bh * 0.7f);
+            unit.anchoredPosition = new Vector2(0, 60);
+
+            var glow = Ui.Panel(unit, new Color(0.7f, 0.35f, 1f, 0.9f), "Glow");
+            glow.sprite = ScreenArt.Glow(); glow.raycastTarget = false;
+            var grt = glow.rectTransform;
+            grt.anchorMin = grt.anchorMax = new Vector2(0.5f, 0.5f);
+            grt.sizeDelta = new Vector2(w * 1.5f, h * 2.6f);
+            grt.anchoredPosition = new Vector2(0, bh * 0.35f);
+            UiPulse.On(glow, 0.1f, 1.8f, 0.35f);
+            var core = Ui.Panel(unit, new Color(0.4f, 0.9f, 1f, 0.6f), "GlowCore");
+            core.sprite = ScreenArt.Glow(); core.raycastTarget = false;
+            var crt = core.rectTransform;
+            crt.anchorMin = crt.anchorMax = new Vector2(0.5f, 0.5f);
+            crt.sizeDelta = new Vector2(w * 1.1f, h * 1.5f);
+            crt.anchoredPosition = new Vector2(0, bh * 0.35f);
+            UiPulse.On(core, 0.14f, 1.1f, 0.3f);
+
+            var holder = Ui.Rect(unit, "Banner");
+            holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(0.5f, 1f);
+            holder.sizeDelta = new Vector2(w, h);
+            holder.anchoredPosition = Vector2.zero;
+            var img = holder.gameObject.AddComponent<Image>();
+            img.raycastTarget = false;
+            var line = KitLabel.Label(holder, def?.BannerLine ?? "", 64, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "UnlockLine", false);
+            if (!KitRun.Banner(img, KitRun.LevelUp, line, 34))
+            {
+                img.color = HubKit.Cyan; // the art is missing: a plain plate
+                Ui.Stretch(line.rectTransform, 40, 20, 40, 20);
+            }
+
+            var entry = HubLayout.UnlockAction(_ids[0]);
+            CanOpen = def != null && !def.RunContent && ScreenCatalog.Find(entry.ScreenId) != null;
+            string label = CanOpen ? "Check it out" : "Got it";
+            System.Action act = CanOpen ? (System.Action)Claim : Dismiss;
+            Action = RSControls.Available
+                ? RSControls.Button(unit, label, act, CanOpen ? RSColor.Green : RSColor.Blue, bw, bh, true, null, 58, "UnlockAction").Button
+                : HubKit.RoundButton(unit, label, act, HubKit.Cyan, HubKit.CyanInk, bw, bh, 50);
+            Action.name = "UnlockAction";
+            var art = (RectTransform)Action.transform;
+            var le = Action.GetComponent<LayoutElement>(); if (le != null) le.ignoreLayout = true;
+            art.anchorMin = art.anchorMax = art.pivot = new Vector2(0.5f, 0f);
+            art.sizeDelta = new Vector2(bw, bh);
+            art.anchoredPosition = Vector2.zero; // its top overlaps the banner's bottom rim
+            art.SetAsLastSibling();
+            UiTween.PopIn(unit, 0.25f);
+
+            var rewards = new List<Reward>();
+            foreach (var id in _ids)
+            {
+                var f = Content.Feature(id);
+                if (f == null) continue;
+                rewards.AddRange(f.UnlockRewards);
+                rewards.AddRange(f.UnlockGrants);
+                rewards.AddRange(RewardGate.ReleasedAt(State, id)); // what was kept for this feature until now (GDD §13)
+            }
+            if (rewards.Count > 0)
+            {
+                var row = Ui.Row(stage, 70, 16, null, 0, "Rewards");
+                var rrt = (RectTransform)row.transform;
+                rrt.anchorMin = rrt.anchorMax = rrt.pivot = new Vector2(0.5f, 0.5f);
+                rrt.sizeDelta = new Vector2(w, 70);
+                rrt.anchoredPosition = new Vector2(0, 60 - unit.sizeDelta.y / 2 - 80);
+                row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+                foreach (var chip in Fmt.RewardChips(rewards, Content))
+                    HubKit.Chip(row, chip, HubKit.Ink, HubKit.Card, -1, 64, "Reward");
             }
         }
 

@@ -150,21 +150,12 @@ namespace RogueStars.Client.Tests
             _f.App.Router.Push(new UnlockScreen(new System.Collections.Generic.List<string> { Features.Parts }));
             var moment = _f.App.Router.Current as UnlockScreen;
             Assert.That(moment, Is.Not.Null, "full-screen unlock moment");
-            Assert.That(Named(moment.Root, "FeatureName").text, Is.EqualTo("Parts"));
-            // the intro panels first (GDD §16): one line, art and an animation each, NEXT to go on
-            Assert.That(moment.PageCount, Is.EqualTo(C.Feature(Features.Parts).Intro.Count));
-            Assert.That(Named(moment.Root, "StepText").text, Is.EqualTo(C.Feature(Features.Parts).Intro[0].Text));
-            for (int i = 1; i < moment.PageCount; i++)
-            {
-                moment.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "IntroNext").onClick.Invoke();
-                Assert.That(Named(moment.Root, "StepText").text, Is.EqualTo(C.Feature(Features.Parts).Intro[i].Text));
-            }
-            Assert.That(moment.OnLastPage, Is.True);
-            Assert.That(Named(moment.Root, "Description").text, Is.EqualTo(C.Feature(Features.Parts).Description));
+            // one banner, one sentence, the gift under it and one button (owner, 2026-12-01)
+            Assert.That(Named(moment.Root, "UnlockLine").text, Is.EqualTo("Unlocked Parts"));
             Assert.That(moment.Root.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text == "+20 Diamonds"), Is.True, "reward shown");
             var actions = moment.Root.GetComponentsInChildren<Button>(true);
-            Assert.That(actions.Length, Is.EqualTo(1), "one guided action");
-            Assert.That(actions[0].GetComponentInChildren<TMP_Text>().text, Is.EqualTo("EQUIP YOUR PARTS"));
+            Assert.That(actions.Length, Is.EqualTo(1), "one button");
+            Assert.That(actions[0].GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Check it out"));
 
             long dia = S.Wallet.Get(Currencies.Diamonds);
             actions[0].onClick.Invoke();
@@ -323,40 +314,27 @@ namespace RogueStars.Client.Tests
             Assert.That(Hub.ShowPendingUnlock(), Is.True);
             var moment = (UnlockScreen)_f.App.Router.Current;
             Assert.That(moment.FeatureIds, Is.EqualTo(new[] { Features.BiomassFarm }));
-            Assert.That(Named(moment.Root, "Kicker").text, Is.EqualTo("NEW UNLOCK"));
-            Assert.That(moment.Action, Is.Null, "the guided action waits on the last panel");
-            moment.ShowPage(moment.PageCount - 1);
-            Assert.That(moment.Action.GetComponentInChildren<TMP_Text>().text, Is.EqualTo("BUILD THE FARM"));
-            Assert.That(Named(moment.Root, "TeaserText").text, Is.EqualTo("3 more levels to the next feature"));
+            Assert.That(Named(moment.Root, "UnlockLine").text, Is.EqualTo("Unlocked the City"));
+            Assert.That(moment.Action.GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Check it out"));
             moment.Claim();
             Assert.That(_f.App.Router.Current, Is.InstanceOf<CityScreen>());
             Assert.That(S.Onboarding.Celebrated, Does.Contain(Features.BiomassFarm));
         }
 
         [Test]
-        public void RunContentUnlock_IntroPanels_NextAndSkip_ThenPlay()
+        public void RunContentUnlock_IsABanner_GotItClosesIt()
         {
             Unlock(Features.Parts);
             Celebrated(Features.Parts);
             Unlock(Features.RunSignatures);
             Assert.That(Hub.ShowPendingUnlock(), Is.True);
             var moment = (UnlockScreen)_f.App.Router.Current;
-            var intro = C.Feature(Features.RunSignatures).Intro;
-            Assert.That(Named(moment.Root, "Kicker").text, Is.EqualTo("NEW IN YOUR RUNS"));
-            Assert.That(Named(moment.Root, "FeatureName").text, Is.EqualTo("Signatures"));
-            Assert.That(moment.PageCount, Is.EqualTo(intro.Count));
-            Assert.That(moment.Root.GetComponentsInChildren<Image>(true).Count(i => i.name.StartsWith("Dot:")), Is.EqualTo(intro.Count));
-            Assert.That(moment.Root.GetComponentsInChildren<RectTransform>(true).Any(t => t.name == "IntroArt"), Is.True, "an art slot");
-            Assert.That(moment.Root.GetComponentInChildren<RogueStars.Client.World.IntroAnimator>(true).Kind, Is.EqualTo(intro[0].Anim));
-            moment.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "IntroNext").onClick.Invoke();
-            Assert.That(Named(moment.Root, "StepText").text, Is.EqualTo(intro[1].Text));
-            moment.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "IntroNext").onClick.Invoke();
-            moment.ShowPage(moment.PageCount - 1);
-            Assert.That(moment.OnLastPage, Is.True);
-            Assert.That(moment.Action.GetComponentInChildren<TMP_Text>().text, Is.EqualTo("PLAY"));
-            moment.Claim();
+            Assert.That(Named(moment.Root, "UnlockLine").text, Is.EqualTo("Unlocked Signature Skills"));
+            Assert.That(moment.CanOpen, Is.False, "run content: nothing to open");
+            Assert.That(moment.Action.GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Got it"));
+            moment.Action.onClick.Invoke();
             Assert.That(S.Onboarding.Celebrated, Does.Contain(Features.RunSignatures));
-            Assert.That(_f.App.Router.Current, Is.InstanceOf<PortalsScreen>());
+            Assert.That(_f.App.Router.Current, Is.InstanceOf<HubScreen>(), "acknowledged: back to the hub");
         }
 
         [Test]
@@ -380,16 +358,15 @@ namespace RogueStars.Client.Tests
         [Test]
         public void SkippingTheMoment_DismissesItForGood_ButTheHelpButtonStillReplaysIt()
         {
-            // Q7: SKIP on any panel dismisses the moment permanently (no feature opened); "?" still replays the intro
+            // Q7: dismissing the moment (back) is permanent (no feature opened); "?" still replays the intro
             Unlock(Features.Parts);
             Assert.That(Hub.ShowPendingUnlock(), Is.True);
             Assert.That(_f.App.Router.Current, Is.InstanceOf<StoryScreen>(), "the parts discovery");
             _f.App.Router.Pop();
             _f.App.Router.Push(new UnlockScreen(new System.Collections.Generic.List<string> { Features.Parts }));
             var moment = (UnlockScreen)_f.App.Router.Current;
-            Assert.That(moment.PageCount, Is.GreaterThan(1));
-            moment.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "IntroSkip").onClick.Invoke();
-            Assert.That(_f.App.Router.Current, Is.InstanceOf<HubScreen>(), "skip closes the moment, it does not open the feature");
+            moment.Dismiss();
+            Assert.That(_f.App.Router.Current, Is.InstanceOf<HubScreen>(), "dismissing closes the moment, it does not open the feature");
             Assert.That(S.Onboarding.Celebrated, Does.Contain(Features.Parts));
             Hub.Frame(0.1f);
             Assert.That(_f.App.Router.Current, Is.InstanceOf<HubScreen>(), "not reopened");

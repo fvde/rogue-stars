@@ -19,8 +19,8 @@ using UnityEngine.UI;
 namespace RogueStars.Client.PlayTests
 {
     /// <summary>
-    /// GDD §16 level unlocks in play mode: the tutorial run's coach marks (roll, pick a skill, the boss), two unlock screens
-    /// with their animated intro panels (Shops: tap, Two Dice: spin) and the Laboratory's "?" replay; lu_*.png at
+    /// GDD §16 level unlocks in play mode: the tutorial run's coach marks (roll, pick a skill, the boss), two unlock banners
+    /// (Signatures, Two Dice: one sentence each) and the Laboratory's "?" replay with its animated intro panels; lu_*.png at
     /// 1080 × 2400 into $ROGUESTARS_SHOTS_DIR (or client/RogueStars/Screenshots/unlocks, git-ignored). Checks the flow too:
     /// the panels animate (the art moves between two frames), the replay claims nothing. Needs a graphics device: run
     /// WITHOUT -nographics (<c>-testFilter LevelUnlocksShowcaseTests</c>).
@@ -99,21 +99,10 @@ namespace RogueStars.Client.PlayTests
             if (!(_app.Router.Current is UnlockScreen)) Assert.That(hub.ShowPendingUnlock(), Is.True); // the hub opens it by itself
             var moment = (UnlockScreen)_app.Router.Current;
             Assert.That(moment.FeatureIds, Is.EqualTo(new[] { Features.RunSignatures }));
-            var art = moment.Root.GetComponentsInChildren<Image>(true).First(i => i.name == "IntroArt").rectTransform;
-            Vector2 a0 = art.anchoredPosition;
+            // the unlock moment is one banner with one sentence (owner, 2026-12-01); run content says "Got it"
             yield return Wait(0.45f);
-            yield return Shot("lu_unlock_signatures_1");
-            Assert.That(Vector2.Distance(a0, art.anchoredPosition), Is.GreaterThan(1), "the shop hops (bounce)");
-            Click("IntroNext");
-            yield return Wait(0.9f);
-            yield return Shot("lu_unlock_signatures_2");
-            Click("IntroNext");
-            Assert.That(moment.OnLastPage, Is.True);
-            var hand = moment.Root.GetComponentsInChildren<Image>(true).First(i => i.name == "Hand").rectTransform;
-            Vector2 h0 = hand.anchoredPosition;
-            yield return Wait(0.25f); // mid-press (a tap takes 1.4 s)
-            Assert.That(Vector2.Distance(h0, hand.anchoredPosition), Is.GreaterThan(1), "the hand taps");
-            yield return Shot("lu_unlock_signatures_3_last");
+            yield return Shot("lu_unlock_signatures_banner");
+            Assert.That(moment.CanOpen, Is.False);
             moment.Claim();
             yield return Wait(0.3f);
 
@@ -127,13 +116,8 @@ namespace RogueStars.Client.PlayTests
             if (!(_app.Router.Current is UnlockScreen)) Assert.That(hub.ShowPendingUnlock(), Is.True); // the hub opens it by itself
             moment = (UnlockScreen)_app.Router.Current;
             Assert.That(moment.FeatureIds, Is.EqualTo(new[] { Features.RunTwoDice }));
-            yield return Wait(0.7f);
-            var dice = moment.Root.GetComponentsInChildren<Image>(true).First(i => i.name == "IntroArt").rectTransform;
-            Assert.That(Mathf.Abs(Mathf.DeltaAngle(0, dice.localEulerAngles.z)), Is.GreaterThan(5), "the dice turn");
-            yield return Shot("lu_unlock_two_dice_1");
-            moment.ShowPage(moment.PageCount - 1);
-            yield return Wait(0.6f);
-            yield return Shot("lu_unlock_two_dice_last");
+            yield return Wait(0.45f);
+            yield return Shot("lu_unlock_two_dice_banner");
             moment.Claim();
             yield return Wait(0.3f);
 

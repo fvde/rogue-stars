@@ -122,6 +122,12 @@ namespace RogueStars.Rules.Content
         /// (the level's own content fields carry it, ContentDb.Campaign).
         /// </summary>
         public bool RunContent;
+        /// <summary>
+        /// The unlock banner's one sentence ("Unlocked a second dice"; owner, 2026-12-01: short, one sentence). Null = "Unlocked " + <see cref="Name"/>.
+        /// </summary>
+        public string Banner;
+        /// <summary>The unlock banner's sentence (<see cref="Banner"/> or "Unlocked " + the name).</summary>
+        public string BannerLine => string.IsNullOrEmpty(Banner) ? "Unlocked " + Name : Banner;
         /// <summary>ArtCatalog key of the unlock screen's big art (<c>Art/Intro/&lt;Art&gt;</c>, drawn fallback).</summary>
         public string Art;
         /// <summary>The explainer (2–4 panels) of the unlock screen; the feature's "?" button replays it.</summary>
@@ -300,6 +306,24 @@ namespace RogueStars.Rules.Content
                 R(Features.BiomePrefix + b.Id, b.Name, at - 1, "New biome next level: " + b.Name + ", where " + SkillText.WeatherName(b.Boost) + " hits +" + Campaign.WeatherBoostPct + "%.");
             }
             BuildFeatureIntros();
+            // the unlock banners' sentences (owner, 2026-12-01); the rest say "Unlocked " + the name
+            var banners = new Dictionary<string, string>
+            {
+                [Features.RunSignatures] = "Unlocked Signature Skills", [Features.RunMiniboss] = "Unlocked minibosses",
+                [Features.RunTwoDice] = "Unlocked a second dice", [Features.RunCampfire] = "Unlocked campfires",
+                [Features.AutoRoll] = "Unlocked auto roll", [Features.RunMinigames] = "Unlocked the Alien Arcade",
+                [Features.Laboratory] = "Unlocked the Laboratory", [Features.GrainFarm] = "Unlocked the Grain Farm",
+                [Features.OreMine] = "Unlocked the Ore Mine", [Features.Breeding] = "Unlocked breeding",
+                [Features.Arena] = "Unlocked the Arena", [Features.SeasonPass] = "Unlocked the Season Pass",
+                [Features.Overcharged] = "Unlocked Overcharged levels", [Features.Burrow] = "Unlocked the Burrow",
+                [Features.Forge] = "Unlocked the Forge", [Features.DarkSide] = "Unlocked the Dark Side",
+                [Features.BiomassFarm] = "Unlocked the City", [Features.AlienSquad] = "Unlocked the Launch Pod",
+            };
+            foreach (var f in FeatureOrder)
+            {
+                if (banners.TryGetValue(f.Id, out var line)) f.Banner = line;
+                else if (f.Id.StartsWith(Features.BiomePrefix, StringComparison.Ordinal)) f.Banner = "Unlocked a new biome: " + f.Name;
+            }
 
             void T(string id, string name, string after, string feature, long diamonds = 0)
             {

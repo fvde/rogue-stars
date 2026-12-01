@@ -47,12 +47,12 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void EveryFeature_UnlockScreen_ShowsEachPanel_ThenTheGuidedAction()
+        public void EveryFeature_HelpReplay_ShowsEachPanel_ThenGotIt()
         {
             foreach (var f in C.FeatureOrder)
             {
                 Unlock(f.Id);
-                var screen = new UnlockScreen(new List<string> { f.Id });
+                var screen = UnlockScreen.Replay(f.Id);
                 _f.App.Router.Push(screen);
                 Assert.That(screen.PageCount, Is.EqualTo(f.Intro.Count), f.Id);
                 for (int p = 0; p < screen.PageCount; p++)
@@ -68,18 +68,34 @@ namespace RogueStars.Client.Tests
                     if (anim.Kind == IntroAnim.Count) Assert.That(anim.Counter, Is.Not.Null);
                     if (anim.Kind == IntroAnim.Fill) Assert.That(anim.Fill, Is.Not.Null);
                     anim.Apply(anim.Kind, 0.7f); // a mid-animation pose never throws
-                    if (p < screen.PageCount - 1)
-                    {
-                        Assert.That(screen.Action, Is.Null);
-                        Assert.That(Btn(screen.Root, "IntroNext"), Is.Not.Null);
-                    }
+                    if (p < screen.PageCount - 1) Assert.That(Btn(screen.Root, "IntroNext"), Is.Not.Null);
                 }
                 Assert.That(screen.OnLastPage, Is.True);
-                Assert.That(screen.Action, Is.Not.Null, f.Id + ": the guided action");
-                Assert.That(screen.Action.GetComponentInChildren<TMP_Text>().text, Is.EqualTo(HubLayout.UnlockAction(f.Id).Label));
-                Assert.That(ScreenCatalog.Find(HubLayout.UnlockAction(f.Id).ScreenId), Is.Not.Null, f.Id + ": the action opens a screen");
+                Assert.That(Btn(screen.Root, "IntroDone"), Is.Not.Null, f.Id);
                 _f.App.Router.Pop();
             }
+        }
+
+        /// <summary>The unlock moment is one banner with one sentence (owner, 2026-12-01): "Check it out" opens the feature, run content says "Got it".</summary>
+        [Test]
+        public void EveryFeature_UnlockMoment_IsOneBanner_WithOneButton()
+        {
+            foreach (var f in C.FeatureOrder)
+            {
+                Unlock(f.Id);
+                var screen = new UnlockScreen(new List<string> { f.Id });
+                _f.App.Router.Push(screen);
+                Assert.That(screen.PageCount, Is.EqualTo(1), f.Id);
+                Assert.That(Named(screen.Root, "UnlockLine").text, Is.EqualTo(f.BannerLine), f.Id);
+                Assert.That(f.BannerLine, Does.StartWith("Unlocked "), f.Id);
+                Assert.That(f.BannerLine, Does.Not.Contain("."), f.Id + ": one short sentence");
+                Assert.That(screen.CanOpen, Is.EqualTo(!f.RunContent), f.Id + ": every feature outside the runs has a screen to open");
+                Assert.That(screen.Action, Is.Not.Null, f.Id);
+                Assert.That(screen.Action.GetComponentInChildren<TMP_Text>().text, Is.EqualTo(screen.CanOpen ? "Check it out" : "Got it"), f.Id);
+                _f.App.Router.Pop();
+            }
+            Assert.That(C.Feature(Features.RunTwoDice).BannerLine, Is.EqualTo("Unlocked a second dice"));
+            Assert.That(C.Feature(Features.Heroes).BannerLine, Is.EqualTo("Unlocked Heroes"));
         }
 
         [Test]
