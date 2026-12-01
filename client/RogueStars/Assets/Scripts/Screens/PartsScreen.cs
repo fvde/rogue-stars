@@ -28,7 +28,7 @@ namespace RogueStars.Client.Screens
         protected override void Build(RectTransform body)
         {
             Part(body, "tabs", K(Tab), b => Ui.TabBar(b, Tabs, Tab, i => { Tab = i; Refresh(); }, 76));
-            if (Tab == 1) { Part(body, "runes", VersionKey(Session.IsUnlocked(Features.Runes)), Runes); return; }
+            if (Tab == 1) { Runes(body); return; } // keyed parts inside (in-place updates)
             BuildInventory(body, "Parts");
         }
     }

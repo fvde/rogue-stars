@@ -53,6 +53,12 @@ namespace RogueStars.Client.Tests
 
         private void GrantCurrency(string id, long amount) => _f.Service.DevGrant(new[] { Reward.Cur(id, amount) });
 
+        private PartsScreen OpenParts()
+        {
+            _f.App.Router.Push(new PartsScreen());
+            return (PartsScreen)_f.App.Router.Current;
+        }
+
         private WormScreen OpenWorm()
         {
             _f.App.Open("worm");
@@ -100,10 +106,10 @@ namespace RogueStars.Client.Tests
             Assert.That(worm.TopCurrencies, Is.EqualTo(new[] { Currencies.Ore, Currencies.Metal, Currencies.Diamonds }));
             Assert.That(Child(worm.Root, "Power").GetComponent<TMP_Text>().text, Is.EqualTo(Fmt.Num(_f.App.Session.Engine.BuildLoadout(S, _f.App.Session.NowMs).Power)));
             foreach (var st in new[] { StatId.Hp, StatId.Atk, StatId.Def }) Assert.That(Child(worm.Root, "StatBar:" + st), Is.Not.Null);
-            foreach (var f in new[] { "talents", "runes", "mounts", "laboratory" }) Assert.That(Named(worm.Root, "Feature:" + f), Is.Not.Null, f);
+            foreach (var f in new[] { "heroes", "runes", "mounts", "laboratory" }) Assert.That(Named(worm.Root, "Feature:" + f), Is.Not.Null, f);
             foreach (var t in new[] { "Parts", "Levels", "Stats" }) Assert.That(Named(worm.Root, "Tab:" + t), Is.Not.Null, t);
             Assert.That(Named(worm.Root, "SortToggle"), Is.Not.Null);
-            Assert.That(Named(worm.Root, "FeedSpares"), Is.Not.Null);
+            Assert.That(Named(worm.Root, "FeedSpares"), Is.Null, "feeding is the forge's (the Parts screen), not the Worm's (owner, 2026-12-01)");
             Assert.That(Named(worm.Root, "Tab:worm"), Is.Not.Null, "the board nav");
             Assert.That(Child(worm.Root, "BackButton"), Is.Null, "a main tab: no back button");
         }
@@ -141,7 +147,7 @@ namespace RogueStars.Client.Tests
         public void Sheet_CommonSpare_EquipLevelLockFeed_NoClimbNoAwaken()
         {
             var uid = Grant("c_head_keen", PartRarity.Common, 1)[0];
-            var worm = OpenWorm();
+            var worm = OpenParts(); // Feed lives on the Parts screen (the forge's)
             worm.Detail(uid);
             Assert.That(Child(Modal, "Modal:PartDetail"), Is.Not.Null);
             Assert.That(Named(Modal, "Equip:Head"), Is.Not.Null);
@@ -265,7 +271,7 @@ namespace RogueStars.Client.Tests
             var mythic = Grant(Crown, PartRarity.Mythic, 1)[0];
             var worn = Grant("e_head_swift", PartRarity.Epic, 1)[0];
             Equip(worn, PartSlot.Head);
-            var worm = OpenWorm();
+            var worm = OpenParts(); // Feed lives on the Parts screen (the forge's)
             Named(worm.Root, "FeedSpares").onClick.Invoke();
             Assert.That(Child(Modal, "Modal:Feed"), Is.Not.Null);
             // default: every spare Common and Rare; locked, worn and Mythic parts are never offered
@@ -298,7 +304,7 @@ namespace RogueStars.Client.Tests
             var target = Grant(Blaster, PartRarity.MythicS, 1)[0];
             var spares = new List<string> { Grant(Crown, PartRarity.Mythic, 1)[0], Grant("myth_rimeguard_plate", PartRarity.Mythic, 1)[0], Grant("myth_storm_coil", PartRarity.Mythic, 1)[0], Grant(Cannon, PartRarity.Mythic, 1)[0] };
             GrantCurrency(Currencies.Ore, C.PartsConfig.ReplicateOre);
-            var worm = OpenWorm();
+            var worm = OpenParts(); // Feed lives on the Parts screen (the forge's)
             Named(worm.Root, "FeedSpares").onClick.Invoke();
             Named(Modal, "FeedTab:replicator").onClick.Invoke();
             Assert.That(Named(Modal, "Replicate:" + target), Is.Not.Null, "one tile per owned Mythic");
@@ -416,12 +422,14 @@ namespace RogueStars.Client.Tests
             Assert.That(worm.ShownParts[0], Is.EqualTo(leg));
             var guardIdx = guards.Select(u => worm.ShownParts.IndexOf(u)).OrderBy(i => i).ToList();
             Assert.That(guardIdx.Last() - guardIdx.First(), Is.EqualTo(2), "the copies sit side by side");
-            // the Feed sheet offers each Common copy on its own; feeding drops exactly those tiles
-            Named(worm.Root, "FeedSpares").onClick.Invoke();
-            var fed = worm.FeedSelection.ToList();
+            // the Feed sheet (the Parts screen's: the forge) offers each Common copy on its own; feeding drops exactly those tiles
+            var parts = OpenParts();
+            Named(parts.Root, "FeedSpares").onClick.Invoke();
+            var fed = parts.FeedSelection.ToList();
             Assert.That(fed, Is.SupersetOf(commons));
             foreach (var uid in commons) Assert.That(Named(Modal, "FeedPart:" + uid), Is.Not.Null, uid);
             Named(Modal, "FeedConfirm").onClick.Invoke();
+            _f.App.Router.Pop();
             worm.Refresh();
             Assert.That(worm.ShownParts, Is.EquivalentTo(spares.Except(fed)));
             Assert.That(worm.ShownParts, Is.SupersetOf(guards));
@@ -435,15 +443,44 @@ namespace RogueStars.Client.Tests
             Named(worm.Root, "Tab:Stats").onClick.Invoke();
             Assert.That(worm.CurrentTab, Is.EqualTo(WormScreen.WormTab.Stats));
             Assert.That(Child(worm.Root, "StatsPanel"), Is.Not.Null);
-            Named(worm.Root, "Feature:talents").onClick.Invoke();
+            // every stat in the tab, by group (no stat-sheet button: owner, 2026-12-01)
+            Assert.That(Child(worm.Root, "StatsCard:Core"), Is.Not.Null);
+            Assert.That(Child(worm.Root, "Stat:" + StatId.Atk), Is.Not.Null);
+            Assert.That(Child(worm.Root, "StatSheetButton"), Is.Null);
+            Named(worm.Root, "Tab:Levels").onClick.Invoke();
             Assert.That(worm.CurrentTab, Is.EqualTo(WormScreen.WormTab.Levels));
             Assert.That(Child(worm.Root, "LevelsPanel"), Is.Not.Null);
             Assert.That(worm.TopCurrencies[1], Is.EqualTo(Currencies.Biomass));
-            Named(worm.Root, "StatSheetButton").onClick.Invoke();
-            Assert.That(Child(Modal, "Modal:StatSheet"), Is.Not.Null);
-            Ui.Clear(Modal);
+            Named(worm.Root, "Feature:heroes").onClick.Invoke();
+            Assert.That(_f.App.Router.Current, Is.InstanceOf<HeroesScreen>(), "heroes are managed from the Worm (owner, 2026-12-01)");
+            _f.App.Router.Pop();
+            worm = (WormScreen)_f.App.Router.Current;
             Named(worm.Root, "Feature:laboratory").onClick.Invoke();
             Assert.That(_f.App.Router.Current, Is.InstanceOf<LaboratoryScreen>());
+        }
+
+        /// <summary>The rune inventory (owner, 2026-12-01): the parts inventory's grid of rarity tiles; Merge merges every full group of three.</summary>
+        [Test]
+        public void Runes_AreATileGrid_AndMergeTurnsThreeIntoOne()
+        {
+            S.Onboarding.Unlocked[Features.Runes] = _f.Service.NowMs;
+            var defId = C.PartsConfig.Runes.Keys.First();
+            var uids = new List<string>();
+            for (int i = 0; i < 3; i++)
+            {
+                var uid = "rune_test_" + i;
+                S.Parts.Runes[uid] = new RuneItem { Uid = uid, DefId = defId, Rarity = 0 };
+                uids.Add(uid);
+            }
+            _f.App.Router.Push(new PartsScreen { Tab = 1 });
+            var parts = (PartsScreen)_f.App.Router.Current;
+            foreach (var uid in uids) Assert.That(Child(parts.Root, "Rune:" + uid), Is.Not.Null, uid);
+            Assert.That(Child(parts.Root, "RuneTitle").GetComponent<TMP_Text>().text, Is.EqualTo("Runes · 3"));
+            var merge = Named(parts.Root, "MergeRunes");
+            Assert.That(merge.interactable, Is.True);
+            merge.onClick.Invoke();
+            Assert.That(S.Parts.Runes.Values.Count(r => r.DefId == defId && r.Rarity == 0), Is.EqualTo(0));
+            Assert.That(S.Parts.Runes.Values.Count(r => r.DefId == defId && r.Rarity == 1), Is.EqualTo(1));
         }
     }
 }

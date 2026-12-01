@@ -15,8 +15,8 @@ namespace RogueStars.Client.Screens
     /// <summary>
     /// Worm tab on the owner-approved board "New · worm" (UI kit v2, board px scaled to the width): navy top bar with three
     /// currencies, the parchment stage with the worm, six slot tiles (head, left arm, legs | body, right arm, tail; tap → the
-    /// part sheet, an empty slot → the spares that fit), the gold power plate with the stat-sheet button, HP / ATK / DEF bars,
-    /// the feature band (Talents, Runes, Mounts, Laboratory), the Parts | Levels | Stats tabs, the dark inventory panel of the
+    /// part sheet, an empty slot → the spares that fit), the gold power plate, HP / ATK / DEF bars,
+    /// the feature band (Heroes, Runes, Mounts, Laboratory), the Parts | Levels | Stats tabs, the dark inventory panel of the
     /// spare parts (<see cref="GearScreen"/>) or today's Levels / Stats views, and the board's nav. Updates in place.
     /// </summary>
     public sealed class WormScreen : GearScreen
@@ -25,6 +25,9 @@ namespace RogueStars.Client.Screens
             { StatId.Hp, StatId.Atk, StatId.Def, StatId.Speed, StatId.CritChance, StatId.CritDamage, StatId.Dodge, StatId.ComboChance, StatId.CounterChance, StatId.LifeSteal };
 
         public override string Title => "Worm";
+
+        /// <summary>No Feed on the Worm's inventory (owner, 2026-12-01): feeding is the forge's (the Parts screen).</summary>
+        protected override bool ShowsFeed => false;
 
         /// <summary>G1 T26: an equipped part flies from the tapped button into its slot, the slot pulses.</summary>
         public override bool OnFeedback(GameEvent e)
@@ -150,7 +153,7 @@ namespace RogueStars.Client.Screens
                     break;
                 default:
                     var statsKey = new System.Text.StringBuilder();
-                    foreach (var st in ShownStats) statsKey.Append(loadout.WormStats.Value(st)).Append(',');
+                    foreach (var g in RunStatSheet.Groups) foreach (var st in g.Stats) statsKey.Append(loadout.WormStats.Value(st)).Append(',');
                     Part(body, "stats", statsKey.ToString(), b => DarkPanel(b, "StatsPanel", p => StatsView(p, loadout)));
                     break;
             }
@@ -216,10 +219,7 @@ namespace RogueStars.Client.Screens
             KitV2.Box(stage, "power_plate", 395, 694, 373, 80, KitV2.Yellow.top, 34.7f, 6.7f, KitV2.Ink, KitV2.Yellow.bottom, "PowerPlate");
             KitV2.PowerIcon(stage, 315, 683, 101, "power_icon"); // the one power icon (also in the top bar)
             KitV2.Text(stage, Fmt.Num(loadout.Power), 420, 694, 340, 80, 48, Color.white, TextAnchor.MiddleCenter, "Power");
-            var list = KitV2.Box(stage, "list_button", 800, 699, 80, 69, KitV2.ListButton, 21.3f, 5.3f, KitV2.ListRim, null, "StatSheetButton").rectTransform;
-            // the kit's list_button is the plain beige plate (no glyph baked): the three list lines stay code-drawn
-            for (int i = 0; i < 3; i++) KitV2.Box(list, "list_line", 18, 17 + i * 13, 44, 8, KitV2.Ink, 4, 0, null, null, "Line");
-            KitV2.Tap(list, ShowStatSheet);
+            // no stat-sheet button: every stat is in the Stats tab (owner, 2026-12-01)
         }
 
         private static readonly string[] StatIcons = { "icon_hp", "icon_atk", "icon_def" };
@@ -245,8 +245,9 @@ namespace RogueStars.Client.Screens
 
         private List<Feature> FeatureEntries() => new List<Feature>
         {
-            new Feature { Id = "talents", Label = "Talents", Icon = "icon_talents", FeatureId = Features.WormLevel, Unlocked = Session.IsUnlocked(Features.WormLevel),
-                Badge = Session.IsUnlocked(Features.WormLevel) && TalentActionable(), Open = () => SetTab(WormTab.Levels), Fallback = () => RogueStars.Client.World.HudArt.Icon("exp") },
+            // Heroes in place of Talents (owner, 2026-12-01: Talents were the Levels tab twice; heroes had no screen to manage them from)
+            new Feature { Id = "heroes", Label = "Heroes", Icon = "icon_hero_event", FeatureId = Features.Heroes, Unlocked = Session.IsUnlocked(Features.Heroes),
+                Open = () => App.Open("heroes"), Fallback = () => RogueStars.Client.World.HudArt.Icon("exp") },
             new Feature { Id = "runes", Label = "Runes", Icon = "icon_runes", FeatureId = Features.Runes, Unlocked = Session.IsUnlocked(Features.Runes),
                 Open = () => App.Router.Push(new PartsScreen { Tab = 1 }), Fallback = () => ArtCatalog.SkillIcon("gen_guard") },
             new Feature { Id = "mounts", Label = "Mounts", Icon = "icon_mounts", FeatureId = Features.Mounts, Unlocked = Session.IsUnlocked(Features.Mounts),
@@ -319,28 +320,6 @@ namespace RogueStars.Client.Screens
             return false;
         }
 
-        /// <summary>The list button: every worm stat by group (Core always, the rest when not 0).</summary>
-        public void ShowStatSheet()
-        {
-            var loadout = Session.Engine.BuildLoadout(State, Now);
-            Modal("Worm stats", b => Ui.ScrollingColumn(b, 1300, col =>
-            {
-                foreach (var g in RunStatSheet.Groups)
-                {
-                    var lines = new List<StatId>();
-                    foreach (var st in g.Stats) if (g.Title == "Core" || Math.Abs(loadout.WormStats.Value(st)) > 1e-9) lines.Add(st);
-                    if (lines.Count == 0) continue;
-                    Ui.Caption(col, g.Title);
-                    foreach (var st in lines)
-                    {
-                        var row = Ui.Row(col, 44, 8, null, 0, "Stat:" + st);
-                        Ui.Size(Ui.Label(row, Fmt.StatName(st), 26, Theme.TextDim), -1, -1, 1);
-                        Ui.Label(row, StatText(st, loadout.WormStats.Value(st)), 28, Theme.Text, TextAnchor.MiddleRight);
-                    }
-                }
-            }), new ModalButton("Close", null)).Root.name = "Modal:StatSheet";
-        }
-
         /// <summary>Header portrait (W1): the equipped hero's skin, else the hero worm sprite.</summary>
         public static Sprite HeaderSprite(GameState state) =>
             RogueStars.Client.World.SummonArt.Featured(SummonEventType.Hero, state?.Heroes?.Equipped ?? "");
@@ -362,19 +341,30 @@ namespace RogueStars.Client.Screens
 
         // ---- Stats ------------------------------------------------------------------------------------------------------
 
+        /// <summary>
+        /// The Stats tab: every worm stat by group (owner, 2026-12-01: all of them here, no separate stat sheet), Core always,
+        /// the other groups' stats when they are not 0; two pills a row, each named "Stat:" + its id.
+        /// </summary>
         private void StatsView(RectTransform body, CombatLoadout loadout)
         {
-            var card = Kit.Card(body, KitTone.Card, 20, 12, "StatsCard");
-            for (int i = 0; i < ShownStats.Length; i += 2)
+            foreach (var g in RunStatSheet.Groups)
             {
-                var row = Ui.Row(card, 110, 14, null, 0, "StatRow");
-                for (int j = i; j < Mathf.Min(i + 2, ShownStats.Length); j++)
+                var stats = new List<StatId>();
+                foreach (var st in g.Stats) if (g.Title == "Core" || Math.Abs(loadout.WormStats.Value(st)) > 1e-9) stats.Add(st);
+                if (stats.Count == 0) continue;
+                var card = Kit.Card(body, KitTone.Card, 20, 12, "StatsCard:" + g.Title);
+                Kit.Title(card, g.Title, 34, Theme.Gold, TextAnchor.MiddleLeft, "Group");
+                for (int i = 0; i < stats.Count; i += 2)
                 {
-                    var one = new List<(string key, string abbr, Color color, string value)> { StatEntry(ShownStats[j], loadout.WormStats.Value(ShownStats[j])) };
-                    var cell = Ui.Column(row, 2, 0, null, "StatCell");
-                    Ui.Size(cell, 440, 100, 1);
-                    Kit.StatPills(cell, one);
-                    Ui.Label(cell, Fmt.StatName(ShownStats[j]), 20, Theme.TextDim, TextAnchor.MiddleLeft, "StatName");
+                    var row = Ui.Row(card, 110, 14, null, 0, "StatRow");
+                    for (int j = i; j < Mathf.Min(i + 2, stats.Count); j++)
+                    {
+                        var one = new List<(string key, string abbr, Color color, string value)> { StatEntry(stats[j], loadout.WormStats.Value(stats[j])) };
+                        var cell = Ui.Column(row, 2, 0, null, "Stat:" + stats[j]);
+                        Ui.Size(cell, 440, 100, 1);
+                        Kit.StatPills(cell, one);
+                        Ui.Label(cell, Fmt.StatName(stats[j]), 20, Theme.TextDim, TextAnchor.MiddleLeft, "StatName");
+                    }
                 }
             }
         }

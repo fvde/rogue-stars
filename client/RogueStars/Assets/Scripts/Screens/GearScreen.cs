@@ -24,6 +24,12 @@ namespace RogueStars.Client.Screens
     /// </summary>
     public abstract class GearScreen : UiScreen
     {
+        /// <summary>
+        /// The Feed / Replicator tools (inventory header button, part sheet button): the forge's work (owner, 2026-12-01: off
+        /// the Worm's inventory; the Parts screen the Forge opens keeps them).
+        /// </summary>
+        protected virtual bool ShowsFeed => true;
+
         private GearSort _sort = GearSort.Best;
 
         // climb / Replicator picker
@@ -93,7 +99,7 @@ namespace RogueStars.Client.Screens
             wrap.GetComponent<KitDesignFit>().SetDesignHeight(designH);
             var design = (RectTransform)wrap.Find("Design");
 
-            int feedable = PartPlanner.Feedable(State, Content, Locks).Count;
+            int feedable = ShowsFeed ? PartPlanner.Feedable(State, Content, Locks).Count : 0;
             Part(design, "inv:head", K(title, list.Count, _sort, feedable), d =>
             {
                 KitV2.Box(d, "grid_edge", 0, 0, 1080, 8, KitV2.Ink, 1, 0, null, null, "PanelEdge");
@@ -102,8 +108,11 @@ namespace RogueStars.Client.Screens
                 KitV2.SmallButton(d, "button_small_blue", 27, 29, 213, 85, KitV2.Blue, GearGuide.SortLabel(_sort), () => SetSort(GearGuide.NextSort(_sort)), "SortToggle");
                 var t = KitV2.Text(d, title + " · " + list.Count, 250, 43, 600, 59, 53.3f, Color.white, TextAnchor.MiddleCenter, "InventoryTitle");
                 KitFit.On(t, 28);
-                var feed = KitV2.SmallButton(d, "button_small_yellow", 874, 29, 179, 85, KitV2.Yellow, "Feed", OpenFeed, "FeedSpares");
-                if (feedable > 0) KitV2.Badge((RectTransform)feed.transform, "FeedBadge");
+                if (ShowsFeed)
+                {
+                    var feed = KitV2.SmallButton(d, "button_small_yellow", 874, 29, 179, 85, KitV2.Yellow, "Feed", OpenFeed, "FeedSpares");
+                    if (feedable > 0) KitV2.Badge((RectTransform)feed.transform, "FeedBadge");
+                }
             });
 
             ShownParts.Clear();
@@ -489,7 +498,7 @@ namespace RogueStars.Client.Screens
                 bool forge = p.ForgedSlots < cfg.Forge.Count;
                 SheetButton(small, "Forge", forge ? cfg.Forge[p.ForgedSlots].Diamonds + " Diamonds" : "done", BtnPurple, () => Run(new PartForgeUnlock { Uid = uid }, _ => Reopen(uid)), forge, -1, "Forge", 80);
             }
-            if (!def.IsMythic && !slot.HasValue)
+            if (ShowsFeed && !def.IsMythic && !slot.HasValue)
                 SheetButton(small, "Feed", "+" + PartsSystem.MetalValue(Content, p) + " Metal", BtnYellow, () => Feed(uid), PartsSystem.IsFeedable(State, Content, p) && !Locks.Contains(uid), -1, "Feed", 80);
         }
 
@@ -908,24 +917,124 @@ namespace RogueStars.Client.Screens
             return (def?.Name ?? r.DefId) + " " + v;
         }
 
-        /// <summary>The rune inventory: lock, merge 3→1.</summary>
+        /// <summary>
+        /// Runes of the same kind and rarity, free to merge (not locked, not socketed), in groups of RuneMergeCount (a rune at the
+        /// top rarity never merges): every full group, in inventory order.
+        /// </summary>
+        protected List<List<string>> RuneMergeGroups()
+        {
+            var cfg = Content.PartsConfig;
+            var groups = new List<List<string>>();
+            var open = new Dictionary<string, List<string>>();
+            foreach (var r in SortedRunes())
+            {
+                if (r.Locked || !string.IsNullOrEmpty(r.SocketedIn) || r.Rarity >= (int)cfg.RuneMaxRarity) continue;
+                string key = r.DefId + "|" + r.Rarity;
+                if (!open.TryGetValue(key, out var g)) open[key] = g = new List<string>();
+                g.Add(r.Uid);
+                if (g.Count == cfg.RuneMergeCount) { groups.Add(new List<string>(g)); g.Clear(); }
+            }
+            return groups;
+        }
+
+        /// <summary>
+        /// The rune inventory (owner, 2026-12-01: the parts inventory's look): the dark panel with its header ("Runes · N", Merge
+        /// for every full group of three) and a 5-column grid of rarity tiles (the stat's icon, its value, a lock mark, a
+        /// "socketed" mark), each opening the rune's sheet (lock, merge 3).
+        /// </summary>
         protected void Runes(RectTransform body)
         {
-            if (!Session.IsUnlocked(Features.Runes)) Note(body, "Runes unlock later (" + Requirements.Describe(Content, Content.Feature(Features.Runes)?.Requires ?? new RequirementSet()) + ").");
+            bool unlocked = Session.IsUnlocked(Features.Runes);
+            if (!unlocked) Part(body, "runes:locked", "", b => Note(b, "Runes unlock later (" + Requirements.Describe(Content, Content.Feature(Features.Runes)?.Requires ?? new RequirementSet()) + ")."));
             var runes = SortedRunes();
-            if (runes.Count == 0) Note(body, "No runes yet.");
-            foreach (var r in runes)
+            int rows = Mathf.Max(1, (runes.Count + GridColumns - 1) / GridColumns);
+            float designH = Mathf.Max(PanelMinHeight, GridY + rows * GridStepY + 24);
+            var wrap = Part(body, "runes:panel", "", b =>
             {
-                var rune = r;
-                var row = Ui.Row(body, 84, 8, Color.Lerp(Theme.RarityColor((Rarity)rune.Rarity), Theme.Panel, 0.75f), 10);
-                Ui.Label(row, RuneShort(rune) + "\n<size=20>" + (Rarity)rune.Rarity + (string.IsNullOrEmpty(rune.SocketedIn) ? "" : " · socketed") + "</size>", Theme.FontSmall);
-                Ui.Button(row, rune.Locked ? "Locked" : "Lock", () => Run(new RuneLock { RuneUid = rune.Uid, Locked = !rune.Locked }), rune.Locked ? Theme.Warn : Theme.Button, 150, 70, true, 24);
-                var mates = new List<string>();
-                foreach (var o in runes)
-                    if (mates.Count < Content.PartsConfig.RuneMergeCount && o.DefId == rune.DefId && o.Rarity == rune.Rarity && !o.Locked && string.IsNullOrEmpty(o.SocketedIn)) mates.Add(o.Uid);
-                bool can = mates.Count == Content.PartsConfig.RuneMergeCount && mates.Contains(rune.Uid) && rune.Rarity < (int)Content.PartsConfig.RuneMaxRarity;
-                Ui.Button(row, "Merge 3", () => { var cmd = new RuneMerge(); cmd.RuneUids.AddRange(mates); Run(cmd); }, Theme.Accent, 170, 70, can, 24);
+                var d = KitV2.DesignBlock(b, "RunePanel", designH, out _);
+                var bg = d.gameObject.AddComponent<Image>();
+                bg.raycastTarget = false;
+                if (!KitV2.Skin(bg, "grid_panel")) bg.color = KitV2.GridPanel;
+            });
+            wrap.GetComponent<KitDesignFit>().SetDesignHeight(designH);
+            var design = (RectTransform)wrap.Find("Design");
+            var groups = RuneMergeGroups();
+            Part(design, "runes:head", K(runes.Count, groups.Count), d =>
+            {
+                KitV2.Box(d, "grid_edge", 0, 0, 1080, 8, KitV2.Ink, 1, 0, null, null, "PanelEdge");
+                var head = KitV2.Box(d, "grid_header", 0, 8, 1080, 133, KitV2.GridHeader, 1, 0, null, null, "InventoryHead");
+                KitV2.Box(head.rectTransform, "grid_header_edge", 0, 128, 1080, 5.3f, KitV2.Ink, 1, 0, null, null, "HeadEdge");
+                var t = KitV2.Text(d, "Runes · " + runes.Count, 250, 43, 600, 59, 53.3f, Color.white, TextAnchor.MiddleCenter, "RuneTitle");
+                KitFit.On(t, 28);
+                var merge = KitV2.SmallButton(d, "button_small_yellow", 874, 29, 179, 85, KitV2.Yellow, "Merge", MergeAllRunes, "MergeRunes");
+                merge.interactable = groups.Count > 0;
+                if (groups.Count > 0) KitV2.Badge((RectTransform)merge.transform, "MergeBadge");
+            });
+            const float tile = 180;
+            for (int i = 0; i < runes.Count; i++)
+            {
+                var rune = runes[i];
+                var stat = PartsSystem.RuneStat(Content, rune);
+                string value = stat == null ? "" : stat.Percent != 0 ? "+" + Fmt.Pct(stat.Percent) : "+" + Fmt.Whole(stat.Flat);
+                var cell = Part(design, "rune:" + rune.Uid, K(rune.Rarity, rune.Locked, rune.SocketedIn ?? "", value), g =>
+                {
+                    var icon = stat != null ? Kit3Art.Get(KitMeta.StatIcon(stat.Stat)) : null;
+                    var slot = KitV2.RewardSlot(g, icon, value, tile, rune.Rarity, "open", "Rune:" + rune.Uid);
+                    Ui.Stretch(slot);
+                    if (rune.Locked) Mark(Ui.Chip(slot, "LOCK", Theme.Warn, Color.white, 18, 30, null, "LockMark"), 1);
+                    if (!string.IsNullOrEmpty(rune.SocketedIn)) Mark(Ui.Chip(slot, "IN PART", KitV2.Navy, Color.white, 18, 30, null, "SocketedMark"), 0);
+                    var b = slot.gameObject.AddComponent<Button>();
+                    b.transition = Selectable.Transition.None;
+                    b.onClick.AddListener(() => RuneSheet(rune.Uid));
+                });
+                KitV2.At(cell, GridX + (i % GridColumns) * GridStepX + (PartTileView.GridTile - tile) / 2, GridY + (i / GridColumns) * GridStepY + 10, tile, tile);
             }
+            if (runes.Count == 0)
+                Part(design, "runes:empty", "", d => KitV2.Text(d, "No runes yet. Runes come from loot and the Shop.", 80, 220, 920, 160, 38, Theme.Hex(0xD8C8B0), TextAnchor.MiddleCenter, "EmptyNote", false));
+        }
+
+        /// <summary>A small mark on a rune tile: on its top edge (<paramref name="top"/> 1) or its bottom edge (0).</summary>
+        private static void Mark(Component chip, int top)
+        {
+            var rt = (RectTransform)chip.transform;
+            var le = chip.GetComponent<LayoutElement>(); if (le != null) le.ignoreLayout = true;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, top);
+            rt.anchoredPosition = new Vector2(0, top == 1 ? -4 : 4);
+        }
+
+        /// <summary>Merges every full group of three (one RuneMerge each, in order).</summary>
+        public void MergeAllRunes()
+        {
+            var groups = RuneMergeGroups();
+            void Next(int k)
+            {
+                if (k >= groups.Count) return;
+                var cmd = new RuneMerge();
+                cmd.RuneUids.AddRange(groups[k]);
+                Run(cmd, r => { if (r != null && r.Ok) Next(k + 1); });
+            }
+            Next(0);
+        }
+
+        /// <summary>A rune's sheet ("Modal:Rune"): its stat, rarity and socket; Lock / Unlock and Merge 3 (with two free twins).</summary>
+        public void RuneSheet(string uid)
+        {
+            if (!State.Parts.Runes.TryGetValue(uid, out var rune)) return;
+            var def = Content.PartsConfig.Runes.TryGetValue(rune.DefId, out var d) ? d : null;
+            List<string> group = null;
+            foreach (var g in RuneMergeGroups()) if (g.Contains(uid)) { group = g; break; }
+            KitSheet("Modal:Rune", (b, modal) =>
+            {
+                Kit.Title(b, RuneShort(rune), 46, Color.white, TextAnchor.MiddleCenter, "RuneName");
+                SheetLabel(b, (Rarity)rune.Rarity + " rune" + (string.IsNullOrEmpty(rune.SocketedIn) ? "" : " · socketed in a part"), 28, SheetDim, "RuneInfo", TextAnchor.MiddleCenter);
+                SheetLabel(b, "Three identical runes of the same rarity merge into one of the next rarity.", 24, SheetDim, "RuneHint", TextAnchor.MiddleCenter);
+                var row = Ui.Row(b, 104, 16, null, 0, "Buttons");
+                SheetButton(row, rune.Locked ? "Unlock" : "Lock", null, rune.Locked ? BtnRed : BtnBlue,
+                    () => { modal.Close(); Run(new RuneLock { RuneUid = rune.Uid, Locked = !rune.Locked }, _ => RuneSheet(uid)); }, true, -1, "RuneLock");
+                SheetButton(row, "Merge " + Content.PartsConfig.RuneMergeCount, null, BtnYellow,
+                    () => { modal.Close(); var cmd = new RuneMerge(); cmd.RuneUids.AddRange(group); Run(cmd); }, group != null, -1, "RuneMerge");
+                SheetButton(b, "Close", null, BtnGrey, () => modal.Close(), true, -1, "Close", 90);
+            });
         }
     }
 }
