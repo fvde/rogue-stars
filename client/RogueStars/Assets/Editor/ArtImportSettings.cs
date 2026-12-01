@@ -12,9 +12,11 @@ namespace RogueStars.Client.Editor
     public sealed class ArtImportSettings : AssetPostprocessor
     {
         public const string ArtRoot = "Assets/Art/";
+        public const string WormRigRoot = "Assets/WormRig/";
 
         private void OnPreprocessTexture()
         {
+            if (assetPath.StartsWith(WormRigRoot)) { AndroidAstc((TextureImporter)assetImporter, false); return; } // the rig keeps its own settings, ASTC on Android
             if (!assetPath.StartsWith(ArtRoot)) return;
             var ti = (TextureImporter)assetImporter;
             if (AppIconImport.Handles(assetPath)) { AppIconImport.Configure(ti); return; } // launcher icons: plain textures
@@ -94,10 +96,34 @@ namespace RogueStars.Client.Editor
             }
             // slice textures are sampled by the code-drawn tile faces (IsoArt.Top), and tile across the ground
             if (assetPath.Contains("/Art/Slice/Textures/")) { ti.isReadable = true; ti.wrapMode = TextureWrapMode.Repeat; }
+            // Android: ASTC, which compresses any size. Unity's default (ETC2) only compresses sizes that are multiples of 4 and
+            // stored every other texture uncompressed: 861 MB of textures in the 2026-12-01 build. 4x4 blocks (8 bits a pixel)
+            // keep the outlines of UI, icons and characters crisp; the big full-screen pictures take 6x6 (3.6 bits a pixel)
+            // small icons are drawn at ≤ ~200 px (skills up to ~300 in their detail sheet): no need for 1024 px files in the build
+            if (assetPath.Contains("/Art/Skills/")) ti.maxTextureSize = Mathf.Min(ti.maxTextureSize, 512);
+            else if (IsSmallIcon(assetPath, kitId) && !IsCentrepiece(assetPath)) ti.maxTextureSize = Mathf.Min(ti.maxTextureSize, 256);
+            AndroidAstc(ti, IsBigPicture(assetPath));
         }
 
+        private static void AndroidAstc(TextureImporter ti, bool big)
+        {
+            var android = ti.GetPlatformTextureSettings("Android");
+            android.overridden = true;
+            android.maxTextureSize = ti.maxTextureSize;
+            android.format = big ? TextureImporterFormat.ASTC_6x6 : TextureImporterFormat.ASTC_4x4;
+            ti.SetPlatformTextureSettings(android);
+        }
+
+        /// <summary>Icons that are also drawn big (the revive's tombstone): they keep their size.</summary>
+        public static bool IsCentrepiece(string path) => path.EndsWith("/Run/Icons/tombstone.png");
+
+        /// <summary>Full-screen pictures (skies, loading art, biome backgrounds, the story's ground): ASTC 6x6 on Android.</summary>
+        public static bool IsBigPicture(string path) =>
+            path.Contains("/Art/Hub/Scene/") || path.Contains("/Art/Ui/Loading/") || path.EndsWith("/background.png")
+            || path.EndsWith("/Story/Crash/ground.png");
+
         /// <summary>Bumped when the import rules change (Unity reimports the art): 2 = ground-contact pivots of standing art (3: footprint x over the lower quarter; 4: the hero worm stands too; 5: mip-mapped small icons).</summary>
-        public override uint GetVersion() => 7;
+        public override uint GetVersion() => 10; // 8: ASTC on Android; 9: icon caps, the worm rig too
 
         /// <summary>Reimports the standing board art (after a change of the contact rules; batch: -executeMethod).</summary>
         [MenuItem("Tools/Art/Reimport Standing Art (contact pivots)")]

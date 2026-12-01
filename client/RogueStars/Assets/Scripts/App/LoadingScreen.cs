@@ -31,7 +31,13 @@ namespace RogueStars.Client.App
         /// <summary>Tests: replaces the Resources lookup (id → sprite or null).</summary>
         public static Func<string, Sprite> Override;
 
-        public static Sprite Get(string id) => Override != null ? Override(id) : Resources.Load<Sprite>(Folder + id);
+        public static Sprite Get(string id)
+        {
+            if (Override != null) return Override(id);
+            var s = Resources.Load<Sprite>(Folder + id);
+            UiKit.ArtUsage.Record(Folder + id, s);
+            return s;
+        }
     }
 
     /// <summary>

@@ -77,7 +77,7 @@ namespace RogueStars.Client.Tests
             want.AddRange(new[] { "skull", "heart", "coin", "book", "exp", "dice", "pedestal", "boss_rail_top", "cog" }.Select(i => "Art/Slice/Hud/" + i + ".png"));
             want.AddRange(new[] { "blessing", "coins_big", "coins_small", "heal", "reroll", "sale_tag", "skill_book", "upgrade" }.Select(i => "Art/Run/Icons/" + i + ".png"));
             want.AddRange(ScreenArt.ResultIds.Select(i => "Art/Result/" + i + ".png"));
-            foreach (var g in ArtCatalog.SliceGroundIds) { want.Add("Art/Slice/Ground/" + g + ".png"); want.Add("Art/Slice/Ground/" + g + "_2.png"); }
+            // the island ground chunks moved to client/RogueStars/ArtArchive (2026-12-01 package audit: never drawn)
             Assert.That(dests, Is.SupersetOf(want));
             Assert.That(dests, Has.Member("Art/Run/Icons/curse.png"), "the curse icon (approved, backlog import 2026-11-28)");
             Assert.That(dests, Has.Member("Art/Run/Icons/max_hp.png"), "max HP's own icon (approved, backlog import 2026-11-28)");
@@ -101,7 +101,6 @@ namespace RogueStars.Client.Tests
             foreach (var id in new[] { "tab_worm", "patrol", "chapter_rewards", "profile_level", "play_button", "shop", "pass", "event" })
                 Assert.That(ArtCatalog.HubIcon(id), Is.Not.Null, "Art/Hub/Icons/" + id);
             foreach (var s in ArtCatalog.SkyStates) Assert.That(ArtCatalog.HubSceneArt("sky_" + s), Is.Not.Null, "sky_" + s);
-            foreach (var g in ArtCatalog.SliceGroundIds) Assert.That(ArtCatalog.SliceGround(g), Is.Not.Null, g);
             Assert.That(ArtCatalog.SliceMarker("elite"), Is.Not.Null);
             Assert.That(ArtCatalog.SliceBattle(ArtCatalog.BattleDefault), Is.Not.Null, "the shared side-view battle background ships");
             Assert.That(ArtCatalog.BattleBackground("any_biome_without_art"), Is.SameAs(ArtCatalog.SliceBattle(ArtCatalog.BattleDefault)), "no per-biome art: the default");
@@ -239,7 +238,6 @@ namespace RogueStars.Client.Tests
             { "quick_starmap", "map" }, { "quick_trials", "challenges" },
         };
         private static readonly string[] BacklogMounts = { "mount_aegis_walker", "mount_frost_frigate", "mount_magma_barge", "mount_scout_saucer" };
-        private static readonly string[] BacklogScatter = { "rock_small", "stump", "crystal_small", "rock_pile", "bush", "flowers" };
         private static readonly string[] BacklogBackdrops = { "backdrop_menu", "backdrop_aliens", "backdrop_lab", "backdrop_worm" };
 
         [Test]
@@ -257,7 +255,7 @@ namespace RogueStars.Client.Tests
             Assert.That(Src("Art/Skills/poison_critical.png"), Does.EndWith("skills-v4/poison_critical/chatgpt.png"));
             foreach (var kv in BacklogHubIcons) Assert.That(Src(ArtCatalog.HubIcons + "/" + kv.Value + ".png"), Does.Contain("/hub-icons2/" + kv.Key + "/"), kv.Value);
             foreach (var id in BacklogMounts) Assert.That(Src(ArtCatalog.SliceMounts + "/" + id + ".png"), Does.Contain("/mounts/" + id + "/"), id);
-            foreach (var id in BacklogScatter) Assert.That(Src(ArtCatalog.SliceScatterFolder + "/" + id + ".png"), Is.Not.Null, id);
+            // the scatter moved to client/RogueStars/ArtArchive (2026-12-01 package audit: clean boards draw none)
             foreach (var id in BacklogBackdrops) Assert.That(plan.Find(i => i.Dest == "Art/Ui/Kit/" + id + ".png").Trim, Is.False, id + " stays full frame");
             foreach (var id in new[] { "fuel", "luck_gem", "reactor", "shards", "crate", "schematic", "gear_cores", "arena_medals", "guild_marks" })
                 Assert.That(Src(SummonArt.IconFolder + "/" + id + ".png"), Is.Not.Null, id);
@@ -276,7 +274,6 @@ namespace RogueStars.Client.Tests
                 Assert.That(ArtCatalog.SkillIcon(id), Is.Not.Null, id + ": its icon instead of the letter tile");
             }
             foreach (var id in BacklogHubIcons.Values) Assert.That(ArtCatalog.HubIcon(id), Is.Not.Null, id);
-            foreach (var id in BacklogScatter) Assert.That(ArtCatalog.SliceScatter(id), Is.Not.Null, id);
             foreach (var id in BacklogMounts)
             {
                 Assert.That(content.MountConfig.Defs.ContainsKey(id), Is.True, id + " is a real mount");

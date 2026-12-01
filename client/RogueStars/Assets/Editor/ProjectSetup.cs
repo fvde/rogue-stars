@@ -33,6 +33,8 @@ namespace RogueStars.Client.Editor
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
             PlayerSettings.Android.forceInternetPermission = true;
+            // ASTC for every texture without its own setting (ETC2 left sizes that are not multiples of 4 uncompressed)
+            PlayerSettings.Android.textureCompressionFormats = new[] { TextureCompressionFormat.ASTC };
 
             BrandingSetup.Apply(); // no Unity splash, navy splash colour, launcher icons
             Bootstrap.EnsureServerConfig();

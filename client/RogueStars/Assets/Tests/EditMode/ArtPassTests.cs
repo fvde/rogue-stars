@@ -155,9 +155,7 @@ namespace RogueStars.Client.Tests
             // every level's tile pool is a mapped family
             foreach (var l in C.RunLevels.Values)
                 if (ArtCatalog.FamilyOf(l) != null) Assert.That(ArtCatalog.BiomeFor(l), Is.Not.SameAs(ArtCatalog.Default), l.Id + " (" + l.TilePoolId + ")");
-            // imported tile slabs: glacier (seabed) and static (neon city tiles on the station deck)
-            Assert.That(ArtCatalog.TileSprite(ArtCatalog.BiomeById("seabed"), TileCategory.Enemy), Is.Not.Null);
-            Assert.That(ArtCatalog.TileSprite(ArtCatalog.BiomeById("space_station"), TileCategory.Shop), Is.Not.Null);
+            // the old per-biome tile slabs are gone (2026-12-01 package audit: the biome tile sets in Art/Board/Tiles replace them)
             // a seamless ground wins over the full-frame background
             var have = new HashSet<string> { "Art/Boards/lava/background", "Art/Boards/lava/ground" };
             var bg = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 2, 2), Vector2.zero);

@@ -445,6 +445,7 @@ namespace RogueStars.Client.UiKit
             if (string.IsNullOrEmpty(id)) return null;
             if (Cache.TryGetValue(id, out var s) && (s != null || !Application.isPlaying)) return s;
             s = Resources.Load<Sprite>(Folder + id);
+            ArtUsage.Record(Folder + id, s);
             Cache[id] = s;
             var piece = Piece(id);
             if (s != null && piece != null) BySprite[s] = piece;

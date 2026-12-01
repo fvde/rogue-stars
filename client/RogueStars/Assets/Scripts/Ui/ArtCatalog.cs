@@ -116,8 +116,8 @@ namespace RogueStars.Client.UiKit
         private static readonly Dictionary<string, Sprite> Cache = new Dictionary<string, Sprite>();
         private static readonly Dictionary<string, List<Sprite>> FolderCache = new Dictionary<string, List<Sprite>>();
 
-        private static Sprite DefaultLoader(string path) => Resources.Load<Sprite>(path);
-        private static Sprite[] DefaultFolderLoader(string path) => Resources.LoadAll<Sprite>(path);
+        private static Sprite DefaultLoader(string path) { var s = Resources.Load<Sprite>(path); ArtUsage.Record(path, s); return s; }
+        private static Sprite[] DefaultFolderLoader(string path) { var all = Resources.LoadAll<Sprite>(path); ArtUsage.RecordAll(path, all); return all; }
 
         /// <summary>How a Resources path becomes a sprite (tests swap it; the caches are cleared on every change).</summary>
         public static Func<string, Sprite> Loader

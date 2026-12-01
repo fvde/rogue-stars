@@ -30,6 +30,7 @@ namespace RogueStars.Client.UiKit
             }
             if (Cache.TryGetValue(piece, out var s) && (s != null || !Application.isPlaying)) return s;
             s = Resources.Load<Sprite>(Folder + piece);
+            ArtUsage.Record(Folder + piece, s);
             Cache[piece] = s;
             return s;
         }
