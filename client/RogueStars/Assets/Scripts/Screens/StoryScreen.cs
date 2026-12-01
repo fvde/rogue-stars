@@ -826,18 +826,24 @@ namespace RogueStars.Client.Screens
             return rt;
         }
 
-        // 1. The vision: in an empty valley the worm, in a construction helmet far too big, studies its city blueprint, bouncing
-        // with excitement; the camera creeps in on it.
+        // the camera that carries panel 1 into panel 2 (owner, 2026-12-01): it pushes past the worm in the foreground into
+        // the valley until the worm has left the frame; the building panel starts on exactly this shot
+        private const float PushZ = 1.4f;
+        private static readonly Vector2 PushFocus = new Vector2(0, 600);
+
+        // 1. The vision: close to the camera, the worm in a construction helmet far too big studies its city blueprint,
+        // bouncing with excitement (face and blueprint in view); then the camera pushes into the empty valley past it.
         private void Vision()
         {
-            var valley = Valley();
-            var at = At(valley, 0.5f, 0.70f);
-            var worm = Add("worm_builder", at.x, at.y, 1040);
+            Valley();
+            var at = new Vector2(40, -_H / 2 + 250);
+            var worm = Add("worm_builder", at.x, at.y, 1250);
             On(t =>
             {
                 float b = Mathf.Abs(Mathf.Sin(t * 5.2f));
                 Put(worm, at.x, at.y + 26 * b, Mathf.Sin(t * 2.6f) * 2, 1, 1, 1 - 0.04f * (1 - b));
-                Cam(Mathf.Lerp(1, 1.15f, Ease.InOutSine(Seg(t, 0, CityDurations[0]))), at + new Vector2(0, 60));
+                float push = Ease.InOutSine(Seg(t, 1.3f, CityDurations[0]));
+                Cam(Mathf.Lerp(1.02f, PushZ, push), Vector2.Lerp(new Vector2(0, -_H / 2 + 420), PushFocus, push));
             });
         }
 
@@ -881,7 +887,7 @@ namespace RogueStars.Client.Screens
                     Put(dusts[i], foot.x, foot.y + 40 + 30 * d, 0, 0.6f + 0.6f * Ease.OutCubic(d), 0.9f * (1 - d));
                     shake += 12 * (1 - Seg(a, 0.1f, 0.45f)) * (a > 0.1f ? 1 : 0);
                 }
-                // the camera drifts towards the newest building
+                // the camera drifts towards the newest building, settling from the push-in of the first panel
                 Vector2 focus = At(valley, 0.5f, 0.62f);
                 for (int k = 0; k < order.Length; k++)
                 {
@@ -889,7 +895,8 @@ namespace RogueStars.Client.Screens
                     float w = Ease.InOutSine(Seg(t, b.PopAt - 0.2f, b.PopAt + 0.2f));
                     focus = Vector2.Lerp(focus, BuildingAt(valley, b), w * 0.6f);
                 }
-                Cam(1.1f, focus, new Vector2(Noise(t * 30, 13), Noise(t * 30, 14)) * shake);
+                float settle = Ease.InOutSine(Seg(t, 0, 1.0f));
+                Cam(Mathf.Lerp(PushZ, 1.1f, settle), Vector2.Lerp(PushFocus, focus, settle), new Vector2(Noise(t * 30, 13), Noise(t * 30, 14)) * shake);
             });
         }
 
@@ -900,6 +907,7 @@ namespace RogueStars.Client.Screens
             var valley = Valley();
             foreach (var b in CityBuildings) { var c = BuildingAt(valley, b); CityShadow(valley, b); Add(b.Art, c.x, c.y, b.Px); }
             var at = new Vector2(0, -_H / 2 + 420);
+            var puff = Add("Parts/dust", at.x, at.y - 260, 900);
             var worm = Add("worm_mayor", at.x, at.y, 780);
             var glint = Ui.Rect(_layer, "CitySparkles");
             glint.anchorMin = glint.anchorMax = new Vector2(0.5f, 0.5f);
@@ -907,9 +915,13 @@ namespace RogueStars.Client.Screens
             UiParticles.Sparkles(glint, 520 * _k, new Color(1f, 0.85f, 0.45f, 1f), 8);
             On(t =>
             {
-                float e = Ease.OutBack(Seg(t, 0.5f, 1.3f));
-                float b = t > 1.3f ? Mathf.Abs(Mathf.Sin((t - 1.3f) * 3.2f)) * 10 : 0;
-                Put(worm, at.x, at.y - 700 * (1 - e) + b, Mathf.Sin(t * 1.8f) * 1.5f, 1);
+                // the mayor pops in like the buildings did: an overshoot out of a puff of dust
+                float e = Ease.OutBack(Seg(t, 0.5f, 0.95f));
+                float b = t > 1.1f ? Mathf.Abs(Mathf.Sin((t - 1.1f) * 3.2f)) * 10 : 0;
+                if (t < 0.5f) Hide(worm);
+                else Put(worm, at.x, at.y + b, Mathf.Sin(t * 1.8f) * 1.5f, e);
+                float d = Seg(t, 0.5f, 1.4f);
+                if (t < 0.5f) Hide(puff); else Put(puff, at.x, at.y - 260 + 40 * d, 0, 0.6f + 0.7f * Ease.OutCubic(d), 0.9f * (1 - d));
                 Cam(Mathf.Lerp(1.35f, 1.0f, Ease.InOutSine(Seg(t, 0, 2.6f))), at + new Vector2(0, 500));
             });
         }
