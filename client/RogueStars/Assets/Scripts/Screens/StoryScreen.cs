@@ -828,22 +828,33 @@ namespace RogueStars.Client.Screens
 
         // the camera that carries panel 1 into panel 2 (owner, 2026-12-01): it pushes past the worm in the foreground into
         // the valley until the worm has left the frame; the building panel starts on exactly this shot
-        private const float PushZ = 1.5f;
-        private static readonly Vector2 PushFocus = new Vector2(0, 270); // as low (towards the city) as still takes the worm out of frame
+        private const float PushZ = 1.3f;
+
+        /// <summary>Where the first building pops: the first panel's push ends on it, the second panel starts there.</summary>
+        private Vector2 FirstSite(RectTransform valley)
+        {
+            var first = CityBuildings[0];
+            foreach (var b in CityBuildings) if (b.PopAt < first.PopAt) first = b;
+            return BuildingAt(valley, first);
+        }
 
         // 1. The vision: close to the camera, the worm in a construction helmet far too big studies its city blueprint,
         // bouncing with excitement (face and blueprint in view); then the camera pushes into the empty valley past it.
         private void Vision()
         {
-            Valley();
+            var valley = Valley();
+            var site = FirstSite(valley);
             var at = new Vector2(40, -_H / 2 + 250);
             var worm = Add("worm_builder", at.x, at.y, 1250);
             On(t =>
             {
+                // one smooth push from the first frame to where the first building will pop; the worm sinks out of the
+                // bottom of the frame along the way (owner, 2026-12-01)
+                float u = Ease.InOutSine(Seg(t, 0, CityDurations[0]));
                 float b = Mathf.Abs(Mathf.Sin(t * 5.2f));
-                Put(worm, at.x, at.y + 26 * b, Mathf.Sin(t * 2.6f) * 2, 1, 1, 1 - 0.04f * (1 - b));
-                // one smooth push from the first frame towards where the city will stand (owner: no detour to the worm)
-                Cam(Mathf.Lerp(1f, PushZ, Ease.InOutSine(Seg(t, 0, CityDurations[0]))), PushFocus);
+                float sink = 900 * Ease.InOutSine(Seg(t, 0.9f, CityDurations[0]));
+                Put(worm, at.x, at.y + 26 * b - sink, Mathf.Sin(t * 2.6f) * 2, 1, 1, 1 - 0.04f * (1 - b));
+                Cam(Mathf.Lerp(1f, PushZ, u), Vector2.Lerp(Vector2.zero, site, u));
             });
         }
 
@@ -889,7 +900,7 @@ namespace RogueStars.Client.Screens
                 }
                 // from the first panel's shot the camera moves only with the pops: each new building pulls it over (and a
                 // little further out, so the whole city fits by the last one)
-                Vector2 focus = PushFocus;
+                Vector2 focus = FirstSite(valley);
                 float z = PushZ;
                 for (int k = 0; k < order.Length; k++)
                 {
