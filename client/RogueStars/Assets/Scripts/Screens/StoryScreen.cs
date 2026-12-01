@@ -145,12 +145,12 @@ namespace RogueStars.Client.Screens
         private void BuildControls()
         {
             Ui.Clear(_ui);
-            // Skip (top right): the kit's modular button, purple with the forward chevron; it turns into a green Continue
+            // Skip (top right): the kit's modular button, purple, the word only; it turns into a green Continue
             // once the story has ended
             Button skip;
             if (RSControls.Available)
             {
-                _skipState = RSControls.Button(_ui, "Skip", Close, RSColor.Purple, 300 * _k, 112 * _k, true, "forward", 46 * _k, "Skip");
+                _skipState = RSControls.Button(_ui, "Skip", Close, RSColor.Purple, 300 * _k, 112 * _k, true, null, 46 * _k, "Skip");
                 skip = _skipState.Button;
             }
             else skip = Ui.Button(_ui, "Skip", Close, Theme.Accent);
