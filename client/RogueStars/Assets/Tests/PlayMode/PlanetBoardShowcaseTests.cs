@@ -85,8 +85,8 @@ namespace RogueStars.Client.PlayTests
 
             // a pan sideways and back: the camera moves, the planet turns
             var holder = new Vector2(540, 1200);
-            for (int i = 0; i < 24; i++) { screen.MoveView(new Vector2(270, -600), new Vector2(270 - 14, -600), 1); yield return Frame(); }
-            for (int i = 0; i < 24; i++) { screen.MoveView(new Vector2(270, -600), new Vector2(270 + 14, -600), 1); yield return Frame(); }
+            for (int i = 0; i < 24; i++) { screen.MoveView(new Vector2(270, 600), new Vector2(270 - 14, 600), 1); yield return Frame(); }
+            for (int i = 0; i < 24; i++) { screen.MoveView(new Vector2(270, 600), new Vector2(270 + 14, 600), 1); yield return Frame(); }
             Debug.Log("[Planet] frames " + _frame);
         }
 

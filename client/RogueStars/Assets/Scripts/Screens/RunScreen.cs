@@ -920,9 +920,20 @@ namespace RogueStars.Client.Screens
             if (_world == null || float.IsNaN(_cam.x) || _holderSize.x <= 0) return;
             float baseW = DefaultViewWidth(_holderSize), width = CameraWidth;
             float newW = Mathf.Clamp(width / Mathf.Max(0.01f, zoom), baseW * MinZoom, baseW * MaxZoom);
-            var anchor = WorldAt(from, _cam, width);
-            float perUnit = _holderSize.x / newW;
-            var centre = anchor - new Vector2((to.x - _holderSize.x / 2) / perUnit, -(to.y - _holderSize.y / 2) / perUnit);
+            Vector2 centre;
+            if (_world.Globe)
+            {
+                // the globe (experiment): the board point under the finger stays under it (rays onto the sphere)
+                var a = _world.GlobeFlatAt(new Vector2(from.x, -from.y), _holderSize);
+                var b = _world.GlobeFlatAt(new Vector2(to.x, -to.y), _holderSize);
+                centre = a.HasValue && b.HasValue ? _cam + (a.Value - b.Value) : _cam;
+            }
+            else
+            {
+                var anchor = WorldAt(from, _cam, width);
+                float perUnit = _holderSize.x / newW;
+                centre = anchor - new Vector2((to.x - _holderSize.x / 2) / perUnit, -(to.y - _holderSize.y / 2) / perUnit);
+            }
             // bounds: the whole view stays inside the drawn tile window (only tiles near the worm are drawn), so the
             // player never sees where the drawn board ends; zooming out stops where the view would outgrow it
             var follow = CameraTarget();
