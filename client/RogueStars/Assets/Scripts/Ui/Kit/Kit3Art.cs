@@ -80,7 +80,7 @@ namespace RogueStars.Client.UiKit
         /// The owner's high-res redraws that changed a piece's shape (2026-11-30: the 01 ribbons and status markers, the 02 plus / gift badges,
         /// bursts, diamonds, product frames, mascot, satellite, claw, hourglass, flag; then banner_boss / premium, status_combat / locked / selected, diamond_capsule / large_pile, orbital_diamond,
         /// planet, portal_gate; 2026-12-01: banner_chapter / defeat / event / planet / transmission / victory / worm, rank_blue, status_completed,
-        /// diamond_cargo, banner_worm's stretch band re-measured on the redraw) carry the imported remaster's size, their scale
+        /// diamond_cargo, banner_worm's stretch band re-measured on the redraw; medal_bronze / silver / gold / purple / diamond) carry the imported remaster's size, their scale
         /// keeps the old board width and the product frames' borders are re-measured on the remaster (tools/art/kit3/borders.py).
         /// </summary>
         public static readonly Kit3Piece[] Pieces =
@@ -108,11 +108,11 @@ namespace RogueStars.Client.UiKit
             P("01_banners/status_combat", Kit3Mode.Whole, 766, 763, 0, 0, 0, 0, 6.736f),
             P("01_banners/status_selected", Kit3Mode.Whole, 767, 679, 0, 0, 0, 0, 6.315f),
             P("01_banners/status_attention", Kit3Mode.Whole, 766, 749, 0, 0, 0, 0, 6.646f),
-            P("01_banners/medal_bronze", Kit3Mode.Whole, 244, 240, 0, 0, 0, 0, 1.683f),
-            P("01_banners/medal_silver", Kit3Mode.Whole, 244, 244, 0, 0, 0, 0, 1.683f),
-            P("01_banners/medal_gold", Kit3Mode.Whole, 244, 240, 0, 0, 0, 0, 1.655f),
-            P("01_banners/medal_purple", Kit3Mode.Whole, 242, 244, 0, 0, 0, 0, 1.628f),
-            P("01_banners/medal_diamond", Kit3Mode.Whole, 227, 244, 0, 0, 0, 0, 1.519f),
+            P("01_banners/medal_bronze", Kit3Mode.Whole, 1024, 1083, 0, 0, 0, 0, 7.063f),
+            P("01_banners/medal_silver", Kit3Mode.Whole, 1042, 1096, 0, 0, 0, 0, 7.187f),
+            P("01_banners/medal_gold", Kit3Mode.Whole, 1028, 1092, 0, 0, 0, 0, 6.973f),
+            P("01_banners/medal_purple", Kit3Mode.Whole, 1042, 1096, 0, 0, 0, 0, 7.01f),
+            P("01_banners/medal_diamond", Kit3Mode.Whole, 1069, 1124, 0, 0, 0, 0, 7.153f),
             P("01_banners/medal_worm", Kit3Mode.Whole, 239, 244, 0, 0, 0, 0, 1.441f),
             P("01_banners/rank_bronze", Kit3Mode.Whole, 209, 244, 0, 0, 0, 0, 1.7f),
             P("01_banners/rank_silver", Kit3Mode.Whole, 208, 244, 0, 0, 0, 0, 1.597f),
