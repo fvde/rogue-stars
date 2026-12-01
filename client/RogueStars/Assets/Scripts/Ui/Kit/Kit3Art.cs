@@ -79,20 +79,21 @@ namespace RogueStars.Client.UiKit
         /// Every imported kit v3 piece (generated: tools/art/kit3/gen_table.py; skipped sprites and why: docs/design/ui-kit-v3.md).
         /// The owner's high-res redraws that changed a piece's shape (2026-11-30: the 01 ribbons and status markers, the 02 plus / gift badges,
         /// bursts, diamonds, product frames, mascot, satellite, claw, hourglass, flag; then banner_boss / premium, status_combat / locked / selected, diamond_capsule / large_pile, orbital_diamond,
-        /// planet, portal_gate) carry the imported remaster's size, their scale
+        /// planet, portal_gate; 2026-12-01: banner_chapter / defeat / event / planet / transmission / victory / worm, rank_blue, status_completed,
+        /// diamond_cargo, banner_worm's stretch band re-measured on the redraw) carry the imported remaster's size, their scale
         /// keeps the old board width and the product frames' borders are re-measured on the remaster (tools/art/kit3/borders.py).
         /// </summary>
         public static readonly Kit3Piece[] Pieces =
         {
-            P("01_banners/banner_planet", Kit3Mode.Whole, 1012, 339, 0, 0, 0, 0, 1.614f),
+            P("01_banners/banner_planet", Kit3Mode.Whole, 2167, 709, 0, 0, 0, 0, 3.456f),
             P("01_banners/banner_premium", Kit3Mode.Whole, 1024, 380, 0, 0, 0, 0, 1.718f),
-            P("01_banners/banner_victory", Kit3Mode.Whole, 1012, 338, 0, 0, 0, 0, 1.641f),
-            P("01_banners/banner_defeat", Kit3Mode.Whole, 1012, 310, 0, 0, 0, 0, 1.648f),
+            P("01_banners/banner_victory", Kit3Mode.Whole, 2158, 700, 0, 0, 0, 0, 3.499f),
+            P("01_banners/banner_defeat", Kit3Mode.Whole, 2153, 694, 0, 0, 0, 0, 3.506f),
             P("01_banners/banner_boss", Kit3Mode.Whole, 1024, 335, 0, 0, 0, 0, 1.71f),
-            P("01_banners/banner_event", Kit3Mode.Whole, 1012, 323, 0, 0, 0, 0, 1.638f),
-            P("01_banners/banner_chapter", Kit3Mode.Whole, 1012, 302, 0, 0, 0, 0, 1.638f),
-            P("01_banners/banner_transmission", Kit3Mode.Whole, 1012, 298, 0, 0, 0, 0, 1.655f),
-            P("01_banners/banner_worm", Kit3Mode.FitHeight, 1012, 299, 430, 0, 277, 0, 1.611f),
+            P("01_banners/banner_event", Kit3Mode.Whole, 2172, 724, 0, 0, 0, 0, 3.516f),
+            P("01_banners/banner_chapter", Kit3Mode.Whole, 2172, 699, 0, 0, 0, 0, 3.516f),
+            P("01_banners/banner_transmission", Kit3Mode.Whole, 2172, 716, 0, 0, 0, 0, 3.552f),
+            P("01_banners/banner_worm", Kit3Mode.FitHeight, 2155, 687, 1437, 0, 679, 0, 3.431f),
             P("01_banners/ribbon_cyan", Kit3Mode.Whole, 1024, 430, 0, 0, 0, 0, 4.129f),
             P("01_banners/ribbon_red", Kit3Mode.Whole, 1024, 430, 0, 0, 0, 0, 4.285f),
             P("01_banners/ribbon_gold", Kit3Mode.Whole, 1024, 431, 0, 0, 0, 0, 4.152f),
@@ -103,7 +104,7 @@ namespace RogueStars.Client.UiKit
             P("01_banners/ribbon_amber", Kit3Mode.Whole, 1024, 430, 0, 0, 0, 0, 4.404f),
             P("01_banners/status_notification", Kit3Mode.Whole, 760, 766, 0, 0, 0, 0, 7.301f),
             P("01_banners/status_locked", Kit3Mode.Whole, 765, 750, 0, 0, 0, 0, 6.43f),
-            P("01_banners/status_completed", Kit3Mode.Whole, 197, 201, 0, 0, 0, 0, 1.698f, isolate: true),
+            P("01_banners/status_completed", Kit3Mode.Whole, 1045, 1066, 0, 0, 0, 0, 9.007f, isolate: true),
             P("01_banners/status_combat", Kit3Mode.Whole, 766, 763, 0, 0, 0, 0, 6.736f),
             P("01_banners/status_selected", Kit3Mode.Whole, 767, 679, 0, 0, 0, 0, 6.315f),
             P("01_banners/status_attention", Kit3Mode.Whole, 766, 749, 0, 0, 0, 0, 6.646f),
@@ -116,7 +117,7 @@ namespace RogueStars.Client.UiKit
             P("01_banners/rank_bronze", Kit3Mode.Whole, 209, 244, 0, 0, 0, 0, 1.7f),
             P("01_banners/rank_silver", Kit3Mode.Whole, 208, 244, 0, 0, 0, 0, 1.597f),
             P("01_banners/rank_gold", Kit3Mode.Whole, 206, 244, 0, 0, 0, 0, 1.582f),
-            P("01_banners/rank_blue", Kit3Mode.Whole, 214, 244, 0, 0, 0, 0, 1.473f),
+            P("01_banners/rank_blue", Kit3Mode.Whole, 1212, 1131, 0, 0, 0, 0, 8.342f),
             P("01_banners/rank_purple", Kit3Mode.Whole, 231, 244, 0, 0, 0, 0, 1.355f),
             P("01_banners/rank_cosmic", Kit3Mode.Whole, 240, 244, 0, 0, 0, 0, 1.175f),
             P("01_banners/emblem_portal", Kit3Mode.Whole, 244, 216, 0, 0, 0, 0, 1.132f),
@@ -127,7 +128,7 @@ namespace RogueStars.Client.UiKit
             P("02_shop/diamond_small_pile", Kit3Mode.Whole, 766, 498, 0, 0, 0, 0, 3.55f),
             P("02_shop/diamond_large_pile", Kit3Mode.Whole, 768, 553, 0, 0, 0, 0, 2.937f),
             P("02_shop/diamond_capsule", Kit3Mode.Whole, 537, 766, 0, 0, 0, 0, 2.789f),
-            P("02_shop/diamond_cargo", Kit3Mode.Whole, 500, 347, 0, 0, 0, 0, 1.427f),
+            P("02_shop/diamond_cargo", Kit3Mode.Whole, 1227, 1136, 0, 0, 0, 0, 3.502f),
             P("02_shop/diamond_rift", Kit3Mode.Whole, 500, 349, 0, 0, 0, 0, 1.165f),
             P("02_shop/product_frame_gray", Kit3Mode.Fixed, 577, 767, 163, 250, 166, 203, 3.319f),
             P("02_shop/product_frame_green", Kit3Mode.Fixed, 574, 768, 147, 250, 153, 205, 3.326f),

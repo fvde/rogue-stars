@@ -199,7 +199,7 @@ Measured on the imported file of the listed size; `BorderFor` scales them to a r
 
 | Piece | Mode | Ref size (px) | Border l, b, r, t (px) | Scale |
 |---|---|---|---|---|
-| `01_banners/banner_worm` | FitHeight | 1012 × 299 | 430, 0, 277, 0 | 1.61 |
+| `01_banners/banner_worm` | FitHeight | 2155 × 687 | 1437, 0, 679, 0 | 3.43 |
 | `02_shop/product_frame_gray` | Fixed | 378 × 500 | 63, 136, 61, 100 | 2.17 |
 | `02_shop/product_frame_green` | Fixed | 375 × 500 | 70, 130, 67, 110 | 2.17 |
 | `02_shop/product_frame_blue` | Fixed | 383 × 500 | 73, 111, 76, 106 | 2.19 |
