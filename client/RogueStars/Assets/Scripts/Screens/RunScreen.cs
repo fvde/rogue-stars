@@ -1049,7 +1049,7 @@ namespace RogueStars.Client.Screens
             float scale = canvas != null && canvas.rootCanvas != null ? canvas.rootCanvas.scaleFactor : 1;
             if (scale <= 0) scale = 1;
             var rt = _world.EnsureTarget(Mathf.RoundToInt(frameW * scale), Mathf.RoundToInt(frameH * scale));
-            _world.Curved = Planet; // experiment: the curved world (WorldBoard.ApplyCurve)
+            _world.Globe = Planet; // experiment: the board on a real 3D globe (WorldBoard.GlobePass)
             var view = Ui.Rect(holder, "BoardView");
             Ui.Stretch(view);
             var raw = view.gameObject.AddComponent<RawImage>();

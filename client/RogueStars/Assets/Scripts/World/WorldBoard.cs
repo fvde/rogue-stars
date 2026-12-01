@@ -170,10 +170,127 @@ namespace RogueStars.Client.World
             return true;
         }
 
+        // ---- experiment: a real 3D globe ---------------------------------------------------------------------------------
+
+        /// <summary>
+        /// The board on a real 3D globe (owner, 2026-12-01: "do it" after the 2D curve): a lit sphere mesh seen by a perspective
+        /// camera from above and in front; every piece (the flat 2D sprites) stands on the sphere's surface at the point its flat
+        /// spot maps to (longitude / latitude from the camera's flat centre), upright along the surface normal and facing the
+        /// camera. As the camera follows the worm the mapping moves, so the globe turns under it. Pieces on the far side are
+        /// hidden; pins and tap targets are projected through the 3D camera.
+        /// </summary>
+        public bool Globe;
+        /// <summary>Globe radius (world units), how far above the globe's front the worm's spot sits, the camera's pitch.</summary>
+        public float GlobeRadius = 13f, GlobeTilt = 18f, GlobePitch = 36f, GlobeDistance = 24f, GlobeZoom = 1.3f;
+        private GameObject _globe;
+        private Light _sun;
+
+        private Vector3 GlobeBase => new Vector3(0, Mathf.Sin(GlobeTilt * Mathf.Deg2Rad), -Mathf.Cos(GlobeTilt * Mathf.Deg2Rad));
+        private Vector3 GlobeUp => new Vector3(0, Mathf.Cos(GlobeTilt * Mathf.Deg2Rad), Mathf.Sin(GlobeTilt * Mathf.Deg2Rad));
+        /// <summary>The worm's ground spot (the flat camera centre) sits at z 0; the globe's centre is behind and below it.</summary>
+        private Vector3 GlobeCentre => new Vector3(_flatCentre.x, _flatCentre.y, 0) - GlobeBase * GlobeRadius;
+
+        /// <summary>The surface point and normal (board-local 3D) of a flat board point.</summary>
+        public void GlobePoint(Vector2 flat, out Vector3 pos, out Vector3 normal)
+        {
+            float R = GlobeRadius;
+            float u = (flat.x - _flatCentre.x) / R, v = (flat.y - _flatCentre.y) / R;
+            normal = (Mathf.Cos(v) * (Mathf.Cos(u) * GlobeBase + Mathf.Sin(u) * Vector3.right) + Mathf.Sin(v) * GlobeUp).normalized;
+            pos = GlobeCentre + normal * R;
+        }
+
+        private Vector3 GlobeCameraPos
+        {
+            get
+            {
+                var spot = new Vector3(_flatCentre.x, _flatCentre.y, 0);
+                var dir = new Vector3(0, Mathf.Sin(GlobePitch * Mathf.Deg2Rad), -Mathf.Cos(GlobePitch * Mathf.Deg2Rad));
+                return spot + dir * GlobeDistance;
+            }
+        }
+
+        /// <summary>The perspective lens: the worm's spot shows about as much board as the flat view's height.</summary>
+        private void GlobeLens()
+        {
+            Cam.orthographic = false;
+            float halfH = Width * GlobeZoom / Mathf.Max(0.01f, Cam.aspect) / 2;
+            Cam.fieldOfView = 2 * Mathf.Atan(halfH / GlobeDistance) * Mathf.Rad2Deg;
+            Cam.nearClipPlane = 0.3f;
+            Cam.farClipPlane = 300;
+            if (_vignette != null) _vignette.gameObject.SetActive(false);
+        }
+
+        private Vector2 GlobeOverlay(Vector2 local, Vector2 overlaySize)
+        {
+            GlobePoint(local, out var pos, out _);
+            var vp = Cam.WorldToViewportPoint(Root.transform.TransformPoint(pos));
+            return new Vector2(vp.x * overlaySize.x, -(1 - vp.y) * overlaySize.y);
+        }
+
+        private void GlobePass()
+        {
+            if (_globe == null)
+            {
+                _globe = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                _globe.name = "Globe";
+                _globe.layer = Layer;
+                var col = _globe.GetComponent<Collider>(); if (col != null) UnityEngine.Object.Destroy(col);
+                _globe.transform.SetParent(Root.transform, false);
+                var mat = new Material(Shader.Find("Standard"));
+                mat.color = new Color(0.2f, 0.26f, 0.42f);
+                mat.SetFloat("_Glossiness", 0.25f);
+                _globe.GetComponent<MeshRenderer>().sharedMaterial = mat;
+                var sunGo = new GameObject("GlobeSun") { layer = Layer };
+                sunGo.transform.SetParent(Root.transform, false);
+                _sun = sunGo.AddComponent<Light>();
+                _sun.type = LightType.Directional;
+                _sun.intensity = 1.25f;
+                _sun.color = new Color(1f, 0.96f, 0.9f);
+                _sun.cullingMask = 1 << Layer;
+                sunGo.transform.localRotation = Quaternion.Euler(40, 35, 0);
+                GlobeLens();
+            }
+            Cam.backgroundColor = SpaceColour;
+            // the sphere sits a little under the pieces' feet (the tile blocks hang below their spot): its surface never clips them
+            float ground = GlobeRadius - 0.9f;
+            _globe.transform.localPosition = GlobeCentre;
+            _globe.transform.localScale = Vector3.one * ground * 2;
+            var camPos = GlobeCameraPos;
+            var look = new Vector3(_flatCentre.x, _flatCentre.y, 0) + GlobeUp * 1.2f;
+            Cam.transform.localPosition = camPos;
+            Cam.transform.localRotation = Quaternion.LookRotation(look - camPos, Vector3.up);
+
+            var root = _content.transform;
+            for (int i = 0; i < root.childCount; i++)
+            {
+                var t = root.GetChild(i);
+                if (t.name == "IslandMask") { t.gameObject.SetActive(false); continue; }
+                if (!_flat.TryGetValue(t, out var f) || t.localPosition != f.BentPos || t.localRotation != f.BentRot || t.localScale != f.BentScale)
+                    f = new Flat { Pos = t.localPosition, Rot = t.localRotation, Scale = t.localScale };
+                GlobePoint(f.Pos, out var pos, out var n);
+                // on the visible cap only: a surface point is seen when (camera - centre) · normal > radius (the true horizon)
+                bool front = Vector3.Dot(n, camPos - GlobeCentre) > GlobeRadius - 0.9f;
+                f.BentPos = pos;
+                // facing the camera like any sprite, leaning with the surface (the normal as seen on screen), at most 35°: never
+                // upside down where the surface turns towards the camera
+                var camFwd = Cam.transform.localRotation * Vector3.forward;
+                var camUp = Cam.transform.localRotation * Vector3.up;
+                var pn = Vector3.ProjectOnPlane(n, camFwd);
+                float lean = pn.sqrMagnitude > 1e-6f ? Mathf.Clamp(Vector3.SignedAngle(camUp, pn, camFwd), -35, 35) : 0;
+                f.BentRot = Quaternion.LookRotation(camFwd, Quaternion.AngleAxis(lean, camFwd) * camUp) * f.Rot;
+                f.BentScale = front ? f.Scale : Vector3.zero;
+                t.localPosition = f.BentPos;
+                t.localRotation = f.BentRot;
+                t.localScale = f.BentScale;
+                _flat[t] = f;
+            }
+        }
+
         /// <summary>The curved-world pass (CurvedWorldDriver, every frame after the board code moved its pieces).</summary>
         public void ApplyCurve()
         {
             if (Disposed) return;
+            if (Globe && _content != null) { GlobePass(); return; }
             if (!Curved || _content == null) { if (_planet != null) _planet.gameObject.SetActive(false); return; }
             var root = _content.transform;
             for (int i = 0; i < root.childCount; i++)
@@ -311,6 +428,7 @@ namespace RogueStars.Client.World
 
         private void ApplyWidth()
         {
+            if (Globe) { GlobeLens(); return; }
             Cam.orthographicSize = Width / Cam.aspect / 2;
             if (_vignette != null && _vignette.sprite != null)
             {
@@ -323,7 +441,13 @@ namespace RogueStars.Client.World
         public float ViewHeight => Cam.orthographicSize * 2;
 
         /// <summary>Moves the camera (board-local world position of the view centre).</summary>
-        public void SetCamera(Vector2 centre) => Cam.transform.localPosition = new Vector3(centre.x, centre.y, -50);
+        public void SetCamera(Vector2 centre)
+        {
+            _flatCentre = centre;
+            if (!Globe) Cam.transform.localPosition = new Vector3(centre.x, centre.y, -50); // the globe places its own camera
+        }
+
+        private Vector2 _flatCentre;
 
         /// <summary>Moves the camera and sets the view's width in world units (zoom).</summary>
         public void SetView(Vector2 centre, float width)
@@ -334,7 +458,7 @@ namespace RogueStars.Client.World
             Width = width;
             ApplyWidth();
         }
-        public Vector2 CameraCentre => Cam.transform.localPosition;
+        public Vector2 CameraCentre => _flatCentre;
 
         /// <summary>
         /// A board-local world point in an overlay rect anchored like the board (top-left origin, y down — the uGUI pins,
@@ -342,6 +466,7 @@ namespace RogueStars.Client.World
         /// </summary>
         public Vector2 ToOverlay(Vector2 local, Vector2 overlaySize)
         {
+            if (Globe) return GlobeOverlay(local, overlaySize);
             if (Curved) Bend(local, out local, out _, out _); // pins and tap targets sit where the piece is drawn
             var c = CameraCentre;
             float hw = Width / 2, hh = ViewHeight / 2;
