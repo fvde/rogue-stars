@@ -132,18 +132,18 @@ namespace RogueStars.Client.Tests
             Assert.That(texts.Any(t => t.StartsWith("Genes")), Is.False, "genes stay hidden until they exist (AL1)");
             Assert.That(texts.Any(t => t.Contains("hero_xp") || t.Contains("blueprint_tokens")), Is.False, "display names, never ids (AL1)");
             Assert.That(AliensScreen.SquadTitle(2, 0), Is.EqualTo("Squad 2 · build the Launch Pod for seats"));
-            Assert.That(AliensScreen.TraitText(c.AlienTrait("trait_scholar")), Is.EqualTo("+15% Hero XP, Schematics and Signals production when working."));
+            Assert.That(AliensScreen.TraitText(c.AlienTrait(ContentDb.TraitSchematics)), Is.EqualTo("+20% Schematics production when working.")); // Scholar split in three (owner 2026-12-02)
             Assert.That(texts.Any(t => t.Contains("deals 25% less")), Is.True, "3★ Stone Guard");
             Assert.That(texts.Any(t => t.StartsWith("Breed")), Is.False, "no breeding here: the City's Breeding Pen (owner, 2026-12-01)");
         }
 
         [Test]
-        public void BreedingScreen_IsGrainsSink_WithOddsAndGrainBack()
+        public void BreedingScreen_IsGrainsSink_WithOddsAndTheTraitCap()
         {
             var c = _f.Service.Content;
             Assert.That(BreedingScreen.OddsText(c, "alien_blorp", "alien_solarch"), Is.EqualTo("50% Blorp · 50% Solarch"));
-            var child = new PendingChild { TypeId = "alien_solarch", ParentA = "alien_blorp", ParentB = "alien_solarch" };
-            Assert.That(BreedingScreen.ReleaseText(c, child), Is.EqualTo("450 Grain back"));
+            Assert.That(BreedingScreen.CapText(1), Is.EqualTo("Children can have up to 1 trait (Breeding Pen 5★: 2, 10★: 3)."));
+            Assert.That(BreedingScreen.CapText(3), Is.EqualTo("Children can have up to 3 traits."));
             _f.Service.State.Aliens.Owned["alien_blorp"] = new OwnedAlien { TypeId = "alien_blorp" };
             _f.Service.State.Aliens.Owned["alien_zib"] = new OwnedAlien { TypeId = "alien_zib" };
             _f.App.Router.Push(new BreedingScreen("alien_blorp"));

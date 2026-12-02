@@ -149,7 +149,7 @@ namespace RogueStars.Rules.Systems
             for (int i = 0; i < t.TraitChances.Length && i < t.MaxTraits; i++)
             {
                 if (!rng.Chance(t.TraitChances[i])) break;
-                string trait = PickTrait(rng, content, def.PossibleTraits, a.Traits);
+                string trait = PickTrait(rng, content, TraitPool(content, def), a.Traits);
                 if (trait == null) break;
                 a.Traits.Add(trait);
             }
@@ -157,6 +157,16 @@ namespace RogueStars.Rules.Systems
         }
 
         private static double RollGene(Rng rng, double spread) => Math.Round((rng.NextDouble() * 2 - 1) * spread, 2);
+
+        /// <summary>
+        /// A species' trait pool (owner 2026-12-02): its own traits plus the generic ones every species can have (status traits, Strong).
+        /// </summary>
+        public static List<string> TraitPool(ContentDb content, AlienTypeDef species)
+        {
+            var pool = new List<string>(species.PossibleTraits);
+            foreach (var id in content.AlienTraitOrder) if (content.AlienTrait(id).Generic && !pool.Contains(id)) pool.Add(id);
+            return pool;
+        }
 
         /// <summary>
         /// Weighted pick from a pool (content order), excluding traits already present, legacy traits and a second tempo trait (Swift
@@ -189,7 +199,7 @@ namespace RogueStars.Rules.Systems
         {
             var tr = content.AlienTrait(traitId);
             if (tr == null || species == null) return null;
-            if (tr.Kind == AlienTraitKind.Work || species.PossibleTraits.Contains(traitId)) return traitId;
+            if (tr.Kind == AlienTraitKind.Work || tr.Generic || species.PossibleTraits.Contains(traitId)) return traitId;
             bool Free(string id) => taken == null || !taken.Contains(id);
             if (tr.Kind == AlienTraitKind.Legacy)
             {
@@ -217,7 +227,7 @@ namespace RogueStars.Rules.Systems
                 for (int i = 0; i < src.Count; i++)
                 {
                     var tr = content.AlienTrait(src[i]);
-                    bool fits = tr != null && (tr.Kind == AlienTraitKind.Work || species.PossibleTraits.Contains(src[i]));
+                    bool fits = tr != null && (tr.Kind == AlienTraitKind.Work || tr.Generic || species.PossibleTraits.Contains(src[i]));
                     if (fits != (pass == 0)) continue;
                     var to = ConvertTrait(content, species, src[i], taken);
                     if (to == null || taken.Contains(to)) continue;

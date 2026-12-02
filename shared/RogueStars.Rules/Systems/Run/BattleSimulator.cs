@@ -366,6 +366,10 @@ namespace RogueStars.Rules.Systems
         public double AtkPct = 100;
         /// <summary>A sidekick's effect traits (aliens pass) and its actions so far (Twin: every 2nd).</summary>
         public bool Twin, Wide, Lingering, Bulwark, Eager;
+        /// <summary>Generic alien traits (owner 2026-12-02): its attacks apply TraitStacks of TraitStatus; Strong: + TraitDamagePct % damage.</summary>
+        public StatusId TraitStatus;
+        public int TraitStacks;
+        public double TraitDamagePct;
         public int ActCount;
         /// <summary>Indices of the sidekicks guarding this fighter, oldest first (Block, Bodyguard): each intercepts one hit.</summary>
         public readonly List<int> Guards = new List<int>();
@@ -494,12 +498,23 @@ namespace RogueStars.Rules.Systems
                     case ContentDb.TraitLingering: f.Lingering = true; break;
                     case ContentDb.TraitBulwark: f.Bulwark = true; break;
                     case ContentDb.TraitEager: f.Eager = true; break;
+                    default:
+                    {
+                        var td = C.AlienTrait(tr);
+                        if (td == null) break;
+                        if (td.ApplyStatus != StatusId.None && td.ApplyStacks > 0) { f.TraitStatus = td.ApplyStatus; f.TraitStacks = td.ApplyStacks; }
+                        f.TraitDamagePct += td.DamagePct;
+                        break;
+                    }
                 }
             F.Add(f);
             var info = new BattleFighterInfo { Index = f.Index, Id = spec.Id, Name = spec.Name, Role = spec.Role, Side = side, Targetable = spec.Targetable };
             Res.Fighters.Add(info);
             return f;
         }
+
+        /// <summary>Strong (owner 2026-12-02): an alien's damage multiplier from its traits (1 without).</summary>
+        private static double TraitDamage(Fighter owner) => owner.Sidekick && owner.TraitDamagePct > 0 ? 1 + owner.TraitDamagePct / 100.0 : 1;
 
         private void InitHp(Fighter f)
         {
@@ -2128,7 +2143,9 @@ namespace RogueStars.Rules.Systems
                         if (Over || !owner.Alive) break;
                         if (tg == null || !tg.Alive || tg.Side == owner.Side) continue;
                         double wide = owner.Sidekick && owner.Wide && ti == targets.Count - 1 && t.Target != TargetKind.AllEnemies ? C.AlienTuning.WidePct / 100.0 : 1;
-                        SkillHit(owner, skill, tg, t.Value, bonus, isTrue, arc, (1 + extra / 100.0) * wide * _abilityMult, ro, forceCrit, onCrit, coilEach);
+                        SkillHit(owner, skill, tg, t.Value, bonus, isTrue, arc, (1 + extra / 100.0) * wide * _abilityMult * TraitDamage(owner), ro, forceCrit, onCrit, coilEach);
+                        // status traits (owner 2026-12-02): the alien's attacks apply their status
+                        if (owner.Sidekick && owner.TraitStatus != StatusId.None && tg.Alive && !Over) ApplyStatus(owner, tg, owner.TraitStatus, owner.TraitStacks, 0, skill.Id);
                     }
                     if (coil && owner.Coil > 0) owner.CoilUsed = true; // Payback Cannon empties the coil after the shot
                     // Zip Strike (aliens pass, Param "combo"): the sidekick's strike rolls the worm's combo chance for more strikes
@@ -2143,7 +2160,7 @@ namespace RogueStars.Rules.Systems
                             {
                                 var ct = DefaultTarget(owner);
                                 if (ct == null) break;
-                                double dealt = SkillHit(owner, skill, ct, t.Value, bonus, isTrue, false, 1, ro);
+                                double dealt = SkillHit(owner, skill, ct, t.Value, bonus, isTrue, false, TraitDamage(owner), ro);
                                 if (!Over && worm.Alive) Fire(worm, TriggerKind.OnCombo, ct, StatusId.None, dealt);
                                 if (!worm.Rules.ComboNoDecay) p *= T.ChainDecay;
                             }
@@ -2356,7 +2373,7 @@ namespace RogueStars.Rules.Systems
                     break;
                 }
                 case EffectKind.Guard:
-                    // aliens pass: one guard per fighter, a new one refreshes it (Bulwark +20%, Lingering +1 hit); hits still land
+                    // aliens pass: one guard per fighter, a new one refreshes it (Bulwark +20%); hits still land
                     foreach (var tg in targets)
                     {
                         if (!tg.Alive || !tg.Targetable || t.Value <= 0) continue;
@@ -2366,7 +2383,7 @@ namespace RogueStars.Rules.Systems
                         if (HasToken(t.Param, "kick")) { by = null; foreach (var o in F) if (o.Side == owner.Side && o.Alive && o.Sidekick) { by = o; break; } }
                         if (by == null) continue;
                         tg.GuardPct = Math.Min(at.GuardCapPct, t.Value * (owner.Sidekick && owner.Bulwark ? 1 + at.BulwarkPct / 100.0 : 1));
-                        tg.GuardHits = Math.Max(1, (int)ParamNumber(t.Param, "hits")) + (owner.Sidekick && owner.Lingering ? 1 : 0);
+                        tg.GuardHits = Math.Max(1, (int)ParamNumber(t.Param, "hits")); // Lingering no longer adds a hit (owner 2026-12-02)
                         tg.GuardBy = by.Index;
                         var e = Log(BattleAction.Guard, owner, tg, tg.GuardPct);
                         if (e != null) { e.SkillId = skill.Id; e.Stacks = tg.GuardHits; }

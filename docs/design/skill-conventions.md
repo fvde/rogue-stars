@@ -181,7 +181,7 @@ Summons → Worm) and each of its turns adds **Speed × (1 + the worm's `Sidekic
   `OnBlock` (Decoy). Bodyguard (run skill) keeps the old full `Block` (`BattleAction.Block`).
 - **Traits in battle** (`CombatantSpec.Traits`): Eager acts once at battle start (then starts at 0 charge); Twin +1 stack on every
   2nd action; Wide: a single-target hit also strikes one random other enemy at 50% (a Wide summoner's drones are Wide); Lingering:
-  a timed buff, Chill or Shock +1 round, a guard +1 hit (never Freeze / Delay); Bulwark guards and shields +20%; Vampiric 10%
+  a timed buff, Chill or Shock +1 round (never Freeze / Delay; no guard-count trait, owner 2026-12-02); Bulwark guards and shields +20%; Vampiric 10%
   lifesteal to the worm (also on Void Echo); Swift +15% Speed (a stat).
 - **Extra actions** (Command, Tidal Call, Swarm Link, Symbiote, Hive parts, Hivemind's Command): at most
   `Combat.MaxExtraSidekickActions` = 6 per round per side.

@@ -118,7 +118,7 @@ public class BreedingTests
     }
 
     [Fact]
-    public void Discard_GivesOnlyAGrainRefund()
+    public void Discard_GivesNothingBack()
     {
         var (e, s, t) = WithPen();
         var child = BreedOnce(e, ref s, t);
@@ -126,7 +126,7 @@ public class BreedingTests
         var genes = TestHelpers.Clone(AlienSystem.Owned(s, child.TypeId).Genes);
         Ok(e, ref s, new BreedResolve { ChildId = child.Id, Keep = BreedKeep.Discard }, t + 2 * Hour);
         Assert.Equal(0, s.Wallet.Get(Currencies.AlienCopies(child.TypeId))); // no copies from breeding (breeding skills, backlog F9)
-        Assert.Equal(grain + 30, s.Wallet.Get(Currencies.Grain)); // 30% of the 100 Grain
+        Assert.Equal(grain, s.Wallet.Get(Currencies.Grain)); // rejecting gives nothing back (owner 2026-12-02)
         Assert.Equal(genes.Atk, AlienSystem.Owned(s, child.TypeId).Genes.Atk);
         Assert.Equal(1, s.Counter("breeds_discarded"));
     }
@@ -148,35 +148,51 @@ public class BreedingTests
     }
 
     [Fact]
-    public void Inheritance_GenesStayWithinBounds_TraitsFromParentsOrMutation_FitTheChildsPool()
+    public void Inheritance_GenesStayWithinBounds_TraitsFromParentsOrThePool_FitTheChildsPool()
     {
         var c = TestHelpers.Engine().Content;
         var a = Parent("alien_blorp", -10, "trait_twin", "trait_lingering");
         var b = Parent("alien_zib", 20, "trait_swift", "trait_wide");
         var rng = new Rng(5);
-        int mutations = 0, converted = 0;
-        const int N = 2000;
-        foreach (double q in new[] { 0.0, 10.0 })
+        const int N = 4000;
+        var counts = new int[4];
+        int fromParents = 0, all = 0, converted = 0;
+        for (int i = 0; i < N; i++)
         {
-            for (int i = 0; i < N; i++)
-            {
-                var child = BreedingSystem.RollChild(rng, c, a, b, q);
-                Assert.Contains(child.TypeId, new[] { "alien_blorp", "alien_zib" }); // randomly one of the parents' species
-                foreach (var g in new[] { child.Genes.Hp, child.Genes.Atk, child.Genes.Def, child.Genes.Speed, child.Genes.Work })
-                    Assert.InRange(g, -10 - 8 + q - 0.01, 20 + 8 + q + 0.01);
-                Assert.InRange(child.Traits.Count, 0, 3);
-                Assert.Equal(child.Traits.Count, child.Traits.Distinct().Count());
-                // aliens pass: combat traits from the other species (or a mutation) convert into the child's pool; one tempo trait at most
-                var pool = c.AlienType(child.TypeId)!.PossibleTraits;
-                Assert.All(child.Traits, t => Assert.True(pool.Contains(t) || c.AlienTrait(t)!.Kind == AlienTraitKind.Work, child.TypeId + " got " + t));
-                Assert.True(child.Traits.Count(t => c.AlienTrait(t)!.Kind == AlienTraitKind.Tempo) <= 1);
-                if (child.Mutated) mutations++;
-                if (child.TypeId == "alien_blorp" && child.Traits.Contains("trait_twin") && !child.Traits.Contains("trait_wide")) converted++;
-            }
+            double q = i % 2 == 0 ? 0 : 10;
+            var child = BreedingSystem.RollChild(rng, c, a, b, q, 3);
+            Assert.Contains(child.TypeId, new[] { "alien_blorp", "alien_zib" }); // either parent, 50/50
+            foreach (var g in new[] { child.Genes.Hp, child.Genes.Atk, child.Genes.Def, child.Genes.Speed, child.Genes.Work })
+                Assert.InRange(g, -10 - 8 + q - 0.01, 20 + 8 + q + 0.01);
+            Assert.InRange(child.Traits.Count, 1, 3);
+            Assert.Equal(child.Traits.Count, child.Traits.Distinct().Count());
+            // traits from the other species convert into the child's pool (its own + the generic ones); one tempo trait at most
+            var pool = AlienSystem.TraitPool(c, c.AlienType(child.TypeId)!);
+            Assert.All(child.Traits, t => Assert.True(pool.Contains(t) || c.AlienTrait(t)!.Kind == AlienTraitKind.Work, child.TypeId + " got " + t));
+            Assert.True(child.Traits.Count(t => c.AlienTrait(t)!.Kind == AlienTraitKind.Tempo) <= 1);
+            counts[child.Traits.Count]++;
+            foreach (var t in child.Traits) { all++; if (a.Traits.Contains(t) || b.Traits.Contains(t)) fromParents++; }
+            if (child.TypeId == "alien_blorp" && child.Traits.Contains("trait_twin") && !child.Traits.Contains("trait_wide")) converted++;
         }
-        // ~8% (q=0) and ~13% (q=10) mutation rate
-        Assert.InRange(mutations, (int)(N * 0.17), (int)(N * 0.25));
+        // owner 2026-12-02: 1 trait for sure, a 2nd 70%, a 3rd 30% (tempo / duplicate conversions may drop one)
+        Assert.InRange(counts[3], (int)(N * 0.22), (int)(N * 0.32));
+        Assert.InRange(counts[1], (int)(N * 0.25), (int)(N * 0.40));
+        // ~80% of the traits come from the parents (conversions move a few)
+        Assert.InRange(fromParents / (double)all, 0.65, 0.85);
         Assert.True(converted > 0);
+    }
+
+    [Fact]
+    public void ThePensStars_CapTheTraits_OneAtFirst()
+    {
+        var c = TestHelpers.Engine().Content;
+        var a = Parent("alien_blorp", 0, "trait_twin", "trait_lingering", "trait_eager");
+        var b = Parent("alien_mossling", 0, "trait_swift", "trait_twin", "trait_green_thumb");
+        var rng = new Rng(9);
+        for (int i = 0; i < 300; i++) Assert.Single(BreedingSystem.RollChild(rng, c, a, b, 0, 1).Traits);
+        for (int i = 0; i < 300; i++) Assert.InRange(BreedingSystem.RollChild(rng, c, a, b, 0, 2).Traits.Count, 1, 2);
+        var (e, s, _) = WithPen();
+        Assert.Equal(1, BreedingSystem.TraitCap(s, e.Content));
     }
 
     [Fact]

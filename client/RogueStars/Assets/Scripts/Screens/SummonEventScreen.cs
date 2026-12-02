@@ -442,37 +442,61 @@ namespace RogueStars.Client.Screens
             }
             int unlocked = SummonEventSystem.PassDaysUnlocked(State, Content, Type, Now);
             bool premium = prog != null && prog.PassPremium;
+            // the columns' heads once over the days (owner 2026-12-02: the page was redone: no label per row, nothing stretched)
+            var heads = PassRow(body, 48, "PassHeads");
+            Ui.Size(Ui.Rect(heads, "DaySpace"), PassBadge, 10, 0);
+            Ui.Size(Ui.Label(heads, "Free", 26, Theme.TextDim, TextAnchor.MiddleCenter, "FreeHead").rectTransform, -1, 48, 1);
+            Ui.Size(Ui.Rect(heads, "DividerSpace"), PassDivider, 10, 0);
+            Ui.Size(Ui.Label(heads, "Premium", 26, Theme.Gold, TextAnchor.MiddleCenter, "PremiumHead").rectTransform, -1, 48, 1);
             foreach (var d in def.Pass)
             {
                 var day = d;
                 bool open = day.Day <= unlocked;
-                var card = Kit.Card(body, open ? KitTone.Raised : KitTone.Well, 20, 8, "Day:" + day.Day);
-                var row = Ui.Row(card, 150, 14, null, 0, "DayRow");
-                row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-                row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
-                var badge = KitMeta.Hex(row, null, 96, null, "DayBadge");
-                var bt = Kit.Title(badge, day.Day.ToString(), 40, Color.white, TextAnchor.MiddleCenter, "Number");
+                // one compact card style for every day (the raised frame's rim made the open days twice as tall); an open day is lit
+                var card = Kit.Card(body, KitTone.Well, 16, 0, "Day:" + day.Day);
+                if (open && card.TryGetComponent<Image>(out var ci)) ci.color = Color.Lerp(ci.color, Theme.Accent, 0.25f);
+                var row = PassRow(card, PassTile + 24, "DayRow");
+                // the day's number in a hex badge of fixed size, centred in its own square (never stretched by the row)
+                var holder = Ui.Rect(row, "DayBadge");
+                Ui.Size(holder, PassBadge, PassBadge, 0, 0);
+                var hex = KitMeta.Hex(holder, null, PassBadge * 0.86f, null, "Hex");
+                hex.anchorMin = hex.anchorMax = hex.pivot = new Vector2(0.5f, 0.5f);
+                hex.sizeDelta = new Vector2(PassBadge * 0.86f, PassBadge * 0.86f * 0.875f);
+                hex.anchoredPosition = Vector2.zero;
+                var bt = Kit.Title(hex, day.Day.ToString(), 38, open ? Color.white : Theme.TextDim, TextAnchor.MiddleCenter, "Number");
                 Ui.Stretch(bt.rectTransform);
-                PassTrack(row, day, false, unlocked, prog, true, "Free");
-                Ui.Size(Ui.Rect(row, "Gap"), 24, 10, 0);
-                PassTrack(row, day, true, unlocked, prog, premium, "Premium");
+                PassTrack(row, day, false, unlocked, prog, true);
+                var div = Ui.Panel(row, new Color(1, 1, 1, 0.12f), "Divider");
+                Ui.Size(div.rectTransform, PassDivider, PassTile, 0, 0);
+                PassTrack(row, day, true, unlocked, prog, premium);
             }
         }
 
-        /// <summary>One side of a pass day: its label (Free / Premium) over its reward tiles; a tap on a reachable tile claims it.</summary>
-        private void PassTrack(RectTransform row, SummonPassDayDef day, bool premiumTrack, int unlocked, SummonEventProgress prog, bool owned, string label)
+        /// <summary>The pass page's sizes: the reward tiles, the day badge's square, the divider between free and premium.</summary>
+        public const float PassTile = 104, PassBadge = 96, PassDivider = 4;
+
+        /// <summary>A row of the pass page: children keep their own height (never stretched), centred vertically.</summary>
+        private static RectTransform PassRow(Transform parent, float height, string name)
         {
-            var col = Ui.Column(row, 4, 0, null, (premiumTrack ? "Premium:" : "Free:") + day.Day);
-            Ui.Size(col, -1, 150, 1);
-            Ui.Label(col, label, 22, premiumTrack ? Theme.Gold : Theme.TextDim, TextAnchor.MiddleLeft, "Label");
-            var tiles = Ui.Row(col, 110, 10, null, 0, "Tiles");
-            tiles.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-            tiles.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+            var row = Ui.Row(parent, height, 14, null, 0, name);
+            var h = row.GetComponent<HorizontalLayoutGroup>();
+            h.childForceExpandWidth = false; h.childForceExpandHeight = false; h.childAlignment = TextAnchor.MiddleLeft;
+            return row;
+        }
+
+        /// <summary>One side of a pass day: its reward tiles centred in its half (premium on a gold wash); a tap on a reachable tile claims it.</summary>
+        private void PassTrack(RectTransform row, SummonPassDayDef day, bool premiumTrack, int unlocked, SummonEventProgress prog, bool owned)
+        {
+            var tiles = PassRow(row, PassTile + 12, (premiumTrack ? "Premium:" : "Free:") + day.Day);
+            Ui.Size(tiles, -1, PassTile + 12, 1);
+            var h = tiles.GetComponent<HorizontalLayoutGroup>();
+            h.childAlignment = TextAnchor.MiddleCenter; h.spacing = 10;
+            if (premiumTrack) UiShapes.Round(tiles.gameObject.AddComponent<Image>(), 18).color = new Color(Theme.Gold.r, Theme.Gold.g, Theme.Gold.b, 0.12f);
             bool claimed = prog != null && prog.Claimed.Contains(SummonEventSystem.PassKey(day.Day, premiumTrack));
             bool open = day.Day <= unlocked && owned;
             foreach (var r in premiumTrack ? day.Premium : day.Free)
             {
-                var tile = RewardTiles.Tile(tiles, SummonEventSystem.Resolve(r, prog?.FeaturedId), Content, 104, claimed ? "claimed" : open ? "ready" : "locked");
+                var tile = RewardTiles.Tile(tiles, SummonEventSystem.Resolve(r, prog?.FeaturedId), Content, PassTile, claimed ? "claimed" : open ? "ready" : "locked");
                 if (!open || claimed) continue;
                 int dd = day.Day;
                 if (tile.TryGetComponent<Button>(out var b)) { b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => Run(new SummonPassClaim { EventType = Type, Day = dd, Premium = premiumTrack })); }

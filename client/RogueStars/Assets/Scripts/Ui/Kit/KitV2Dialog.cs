@@ -347,6 +347,19 @@ namespace RogueStars.Client.UiKit
         /// active skill), "claimed" (dimmed, green check "Check"), "locked" (dimmed, the kit lock "Lock"). Layout size
         /// <paramref name="size"/>; named <paramref name="name"/>.
         /// </summary>
+        /// <summary>
+        /// Re-anchors <paramref name="child"/> (laid out for a <paramref name="size"/> square parent, any anchors) on the parent's middle,
+        /// so it keeps its place in that square whatever size a layout gives the parent.
+        /// </summary>
+        public static void CentreInSquare(RectTransform child, float size)
+        {
+            float x0 = child.anchorMin.x * size + child.offsetMin.x, x1 = child.anchorMax.x * size + child.offsetMax.x;
+            float y0 = child.anchorMin.y * size + child.offsetMin.y, y1 = child.anchorMax.y * size + child.offsetMax.y;
+            child.anchorMin = child.anchorMax = child.pivot = new Vector2(0.5f, 0.5f);
+            child.sizeDelta = new Vector2(x1 - x0, y1 - y0);
+            child.anchoredPosition = new Vector2((x0 + x1 - size) / 2, (y0 + y1 - size) / 2);
+        }
+
         public static RectTransform RewardSlot(Transform parent, Sprite icon, string amount, float size, int rarity = 0, string state = "open", string name = "RewardSlot")
         {
             var root = Ui.Rect(parent, name);
@@ -392,6 +405,9 @@ namespace RogueStars.Client.UiKit
                 float side = size * 0.42f;
                 Icon(root, LockSprite(), (size - side) / 2, (size - side) / 2, side, side, "Lock");
             }
+            // every piece centred on the slot's middle as a size × size square (owner 2026-12-02: a layout that made the slot taller or
+            // wider than square left the icon pinned to the top / left, the amount off the frame and the frame itself square in between)
+            for (int i = 0; i < root.childCount; i++) CentreInSquare((RectTransform)root.GetChild(i), size);
             return root;
         }
 

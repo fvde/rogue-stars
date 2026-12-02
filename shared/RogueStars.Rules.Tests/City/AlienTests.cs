@@ -45,7 +45,7 @@ public class AlienTests
         var a = AlienSystem.Owned(s, "alien_emberkit");
         Assert.Equal(1, a.Stars);
         Assert.InRange(a.Traits.Count, 1, 3);
-        foreach (var t in a.Traits) Assert.Contains(t, e.Content.AlienType("alien_emberkit").PossibleTraits);
+        foreach (var t in a.Traits) Assert.Contains(t, AlienSystem.TraitPool(e.Content, e.Content.AlienType("alien_emberkit")!)); // its own + the generic traits
         Assert.True(a.Traits.Count(t => e.Content.AlienTrait(t)!.Kind == AlienTraitKind.Tempo) <= 1, "Swift or Eager, not both");
         foreach (var g in new[] { a.Genes.Hp, a.Genes.Atk, a.Genes.Def, a.Genes.Speed, a.Genes.Work }) Assert.InRange(g, -15, 15);
         var genes = TestHelpers.Clone(a.Genes);

@@ -247,15 +247,15 @@ namespace RogueStars.Client.Screens
             string block = ShopSystem.PurchaseBlockReason(State, Content, p, Now);
             var card = ColourCard(body, tint, owned, "PassCard:" + p.Id);
             if (p.Id == Content.Shop.MonthlyPassProductId) PremiumSkin(card);
-            var head = Ui.Row(card, 64, 12, null, 0, "Head");
-            CardTitleText(head, CardTitle(Content, p));
-            if (owned) { Ui.Size(Ui.Rect(head, "TagSpace"), 150, -1, 0); ActiveTag(card); }
-
-            // middle: bonus + perks on the left, the ticket on the right
-            var mid = Ui.Row(card, -1, 14, null, 0, "Middle");
-            mid.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
-            var left = Ui.Column(mid, 12, 0, null, "Left");
+            // top: the title and the purchase bonus on the left, the ticket beside them on the right (owner 2026-12-02: the ticket
+            // moved up); the perks below across the whole card (owner 2026-12-02: they fill the space from left to right)
+            var top = Ui.Row(card, -1, 14, null, 0, "Middle");
+            var th = top.GetComponent<HorizontalLayoutGroup>();
+            th.childForceExpandHeight = false; th.childAlignment = TextAnchor.UpperLeft;
+            var left = Ui.Column(top, 12, 0, null, "Left");
             Ui.Size(left, -1, -1, 1);
+            var head = Ui.Row(left, 64, 12, null, 0, "Head");
+            CardTitleText(head, CardTitle(Content, p));
             if (p.Contents.Count > 0)
             {
                 // "On purchase" as the label over its tiles, like "Every day" (owner 2026-12-02: the ribbon button was broken)
@@ -263,7 +263,9 @@ namespace RogueStars.Client.Screens
                 Ui.Label(bonus, "On purchase", Theme.FontSmall, Color.Lerp(tint, Color.white, 0.55f), TextAnchor.MiddleLeft, "BonusLabel");
                 RewardSlots(bonus, p.Contents, 112, "open", "BonusSlots");
             }
-            var perks = Kit.Card(left, KitTone.Well, 16, 6, "Perks");
+            Ticket(top, p, tint, 260);
+            if (owned) ActiveTag(card);
+            var perks = Kit.Card(card, KitTone.Well, 16, 6, "Perks");
             perks.GetComponent<Image>().color = new Color(0.05f, 0.02f, 0.08f, 0.45f);
             foreach (var perk in Perks(Content, p))
             {
@@ -271,11 +273,10 @@ namespace RogueStars.Client.Screens
                 pr.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                 var check = Kit.Title(pr, "✓", 34, Theme.Good, TextAnchor.MiddleCenter, "Check");
                 Ui.Size(check, 40, 44, 0);
-                Ui.Label(pr, perk, Theme.FontSmall, Theme.Text, TextAnchor.MiddleLeft, "PerkText");
+                Ui.Size(Ui.Label(pr, perk, Theme.FontSmall, Theme.Text, TextAnchor.MiddleLeft, "PerkText").rectTransform, -1, -1, 1);
             }
             if (p.EntitlementFlag == Content.Shop.NoAdsFlag && Content.Shop.AdsDisabled)
                 Ui.Label(perks, "Ads are switched off for everyone right now: ad rewards are already instant.", 22, Theme.TextDim, TextAnchor.MiddleLeft, "AdsOffNote");
-            Ticket(mid, p, tint, 300);
 
             // bottom: today's reward on the left, time left + the action on the right
             var bottom = Ui.Row(card, -1, 12, null, 0, "ClaimRow");

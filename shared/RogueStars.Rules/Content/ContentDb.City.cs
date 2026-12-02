@@ -26,6 +26,7 @@ namespace RogueStars.Rules.Content
         SkipNegativeEvents,  // bad event outcomes skipped per run (whole number)
         AwakeningSlowPct,    // the boss awakening meter fills this % slower
         AlienDamagePct,      // + % alien damage in runs (Barracks Dome, Launch Pod)
+        BreedingTraitCap,    // most traits a bred child can have (Breeding Pen: 1, +1 at 5★ and 10★; owner 2026-12-02)
     }
 
     /// <summary>Which currencies a building is paid in (build and level-ups).</summary>
@@ -387,10 +388,13 @@ namespace RogueStars.Rules.Content
                 Skill(PlacementKind.Neighbours, 20, 20, "Breeding 20% faster touching a Housing building.", "cat:Housing"));
             pen.Boons.Add(new BuildingBoon { Kind = BoonKind.BreedingSlots, Base = 1, GrowsWithLevel = false, GrowsWithStars = false, Whole = true });
             pen.Boons.Add(new BuildingBoon { Kind = BoonKind.BreedingSpeedPct, Base = 10, Placement = true });
+            pen.Boons.Add(new BuildingBoon { Kind = BoonKind.BreedingTraitCap, Base = 1, GrowsWithLevel = false, GrowsWithStars = false, Whole = true });
             pen.Milestones.Add(new StarMilestone { Stars = 5, Kind = BoonKind.BreedingSlots, Value = 1, Description = "+1 breeding slot" });
+            pen.Milestones.Add(new StarMilestone { Stars = 5, Kind = BoonKind.BreedingTraitCap, Value = 1, Description = "Children can have 2 traits" });
             pen.Milestones.Add(new StarMilestone { Stars = 10, Kind = BoonKind.BreedingSlots, Value = 1, Description = "+1 breeding slot" });
+            pen.Milestones.Add(new StarMilestone { Stars = 10, Kind = BoonKind.BreedingTraitCap, Value = 1, Description = "Children can have 3 traits" });
             var geneLab = CityDef("bp_gene_lab", "Gene Lab", Rarity.Epic, BuildingCategory.Utility, BuildingCostType.Biomass,
-                "Better newborns: higher gene quality and a chance of better traits.",
+                "Better newborns: higher gene quality (genes are coming soon).",
                 Skill(PlacementKind.Neighbours, 20, 20, "+20% gene quality touching a Breeding Pen.", "bp_breeding_pen"));
             geneLab.Boons.Add(new BuildingBoon { Kind = BoonKind.BreedingQualityPct, Base = 5, Placement = true });
             var lab = CityDef(LaboratoryId, "Laboratory", Rarity.Mythic, BuildingCategory.Utility, BuildingCostType.Both,

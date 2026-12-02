@@ -463,19 +463,23 @@ are cosmetic, there are no attack styles (parts v2, `docs/design/parts.md`).
   works in % of the worm's ATK (hits, statuses) or max HP (heals, shields), × alien power. Every star is its own ability
   step: the main % grows (wide ranges every star, small ranges only at tier stars), tier stars 1/3/5/7/10 also change the
   effect (stacks, targets, chances). Whole numbers only. Per-alien table: docs/design/skill-conventions.md "Sidekicks".
-- **Traits:** pool per species = Swift *or* Eager (tempo) + effect traits that fit its ability + one work trait. Swift +15%
-  Speed, Eager first action at battle start, Twin +1 stack every 2nd action, Wide also strikes 1 other enemy at half,
-  Lingering buff / Chill / Shock +1 round (a guard +1 hit; never Freeze / Delay), Bulwark guards and shields +20%, Vampiric
-  heals the worm 10% of its damage. Old traits are remapped (Tough / Armored → Bulwark or Lingering, Fierce → Twin or Wide,
-  Lucky → Swift, Pyromaniac / Stormborn → Twin); traits outside a species' pool convert on breeding.
+- **Traits:** pool per species = Swift *or* Eager (tempo) + effect traits that fit its ability + one work trait, plus the
+  generic traits every species can have (owner 2026-12-02): one per status (its attacks apply 1 Bleed / 2 Radiation / 1 Shock /
+  1 Chill / 1 Fire) and Strong (+50% damage). Swift +15% Speed, Eager first action at battle start, Twin +1 stack every 2nd
+  action, Wide also strikes 1 other enemy at half, Lingering buff / Chill / Shock +1 round (never Freeze / Delay; no trait adds
+  guard hits), Bulwark guards and shields +20%, Vampiric heals the worm 10% of its damage. Work: Green Thumb, Deep Digger,
+  Tinkerer, Tireless and one per City pull resource (Crate Hand: Crates, Draftsman: Schematics, Listener: Signals; Scholar and
+  Prodigy removed). Old traits are remapped (Tough / Armored → Bulwark or Lingering, Fierce → Twin or Wide, Lucky → Swift,
+  Pyromaniac / Stormborn → Twin); traits outside a species' pool convert on breeding.
 - **Genes:** stored and still bred, but inactive — shown as "Coming soon".
 - **Work:** assign to city buildings; work power grows +40% per star (plus work traits).
 - **Fight:** squad slots unlocked by progression: 0 at alien unlock, 1 after first housing, 2 and 3 via
   city upgrades / rare blueprints. Aliens are sidekicks: never targetable, they act by Speed with their one ability.
-- **Breeding Pen** (Grain's only sink, the targeted shard source): pick two aliens; costs Grain and time (by the higher
-  rarity; buildings speed it and improve quality). The child is randomly one of the two parents' species (genes mixed, traits
-  inherited with mutation chance). When born the player chooses: replace the current alien of that type (new traits; stars
-  kept), or discard it for shards of its species (1/1/2/2/3 by rarity) and 30% of the Grain back.
+- **Breeding Pen** (Grain's only sink; owner 2026-12-02): pick two aliens; costs Grain and time (by the higher rarity;
+  buildings speed it). The long-term goal is the perfect set of traits on an alien. The child is either parent (50/50) with a
+  new set of traits: 1 for sure, a 2nd with 70%, a 3rd with 30%, capped by the Pen's stars (1, 2 at 5★, 3 at 10★); each trait
+  comes from the parents' traits (80%) or is a random one of the child species' pool (20%). Accept: the new traits replace that
+  alien's (stars kept). Reject: the new traits are gone, nothing back.
 - **Save migration:** an old save's alien levels reset to 1 and 100% of the Grain spent on them is refunded (once, by the
   rarity paid at: Emberkit as a Rare); stars, shards and genes are kept.
 

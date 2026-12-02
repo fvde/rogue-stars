@@ -297,6 +297,7 @@ namespace RogueStars.Client.Screens
                 case RewardKinds.Blueprint: return c.Blueprint(r.Id)?.Rarity ?? Rarity.Common;
                 case RewardKinds.Part: return RunTierOfPart(r.Rarity);
                 case RewardKinds.Rune: return (Rarity)Mathf.Clamp(r.Rarity, 0, 4);
+                case RewardKinds.Currency: return c.CurrencyRarity(r.Id); // owner 2026-12-02: every resource has a rarity (its tile's frame)
                 default: return Rarity.Common;
             }
         }

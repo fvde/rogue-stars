@@ -9,8 +9,8 @@ using UnityEngine;
 namespace RogueStars.Client.Screens
 {
     /// <summary>
-    /// Breeding Pen (aliens pass): Grain's only use; it is for breeding skills (coming soon, backlog F9). Pick two parents; the baby is randomly one of their
-    /// two species; keep it (its traits replace the current alien's, stars stay) or release it for some Grain back.
+    /// Breeding Pen: Grain's only use; the long-term goal is the perfect set of traits on an alien (owner 2026-12-02). Pick two parents; the
+    /// child is either parent (50/50) with a new set of traits; accept it (they replace that alien's traits, stars stay) or reject it (nothing back).
     /// Genes are bred but inactive (not shown). Without a Breeding Pen: a locked state with "Go to City".
     /// </summary>
     public sealed class BreedingScreen : UiScreen
@@ -25,7 +25,11 @@ namespace RogueStars.Client.Screens
         public override string Title => "Breeding Pen";
 
         /// <summary>The pen's purpose in one line (Grain's only sink).</summary>
-        public const string Intro = "Breeding is for breeding skills (coming soon). Grain is spent only here. Pick two aliens: the baby is one of their two species (50/50). Keep it for its traits, or release it for some Grain back.";
+        public const string Intro = "Breed two aliens for a new set of traits. The child is one of the two parents (50/50): accept its traits to replace that alien's, or reject them (nothing back). Grain is spent only here.";
+
+        /// <summary>"Children can have up to 2 traits (Breeding Pen 5★: 2, 10★: 3)." The Pen's stars set the cap.</summary>
+        public static string CapText(int cap) =>
+            "Children can have up to " + cap + (cap == 1 ? " trait" : " traits") + (cap < 3 ? " (Breeding Pen " + (cap == 1 ? "5★: 2, " : "") + "10★: 3)." : ".");
 
         protected override void Build(RectTransform body)
         {
@@ -35,6 +39,7 @@ namespace RogueStars.Client.Screens
             Pending(body);
             Jobs(body);
             if (slots == 0) { NoPen(body); return; }
+            Note(body, CapText(BreedingSystem.TraitCap(State, Content))).name = "TraitCap";
             Note(body, "Slots: " + jobs.Count + "/" + slots + " · Grain " + Fmt.Num(State.Wallet.Get(Currencies.Grain)));
             Picker(body, slots);
         }
@@ -61,7 +66,7 @@ namespace RogueStars.Client.Screens
             {
                 var child = c;
                 var row = Ui.Row(body, 96, 10, Theme.Header, 12);
-                Ui.Label(row, "Baby " + Name(child.TypeId) + (child.Mutated ? " (mutated!)" : ""), Theme.FontNormal, child.Mutated ? Theme.Warn : Theme.Text);
+                Ui.Label(row, "Child: " + Name(child.TypeId) + (child.Mutated ? " (a new trait!)" : ""), Theme.FontNormal, child.Mutated ? Theme.Warn : Theme.Text);
                 Ui.Button(row, "Decide", () => Decide(child), Theme.Accent, 200, 80);
             }
         }
@@ -69,23 +74,16 @@ namespace RogueStars.Client.Screens
         private void Decide(PendingChild child)
         {
             var current = AlienSystem.Owned(State, child.TypeId);
-            Modal("Keep the baby " + Name(child.TypeId) + "?", b =>
+            Modal("New traits for " + Name(child.TypeId) + "?", b =>
             {
-                Ui.Label(b, "Traits (baby vs current):", Theme.FontNormal);
-                KeyValue(b, "Baby", Traits(child.Traits));
+                Ui.Label(b, "Traits (new vs current):", Theme.FontNormal);
+                KeyValue(b, "New", Traits(child.Traits));
                 KeyValue(b, "Current", current != null ? Traits(current.Traits) : "—");
-                Note(b, "Keep: the baby's traits replace the current " + Name(child.TypeId) + "'s; its stars stay. Release: " + ReleaseText(Content, child) + ".");
+                Note(b, "Accept: the new traits replace " + Name(child.TypeId) + "'s; its stars stay. Reject: the new traits are gone, nothing back.");
             },
-            new ModalButton("Keep", () => Run(new BreedResolve { ChildId = child.Id, Keep = BreedKeep.Replace }), Theme.Good),
-            new ModalButton("Release", () => Run(new BreedResolve { ChildId = child.Id, Keep = BreedKeep.Discard }), Theme.Warn),
+            new ModalButton("Accept", () => Run(new BreedResolve { ChildId = child.Id, Keep = BreedKeep.Replace }), Theme.Good),
+            new ModalButton("Reject", () => Run(new BreedResolve { ChildId = child.Id, Keep = BreedKeep.Discard }), Theme.Warn),
             new ModalButton("Later", null));
-        }
-
-        /// <summary>"360 Grain back" (what releasing a baby gives).</summary>
-        public static string ReleaseText(ContentDb content, PendingChild child)
-        {
-            long grain = (long)System.Math.Floor(BreedingSystem.GrainCost(content, child.ParentA, child.ParentB) * content.BreedingTuning.DiscardGrainRefundPct / 100.0);
-            return Fmt.Num(grain) + " Grain back";
         }
 
         private string Traits(List<string> ids) =>

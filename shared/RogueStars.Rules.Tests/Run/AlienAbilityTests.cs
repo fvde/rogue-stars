@@ -223,13 +223,12 @@ public class AlienAbilityTests
         Assert.Contains(r.Log.Skip(i + 1).TakeWhile(e => e.Round == guarded.Round), e => e.Action == BattleAction.Counter && e.Actor == worm); // counters fire
         // one guard, refreshed (no stacking): never more than one guarded hit between two guards
         Assert.All(r.Log.Where(e => e.Action == BattleAction.Guard), g => Assert.Equal(1, g.Stacks));
-        // 10★ 50%; Bulwark +20% (60%); Lingering softens one more hit
+        // 10★ 50%; Bulwark +20% (60%); Lingering no longer softens one more hit (owner 2026-12-02: no guard-count trait)
         var top = Dummy(new[] { Alien("alien_pebblehorn", 10, 400, ContentDb.TraitBulwark) }, 200, 4);
         Assert.Equal(60, top.Log.First(e => e.Action == BattleAction.Guard).Amount);
         Assert.Equal(30, top.Log.First(e => e.Action == BattleAction.Guarded).Amount);
         var lin = Dummy(new[] { Alien("alien_pebblehorn", 1, 34, ContentDb.TraitLingering) }, 200, 8);
-        Assert.Equal(2, lin.Log.First(e => e.Action == BattleAction.Guard).Stacks);
-        Assert.Equal(1, lin.Log.First(e => e.Action == BattleAction.Guarded).Stacks); // one more hit left after the first
+        Assert.Equal(1, lin.Log.First(e => e.Action == BattleAction.Guard).Stacks);
     }
 
     // ---- Zip Strike (Zib) --------------------------------------------------------------------------------------------------
@@ -432,13 +431,14 @@ public class AlienAbilityTests
         foreach (var tr in C.AlienTraits.Values.Where(t => t.Kind is AlienTraitKind.Tempo or AlienTraitKind.Effect))
         {
             bool changed = false;
-            foreach (var sp in C.AlienTypes.Values.Where(a => a.PossibleTraits.Contains(tr.Id)))
+            foreach (var sp in C.AlienTypes.Values.Where(a => AlienSystem.TraitPool(C, a).Contains(tr.Id)))
             {
                 string Sig(bool with)
                 {
                     var a = Alien(sp.Id, 10, 0, with ? new[] { tr.Id } : new string[0]);
                     var r = Fight(new[] { a, Alien("alien_blorp") }, new[] { "sig_bleed" }, rounds: 12, seed: 7);
-                    return SkillTuningTests.Signature(r) + string.Join(",", r.Fighters.Select(f => f.EndShield));
+                    // status traits (Fiery's Heat only bursts at many stacks): the statuses applied count too
+                    return SkillTuningTests.Signature(r) + string.Join(",", r.Fighters.Select(f => f.EndShield)) + "|" + r.Log.Count(e => e.Action == BattleAction.StatusApplied);
                 }
                 if (Sig(true) != Sig(false)) { changed = true; break; }
             }

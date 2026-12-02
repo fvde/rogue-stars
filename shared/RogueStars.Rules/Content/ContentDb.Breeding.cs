@@ -12,14 +12,13 @@ namespace RogueStars.Rules.Content
         public double[] DurationHours = { 2, 4, 8, 12, 24 };
         /// <summary>Child gene = lerp(parentA, parentB, u) ± GeneVariance + quality bonus, clamped to AlienTuning gene bounds.</summary>
         public double GeneVariance = 8;
-        /// <summary>Chance each parent trait is inherited (+ InheritPerQuality per quality point, percent points).</summary>
-        public double TraitInheritChance = 0.5;
-        public double InheritPerQuality = 0.01;
-        /// <summary>Chance of a mutation (new random trait) (+ MutationPerQuality per quality point).</summary>
-        public double MutationChance = 0.08;
-        public double MutationPerQuality = 0.005;
-        /// <summary>Discarding a child: this percent of the Grain cost back (no shards or copies: breeding is for breeding skills, backlog F9).</summary>
-        public double DiscardGrainRefundPct = 30;
+        /// <summary>
+        /// Owner 2026-12-02: a child has 1 trait for sure, a 2nd with TraitCountChances[1], a 3rd with TraitCountChances[2] (capped by the
+        /// Breeding Pen's <see cref="BoonKind.BreedingTraitCap"/>: 1, 2 at 5★, 3 at 10★). Rejecting a child gives nothing back.
+        /// </summary>
+        public double[] TraitCountChances = { 1.0, 0.7, 0.3 };
+        /// <summary>Each trait comes from the parents' traits with this chance, else a random one from the child species' pool.</summary>
+        public double ParentTraitChance = 0.8;
         /// <summary>Max born children waiting for a keep/discard choice.</summary>
         public int MaxPending = 3;
     }

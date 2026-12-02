@@ -74,6 +74,13 @@ namespace RogueStars.Rules.Content
         public List<string> WorkCurrencies = new List<string>();
         /// <summary>Legacy traits (pre aliens pass): what they become, the first one in the species' pool wins (save migration, breeding).</summary>
         public List<string> RemapTo = new List<string>();
+        /// <summary>Generic combat traits (owner 2026-12-02): every species can have them (no species pool needed).</summary>
+        public bool Generic;
+        /// <summary>Status traits: the alien's attacks apply <see cref="ApplyStacks"/> of <see cref="ApplyStatus"/> (Radiation 2, the rest 1).</summary>
+        public StatusId ApplyStatus;
+        public int ApplyStacks;
+        /// <summary>Strong: + this percent on the alien's damage.</summary>
+        public double DamagePct;
     }
 
     [Serializable]
@@ -118,7 +125,9 @@ namespace RogueStars.Rules.Content
 
         // ---- trait ids (aliens pass) ----
         public const string TraitSwift = "trait_swift", TraitEager = "trait_eager", TraitTwin = "trait_twin", TraitWide = "trait_wide",
-            TraitLingering = "trait_lingering", TraitBulwark = "trait_bulwark", TraitVampiric = "trait_vampiric";
+            TraitLingering = "trait_lingering", TraitBulwark = "trait_bulwark", TraitVampiric = "trait_vampiric", TraitStrong = "trait_strong";
+        /// <summary>Work traits for the City's three pull resources (owner 2026-12-02: Scholar split in three; Prodigy removed).</summary>
+        public const string TraitCrates = "trait_crate_hand", TraitSchematics = "trait_draftsman", TraitSignals = "trait_listener";
 
         partial void BuildAliens()
         {
@@ -126,17 +135,27 @@ namespace RogueStars.Rules.Content
             AlienWorkTrait("trait_green_thumb", "Green Thumb", 20, 12, Currencies.Biomass, Currencies.Grain);
             AlienWorkTrait("trait_deep_digger", "Deep Digger", 20, 12, Currencies.Ore, Currencies.Diamonds);
             AlienWorkTrait("trait_tinkerer", "Tinkerer", 20, 10, Currencies.Fuel, Currencies.GearCores);
-            AlienWorkTrait("trait_scholar", "Scholar", 15, 8, Currencies.HeroXp, Currencies.BlueprintTokens, Currencies.AlienTokens);
+            AlienWorkTrait(TraitCrates, "Crate Hand", 20, 6, Currencies.PartTokens);
+            AlienWorkTrait(TraitSchematics, "Draftsman", 20, 6, Currencies.BlueprintTokens);
+            AlienWorkTrait(TraitSignals, "Listener", 20, 6, Currencies.AlienTokens);
             AlienWorkTrait("trait_tireless", "Tireless", 10, 10);
-            AlienWorkTrait("trait_prodigy", "Prodigy", 18, 3);
             // ---- traits: combat (aliens pass) shape tempo or the effect, never stats ----
             AlienCombatTrait(TraitSwift, "Swift", AlienTraitKind.Tempo, 10, "+15% Speed: acts more often.", new StatMod(StatId.Speed, 0, 15));
             AlienCombatTrait(TraitEager, "Eager", AlienTraitKind.Tempo, 10, "Its first action comes at battle start.");
             AlienCombatTrait(TraitTwin, "Twin", AlienTraitKind.Effect, 8, "+1 stack on every 2nd action.");
             AlienCombatTrait(TraitWide, "Wide", AlienTraitKind.Effect, 8, "Its hit also strikes 1 random other enemy at half.");
-            AlienCombatTrait(TraitLingering, "Lingering", AlienTraitKind.Effect, 8, "Its buff, Chill, Shock or guard lasts longer (+1 round, a guard +1 hit).");
+            AlienCombatTrait(TraitLingering, "Lingering", AlienTraitKind.Effect, 8, "Its buff, Chill or Shock lasts 1 round longer.");
             AlienCombatTrait(TraitBulwark, "Bulwark", AlienTraitKind.Effect, 8, "Its guards and shields +20%.");
             AlienCombatTrait(TraitVampiric, "Vampiric", AlienTraitKind.Effect, 5, "Its damage heals the worm 10% of it.", new StatMod(StatId.LifeSteal, 10));
+            // generic (owner 2026-12-02): every species can have them; one per status (its attacks apply 1 stack, Radiation 2) and Strong
+            AlienStatusTrait("trait_bleeding", "Serrated", StatusId.Bleed, 1);
+            AlienStatusTrait("trait_toxic", "Toxic", StatusId.Poison, 2);
+            AlienStatusTrait("trait_static", "Static", StatusId.Shock, 1);
+            AlienStatusTrait("trait_frosty", "Frosty", StatusId.Chill, 1);
+            AlienStatusTrait("trait_fiery", "Fiery", StatusId.Heat, 1);
+            AlienCombatTrait(TraitStrong, "Strong", AlienTraitKind.Effect, 5, "+50% damage.");
+            AlienTraits[TraitStrong].Generic = true;
+            AlienTraits[TraitStrong].DamagePct = 50;
             // ---- legacy combat traits (ids kept for saves): migrated by species (AlienSystem.ConvertTrait) ----
             AlienLegacyTrait("trait_tough", "Tough", TraitBulwark, TraitLingering);
             AlienLegacyTrait("trait_armored", "Armored", TraitBulwark, TraitLingering);
@@ -183,6 +202,13 @@ namespace RogueStars.Rules.Content
             t.CombatStats.AddRange(mods);
             AlienTraits.Add(id, t);
             AlienTraitOrder.Add(id);
+        }
+
+        private void AlienStatusTrait(string id, string name, StatusId status, int stacks)
+        {
+            AlienCombatTrait(id, name, AlienTraitKind.Effect, 6, "Its attacks apply " + stacks + " " + SkillText.StatusName(status) + ".");
+            var t = AlienTraits[id];
+            t.Generic = true; t.ApplyStatus = status; t.ApplyStacks = stacks;
         }
 
         private void AlienLegacyTrait(string id, string name, params string[] remap)
@@ -255,7 +281,8 @@ namespace RogueStars.Rules.Content
 
         private void BuildAlienSpecies()
         {
-            const string G = "trait_green_thumb", D = "trait_deep_digger", K = "trait_tinkerer", S = "trait_scholar", P = "trait_prodigy";
+            const string G = "trait_green_thumb", D = "trait_deep_digger", K = "trait_tinkerer", P = "trait_tireless";
+            const string SC = TraitCrates, SB = TraitSchematics, SA = TraitSignals;
             // ---- Common ----
             AlienSpecies("alien_blorp", "Blorp", Rarity.Common, 34, 1, "Thorn Lash", "Starter Bleed applier.", new[] { SkillFamily.Bleed },
                 new[] { TraitSwift, TraitEager, TraitTwin, TraitLingering, G }, HitApply("Hit", AlienHit15, StatusId.Bleed, AlienStacks1To3));
@@ -268,7 +295,7 @@ namespace RogueStars.Rules.Content
                 new[] { TraitSwift, TraitEager, TraitWide, TraitVampiric, K },
                 s => { var t = Act(EffectKind.Damage, TargetKind.Enemy, AlienHit20[s]); t.Param = "combo"; return new AbilityStep("Strike the front enemy for {v0}% ATK; uses your combo chance.", t); });
             AlienSpecies("alien_glimmerfly", "Glimmerfly", Rarity.Common, 37, 1, "Static Wings", "Shock builder.", new[] { SkillFamily.Lightning },
-                new[] { TraitSwift, TraitEager, TraitTwin, TraitLingering, S }, HitApply("Zap", AlienHit15, StatusId.Shock, AlienStacks1To3));
+                new[] { TraitSwift, TraitEager, TraitTwin, TraitLingering, SA }, HitApply("Zap", AlienHit15, StatusId.Shock, AlienStacks1To3));
             AlienSpecies("alien_shiverpup", "Shiverpup", Rarity.Common, 34, 1, "Frost Bite", "Chill builder (no crowd control).", new[] { SkillFamily.Ice },
                 new[] { TraitSwift, TraitEager, TraitTwin, TraitLingering, D }, HitApply("Bite", AlienHit15, StatusId.Chill, AlienStacks1To3));
             AlienSpecies("alien_emberkit", "Emberkit", Rarity.Common, 34, 1, "Kindle", "Starter Fire applier.", new[] { SkillFamily.Fire },
@@ -288,7 +315,7 @@ namespace RogueStars.Rules.Content
             AlienSpecies("alien_whirrbit", "Whirrbit", Rarity.Rare, 37, 1.4, "Whirl", "Combo uptime.", new[] { SkillFamily.Combo },
                 new[] { TraitSwift, TraitEager, TraitLingering, K }, s => WormBuffStep(StatId.ComboChance, AlienBuff5To9[s], "combo chance"));
             AlienSpecies("alien_arcwhisk", "Arcwhisk", Rarity.Rare, 41, 1, "Arc Whip", "Arc source: its jumps count as yours.", new[] { SkillFamily.Lightning },
-                new[] { TraitSwift, TraitEager, TraitWide, S },
+                new[] { TraitSwift, TraitEager, TraitWide, SB },
                 s =>
                 {
                     int n = AlienStacks1To3[s];
@@ -297,7 +324,7 @@ namespace RogueStars.Rules.Content
                 });
             // ---- Epic ----
             AlienSpecies("alien_voidmaw", "Voidmaw", Rarity.Epic, 40, 1, "Void Echo", "Echoes the worm's last attack.", new[] { SkillFamily.Time },
-                new[] { TraitSwift, TraitEager, TraitVampiric, S },
+                new[] { TraitSwift, TraitEager, TraitVampiric, SC },
                 s => new AbilityStep("Repeat the worm's last attack at {v0}% damage (an Echo).", Act(EffectKind.Echo, TargetKind.Self, AlienPct20To50[s])));
             AlienSpecies("alien_thornqueen", "Thornqueen", Rarity.Epic, 36, 1, "Thorn Harvest", "Cashes Bleed in as healing.", new[] { SkillFamily.Bleed },
                 new[] { TraitSwift, TraitEager, TraitLingering, G },
@@ -310,7 +337,7 @@ namespace RogueStars.Rules.Content
                 new[] { TraitSwift, TraitEager, TraitBulwark, D },
                 s => new AbilityStep("Shield the worm for {v0}% of max HP.", Act(EffectKind.Shield, TargetKind.Worm, AlienShield5To20[s])));
             AlienSpecies("alien_chronoslug", "Chronoslug", Rarity.Epic, 40, 1, "Slow Ooze", "Time control: may delay the front enemy.", new[] { SkillFamily.Time },
-                new[] { TraitSwift, TraitEager, TraitWide, S },
+                new[] { TraitSwift, TraitEager, TraitWide, SB },
                 s =>
                 {
                     var d = ActStatus(StatusId.Delay, 1); d.Chance = AlienCc5To20[s]; d.Param = "cd:" + AlienDelayCooldown;
