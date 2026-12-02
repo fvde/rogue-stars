@@ -255,4 +255,28 @@ public class ShopTests
         var b = ShopSystem.AvailableProducts(whale, e.Content, t).Select(p => p.Id + p.PriceUsdCents).ToList();
         Assert.Equal(a, b);
     }
+
+    /// <summary>Owner 2026-12-02: Biomass and Ore for Diamonds, scaled to the player (4 hours of the Patrol's rate), round amounts.</summary>
+    [Fact]
+    public void DailyBiomassAndOre_ScaleWithTheMainLevel_InRoundAmounts()
+    {
+        var e = TestHelpers.Engine(); var s = TestHelpers.NewPlayer(e); var c = e.Content;
+        foreach (var (id, cur) in new[] { ("daily_biomass", Currencies.Biomass), ("daily_ore", Currencies.Ore) })
+        {
+            var item = c.ShopItem(id)!;
+            Assert.Equal((4.0, 50L, 5), (item.ScaleHours, item.Price[0].Amount, item.Limit));
+            s.Counters[Requirements.MainLevelCounter] = 5;
+            long low = ShopSystem.Contents(s, c, item)[0].Amount;
+            s.Counters[Requirements.MainLevelCounter] = 60;
+            long high = ShopSystem.Contents(s, c, item)[0].Amount;
+            Assert.True(high > low, id + ": " + low + " -> " + high);
+            Assert.Equal(ShopSystem.TwoDigits(c.PatrolRates(60).Single(kv => kv.Key == cur).Value * 4), high);
+            s.Wallet.Add(Currencies.Diamonds, 50);
+            e.Settle(s, TestHelpers.T0); // production up to now first: the buy alone moves the balance
+            long before = s.Wallet.Get(cur);
+            Ok(e, ref s, new ShopBuyItem { ItemId = id }, TestHelpers.T0);
+            Assert.Equal(before + high, s.Wallet.Get(cur));
+        }
+        Assert.Equal((1200L, 57000L, 7L), (ShopSystem.TwoDigits(1234), ShopSystem.TwoDigits(56789), ShopSystem.TwoDigits(7.2)));
+    }
 }

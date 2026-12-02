@@ -73,6 +73,11 @@ namespace RogueStars.Rules.Content
         public List<Reward> Contents = new List<Reward>();
         public int Limit;
         public LimitPeriod Period;
+        /// <summary>
+        /// &gt; 0: the contents scale with the player (owner 2026-12-02): each currency is this many hours of the Patrol's rate at the
+        /// highest main level beaten (<see cref="ContentDb.PatrolRates"/>), rounded to 2 significant digits; the listed amount is ignored.
+        /// </summary>
+        public double ScaleHours;
         public RequirementSet Requires = new RequirementSet();
     }
 
@@ -240,6 +245,11 @@ namespace RogueStars.Rules.Content
             Item("daily_blueprint_tokens", "Schematics ×3", "daily", new Cost(Currencies.Diamonds, 150), Reward.Cur(Currencies.BlueprintTokens, 3), 3, LimitPeriod.Daily);
             Item("daily_alien_tokens", "Signals ×3", "daily", new Cost(Currencies.Diamonds, 150), Reward.Cur(Currencies.AlienTokens, 3), 3, LimitPeriod.Daily);
             Item("daily_fuel", "Fuel ×500", "daily", new Cost(Currencies.Diamonds, 50), Reward.Cur(Currencies.Fuel, 500), 5, LimitPeriod.Daily);
+            // Biomass and Ore for Diamonds, scaled to the player (owner 2026-12-02): 4 hours of the Patrol's rate at the player's level
+            Item("daily_biomass", "Biomass", "daily", new Cost(Currencies.Diamonds, 50), Reward.Cur(Currencies.Biomass, 1), 5, LimitPeriod.Daily);
+            ShopItems["daily_biomass"].ScaleHours = 4;
+            Item("daily_ore", "Ore", "daily", new Cost(Currencies.Diamonds, 50), Reward.Cur(Currencies.Ore, 1), 5, LimitPeriod.Daily);
+            ShopItems["daily_ore"].ScaleHours = 4;
             Item("tokens_part_10", "Crates ×10", "tokens", new Cost(Currencies.Diamonds, 1350), Reward.Cur(Currencies.PartTokens, 10), 5, LimitPeriod.Weekly);
             Item("tokens_blueprint_10", "Schematics ×10", "tokens", new Cost(Currencies.Diamonds, 1500), Reward.Cur(Currencies.BlueprintTokens, 10), 5, LimitPeriod.Weekly);
             Item("tokens_alien_10", "Signals ×10", "tokens", new Cost(Currencies.Diamonds, 1500), Reward.Cur(Currencies.AlienTokens, 10), 5, LimitPeriod.Weekly);

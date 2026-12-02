@@ -86,9 +86,11 @@ namespace RogueStars.Client.UiKit
             bar.sizeDelta = new Vector2(0, NavDesign); bar.anchoredPosition = Vector2.zero;
             var design = Ui.Rect(bar, "Nav");
             design.anchorMin = design.anchorMax = design.pivot = new Vector2(0, 1);
-            var band = Box(design, "nav_bar", 0, 0, 1080, NavDesign + 40, Navy, 1, 0, null, null, "Bar");
-            band.raycastTarget = true; // taps on the band never reach the body under it
-            Box(design, "nav_edge", 0, 0, 1080, 8, Ink, 1, 0, null, null, "Edge");
+            // no band of its own (owner 2026-12-02: "a weird background"): the screen's scene shows behind the tiles; the invisible
+            // band still keeps taps on the nav from reaching the body under it
+            var band = Place(design, "Bar", 0, 0, 1080, NavDesign + 40).gameObject.AddComponent<Image>();
+            band.color = new Color(0, 0, 0, 0);
+            band.raycastTarget = true;
             if ((layout ?? NavStyleOverride ?? NavStyle) == NavLayout.Touching) NavTouching(design, tabs);
             else NavSpaced(design, tabs);
             fit = bar.gameObject.AddComponent<KitDesignFit>();
@@ -132,8 +134,12 @@ namespace RogueStars.Client.UiKit
         {
             int n = tabs.Count;
             bool anyActive = false;
-            foreach (var t in tabs) anyActive |= t.Active;
+            string activeId = null;
+            foreach (var t in tabs) { anyActive |= t.Active; if (t.Active) activeId = t.Id; }
             float w = NavTileWidth(n, anyActive), x = 0;
+            var placed = new List<(string id, RectTransform tile, Rect to)>();
+            TMPro.TMP_Text activeLabel = null;
+            Image activeIcon = null;
             for (int i = 0; i < n; i++)
             {
                 var t = tabs[i];
@@ -151,7 +157,8 @@ namespace RogueStars.Client.UiKit
                     else Fallback(img, Purple.top, 26.7f, 6.7f, Ink, Purple.bottom);
                     // the icon-label group's cell: from above the tile (the icon rises over it) down to the lip
                     var cell = Place(tile, "Face", 0, -NavIconRise, tw, th + NavIconRise - NavActiveLip);
-                    IconLabel(cell, t.Icon, t.Label, 16, 0, tw - 32, cell.sizeDelta.y, tw - 32, NavActiveFont, 24, centreSolid: NavCentreSolidArt);
+                    cell.anchorMax = new Vector2(1, 1); cell.sizeDelta = new Vector2(0, cell.sizeDelta.y); // follows the tile's width while it animates
+                    (activeIcon, activeLabel) = IconLabel(cell, t.Icon, t.Label, 16, 0, tw - 32, cell.sizeDelta.y, tw - 32, NavActiveFont, 24, centreSolid: NavCentreSolidArt);
                 }
                 else
                 {
@@ -163,7 +170,60 @@ namespace RogueStars.Client.UiKit
                 }
                 var click = t.OnClick;
                 Tap(tile, () => click?.Invoke());
+                placed.Add((t.Id, tile, new Rect(tile.anchoredPosition, tile.sizeDelta)));
                 x += tw;
+            }
+            AnimateNav(placed, activeId, activeLabel, activeIcon);
+        }
+
+        /// <summary>The nav as last built (tab id → its tile's position and size) and its open tab: the next nav morphs from it.</summary>
+        private static readonly Dictionary<string, Rect> _lastNav = new Dictionary<string, Rect>();
+        private static string _lastNavActive;
+
+        /// <summary>Seconds of the nav's switch animation.</summary>
+        public const float NavSwitchTime = 0.3f;
+
+        /// <summary>
+        /// A switch of the open tab glides (owner 2026-12-02: "a nice smooth animation, not a jarring switch"): every tile moves and
+        /// resizes from where it was in the last nav to its new place (the new tab rising and widening, the old one settling), the new
+        /// tab's label fades in and its icon pops. Same tab or no earlier nav: no animation.
+        /// </summary>
+        private static void AnimateNav(List<(string id, RectTransform tile, Rect to)> placed, string activeId, TMPro.TMP_Text label, Image icon)
+        {
+            bool animate = Application.isPlaying && _lastNavActive != null && activeId != null && _lastNavActive != activeId;
+            var from = new Dictionary<string, Rect>(_lastNav);
+            _lastNav.Clear();
+            foreach (var p in placed) _lastNav[p.id] = p.to;
+            _lastNavActive = activeId;
+            if (!animate) return;
+            foreach (var p in placed)
+            {
+                if (!from.TryGetValue(p.id, out var a)) continue;
+                var tile = p.tile; var b = p.to;
+                tile.anchoredPosition = a.position; tile.sizeDelta = a.size;
+                UiTweens.Play(tile.gameObject, "navmove", NavSwitchTime, k =>
+                {
+                    if (tile == null) return;
+                    float e = 1 - (1 - k) * (1 - k) * (1 - k); // ease out
+                    tile.anchoredPosition = Vector2.LerpUnclamped(a.position, b.position, e);
+                    tile.sizeDelta = Vector2.LerpUnclamped(a.size, b.size, e);
+                }, () => { if (tile != null) { tile.anchoredPosition = b.position; tile.sizeDelta = b.size; } });
+            }
+            if (label != null)
+            {
+                if (!label.gameObject.TryGetComponent<CanvasGroup>(out var cg)) cg = label.gameObject.AddComponent<CanvasGroup>();
+                cg.alpha = 0;
+                UiTweens.Play(label.gameObject, "navlabel", NavSwitchTime, k => { if (cg != null) cg.alpha = k; }, () => { if (cg != null) cg.alpha = 1; });
+            }
+            if (icon != null)
+            {
+                var rt = icon.rectTransform;
+                UiTweens.Play(icon.gameObject, "navicon", NavSwitchTime * 1.2f, k =>
+                {
+                    if (rt == null) return;
+                    float pop = k < 0.6f ? Mathf.Lerp(0.8f, 1.08f, k / 0.6f) : Mathf.Lerp(1.08f, 1f, (k - 0.6f) / 0.4f);
+                    rt.localScale = Vector3.one * pop;
+                }, () => { if (rt != null) rt.localScale = Vector3.one; });
             }
         }
 

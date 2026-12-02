@@ -235,7 +235,33 @@ namespace RogueStars.Rules.Systems
             counts[item.Id] = new PeriodCount { Period = period, Count = bought + 1 };
             foreach (var c in item.Price) if (c.Currency == Currencies.Diamonds) s.Count("diamonds_spent", c.Amount);
             s.Count("shop_items_bought");
-            ctx.GrantAll(item.Contents);
+            ctx.GrantAll(Contents(s, ctx.Content, item));
+        }
+
+        /// <summary>
+        /// What an item gives this player: its listed contents, or for a scaled item (<see cref="ShopItemDef.ScaleHours"/>) each
+        /// currency as that many hours of the Patrol's rate at the highest main level beaten, 2 significant digits (at least 1).
+        /// </summary>
+        public static List<Reward> Contents(GameState s, ContentDb c, ShopItemDef item)
+        {
+            if (item.ScaleHours <= 0) return item.Contents;
+            var rates = c.PatrolRates(Math.Max(1, s.Counter(Requirements.MainLevelCounter)));
+            var list = new List<Reward>();
+            foreach (var r in item.Contents)
+            {
+                double rate = 0;
+                foreach (var kv in rates) if (kv.Key == r.Id) rate = kv.Value;
+                list.Add(Reward.Cur(r.Id, Math.Max(1, TwoDigits(rate * item.ScaleHours))));
+            }
+            return list;
+        }
+
+        /// <summary>A round amount: 2 significant digits (1 234 → 1 200, 56 789 → 57 000).</summary>
+        public static long TwoDigits(double v)
+        {
+            if (v < 10) return (long)Math.Round(v);
+            double mag = Math.Pow(10, Math.Floor(Math.Log10(v)) - 1);
+            return (long)(Math.Round(v / mag) * mag);
         }
 
         // ---- settler -----------------------------------------------------------------------------

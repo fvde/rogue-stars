@@ -506,13 +506,16 @@ namespace RogueStars.Client.Screens
             var frame = card.gameObject.AddComponent<Image>();
             frame.raycastTarget = false;
             if (!Kit3Art.Apply(frame, Kit3Art.Get(KitShop.LadderFrame(ItemRung(it))))) frame.color = Theme.Panel;
+            var gives = ShopSystem.Contents(State, Content, it);
+            // a scaled item (Biomass / Ore for Diamonds) is named by what it gives this player: "Biomass ×2.4K"
+            string itemName = it.ScaleHours > 0 && gives.Count > 0 ? Fmt.CurrencyName(gives[0].Id, Content) + " ×" + Fmt.Num(gives[0].Amount) : it.Name;
             if (it.Contents.Count > 0)
             {
                 var art = Ui.Panel(card, Color.white, "ItemArt");
                 art.sprite = World.SummonArt.RewardIcon(it.Contents[0]); art.preserveAspect = true; art.raycastTarget = false;
                 KitShop.Anchor(art.rectTransform, 0.24f, 0.55f, 0.76f, 0.86f);
             }
-            var name = KitLabel.Label(card, it.Name, 38, Color.white, TMPro.TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "ItemName", false);
+            var name = KitLabel.Label(card, itemName, 38, Color.white, TMPro.TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "ItemName", false);
             KitShop.Anchor(name.rectTransform, 0.08f, 0.41f, 0.92f, 0.54f);
             KitLabel.Fit(name, 24);
             int bought = ShopSystem.ItemBought(State, Content, it, Now);
