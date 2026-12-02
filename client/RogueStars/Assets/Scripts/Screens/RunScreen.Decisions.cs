@@ -420,6 +420,14 @@ namespace RogueStars.Client.Screens
 
         // ---- outcome result (restyled) -------------------------------------------------------------------------
 
+        /// <summary>A result line that is a reward (shown as a reward tile): chest loot, coins gained.</summary>
+        private static bool IsRewardLine(OutcomeLine l) =>
+            (l.Kind == OutcomeKind.AccountLoot && l.Reward != null) || ((l.Kind == OutcomeKind.Coins || l.Kind == OutcomeKind.CoinBonus) && l.Amount > 0);
+
+        /// <summary>Result lines the sheet leaves out (owner 2026-12-02): the fight's result, XP, the level-up (its draft follows), Danger.</summary>
+        private static bool HiddenLine(OutcomeLine l) =>
+            l.Kind == OutcomeKind.Battle || l.Kind == OutcomeKind.Xp || l.Kind == OutcomeKind.LevelUp || l.Kind == OutcomeKind.Danger || l.Kind == OutcomeKind.EnemiesStronger;
+
         private UiModal OutcomeSheet(RunOutcome o)
         {
             var root = SliceCards.Overlay(App.ModalLayer, "Outcome", out var modal, 0.88f);
@@ -450,8 +458,12 @@ namespace RogueStars.Client.Screens
                 RunScenes.At(ch.rectTransform, s, 540, kitTitle ? 630 : 575, 1000, 70);
             }
 
-            // the paper panel with the chance roll, the outcome text and one row per gain / loss
-            float rows = o.Lines.Count * 122 + (o.Chance ? 370 : 0) + (string.IsNullOrEmpty(o.Text) ? 0 : 110) + 70;
+            // owner 2026-12-02: the rewards as reward tiles (the rewards banner), no "fight won", XP, level-up or Danger lines and no
+            // "paid when you beat the boss"; the run's other effects (HP, stats, skills) stay as lines
+            var rewardLines = o.Lines.FindAll(IsRewardLine);
+            var effectLines = o.Lines.FindAll(l => !IsRewardLine(l) && !HiddenLine(l));
+            // the paper panel with the chance roll, the outcome text, the reward tiles and one row per other effect
+            float rows = effectLines.Count * 122 + (rewardLines.Count > 0 ? 250 : 0) + (o.Chance ? 370 : 0) + (string.IsNullOrEmpty(o.Text) ? 0 : 110) + 70;
             float top = kitTitle ? 690 : 650, height = Mathf.Clamp(rows, 260, kitTitle ? 1280 : 1320);
             var paper = Ui.RoundPanel(frame, SliceKit.Ink, 40 * s, "Paper");
             paper.raycastTarget = false;
@@ -504,7 +516,18 @@ namespace RogueStars.Client.Screens
                 var ot = Ui.Label(details, o.Text, 40, RunScenes.Ink, TextAnchor.MiddleCenter, "OutcomeText");
                 KitLabel.SetFont(ot, true); ot.fontSize = (int)(46 * s);
             }
-            foreach (var l in o.Lines)
+            if (rewardLines.Count > 0)
+            {
+                var tiles = Ui.Row(details, 200 * s, 14 * s, null, 0, "RewardTiles");
+                var thl = tiles.GetComponent<HorizontalLayoutGroup>();
+                thl.childAlignment = TextAnchor.MiddleCenter; thl.childForceExpandWidth = false; thl.childForceExpandHeight = false;
+                foreach (var l in rewardLines)
+                {
+                    if (l.Kind == OutcomeKind.AccountLoot) RewardTiles.Tile(tiles, l.Reward, Content, 180 * s);
+                    else KitV2.RewardSlot(tiles, HudArt.Icon("coin"), Fmt.Num(l.Amount), 180 * s, 0, "open", "Reward:coins");
+                }
+            }
+            foreach (var l in effectLines)
             {
                 var icon = OutcomeIcon(l, Content);
                 var row = Ui.Row(details, 110 * s, 18 * s, l.Good ? new Color32(0xDC, 0xEE, 0xC4, 255) : new Color32(0xF6, 0xD2, 0xCC, 255), (int)(14 * s), "Line:" + l.Kind);

@@ -501,12 +501,12 @@ namespace RogueStars.Rules.Content
                 RunOpt("Trade vitality", "-10% max HP for a Legendary+ skill.", RunOut(1, "A painful bargain.", RunStatFx(StatId.Hp, -10), RunSkillFx(Rarity.Legendary))),
                 RunOpt("Decline", "Nothing happens.", RunNothing));
             // parts v2: runs drop no parts (Parts pulls are the source); the echo leaves a Parts Crate instead
-            var echo = RunOpt("Fight the echo", "Battle a strong elite (+30%). Win: a Parts Crate (reward chest, paid on clear).",
+            var echo = RunOpt("Fight the echo", "Battle a strong elite (+30%) for a reward chest: a Parts Crate.",
                 RunOut(1, "The echo fades, leaving a crate behind.", RunFx(RunEffectKind.Battle, 30, "elite_rift_echo"), RunRewardFx(Reward.Cur(Currencies.PartTokens, 1))));
             RunEvent("rift_echo", "Rift Echo", "An echo of a fearsome foe flickers in a rift.", 1, 3, echo, RunOpt("Leave it", "Nothing happens.", RunNothing));
             RunEvent("abandoned_cache", "Abandoned Cache", "A half-buried supply cache. Something ticks inside.", 1, 4,
                 // biomes pass: one gain or one price per outcome (was: chest + alarm / HP + max HP)
-                RunOpt("Search it", "60%: 1 reward chest (paid on clear, +Danger). 40%: trapped: lose 20% HP.",
+                RunOpt("Search it", "60%: 1 reward chest. 40%: trapped: lose 20% HP.",
                     RunOut(60, "Loot! Nobody heard a thing.", RunFx(RunEffectKind.Loot, 1)),
                     RunOut(40, "Boom! It was trapped.", RunFx(RunEffectKind.DamagePct, 20))),
                 RunOpt("Leave it", "Nothing happens.", RunNothing));
@@ -527,7 +527,7 @@ namespace RogueStars.Rules.Content
                 RunOpt("Help them (lose 10% HP)", "+60 coins.", RunOut(1, "Grateful, they share their coins.", RunFx(RunEffectKind.DamagePct, 10), RunFx(RunEffectKind.Coins, 60))),
                 RunOpt("Ignore them", "Nothing happens.", RunNothing));
             RunEvent("gravity_well", "Gravity Well", "A swirling gravity well pulls loot from deep space.", 1, 2.5,
-                RunOpt("Dive in", "2 reward chests (paid on clear, +Danger). The boss awakens 15% faster for the rest of the run.",
+                RunOpt("Dive in", "2 reward chests. The boss awakens 15% faster for the rest of the run.",
                     RunOut(1, "You surface with treasure — and the boss stirs.", RunFx(RunEffectKind.Loot, 2), RunFx(RunEffectKind.AwakenRatePct, 15))),
                 RunOpt("Steer away", "Nothing happens.", RunNothing));
             RunEvent("echoing_shrine", "Echoing Shrine", "Ancient echoes can sharpen a technique.", 1, 2.5,
@@ -541,11 +541,11 @@ namespace RogueStars.Rules.Content
             RunEvents[fuel.Id] = fuel;
             RandomRunEvents.Add(new WeightedId(fuel.Id, 2));
             RunEvent("wild_beast", "Wild Beast", "A wild beast eyes you curiously.", 1, 2.5,
-                RunOpt("Try to tame it", "50%: it digs up 1 reward chest (paid on clear, +Danger). 50%: it attacks (elite fight).",
+                RunOpt("Try to tame it", "50%: it digs up 1 reward chest. 50%: it attacks (elite fight).",
                     RunOut(50, "It digs up a chest for you.", RunFx(RunEffectKind.Loot, 1)),
                     RunOut(50, "It attacks!", RunFx(RunEffectKind.Battle, 10, "elite"))),
                 RunOpt("Back off", "Nothing happens.", RunNothing));
-            var bm = RunOpt("Buy a signal beacon (100 coins)", "A Schematic (reward chest, paid on clear, +Danger).",
+            var bm = RunOpt("Buy a signal beacon (100 coins)", "A reward chest: a Schematic.",
                 RunOut(1, "Sold. No receipts.", RunRewardFx(Reward.Cur(Currencies.BlueprintTokens, 1))));
             bm.CoinCost = 100;
             RunEvent("black_market", "Black Market", "A hidden market trades in rare signals.", 1, 2, bm, RunOpt("Leave", "Nothing happens.", RunNothing));
@@ -556,18 +556,24 @@ namespace RogueStars.Rules.Content
                 RunOpt("Train", "Gain 25 XP.", RunOut(1, "You feel sharper.", RunFx(RunEffectKind.Xp, 25))),
                 RunOpt("Spar with an elite", "Battle an elite for +6% ATK.", RunOut(1, "Elite beaten!", RunFx(RunEffectKind.Battle, 0, "elite"), RunStatFx(StatId.Atk, 6))));
             RunEvent("boss_scout", "Boss Scout", "One of the boss's scouts is watching you.", 0, 2,
-                RunOpt("Chase it down", "Battle; awakening -20 on win.", RunOut(1, "The scout is silenced.", RunFx(RunEffectKind.Battle, 0, "enemy"), RunFx(RunEffectKind.Meter, -20))),
+                RunOpt("Chase it down", "Battle; awakening −20.", RunOut(1, "The scout is silenced.", RunFx(RunEffectKind.Battle, 0, "enemy"), RunFx(RunEffectKind.Meter, -20))),
                 RunOpt("Let it go", "Awakening +10.", RunOut(1, "The scout reports back.", RunFx(RunEffectKind.Meter, 10))));
 
             // Tile-bound events
-            RunEvent("treasure_pod", "Treasure Pod", "A sealed treasure pod, guarded by an elite. Opening it is loud.", 1, 0,
-                RunOpt("Fight the guardian", "Elite fight. Win: 2 reward chests (paid on clear, each +Danger); nearby enemies grow stronger.",
-                    RunOut(1, "The guardian falls. Loot spills out.", RunFx(RunEffectKind.Battle, 10, "elite"), RunFx(RunEffectKind.Loot, 2), RunFx(RunEffectKind.StrengthenEnemies, 10))),
+            // the pod's price varies (owner 2026-12-02): fight its guardian, or pay 30% of the run's max HP or ATK
+            RunEvent("treasure_pod", "Treasure Pod", "A sealed treasure pod, guarded by an elite.", 3, 0, // auto: Leave
+                RunOpt("Fight the guardian", "Elite fight for 2 reward chests.",
+                    RunOut(1, "The guardian falls. Loot spills out.", RunFx(RunEffectKind.Battle, 10, "elite"), RunFx(RunEffectKind.Loot, 2))),
+                RunOpt("Pay with your health", "−30% max HP for the run, 2 reward chests.",
+                    RunOut(1, "The pod drinks your strength and opens.", RunStatFx(StatId.Hp, -30), RunFx(RunEffectKind.Loot, 2))),
+                RunOpt("Pay with your strength", "−30% ATK for the run, 2 reward chests.",
+                    RunOut(1, "The pod drains your power and opens.", RunStatFx(StatId.Atk, -30), RunFx(RunEffectKind.Loot, 2))),
                 RunOpt("Leave", "Nothing happens.", RunNothing));
             // Train: the player picks which owned skill improves (RunChooseEventOption.SkillId, RunSystem.TrainChoices)
-            RunEvent("campfire", "Campfire", "A warm campfire. Its light draws nearby enemies.", 0, 0,
-                RunOpt("Rest", "Restore 35% HP. Nearby enemies grow stronger.", RunOut(1, "You rest.", RunFx(RunEffectKind.HealPct, 35), RunFx(RunEffectKind.StrengthenEnemies, 12))),
-                RunOpt("Train", "Improve 1 skill of your choice. Nearby enemies grow stronger.", RunOut(1, "You hone a technique.", RunFx(RunEffectKind.UpgradeSkill, 1), RunFx(RunEffectKind.StrengthenEnemies, 12))));
+            // no "nearby enemies grow stronger" (owner 2026-12-02): the campfire is a choice between resting and training
+            RunEvent("campfire", "Campfire", "A warm campfire.", 0, 0,
+                RunOpt("Rest", "Restore 35% HP.", RunOut(1, "You rest.", RunFx(RunEffectKind.HealPct, 35))),
+                RunOpt("Train", "Improve 1 skill of your choice.", RunOut(1, "You hone a technique.", RunFx(RunEffectKind.UpgradeSkill, 1))));
         }
 
         // ---- shops & loot ---------------------------------------------------------------------

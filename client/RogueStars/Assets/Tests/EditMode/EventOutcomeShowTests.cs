@@ -88,13 +88,13 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void Deterministic_Rest_FliesIn_NoSheet_ListsEnemiesStronger()
+        public void Deterministic_Rest_FliesIn_NoSheet_NoEnemiesStronger()
         {
             var screen = EventOnScreen("campfire");
             Choose(screen, "campfire", "Rest");
             Assert.That(screen.OutcomeOpen, Is.False, "no sheet, no Continue tap");
             Assert.That(screen.LastPopups.Any(p => p.EndsWith(" HP") && p.StartsWith("+")), Is.True, string.Join(", ", screen.LastPopups));
-            Assert.That(screen.LastPopups, Does.Contain("Enemies +12% stronger"));
+            Assert.That(screen.LastPopups.Any(p => p.Contains("stronger")), Is.False, "no \"nearby enemies stronger\" (owner 2026-12-02)");
             Assert.That(screen.LastToast, Is.Null);
         }
 

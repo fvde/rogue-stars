@@ -169,6 +169,30 @@ namespace RogueStars.Client.Screens
             return t;
         }
 
+        /// <summary>
+        /// Lock / unlock (owner 2026-12-02): a small lock icon button left of the sheet's X, the exact same size; gold while locked,
+        /// grey with a dim lock while not.
+        /// </summary>
+        private void LockButton(RectTransform box, PartItem p, bool locked)
+        {
+            string uid = p.Uid;
+            var b = Ui.Button(box, "", () =>
+            {
+                PartLocks.Set(State.PlayerId, uid, !locked);
+                Run(new PartLock { Uid = uid, Locked = !locked }, _ => { Reopen(uid); Refresh(); });
+            }, locked ? BtnYellow : BtnGrey, 84, 84, true, 36);
+            b.name = "PartLock";
+            var rt = (RectTransform)b.transform;
+            var le = b.GetComponent<LayoutElement>() ?? b.gameObject.AddComponent<LayoutElement>();
+            le.ignoreLayout = true;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1, 1);
+            rt.sizeDelta = new Vector2(84, 84);
+            rt.anchoredPosition = new Vector2(-22 - 84 - 12, -22);
+            var icon = Ui.Panel(b.transform, locked ? Color.white : new Color(1, 1, 1, 0.55f), "LockIcon");
+            icon.sprite = KitV2.LockSprite(); icon.preserveAspect = true; icon.raycastTarget = false;
+            Ui.Stretch(icon.rectTransform, 18, 16, 18, 20);
+        }
+
         private static void CloseButton(RectTransform box, Action onClose)
         {
             var b = Ui.Button(box, "X", onClose, BtnGrey, 84, 84, true, 36);
@@ -231,6 +255,7 @@ namespace RogueStars.Client.Screens
                 }, 18, 888);
                 Actions(box, p, def, slot, locked, cap);
                 CloseButton(box, () => { _sheetAwakened = false; m.Close(); });
+                LockButton(box, p, locked);
             });
             modal.Root.name = "Modal:PartDetail";
         }
@@ -482,17 +507,13 @@ namespace RogueStars.Client.Screens
                 SheetButton(row, "Forge", Fmt.Pay(cfg.Forge[p.ForgedSlots].Diamonds, Currencies.Diamonds), BtnPurple, () => Run(new PartForgeUnlock { Uid = uid }, _ => Reopen(uid)), true, -1, "Forge", 96);
         }
 
-        /// <summary>Lock and Reset as small buttons in the sheet's header (owner playtest 2026-12-02: out of the bottom bar).</summary>
+        /// <summary>Reset as a small button in the sheet's header (the lock is the icon beside the X).</summary>
         private void HeaderTools(Transform col, PartItem p, bool locked)
         {
             string uid = p.Uid;
             var tools = Ui.Row(col, 56, 10, null, 0, "HeaderTools");
             tools.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-            SheetButton(tools, locked ? "Unlock" : "Lock", null, locked ? BtnYellow : BtnGrey, () =>
-            {
-                PartLocks.Set(State.PlayerId, uid, !locked);
-                Run(new PartLock { Uid = uid, Locked = !locked }, _ => { Reopen(uid); Refresh(); });
-            }, true, 170, "PartLock", 56);
+            // lock / unlock: the icon left of the sheet's X (LockButton)
             if (p.Level > 1 && p.SpentOre > 0)
                 SheetButton(tools, "Reset  +" + Fmt.Pay(p.SpentOre, Currencies.Ore), null, BtnGrey, () => Run(new PartLevelDown { Uid = uid }, _ => Reopen(uid)), true, 300, "ResetLevel", 56);
         }

@@ -467,12 +467,7 @@ namespace RogueStars.Client.Screens
             WormTap.Rig = wormRig;
             // C4: the squad wanders around the worm (the City's walkers and social events)
             Squad = null; // no aliens walking on the planet (owner, 2026-11-30: it doesn't work)
-            if (!parts)
-            {
-                var story = SliceKit.Chunky(_centre, "Just you, a worm with no arms. A portal hums nearby…", (int)(38 * _s), Color.white, TextAnchor.MiddleCenter, "Story");
-                At(story.rectTransform, 540, cy + size / 2 + 20, 900, 60);
-                story.textWrappingMode = TextWrappingModes.Normal;
-            }
+            // no "Just you, a worm with no arms…" line at the start (owner 2026-12-02)
         }
 
         /// <summary>

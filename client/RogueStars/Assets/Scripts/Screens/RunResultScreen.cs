@@ -133,7 +133,7 @@ namespace RogueStars.Client.Screens
             var rolls = SliceKit.Chunky(frame, sum.Rolls + " Rolls", (int)(108 * s), Color.white, TextAnchor.MiddleCenter, "Rolls");
             RunScenes.At(rolls.rectTransform, s, 540, 1036, 600, 120);
             int longest = System.Math.Max(sum.LongestRolls, sum.Rolls);
-            var journey = SliceKit.Chunky(frame, (won ? "You survived · longest journey: " : "You lasted · longest journey: ") + longest + " Rolls", (int)(40 * s), Gold, TextAnchor.MiddleCenter, "Longest");
+            var journey = SliceKit.Chunky(frame, "Longest journey: " + longest + " Rolls", (int)(40 * s), Gold, TextAnchor.MiddleCenter, "Longest");
             RunScenes.At(journey.rectTransform, s, 540, 1112, 660, 54);
             journey.enableAutoSizing = true; journey.fontSizeMax = journey.fontSize; journey.fontSizeMin = (int)(26 * s);
             if (level != null && sum.Mode != RunMode.Burrow)
@@ -198,18 +198,11 @@ namespace RogueStars.Client.Screens
                     new RevealOptions { Title = won ? "Run rewards" : "Kept rewards", Name = "RunReveal", Skip = SummonEventScreen.SkipAnimation });
             }
 
-            // the run's numbers (the skills gained are not listed: owner playtest 0.1.200)
-            var chips = new List<KeyValuePair<string, string>>
-            {
-                new KeyValuePair<string, string>("Run level " + sum.Level, "LevelChip"),
-                new KeyValuePair<string, string>("Skills " + sum.Gains.Count, "SkillsChip"),
-            };
-            if (sum.Mode == RunMode.Burrow) chips.Add(new KeyValuePair<string, string>("Floors " + sum.Floors, "FloorsChip"));
-            if (sum.Minibosses > 0) chips.Add(new KeyValuePair<string, string>("Minibosses " + sum.Minibosses, "MinibossChip"));
-            if (sum.ShopBuys > 0) chips.Add(new KeyValuePair<string, string>("Shop buys " + sum.ShopBuys, "ShopChip"));
+            // no run stats (owner 2026-12-02: no level, skills, purchases …); the biome's reward chip stays (it is a reward)
+            var chips = new List<KeyValuePair<string, string>>();
             bool biome = BiomeView.ResultReward(sum) != null; // [Ore icon] 340 with a "2×" tag (BiomeView.ResultPill)
             if (biome) chips.Add(new KeyValuePair<string, string>(null, "BiomeRewardChip"));
-            float cw = 1000f / chips.Count;
+            float cw = chips.Count == 0 ? 0 : 1000f / chips.Count;
             for (int i = 0; i < chips.Count; i++)
             {
                 var pill = SliceKit.Pill(frame, s, 40 + cw * (i + 0.5f), 1712, cw - 16, 64, SliceKit.PillDark, chips[i].Value);
@@ -222,17 +215,12 @@ namespace RogueStars.Client.Screens
 
             // Continue (back to the portals) and the next level / try again
             var cont = ResultButton(frame, s, "Continue", () => App.Router.Pop(), RSColor.Blue, new Color32(0x3E, 0x3A, 0x78, 255), 540, 1990, 460, 150, 72, "Button:Portals", "ContinueText");
-            LevelDef next = null;
-            if (won && sum.Mode == RunMode.Normal && level != null && level.Number > 0)
-            {
-                var candidate = RunSystem.NextMainLevel(State, Content);
-                if (candidate != null && RunSystem.IsLevelUnlocked(State, Content, candidate.Id, RunMode.Normal)) next = candidate;
-            }
-            var target = next ?? level;
+            // no "Next: Level n" (owner 2026-12-02): Continue, or the same level again
+            var target = level;
             if (target != null)
             {
-                var mode = next != null ? RunMode.Normal : sum.Mode;
-                string caption = next != null ? "Next: Level " + PortalsScreen.LevelNum(next.Number) : won ? "Play again" : "Try again";
+                var mode = sum.Mode;
+                string caption = won ? "Play again" : "Try again";
                 ResultButton(frame, s, caption, () => SignaturePick.StartRun(App, new RunStart { PortalId = target.PortalId, LevelId = target.Id, Mode = mode }, r => { if (r.Ok) App.Router.Replace(new RunScreen()); }),
                     RSColor.Gold, new Color32(0xF2, 0x8A, 0x3A, 255), 540, 2150, 520, 100, 44, "Again", "AgainText");
             }

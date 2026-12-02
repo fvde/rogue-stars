@@ -160,9 +160,14 @@ namespace RogueStars.Client.Tests
             Assert.That(texts, Does.Contain("60% chance"));
             Assert.That(texts, Does.Contain(o.Success ? "SUCCESS!" : "NO LUCK"));
             Assert.That(texts, Does.Contain("EVENT RESULT"));
-            foreach (var l in o.Lines) Assert.That(texts, Does.Contain(RunScreen.OutcomeLineText(l, C)), l.Kind.ToString());
-            if (o.Success) Assert.That(texts, Does.Contain("reward chest, paid when you beat the boss"));
+            // rewards as tiles (owner 2026-12-02), the other effects as lines; no fight / XP / Danger lines
+            foreach (var l in o.Lines)
+                if (l.Kind != OutcomeKind.AccountLoot && l.Kind != OutcomeKind.Coins && l.Kind != OutcomeKind.Battle && l.Kind != OutcomeKind.Xp
+                    && l.Kind != OutcomeKind.LevelUp && l.Kind != OutcomeKind.Danger)
+                    Assert.That(texts, Does.Contain(RunScreen.OutcomeLineText(l, C)), l.Kind.ToString());
+            if (o.Success) Assert.That(FindNamed(sheet, "RewardTiles"), Is.Not.Null, "the loot as reward tiles");
             else Assert.That(texts, Does.Contain(" HP"));
+            Assert.That(texts, Does.Not.Contain("paid when you beat the boss"));
             Assert.That(FindNamed(sheet, "Icon"), Is.Not.Null, "icons per line");
 
             FindNamed(sheet, "OutcomeContinue").GetComponent<Button>().onClick.Invoke();
@@ -217,7 +222,7 @@ namespace RogueStars.Client.Tests
             Assert.That(RunScreen.OutcomeLineText(new OutcomeLine(OutcomeKind.AwakenRate, null, 15, false), C), Is.EqualTo("Boss awakens 15% faster for the rest of the run"));
             Assert.That(RunScreen.OutcomeLineText(new OutcomeLine(OutcomeKind.Battle, "won", 1, true), C), Is.EqualTo("Fight won"));
             var loot = new OutcomeLine(OutcomeKind.AccountLoot, Currencies.Biomass, 120, true) { Reward = Reward.Cur(Currencies.Biomass, 120) };
-            Assert.That(RunScreen.OutcomeLineText(loot, C), Does.EndWith("reward chest, paid when you beat the boss"));
+            Assert.That(RunScreen.OutcomeLineText(loot, C), Does.Not.Contain("paid when you beat the boss"));
         }
     }
 }

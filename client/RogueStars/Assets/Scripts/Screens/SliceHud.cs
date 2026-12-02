@@ -181,6 +181,15 @@ namespace RogueStars.Client.Screens
         /// boss wakes, a skull pip per clock miniboss (bright once passed), the dice icon and "n/N" (rolls / the roll the
         /// boss is expected after) at the bottom. Named BossClock (tests).
         /// </summary>
+        /// <summary>The boss rail's fill as last drawn (-1: none yet, a new run starts there without a glide).</summary>
+        private static float _shownBossFill = -1;
+
+        /// <summary>Forget the last fill (a new run's rail starts where it is, no glide from the last run).</summary>
+        public static void ResetBossFill() => _shownBossFill = -1;
+
+        /// <summary>Seconds the boss rail's fill takes to glide to its new value.</summary>
+        public const float BossFillSeconds = 0.6f;
+
         public static RectTransform BossRail(RectTransform parent, BossClockInfo info, float s)
         {
             var root = Ui.Rect(parent, "BossClock");
@@ -189,13 +198,29 @@ namespace RogueStars.Client.Screens
             // a standard vertical bar (owner: not warped at the ends): uniform round caps (radius = half the width), a navy
             // edge and a dark face, like the kit's other bars turned upright
             var face = VerticalBar(root, s, x, (top + bottom) / 2, 56, bottom - top + 40, new Color32(0x14, 0x12, 0x22, 245), "ClockTrack");
-            if (info.Fill > 0.001f)
+            // the clock only fills during a run: a lower value is a new run, drawn where it is
+            float from = _shownBossFill < 0 || info.Fill < _shownBossFill ? info.Fill : _shownBossFill;
+            _shownBossFill = info.Fill;
+            if (info.Fill > 0.001f || from > 0.001f)
             {
                 // the fill: a gradient from calm blue at the bottom to the awakening's colour at its top
                 var hot = Color.Lerp(new Color32(0x5C, 0xC8, 0xF4, 255), new Color32(0xF0, 0x4A, 0x52, 255), info.Fill);
                 var holder = Ui.Rect(face, "ClockFillHolder");
                 holder.anchorMin = Vector2.zero; holder.anchorMax = new Vector2(1, Mathf.Max(info.Fill, 0.08f));
                 holder.offsetMin = holder.offsetMax = Vector2.zero;
+                // the fill glides from where it was (owner 2026-12-02: "needs to fill smoothly"), the bar is rebuilt on every refresh
+                float target = Mathf.Max(info.Fill, 0.08f), start = Mathf.Max(from, 0.08f);
+                if (Application.isPlaying && Mathf.Abs(target - start) > 0.001f)
+                {
+                    holder.anchorMax = new Vector2(1, start);
+                    UiTweens.Play(holder.gameObject, "fill", BossFillSeconds, k =>
+                    {
+                        if (holder == null) return;
+                        float e = 1 - (1 - k) * (1 - k);
+                        holder.anchorMax = new Vector2(1, Mathf.Lerp(start, target, e));
+                        holder.offsetMax = Vector2.zero;
+                    }, () => { if (holder != null) { holder.anchorMax = new Vector2(1, target); holder.offsetMax = Vector2.zero; } });
+                }
                 var fill = Ui.RoundPanel(holder, Color.white, 18 * s, "ClockFill");
                 fill.raycastTarget = false;
                 Ui.Stretch(fill.rectTransform);

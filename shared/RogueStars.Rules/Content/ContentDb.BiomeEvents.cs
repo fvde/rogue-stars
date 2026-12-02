@@ -27,7 +27,6 @@ namespace RogueStars.Rules.Content
         private static RunEffect BxXp(double v) => RunFx(RunEffectKind.Xp, v);
         private static RunEffect BxWake(double v) => RunFx(RunEffectKind.Meter, v);
         private static RunEffect BxPace(double pct) => RunFx(RunEffectKind.AwakenRatePct, pct);
-        private static RunEffect BxEnemies(double pct) => RunFx(RunEffectKind.StrengthenEnemies, pct);
         private static RunEffect BxElite(double bonus = 0) => RunFx(RunEffectKind.Battle, bonus, "elite");
         private static RunEffect BxFoe() => RunFx(RunEffectKind.Battle, 0, "enemy");
         private static RunEffect BxSkill(Rarity min) => RunSkillFx(min);
@@ -100,7 +99,7 @@ namespace RogueStars.Rules.Content
             RandomRunEvents.Add(new WeightedId(id, weight));
         }
 
-        private const string ChestNote = " chest (paid on clear, +Danger)";
+        private const string ChestNote = " chest"; // no "paid on clear" (owner 2026-12-02: implied)
 
         private void RunBuildBiomeEvents()
         {
@@ -142,13 +141,13 @@ namespace RogueStars.Rules.Content
                 BxDo("Soak it up", "+15% Radiation damage. −10% max HP for the run.", "You glow a little.", BxStat(StatId.PoisonDamage, 15), BxStat(StatId.Hp, -10)),
                 BxLeave());
             BxShared("blood_moon", "Blood Moon", "A red moon rises. Wounds bleed faster tonight.", "prop:event_shrine", 2,
-                BxDo("Hunt (lose 10% HP)", "Nearby enemies −15%.", "The hunters become the hunted.", BxLose(10), BxEnemies(-15)),
+                BxDo("Hunt (lose 10% HP)", "+8% ATK for the run.", "The hunters become the hunted.", BxLose(10), BxStat(StatId.Atk, 8)),
                 BxDo("Hide", "Boss awakening +10.", "You wait for dawn.", BxWake(10)));
             BxShared("time_rift", "Time Rift", "A small rift replays the last few minutes.", "prop:time_rift", 2,
                 BxDo("Step back", "Heal 30% HP. Boss awakening +10.", "Your wounds were never there.", BxHeal(30), BxWake(10)),
                 BxDo("Seal it", "Boss awakening −10.", "Time runs slower here.", BxWake(-10)));
             BxShared("bounty_board", "Bounty Board", "A bounty board names a nearby elite.", "prop:bounty_board", 2.5,
-                BxDo("Take the bounty", "Elite fight (+20%). Win: +150 coins.", "Bounty collected.", BxElite(20), BxCoins(150)),
+                BxDo("Take the bounty", "Elite fight (+20%) for +150 coins.", "Bounty collected.", BxElite(20), BxCoins(150)),
                 BxLeave());
             var well = BxBet("Throw in 50 coins", "60%: improve a random skill. 40%: nothing.",
                 RunOut(60, "The well hums. One of your skills grows.", BxTrainRandom()), RunOut(40, "Plop. Nothing."));
@@ -192,7 +191,7 @@ namespace RogueStars.Rules.Content
                     RunOut(60, "You fly!", BxStat(StatId.Speed, 10)), RunOut(40, "It slams you into a rig.", BxLose(15))),
                 BxLeave());
             BxEvent(g, "gas_pocket", "Gas Pocket", "A pocket of glowing gas. One spark and it blows.", "prop:gas_pocket",
-                BxDo("Ignite it (lose 10% HP)", "Nearby enemies −15%.", "The blast scorches everything ahead.", BxLose(10), BxEnemies(-15)),
+                BxDo("Ignite it (lose 10% HP)", "+60 coins.", "The blast scorches everything ahead. Loot rattles loose.", BxLose(10), BxCoins(60)),
                 BxBet("Breathe it in", "50%: +10% ATK for the run. 50%: lose 10% HP.",
                     RunOut(50, "You feel explosive.", BxStat(StatId.Atk, 10)), RunOut(50, "Cough, cough.", BxLose(10))),
                 BxLeave());
@@ -232,7 +231,7 @@ namespace RogueStars.Rules.Content
                 BxBuy(60, "Buy a harpoon (60 coins)", "+15% Ice damage for the run.", "Cold steel.", BxStat(StatId.IceDamage, 15)),
                 BxLeave());
             BxEvent(b, "seabed_kelp_harvest", "Kelp Harvest", "A forest of glowing kelp. Something big sleeps in it.", "prop:kelp_harvest",
-                BxDo("Harvest it", "Elite fight. Win: Biomass" + ChestNote + ".", "The kelp is yours.", BxElite(), BxChest(Currencies.Biomass)),
+                BxDo("Harvest it", "Elite fight for Biomass" + ChestNote + ".", "The kelp is yours.", BxElite(), BxChest(Currencies.Biomass)),
                 BxLeave());
             BxEvent(b, "seabed_bubble_vent", "Bubble Vent", "Warm bubbles rise from a vent.", "prop:bubble_vent",
                 BxDo("Rest in the bubbles", "Heal 25% HP. Boss awakening +5.", "So warm.", BxHeal(25), BxWake(5)),
@@ -251,7 +250,7 @@ namespace RogueStars.Rules.Content
                 BxDo("Pray for speed", "+10% Speed for the run.", "The wind carries you.", BxStat(StatId.Speed, 10)),
                 BxDo("Pray for calm", "Boss awakening −15.", "The skies settle.", BxWake(-15)));
             BxEvent(c, "cloud_roc_nest", "Roc Nest", "An unguarded roc nest. Something glitters in it.", "prop:roc_nest",
-                BxDo("Rob the nest", "Elite fight (+20%). Win: 1 reward chest (paid on clear, +Danger).", "The glitter is yours.", BxElite(20), BxLoot()),
+                BxDo("Rob the nest", "Elite fight (+20%) for 1 reward chest.", "The glitter is yours.", BxElite(20), BxLoot()),
                 BxLeave());
 
             const string i = "ice";
@@ -302,7 +301,7 @@ namespace RogueStars.Rules.Content
                 BxDo("Download", "Data" + ChestNote + ". Boss awakening +15.", "Download complete. Alarms blaring.", BxChest(Currencies.Data), BxWake(15)),
                 BxLeave());
             BxEvent(b, "station_airlock", "Airlock", "An airlock blinks: OPEN?", "prop:airlock",
-                BxDo("Vent the deck", "Nearby enemies −10%.", "Whatever was waiting ahead is gasping for air.", BxEnemies(-10)),
+                BxDo("Vent the deck", "Heal 15% HP.", "Fresh air at last.", BxHeal(15)),
                 BxLeave());
             BxEvent(b, "station_med_bay", "Med Bay", "An automated med bay. One pod still works.", "prop:med_bay",
                 BxBuy(40, "Use the pod (40 coins)", "Heal 40% HP.", "Good as new.", BxHeal(40)),
@@ -315,12 +314,12 @@ namespace RogueStars.Rules.Content
                 BxBuy(60, "Drink the brew (60 coins)", "Gain a Legendary+ skill.", "Visions!", BxSkill(Rarity.Legendary)),
                 BxLeave());
             BxEvent(j, "jungle_fruit_tree", "Fruit Tree", "A tree heavy with glowing fruit.", "prop:fruit_tree",
-                BxDo("Pick the fruit", "Grain" + ChestNote + ". Nearby enemies grow stronger.", "The smell draws hungry things.", BxChest(Currencies.Grain), BxEnemies(10)),
+                BxDo("Pick the fruit (lose 10% HP)", "Grain" + ChestNote + ".", "Thorns, but worth it.", BxLose(10), BxChest(Currencies.Grain)),
                 BxBet("Eat one", "60%: heal 30% HP. 40%: lose 10% HP.",
                     RunOut(60, "Sweet!", BxHeal(30)), RunOut(40, "Sour. Very sour.", BxLose(10))),
                 BxLeave());
             BxEvent(j, "jungle_giant_plant", "Giant Plant", "A giant plant has swallowed a supply crate.", "prop:giant_plant",
-                BxDo("Cut it open", "Elite fight. Win: 1 reward chest (paid on clear, +Danger).", "The crate is yours.", BxElite(), BxLoot()),
+                BxDo("Cut it open", "Elite fight for 1 reward chest.", "The crate is yours.", BxElite(), BxLoot()),
                 BxLeave());
             BxEvent(j, "jungle_lightning_totem", "Lightning Totem", "A totem crackles with stored lightning.", "prop:lightning_totem",
                 BxDo("Touch it (lose 10% HP)", "+10% Lightning damage for the run.", "Zap! The charge stays with you.", BxLose(10), BxStat(StatId.LightningDamage, 10)),
@@ -339,7 +338,7 @@ namespace RogueStars.Rules.Content
             can.CoinCost = 20;
             BxEvent(n, "neon_vending_machine", "Vending Machine", "'Mystery can: 20 coins.'", "prop:vending_machine", can, BxLeave());
             BxEvent(n, "neon_street_race", "Street Race", "Street racers dare you to a race.", "prop:street_race",
-                BxDo("Race", "Elite fight. Win: +10% Speed for the run.", "You win the race.", BxElite(), BxStat(StatId.Speed, 10)),
+                BxDo("Race", "Elite fight for +10% Speed for the run.", "You win the race.", BxElite(), BxStat(StatId.Speed, 10)),
                 BxLeave());
         }
 
@@ -409,7 +408,7 @@ namespace RogueStars.Rules.Content
                 BxDo("Drink deep", "Heal 40% HP. −5% Speed for the run.", "So full.", BxHeal(40), BxStat(StatId.Speed, -5)),
                 BxLeave());
             BxEvent(c, "candy_gingerbread_house", "Gingerbread House", "A gingerbread house with an open door.", "prop:gingerbread_house",
-                BxDo("Go inside", "Elite fight. Win: Hero XP" + ChestNote + ".", "The house's owner is beaten.", BxElite(), BxChest(Currencies.HeroXp)),
+                BxDo("Go inside", "Elite fight for Hero XP" + ChestNote + ".", "The house's owner is beaten.", BxElite(), BxChest(Currencies.HeroXp)),
                 BxLeave());
             BxEvent(c, "candy_sprinkle_rain", "Sprinkle Rain", "It starts raining sprinkles.", "prop:sprinkle_rain",
                 BxDo("Catch them", "+25 XP.", "Crunchy wisdom.", BxXp(25)),
@@ -428,7 +427,7 @@ namespace RogueStars.Rules.Content
                 BxBuy(60, "Tune a skill (60 coins)", "Improve 1 skill of your choice.", "Perfect pitch.", BxTrain()),
                 BxLeave());
             BxEvent(b, "crystal_sealed_geode", "Sealed Geode", "A giant geode hums. Something guards it.", "prop:sealed_geode",
-                BxDo("Crack it", "Elite fight. Win: Ore" + ChestNote + ".", "Crystal ore spills out.", BxElite(), BxChest(Currencies.Ore)),
+                BxDo("Crack it", "Elite fight for Ore" + ChestNote + ".", "Crystal ore spills out.", BxElite(), BxChest(Currencies.Ore)),
                 BxLeave());
             BxEvent(b, "crystal_echo_chamber", "Echo Chamber", "Your echo answers before you speak.", "prop:echo_chamber",
                 BxBet("Shout", "60%: +40 coins. 40%: rocks fall: lose 20% HP.",
@@ -445,7 +444,7 @@ namespace RogueStars.Rules.Content
                 BxDo("Turn it forward", "Gain a Legendary+ skill. Boss awakening +20.", "Tomorrow's technique, today.", BxSkill(Rarity.Legendary), BxWake(20)));
             clock.DefaultOption = 0;
             BxEvent(c, "clock_gear_pile", "Gear Pile", "A heap of spare gears and springs.", "prop:gear_pile",
-                BxDo("Sort through it", "Gear Core" + ChestNote + ". Nearby enemies grow stronger.", "The clatter carries.", BxChest(Currencies.GearCores), BxEnemies(10)),
+                BxDo("Sort through it (lose 10% HP)", "Gear Core" + ChestNote + ".", "Sharp edges everywhere.", BxLose(10), BxChest(Currencies.GearCores)),
                 BxLeave());
             var repair = BxBet("Repair it (40 coins)", "60%: it helps: +10% ATK for the run. 40%: it attacks: elite fight.",
                 RunOut(60, "It whirs gratefully and tunes your fangs.", BxStat(StatId.Atk, 10)), RunOut(40, "It attacks!", BxElite()));
@@ -487,7 +486,7 @@ namespace RogueStars.Rules.Content
                 BxBuy(60, "Pray (60 coins)", "Boss awakening −20.", "The altar accepts your coins.", BxWake(-20)),
                 BxLeave());
             BxRite("seabed", "Drowned Brazier", "A brazier still burns at the bottom of the sea. The deep wants it out.", "prop:event_shrine",
-                BxOffer(SkillFamily.Fire, "Offer a Heat skill", "Nearby enemies −25%.", "The deep is grateful.", BxEnemies(-25)),
+                BxOffer(SkillFamily.Fire, "Offer a Heat skill", "+15% ATK for the run.", "The deep is grateful.", BxStat(StatId.Atk, 15)),
                 BxBuy(40, "Relight it (40 coins)", "+15% Fire damage for the run.", "Fire under water!", BxStat(StatId.FireDamage, 15)),
                 BxLeave());
             BxRite("cloud_islands", "Roc Nest", "A Hailwing Roc's nest, eggs still warm.", "prop:event_wreck",
@@ -503,7 +502,7 @@ namespace RogueStars.Rules.Content
                 BxDo("Cut yourself (lose 15% HP)", "+10% ATK for the run.", "The scent makes you fierce.", BxLose(15), BxStat(StatId.Atk, 10)),
                 BxLeave());
             BxRite("space_station", "Purge Protocol", "A console offers a full quarantine purge of the hive deck.", "prop:event_wreck",
-                BxOffer(SkillFamily.AlienSynergy, "Offer an Alien skill", "Nearby enemies −25%.", "Purge complete.", BxEnemies(-25)),
+                BxOffer(SkillFamily.AlienSynergy, "Offer an Alien skill", "+15% ATK for the run.", "Purge complete.", BxStat(StatId.Atk, 15)),
                 BxBuy(60, "Overload the grid (60 coins)", "Boss awakening −20.", "The hive goes dark.", BxWake(-20)),
                 BxLeave());
             BxRite("alien_jungle", "Prune the Orchid", "Vines lead back to the Volt Orchid's root.", "prop:event_wreck",
@@ -519,7 +518,7 @@ namespace RogueStars.Rules.Content
                 BxDo("Strip it (lose 10% HP)", "+100 coins.", "Copper sells well.", BxLose(10), BxCoins(100)),
                 BxLeave());
             BxRite("toxic_swamp", "Drain the Bog", "A sluice gate holds back the Gloop Matriarch's pool.", "prop:leaking_barrel",
-                BxOffer(SkillFamily.Combo, "Offer a Combo skill", "Nearby enemies −25%.", "The bog drains away.", BxEnemies(-25)),
+                BxOffer(SkillFamily.Combo, "Offer a Combo skill", "+15% ATK for the run.", "The bog drains away.", BxStat(StatId.Atk, 15)),
                 BxDo("Drink from it (−10% max HP for the run)", "Gain a Legendary+ skill.", "Foul, but enlightening.", BxStat(StatId.Hp, -10), BxSkill(Rarity.Legendary)),
                 BxLeave());
             BxRite("mushroom_forest", "Burn the Spores", "Dry spore stalks around the Monarch's ring would burn fast.", "prop:event_wreck",

@@ -93,28 +93,25 @@ public class EventOutcomeShowTests
     }
 
     [Fact]
-    public void TreasurePod_WonFight_SheetForTheLoot_ListsEnemiesStronger()
+    public void TreasurePod_WonFight_SheetForTheLoot_NoEnemiesStronger()
     {
         var (e, s) = AtEvent("treasure_pod", null, "enemy_1", "empty", "enemy_1", "empty", "empty", "empty", "empty", "empty");
         var o = Choose(e, ref s, Opt("treasure_pod", "Fight the guardian"));
         Assert.Equal(OutcomeShow.Sheet, o.Show);
         Assert.Equal(OutcomeKind.AccountLoot, o.Lines[0].Kind); // the chest contents lead, the fight follows
         Assert.Contains(o.Lines, l => l.Kind == OutcomeKind.Battle && l.Id == "won");
-        var stronger = o.Lines.Single(l => l.Kind == OutcomeKind.EnemiesStronger);
-        Assert.Equal(10, stronger.Amount);
-        Assert.Equal("2", stronger.Id);
-        Assert.False(stronger.Good);
+        Assert.DoesNotContain(o.Lines, l => l.Kind == OutcomeKind.EnemiesStronger); // owner 2026-12-02: no "nearby enemies stronger"
     }
 
     [Fact]
-    public void Campfire_Rest_FliesIn_AndListsEnemiesStronger()
+    public void Campfire_Rest_FliesIn_NoEnemiesStronger()
     {
         var (e, s) = AtEvent("campfire", null, "enemy_1", "empty", "empty", "empty", "empty", "empty");
         var o = Choose(e, ref s, Opt("campfire", "Rest"));
         Assert.Equal(OutcomeShow.Popups, o.Show);
         Assert.Null(o.Toast);
         Assert.Contains(o.Lines, l => l.Kind == OutcomeKind.Hp && l.Good);
-        Assert.Contains(o.Lines, l => l.Kind == OutcomeKind.EnemiesStronger && l.Amount == 12);
+        Assert.DoesNotContain(o.Lines, l => l.Kind == OutcomeKind.EnemiesStronger);
     }
 
     [Theory]

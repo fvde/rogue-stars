@@ -200,7 +200,9 @@ namespace RogueStars.Client.Tests
             Assert.That(tiles, Is.EqualTo(2), "one tile per currency");
             Assert.That(Texts(root), Does.Contain("| 30 |"), "the summed amount on the shared tile");
             Assert.That(Texts(root), Does.Contain("| 150 |"));
-            Assert.That(Texts(root), Does.Contain("Skills 2"), "the run's chips stay");
+            Assert.That(Texts(root), Does.Not.Contain("Skills 2"), "no run stats on the result (owner 2026-12-02)");
+            Assert.That(Texts(root), Does.Not.Contain("You survived"));
+            Assert.That(Texts(root), Does.Not.Contain("Next: Level"));
         }
 
         [Test]

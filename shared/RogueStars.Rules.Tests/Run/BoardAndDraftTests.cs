@@ -369,7 +369,7 @@ public class ContentTests
         foreach (var p in c.TilePools.Values) Assert.All(p, w => Assert.True(c.BoardTiles.ContainsKey(w.Id), w.Id));
         foreach (var ev in c.RunEvents.Values)
         {
-            Assert.InRange(ev.Options.Count, 2, 3);
+            Assert.InRange(ev.Options.Count, 2, ev.Id == "treasure_pod" ? 4 : 3); // the pod: fight, pay HP, pay ATK, leave (owner 2026-12-02)
             Assert.All(ev.Options, o => Assert.False(string.IsNullOrEmpty(o.RiskText)));
             var def = ev.Options[ev.DefaultOption];
             Assert.Equal(0, def.CoinCost);

@@ -1742,7 +1742,7 @@ namespace RogueStars.Client.Screens
                 case OutcomeKind.Xp: return "+" + Fmt.Num(a) + " XP";
                 case OutcomeKind.LevelUp: return "Level up! +" + Fmt.Whole(a) + " skill draft" + (a > 1 ? "s" : "");
                 case OutcomeKind.AccountLoot:
-                    return "+" + (l.Reward != null ? Fmt.Reward(l.Reward, content) : l.Id) + " — reward chest, paid when you beat the boss";
+                    return "+" + (l.Reward != null ? Fmt.Reward(l.Reward, content) : l.Id); // no "paid when you beat the boss" (owner 2026-12-02)
                 case OutcomeKind.Awakening: return "Boss wakes " + Fmt.Whole(a) + "% " + (l.Amount >= 0 ? "sooner" : "later");
                 case OutcomeKind.AwakenRate: return "Boss awakens " + Fmt.Pct(a) + (l.Amount >= 0 ? " faster" : " slower") + " for the rest of the run";
                 case OutcomeKind.BossStat: return l.Id != null ? RunScenes.BossStatText(l.Id, l.Amount) : "Boss " + sign + Fmt.Pct(a) + " stronger";

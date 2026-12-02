@@ -1739,7 +1739,7 @@ namespace RogueStars.Client.Screens
             if (label != null && bar.Label != null) bar.Label.text = label;
             _barTarget[bar] = to;
             if (!animate || Mathf.Approximately(from, to) || Instant || !Application.isPlaying) { bar.Set(to); return; }
-            var seg = FadeSegment(bar, Mathf.Min(from, to), Mathf.Max(from, to));
+            var seg = FadeSegment(bar, Mathf.Max(from, to), to < from);
             var cg = seg.gameObject.AddComponent<CanvasGroup>();
             bool loss = to < from;
             if (loss) bar.Set(to);
@@ -1754,16 +1754,21 @@ namespace RogueStars.Client.Screens
         /// <summary>Seconds a lost / gained part of a bar takes to fade.</summary>
         public const float BarFadeTime = 0.45f;
 
-        /// <summary>A copy of the bar's fill over [<paramref name="lo"/>, <paramref name="hi"/>] of the track, right above the fill.</summary>
-        private static RectTransform FadeSegment(UiBar bar, float lo, float hi)
+        /// <summary>
+        /// The ghost of a bar change (owner 2026-12-02: a clipped piece "looks weirdly cut off"): a copy of the fill from the track's
+        /// start to <paramref name="hi"/>, BEHIND the real fill, so only the changed part shows past the fill's own rounded end. A loss's
+        /// ghost is lighter (it fades out); a gain's is the fill's colour (it fades in, then the fill takes it).
+        /// </summary>
+        private static RectTransform FadeSegment(UiBar bar, float hi, bool loss)
         {
             var fill = bar.Fill;
             var copy = (RectTransform)UnityEngine.Object.Instantiate(fill.gameObject, fill.parent, false).transform;
             copy.name = "BarFade";
             copy.gameObject.SetActive(true);
-            copy.SetSiblingIndex(fill.GetSiblingIndex() + 1);
-            copy.anchorMin = new Vector2(lo, fill.anchorMin.y); copy.anchorMax = new Vector2(hi, fill.anchorMax.y);
-            copy.offsetMin = new Vector2(0, fill.offsetMin.y); copy.offsetMax = new Vector2(0, fill.offsetMax.y);
+            copy.SetSiblingIndex(fill.GetSiblingIndex()); // behind the fill
+            copy.anchorMin = new Vector2(fill.anchorMin.x, fill.anchorMin.y); copy.anchorMax = new Vector2(hi, fill.anchorMax.y);
+            copy.offsetMin = new Vector2(fill.offsetMin.x, fill.offsetMin.y); copy.offsetMax = new Vector2(0, fill.offsetMax.y);
+            if (loss) foreach (var g in copy.GetComponentsInChildren<Graphic>(true)) g.color = Color.Lerp(g.color, Color.white, 0.55f);
             return copy;
         }
 

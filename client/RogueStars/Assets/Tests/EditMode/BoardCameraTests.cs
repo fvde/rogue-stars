@@ -24,8 +24,9 @@ namespace RogueStars.Client.Tests
         private GameState S => _f.Service.State;
         private ContentDb C => _f.Service.Content;
 
-        [SetUp] public void SetUp() { _f = new AppFixture(); RunScreen.InstantOutcomes = true; RunFx.Instant = true; }
-        [TearDown] public void TearDown() { RunScreen.InstantOutcomes = false; RunFx.Instant = false; _f.Dispose(); }
+        // the flat board's camera (the 3D planet board has its own camera: PlanetBoardShowcaseTests / its PlanetLevels check)
+        [SetUp] public void SetUp() { _f = new AppFixture(); RunScreen.InstantOutcomes = true; RunFx.Instant = true; RunScreen.Planet = false; }
+        [TearDown] public void TearDown() { RunScreen.InstantOutcomes = false; RunFx.Instant = false; RunScreen.Planet = true; _f.Dispose(); }
 
         private static Transform FindNamed(Transform root, string name)
         {

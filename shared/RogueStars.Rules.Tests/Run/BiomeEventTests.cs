@@ -310,7 +310,7 @@ public class BiomeEventTests
         Assert.False(RunTestKit.Exec(e, ref s, new RunChooseEventOption { Index = offer, SkillId = sig }).Ok);
         Assert.Contains(sig, s.Run.Active!.Skills);
 
-        // with a plain Fire skill too, only that one can go, and it weakens the enemies ahead
+        // with a plain Fire skill too, only that one can go, and it gives +15% ATK for the run (no "enemies weaker": owner 2026-12-02)
         string fire = SkillOf(SkillFamily.Fire, false);
         s.Run.Active.Skills.Add(fire);
         Assert.Equal(new[] { fire }, RunSystem.OfferChoices(C, s.Run.Active, SkillFamily.Fire));
@@ -321,8 +321,7 @@ public class BiomeEventTests
         run = s.Run.Active!;
         Assert.Contains(sig, run.Skills);
         Assert.DoesNotContain(fire, run.Skills);
-        Assert.Contains(run.Tiles, t => t.BonusPct == -25);
-        Assert.Contains(run.LastOutcome!.Lines, l => l.Kind == OutcomeKind.EnemiesStronger && l.Amount == -25 && l.Good);
+        Assert.DoesNotContain(run.Tiles, t => t.BonusPct != 0);
     }
 
     [Fact]

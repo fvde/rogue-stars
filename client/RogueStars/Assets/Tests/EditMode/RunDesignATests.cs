@@ -137,7 +137,7 @@ namespace RogueStars.Client.Tests
             var holder = (RectTransform)FindNamed(screen.Root, "BoardHolder");
             var view = FindNamed(holder, "BoardView").GetComponent<RawImage>();
             Assert.That(view.texture, Is.SameAs(screen.World.Target), "the world board renders under the HUD");
-            Assert.That(screen.World.Cam.orthographic, Is.True);
+            Assert.That(screen.World.Cam.orthographic, Is.EqualTo(!RunScreen.Planet), "the planet board looks through a perspective camera");
             Assert.That(screen.World.Cam.cullingMask, Is.EqualTo(1 << RogueStars.Client.World.WorldBoard.Layer));
             Assert.That(FindNamed(screen.Root, "Footer"), Is.Null, "no stacked footer: one composed world");
             Assert.That(FindNamed(screen.Root, "Slots"), Is.Null, "no skill tray on the board");

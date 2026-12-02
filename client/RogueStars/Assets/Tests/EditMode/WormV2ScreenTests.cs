@@ -171,7 +171,7 @@ namespace RogueStars.Client.Tests
             // lock: the rules' lock and the sheet's state
             Named(Modal, "PartLock").onClick.Invoke();
             Assert.That(S.Parts.Items[uid].Locked, Is.True);
-            Assert.That(Named(Modal, "PartLock").GetComponentInChildren<TMP_Text>().text, Does.StartWith("Unlock"));
+            Assert.That(Named(Modal, "PartLock").transform.Find("LockIcon").GetComponent<Image>().color.a, Is.EqualTo(1f), "the lock icon beside the X, lit while locked");
         }
 
         [Test]
