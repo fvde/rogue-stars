@@ -32,12 +32,13 @@ namespace RogueStars.Client.Screens
                 .Spot("alien_1", 100, 1380).Spot("alien_2", 620, 1590).Spot("alien_3", 790, 1590).Spot("player", 299, 1545)
                 .Spot("boss", 831, 863).Spot("enemy_ally_1", 376, 1116).Spot("enemy_ally_2", 883, 1162)
                 .Spot("sidekick_1", 81, 1131).Spot("sidekick_2", 200, 1100),
+            // gas giant: the aliens stand on the player's platform left of the worm (owner 2026-12-02: on the small ledges they floated)
             ["battle_gas_giant_side"] = new Layout()
-                .Spot("alien_1", 132, 624).Spot("alien_2", 132, 858).Spot("alien_3", 132, 1122).Spot("player", 360, 1500)
+                .Spot("alien_1", 100, 1390).Spot("alien_2", 285, 1420).Spot("alien_3", 170, 1550).Spot("player", 570, 1520)
                 .Spot("enemy_1", 912, 750).Spot("enemy_2", 912, 996).Spot("enemy_3", 912, 1278)
                 .Spot("sidekick_1", 305, 531).Spot("sidekick_2", 495, 531),
             ["battle_gas_giant_boss"] = new Layout { Boss = true, WormScale = 0.85f }
-                .Spot("alien_1", 100, 1330).Spot("alien_2", 650, 1580).Spot("alien_3", 810, 1580).Spot("player", 336, 1500)
+                .Spot("alien_1", 90, 1290).Spot("alien_2", 215, 1340).Spot("alien_3", 100, 1490).Spot("player", 380, 1500)
                 .Spot("boss", 790, 900).Spot("enemy_ally_1", 528, 1122).Spot("enemy_ally_2", 936, 1182)
                 .Spot("sidekick_1", 81, 1131).Spot("sidekick_2", 200, 1100),
         };

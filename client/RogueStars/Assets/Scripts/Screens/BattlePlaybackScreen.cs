@@ -32,6 +32,9 @@ namespace RogueStars.Client.Screens
         {
             public BattleFighterInfo Info;
             public RectTransform Root;
+            /// <summary>The fighter's bars and statuses: in the bars layer over every sprite, following <see cref="Root"/> (<see cref="SyncBars"/>).</summary>
+            public RectTransform Stack;
+            public CanvasGroup StackGroup;
             public RectTransform Sprite;
             public Image SpriteImage;
             /// <summary>The creature's code animation (null: the lettered box, a mount, reduced animation off-screen).</summary>
@@ -219,6 +222,8 @@ namespace RogueStars.Client.Screens
 
             // the stage: fighters placed from its centre (board y StageCenterY)
             _stage = KitV2.Place(d, "Fighters", 0, StageCenterY - StageH / 2, KitV2.DesignWidth, StageH);
+            // every fighter's bars over every sprite (a lower enemy's art covered the bar of the one above it)
+            _bars = KitV2.Place(d, "Bars", 0, StageCenterY - StageH / 2, KitV2.DesignWidth, StageH);
             var players = _battle.Fighters.FindAll(f => f.Side == BattleSide.Player);
             var enemies = _battle.Fighters.FindAll(f => f.Side != BattleSide.Player);
             foreach (var f in _battle.Fighters)
@@ -231,6 +236,7 @@ namespace RogueStars.Client.Screens
             var mount = _views.Find(v => v.Info.Role == CombatRole.Mount);
             if (mount != null && _hero != null && _hero.Info.Role == CombatRole.Worm) SeatOnMount(_hero, mount.Info.Id);
             _heroIndex = _views.IndexOf(_hero);
+            SyncBars();
             RigIntro();
 
             // the top HUD: level, the worm's live HP, ATK / DEF as the board showed them, settings; coins, "Round n", skip
@@ -300,6 +306,7 @@ namespace RogueStars.Client.Screens
         public const float StageCenterY = 850, KitRowY = 336, BottomRowFromBottom = 171;
 
         private BattleLayouts.Layout _layout;
+        private RectTransform _bars;
         /// <summary>The layout background in use ("battle_lava_boss"), or null (the classic arena).</summary>
         public string LayoutId { get; private set; }
 
@@ -585,16 +592,16 @@ namespace RogueStars.Client.Screens
             rt.sizeDelta = new Vector2(w * 1.1f, w * 0.55f);
             rt.anchoredPosition = new Vector2(-w * 0.03f, w * 0.1f);
             float drop = MountDrop * w;
-            foreach (var name in new[] { "HpText", "HpHolder", "ShieldHolder", "RageHolder" })
+            foreach (var name in new[] { "HpHolder", "RageHolder" })
             {
-                var part = (RectTransform)worm.Root.Find(name);
+                var part = (RectTransform)worm.Stack.Find(name);
                 if (part != null) part.anchoredPosition -= new Vector2(0, drop);
             }
             if (worm.Chips != null) worm.Chips.anchoredPosition -= new Vector2(0, drop);
         }
 
         /// <summary>How far (share of the worm sprite's width) the worm's stack moves down under its mount.</summary>
-        public const float MountDrop = 0.28f;
+        public const float MountDrop = 0.18f; // the saucer's bottom (its art: 0.55 high, centred 0.1 over the worm's base)
 
         // ---- the stack under a fighter (card px from the card's bottom, at scale 1; board "New · battle") --------------------
 
@@ -632,34 +639,31 @@ namespace RogueStars.Client.Screens
             v.Root = root;
             v.Group = root.gameObject.AddComponent<CanvasGroup>();
             bool player = f.Side == BattleSide.Player;
-            bool boss = f.Role == CombatRole.Boss;
+            var stack = Ui.Rect(_bars, "Bars:" + f.Index);
+            stack.anchorMin = stack.anchorMax = root.anchorMin; stack.pivot = root.pivot; stack.sizeDelta = root.sizeDelta;
+            v.Stack = stack;
+            v.StackGroup = stack.gameObject.AddComponent<CanvasGroup>();
+            v.StackGroup.blocksRaycasts = false;
 
-            // the board's stack, centred under the fighter's art: the worm's HP number over HP, shield and rage bars; an
-            // enemy's big HP number over its HP bar (its shield shows only while it has one; no rage bar on the board)
+            // the stack right under the fighter's feet (owner 2026-12-02): the HP bar with its number inside (no big number, no
+            // boss frame or tag), the shield drawn over the HP fill, the worm's rage bar under it, then the statuses
             float barW = worm ? BarWidth : EnemyBarWidth;
-            var hpText = KitV2.Text(root, Fmt.Num(f.StartHp), 0, 0, ViewSize.x, 10, worm ? 30 : 48, Color.white, TextAnchor.MiddleCenter, "HpText");
-            hpText.richText = true;
-            PinBottom(hpText.rectTransform, worm ? 170 : 116, worm ? 32 : 56, 1f);
-            var hpBg = Ui.Rect(root, "HpHolder");
-            PinBottom(hpBg, worm ? 132 : 66, worm ? 35 : 40, barW);
+            float hpY = HpBarY(worm);
+            var hpBg = Ui.Rect(stack, "HpHolder");
+            PinBottom(hpBg, hpY, HpBarHeight, barW);
             var hpFill = KitV2.Bar(hpBg, "hp_red", KitV2.HpRed, 13.3f, 5, 5);
+            var shieldFill = ShieldOverlay(hpFill);
+            var hpText = KitV2.Text(hpBg, Fmt.Num(f.StartHp), 0, 0, 10, 10, HpFont, Color.white, TextAnchor.MiddleCenter, "HpText");
+            hpText.richText = true;
+            hpText.raycastTarget = false;
+            Ui.Stretch(hpText.rectTransform, 6, 0, 6, 0);
             v.Hp = new UiBar(hpFill, hpText);
-            if (boss)
-            {
-                // the boss frame: a gold rim round its HP bar and a BOSS tag over its number
-                UiShapes.Outline(hpBg, KitV2.DiamondGold, 15, 5, "BossFrame");
-                var tag = KitV2.Box(root, null, 0, 0, 112, 40, Theme.Hex(0xD93B3B), 12, 4, KitV2.Ink, null, "BossTag").rectTransform;
-                PinBottom(tag, 176, 40, 112 / ViewSize.x);
-                KitV2.Text(tag, "BOSS", 0, 0, 112, 40, 28, KitV2.DiamondGold, TextAnchor.MiddleCenter, "Label");
-            }
-            var shieldBg = Ui.Rect(root, "ShieldHolder");
-            PinBottom(shieldBg, worm ? 98 : 100, worm ? 29 : 14, barW); // an enemy's shield: a strip over its HP frame's top edge
-            v.Shield = new UiBar(KitV2.Bar(shieldBg, "hp_shield_blue", KitV2.ShieldBlue, 13.3f, 5, 5), null);
-            var rageBg = Ui.Rect(root, "RageHolder");
-            PinBottom(rageBg, 68, 24, barW);
+            v.Shield = new UiBar(shieldFill, null);
+            var rageBg = Ui.Rect(stack, "RageHolder");
+            PinBottom(rageBg, hpY - BarGap - RageBarHeight, RageBarHeight, barW);
             v.Rage = new UiBar(KitV2.Bar(rageBg, "hp_rage_yellow", KitV2.RageYellow, 13.3f, 5, 5), null);
             if (!worm) rageBg.gameObject.SetActive(false);
-            if (!f.Targetable) { hpText.gameObject.SetActive(false); hpBg.gameObject.SetActive(false); shieldBg.gameObject.SetActive(false); rageBg.gameObject.SetActive(false); }
+            if (!f.Targetable) { hpBg.gameObject.SetActive(false); rageBg.gameObject.SetActive(false); }
 
             Vector2 size;
             float radius;
@@ -715,9 +719,9 @@ namespace RogueStars.Client.Screens
                 eye.rectTransform.sizeDelta = new Vector2(16, 16);
             }
             // the status icons under the bars (board: icon + its count), centred like the bars
-            var chips = Ui.Rect(root, "Status");
+            var chips = Ui.Rect(stack, "Status");
             chips.anchorMin = new Vector2(0, 0); chips.anchorMax = new Vector2(1, 0); chips.pivot = new Vector2(0.5f, 1);
-            chips.sizeDelta = new Vector2(0, StatusChipSize); chips.anchoredPosition = new Vector2(0, StatusChipSize + 2);
+            chips.sizeDelta = new Vector2(0, StatusChipSize); chips.anchoredPosition = new Vector2(0, (worm ? hpY - BarGap - RageBarHeight : hpY) - BarGap);
             var h = chips.gameObject.AddComponent<HorizontalLayoutGroup>();
             h.spacing = StatusGap; h.childAlignment = TextAnchor.MiddleCenter;
             h.childControlWidth = true; h.childControlHeight = true; h.childForceExpandWidth = false; h.childForceExpandHeight = false;
@@ -725,7 +729,7 @@ namespace RogueStars.Client.Screens
             // #30: a shrunk fighter keeps a readable stack (each part grows about its own bottom centre)
             float shrink = root.localScale.x;
             if (shrink > 0 && shrink < MinBarScale)
-                foreach (var part in new[] { (RectTransform)hpText.transform, hpBg, shieldBg, rageBg, chips }) part.localScale = Vector3.one * (MinBarScale / shrink);
+                foreach (var part in new[] { hpBg, rageBg, chips }) part.localScale = Vector3.one * (MinBarScale / shrink);
             if (f.SummonedBy >= 0) { v.Visible = false; root.gameObject.SetActive(false); }
             return v;
         }
@@ -786,6 +790,34 @@ namespace RogueStars.Client.Screens
         /// stack sits centred under each fighter). Its bars are centred on the same line.
         /// </summary>
         public static float SpriteAnchorX(bool player) => 0.5f;
+
+        /// <summary>Heights (card px) of the HP bar (its number inside) and the worm's rage bar, the gap between the stack's parts, the HP number's size.</summary>
+        public const float HpBarHeight = 38, RageBarHeight = 20, BarGap = 6, FeetGap = 6;
+        public const int HpFont = 26;
+
+        /// <summary>The HP bar's bottom (card px): right under the fighter's feet (<see cref="SpriteBase"/>).</summary>
+        public static float HpBarY(bool worm) => SpriteBase - FeetGap - HpBarHeight;
+
+        /// <summary>
+        /// The shield over the HP bar (owner 2026-12-02: "render shield on top of the health bar"): a translucent blue fill in the same
+        /// track, from the bar's left, above the HP fill and under the number. Hidden while there is no shield.
+        /// </summary>
+        private static RectTransform ShieldOverlay(RectTransform hpFill)
+        {
+            var rt = Ui.Rect(hpFill.parent, "ShieldFill");
+            rt.SetSiblingIndex(hpFill.GetSiblingIndex() + 1);
+            rt.anchorMin = hpFill.anchorMin; rt.anchorMax = new Vector2(0, hpFill.anchorMax.y);
+            rt.pivot = hpFill.pivot;
+            rt.offsetMin = new Vector2(0, hpFill.offsetMin.y); rt.offsetMax = new Vector2(0, hpFill.offsetMax.y);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.raycastTarget = false;
+            UiShapes.Round(img, 6);
+            img.color = Color.white;
+            var top = KitV2.ShieldBlue.top; var bottom = KitV2.ShieldBlue.bottom;
+            rt.gameObject.AddComponent<KitGradient>().Set(new Color(top.r, top.g, top.b, 0.88f), new Color(bottom.r, bottom.g, bottom.b, 0.88f));
+            rt.gameObject.SetActive(false);
+            return rt;
+        }
 
         /// <summary>Width of the worm's bars (board 453 px) and an enemy's (board 341 px) as fractions of the fighter card.</summary>
         public const float BarWidth = 453 / 480f, EnemyBarWidth = 341 / 480f;
@@ -852,8 +884,23 @@ namespace RogueStars.Client.Screens
 
         // ---- playback ----------------------------------------------------------------------------
 
+        /// <summary>Each fighter's bars follow its card (position, scale, shown, fading).</summary>
+        private void SyncBars()
+        {
+            foreach (var v in _views)
+            {
+                if (v?.Stack == null || v.Root == null) continue;
+                v.Stack.anchoredPosition = v.Root.anchoredPosition;
+                v.Stack.localScale = v.Root.localScale;
+                bool on = v.Root.gameObject.activeSelf;
+                if (v.Stack.gameObject.activeSelf != on) v.Stack.gameObject.SetActive(on);
+                if (v.Group != null) v.StackGroup.alpha = v.Group.alpha;
+            }
+        }
+
         public override void Frame(float dt)
         {
+            SyncBars();
             var rig = _hero?.Rig?.Actor;
             if (rig != null) { rig.Paused = Paused; rig.Speed = RigSpeed; }
             if (_battle == null || Root == null || Paused) return;
@@ -1655,12 +1702,6 @@ namespace RogueStars.Client.Screens
             TweenBar(v.Hp, Frac(v.HpNow, v.Info.MaxHp), HpLabel(v.HpNow, v.ShieldNow, worm), animate);
             TweenBar(v.Shield, Frac(v.ShieldNow, v.Info.MaxHp), null, animate);
             v.Rage.Set(Frac(v.RageNow, rageMax));
-            // an enemy's shield strip shows only while it has one (the board shows its HP bar alone)
-            if (!worm && v.Info.Targetable)
-            {
-                var holder = v.Shield.Fill.parent.parent.gameObject;
-                if (holder.activeSelf != v.ShieldNow > 0) holder.SetActive(v.ShieldNow > 0);
-            }
             // status icons: rebuilt only when they change
             var parts = new List<string>();
             foreach (var kv in v.Statuses) parts.Add(kv.Key + ":" + kv.Value);
@@ -1685,12 +1726,45 @@ namespace RogueStars.Client.Screens
             }
         }
 
+        /// <summary>The value each bar is headed to (a fade-in that ends late never overwrites a newer change).</summary>
+        private readonly Dictionary<UiBar, float> _barTarget = new Dictionary<UiBar, float>();
+
+        /// <summary>
+        /// A bar change (owner 2026-12-02): the part lost fades out over the new value, the part gained fades in before the fill takes
+        /// it. The fading part is a copy of the fill clipped to the changed range.
+        /// </summary>
         private void TweenBar(UiBar bar, float to, string label, bool animate)
         {
             float from = bar.Value;
-            if (!animate || Mathf.Approximately(from, to) || Instant) { bar.Set(to, label); return; }
             if (label != null && bar.Label != null) bar.Label.text = label;
-            UiTweens.Play(bar.Fill.gameObject.transform.parent.gameObject, "bar", Beat, t => bar.Set(Mathf.Lerp(from, to, 1 - (1 - t) * (1 - t))), () => bar.Set(to));
+            _barTarget[bar] = to;
+            if (!animate || Mathf.Approximately(from, to) || Instant || !Application.isPlaying) { bar.Set(to); return; }
+            var seg = FadeSegment(bar, Mathf.Min(from, to), Mathf.Max(from, to));
+            var cg = seg.gameObject.AddComponent<CanvasGroup>();
+            bool loss = to < from;
+            if (loss) bar.Set(to);
+            cg.alpha = loss ? 1 : 0;
+            UiTweens.Play(seg.gameObject, "fade", BarFadeTime, t => { if (cg != null) cg.alpha = loss ? 1 - t : t; }, () =>
+            {
+                if (!loss && _barTarget.TryGetValue(bar, out var target) && Mathf.Approximately(target, to)) bar.Set(to);
+                if (seg != null) Ui.DestroyGo(seg.gameObject);
+            });
+        }
+
+        /// <summary>Seconds a lost / gained part of a bar takes to fade.</summary>
+        public const float BarFadeTime = 0.45f;
+
+        /// <summary>A copy of the bar's fill over [<paramref name="lo"/>, <paramref name="hi"/>] of the track, right above the fill.</summary>
+        private static RectTransform FadeSegment(UiBar bar, float lo, float hi)
+        {
+            var fill = bar.Fill;
+            var copy = (RectTransform)UnityEngine.Object.Instantiate(fill.gameObject, fill.parent, false).transform;
+            copy.name = "BarFade";
+            copy.gameObject.SetActive(true);
+            copy.SetSiblingIndex(fill.GetSiblingIndex() + 1);
+            copy.anchorMin = new Vector2(lo, fill.anchorMin.y); copy.anchorMax = new Vector2(hi, fill.anchorMax.y);
+            copy.offsetMin = new Vector2(0, fill.offsetMin.y); copy.offsetMax = new Vector2(0, fill.offsetMax.y);
+            return copy;
         }
 
         /// <summary>A stat buff on the worm (from a Buff log entry): which stat, how much, until which round.</summary>

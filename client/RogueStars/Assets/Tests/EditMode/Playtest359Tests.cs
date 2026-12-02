@@ -64,8 +64,9 @@ namespace RogueStars.Client.Tests
                 var fighter = FindNamed(screen.Root, "Fighter:" + i);
                 var sprite = (RectTransform)FindNamed(fighter, "Sprite");
                 float tol = Mathf.Abs(sprite.rect.width * sprite.lossyScale.x) * 0.02f + 0.001f;
-                foreach (var bar in new[] { "HpHolder", "ShieldHolder", "RageHolder" })
-                    Assert.That(CenterX((RectTransform)FindNamed(fighter, bar)), Is.EqualTo(CenterX(sprite)).Within(tol), "fighter " + i + " " + bar);
+                var stack = FindNamed(screen.Root, "Bars:" + i); // the bars layer over every sprite, following the fighter
+                foreach (var bar in new[] { "HpHolder", "RageHolder" }) // the shield is drawn inside the HP bar
+                    Assert.That(CenterX((RectTransform)FindNamed(stack, bar)), Is.EqualTo(CenterX(sprite)).Within(tol), "fighter " + i + " " + bar);
             }
         }
 
