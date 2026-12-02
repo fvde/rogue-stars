@@ -118,15 +118,14 @@ public class BreedingTests
     }
 
     [Fact]
-    public void Discard_GivesAChanceOfACopyAndGrainRefund()
+    public void Discard_GivesOnlyAGrainRefund()
     {
         var (e, s, t) = WithPen();
         var child = BreedOnce(e, ref s, t);
         long grain = s.Wallet.Get(Currencies.Grain);
         var genes = TestHelpers.Clone(AlienSystem.Owned(s, child.TypeId).Genes);
         Ok(e, ref s, new BreedResolve { ChildId = child.Id, Keep = BreedKeep.Discard }, t + 2 * Hour);
-        Assert.InRange(s.Wallet.Get(Currencies.AlienCopies(child.TypeId)), 0, 1); // 2-6% chance of a whole copy
-        Assert.Equal(new double[] { 2, 2, 4, 4, 6 }, e.Content.BreedingTuning.DiscardCopyChancePct);
+        Assert.Equal(0, s.Wallet.Get(Currencies.AlienCopies(child.TypeId))); // no copies from breeding (breeding skills, backlog F9)
         Assert.Equal(grain + 30, s.Wallet.Get(Currencies.Grain)); // 30% of the 100 Grain
         Assert.Equal(genes.Atk, AlienSystem.Owned(s, child.TypeId).Genes.Atk);
         Assert.Equal(1, s.Counter("breeds_discarded"));

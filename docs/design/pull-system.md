@@ -141,8 +141,7 @@ starter was already gone). The `level-unlocks` branch owns the onboarding gates 
 Since 2026-12-02 aliens and blueprints have **no shards**: a pull wins a whole **copy**, the first copy unlocks the item, and
 every star costs duplicate copies (wallet `copies_alien_<id>` / `copies_bp_<id>`). Mythic: 20 copies to 10★ (1 to unlock, then
 1/1/1/2/2/2/2/3/3/3); the other rarities take about as long from their pull rates (`ShardStarConfig.AlienCopies` /
-`BlueprintCopies`). Heroes and mounts keep their shards. A released baby (breeding) has a 2 / 2 / 4 / 4 / 6 % chance of a copy
-(Common → Mythic), the old 1–3 shards of a 50-shard copy as a chance.
+`BlueprintCopies`). Heroes and mounts keep their shards. Breeding gives no copies (it is for breeding skills, backlog F9).
 
 The Reactor fuses spare copies into copies of a **higher rarity of the same type**, of an item the player picks (never across types,
 never the same or a lower rarity).

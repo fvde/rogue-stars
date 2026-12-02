@@ -7,13 +7,12 @@ namespace RogueStars.Rules.Systems
 {
     /// <summary>
     /// Breeding Pen: two owned aliens (parents are kept) breed for Grain + time (by the higher parent rarity). Aliens pass: Grain's
-    /// only sink, and a targeted copy source (a discarded child has a small chance of a copy of its species: pair the alien you want,
-    /// half the children are its species). Genes are still bred but inactive ("coming soon"); traits convert to the child species' pool.
+    /// only sink; it is for breeding skills (owner 2026-12-02, backlog F9: no shards, no copies). Genes are still bred but inactive ("coming soon"); traits convert to the child species' pool.
     /// Building boons: BreedingSlots (parallel jobs), BreedingSpeedPct (shorter timers; also the "breeding_speed"
     /// modifier), BreedingQualityPct (gene points added to the child + higher inherit/mutation chances).
     /// Flow: BreedStart → timer (kind "breeding", speed-ups via TimerSpeedUp) → BreedCollect (child rolled with
     /// ctx.Rng, becomes a pending choice) → BreedResolve Replace (child's genes/traits replace the current alien of
-    /// its type; stars, squad and work assignment are kept) or Discard (a chance of a copy + Grain refund).
+    /// its type; stars, squad and work assignment are kept) or Discard (a Grain refund).
     /// Child type: one of the parents' types (50/50).
     /// </summary>
     public static class BreedingSystem
@@ -175,7 +174,6 @@ namespace RogueStars.Rules.Systems
                 {
                     var bt = ctx.Content.BreedingTuning;
                     var def = ctx.Content.AlienType(child.TypeId);
-                    if (ctx.Rng.Chance(bt.DiscardCopyChancePct[(int)def.Rarity] / 100.0)) ctx.Grant(Reward.Cur(Currencies.AlienCopies(child.TypeId), 1));
                     long grain = (long)Math.Floor(GrainCost(ctx.Content, child.ParentA, child.ParentB) * bt.DiscardGrainRefundPct / 100.0);
                     ctx.Grant(Reward.Cur(Currencies.Grain, grain));
                     ctx.State.Count("breeds_discarded");

@@ -221,9 +221,9 @@ namespace RogueStars.Client.Screens
             slant.LeftDrop = DimCut / (H - dimTop); slant.RightDrop = 0; slant.SolidAt = Mathf.Min(0.6f, 240 / (H - dimTop));
 
             // the stage: fighters placed from its centre (board y StageCenterY)
-            _stage = KitV2.Place(d, "Fighters", 0, StageCenterY - StageH / 2, KitV2.DesignWidth, StageH);
-            // every fighter's bars over every sprite (a lower enemy's art covered the bar of the one above it)
+            // every fighter's bars in one layer UNDER the sprites (owner 2026-12-02: where they overlap, the units cover the bars)
             _bars = KitV2.Place(d, "Bars", 0, StageCenterY - StageH / 2, KitV2.DesignWidth, StageH);
+            _stage = KitV2.Place(d, "Fighters", 0, StageCenterY - StageH / 2, KitV2.DesignWidth, StageH);
             var players = _battle.Fighters.FindAll(f => f.Side == BattleSide.Player);
             var enemies = _battle.Fighters.FindAll(f => f.Side != BattleSide.Player);
             foreach (var f in _battle.Fighters)
@@ -819,8 +819,8 @@ namespace RogueStars.Client.Screens
             return rt;
         }
 
-        /// <summary>Width of the worm's bars (board 453 px) and an enemy's (board 341 px) as fractions of the fighter card.</summary>
-        public const float BarWidth = 453 / 480f, EnemyBarWidth = 341 / 480f;
+        /// <summary>Width of the worm's bars and an enemy's as fractions of the fighter card.</summary>
+        public const float BarWidth = 340 / 480f, EnemyBarWidth = 250 / 480f; // narrower (owner 2026-12-02; were 453 / 341)
 
         /// <summary>A part of the stack under a fighter: <paramref name="width"/> of the card wide, centred, <paramref name="y"/> over the card's bottom.</summary>
         private static void PinBottom(RectTransform rt, float y, float height, float width)

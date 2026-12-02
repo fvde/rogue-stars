@@ -20,6 +20,7 @@ Published as the "Rogue Stars Backlog" artifact; keep this file and the artifact
 | F6 | **Weather and the worm visiting the plaza** | Idea (City doc section 7) | Not built. |
 | F7 | **Run combat backgrounds and boss layouts** | Idea, needs spec + art | Enemy fights in a run get their own backgrounds (per biome), and boss fights exciting large layouts (owner, 2026-12-01). |
 | F8 | **Actually curved planets** | Idea, needs spec + art | The planets should really look curved (owner, 2026-12-01). |
+| F9 | **Breeding skills** | Needs spec + design | What breeding is for (owner, 2026-12-02): breeding skills. Until then breeding gives no shards and no copies; a released baby only gives some Grain back. Relates to F5 (genes). |
 
 ## 2. Known and deferred topics
 

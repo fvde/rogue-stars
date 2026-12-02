@@ -17,7 +17,7 @@ namespace RogueStars.Client.Screens
             public readonly Dictionary<string, Vector2> Spots = new Dictionary<string, Vector2>();
             public bool Boss;
             /// <summary>Scale of the worm (the boss staging draws it a little smaller, deeper in the scene) and of the regular enemies.</summary>
-            public float WormScale = 1, EnemyScale = 0.75f;
+            public float WormScale = 1, EnemyScale = 0.62f; // enemies shorter (owner 2026-12-02; was 0.75)
             public Layout Spot(string id, float x, float y) { Spots[id] = new Vector2(x, y); return this; }
         }
 

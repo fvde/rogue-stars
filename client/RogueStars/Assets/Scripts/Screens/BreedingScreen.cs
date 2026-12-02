@@ -9,8 +9,8 @@ using UnityEngine;
 namespace RogueStars.Client.Screens
 {
     /// <summary>
-    /// Breeding Pen (aliens pass): Grain's only use and a targeted copy source. Pick two parents; the baby is randomly one of their
-    /// two species; keep it (its traits replace the current alien's, stars stay) or release it for Grain and a chance of a copy of its species.
+    /// Breeding Pen (aliens pass): Grain's only use; it is for breeding skills (coming soon, backlog F9). Pick two parents; the baby is randomly one of their
+    /// two species; keep it (its traits replace the current alien's, stars stay) or release it for some Grain back.
     /// Genes are bred but inactive (not shown). Without a Breeding Pen: a locked state with "Go to City".
     /// </summary>
     public sealed class BreedingScreen : UiScreen
@@ -19,13 +19,13 @@ namespace RogueStars.Client.Screens
 
         public BreedingScreen() { }
 
-        /// <summary>Opened from an alien's card: that alien is parent A (breed it for a chance of its copies); parent B optional.</summary>
+        /// <summary>Opened from an alien's card: that alien is parent A; parent B optional.</summary>
         public BreedingScreen(string parentA, string parentB = null) { _a = parentA; _b = parentB != parentA ? parentB : null; }
 
         public override string Title => "Breeding Pen";
 
         /// <summary>The pen's purpose in one line (Grain's only sink).</summary>
-        public const string Intro = "Grain is spent only here. Pick two aliens: the baby is one of their two species (50/50). Keep it for its traits, or release it for Grain and a chance of a copy of its species.";
+        public const string Intro = "Breeding is for breeding skills (coming soon). Grain is spent only here. Pick two aliens: the baby is one of their two species (50/50). Keep it for its traits, or release it for some Grain back.";
 
         protected override void Build(RectTransform body)
         {
@@ -81,14 +81,11 @@ namespace RogueStars.Client.Screens
             new ModalButton("Later", null));
         }
 
-        /// <summary>"360 Grain back and a 4% chance of a Thornqueen copy" (what releasing a baby gives).</summary>
+        /// <summary>"360 Grain back" (what releasing a baby gives).</summary>
         public static string ReleaseText(ContentDb content, PendingChild child)
         {
-            var bt = content.BreedingTuning;
-            var def = content.AlienType(child.TypeId);
-            double pct = def != null ? bt.DiscardCopyChancePct[(int)def.Rarity] : 0;
-            long grain = (long)System.Math.Floor(BreedingSystem.GrainCost(content, child.ParentA, child.ParentB) * bt.DiscardGrainRefundPct / 100.0);
-            return Fmt.Num(grain) + " Grain back and a " + Fmt.Whole(pct) + "% chance of a " + (def?.Name ?? child.TypeId) + " copy";
+            long grain = (long)System.Math.Floor(BreedingSystem.GrainCost(content, child.ParentA, child.ParentB) * content.BreedingTuning.DiscardGrainRefundPct / 100.0);
+            return Fmt.Num(grain) + " Grain back";
         }
 
         private string Traits(List<string> ids) =>
@@ -130,15 +127,10 @@ namespace RogueStars.Client.Screens
             Ui.ButtonWithReason(body, "Start breeding", () => Run(new BreedStart { ParentA = _a, ParentB = _b }, r => { if (r.Ok) { _b = null; } }), Theme.Accent, -1, Theme.ButtonHeight, free && afford, why);
         }
 
-        /// <summary>"50% Blorp (2% copy if released) · 50% Solarch (6% copy)".</summary>
+        /// <summary>"50% Blorp · 50% Solarch".</summary>
         public static string OddsText(ContentDb content, string a, string b)
         {
-            string One(string id)
-            {
-                var def = content.AlienType(id);
-                double pct = def != null ? content.BreedingTuning.DiscardCopyChancePct[(int)def.Rarity] : 0;
-                return "50% " + (def?.Name ?? id) + " (" + Fmt.Whole(pct) + "% copy if released)";
-            }
+            string One(string id) => "50% " + (content.AlienType(id)?.Name ?? id);
             return One(a) + " · " + One(b);
         }
 
