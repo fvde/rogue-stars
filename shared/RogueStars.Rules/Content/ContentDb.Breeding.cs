@@ -17,7 +17,7 @@ namespace RogueStars.Rules.Content
         /// Breeding Pen's <see cref="BoonKind.BreedingTraitCap"/>: 1, 2 at 5★, 3 at 10★). Rejecting a child gives nothing back.
         /// </summary>
         public double[] TraitCountChances = { 1.0, 0.7, 0.3 };
-        /// <summary>Each trait comes from the parents' traits with this chance, else a random one from the child species' pool.</summary>
+        /// <summary>Each trait comes from the parents' traits with this chance, else a random one from the shared pool (no per-species traits).</summary>
         public double ParentTraitChance = 0.8;
         /// <summary>Max born children waiting for a keep/discard choice.</summary>
         public int MaxPending = 3;

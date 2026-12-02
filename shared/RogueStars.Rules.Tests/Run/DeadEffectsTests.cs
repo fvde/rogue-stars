@@ -435,7 +435,7 @@ public class DeadEffectsTests
         foreach (var tr in C.AlienTraits.Values.Where(t => t.CombatStats.Count > 0))
         {
             bool changed = false;
-            foreach (var sp in C.AlienTypes.Values.Where(a => a.PossibleTraits.Contains(tr.Id)))
+            foreach (var sp in C.AlienTypes.Values) // one shared pool: any species may have it
             {
                 string Battle(bool with)
                 {

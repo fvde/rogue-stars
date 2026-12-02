@@ -28,11 +28,6 @@ public class AlienTests
                 Assert.Equal(a.AbilityName, s.Name); // no trailing tier number in the name
             }
             Assert.Equal(a.Family, a.Synergies[0]);
-            // pool: Swift and Eager (one tempo trait at a time), effect traits that fit the ability, exactly one work trait
-            Assert.Contains(ContentDb.TraitSwift, a.PossibleTraits);
-            Assert.Contains(ContentDb.TraitEager, a.PossibleTraits);
-            Assert.Single(a.PossibleTraits, t => c.AlienTrait(t)!.Kind == AlienTraitKind.Work);
-            Assert.DoesNotContain(a.PossibleTraits, t => c.AlienTrait(t)!.Kind == AlienTraitKind.Legacy);
         }
     }
 
@@ -45,7 +40,7 @@ public class AlienTests
         var a = AlienSystem.Owned(s, "alien_emberkit");
         Assert.Equal(1, a.Stars);
         Assert.InRange(a.Traits.Count, 1, 3);
-        foreach (var t in a.Traits) Assert.Contains(t, AlienSystem.TraitPool(e.Content, e.Content.AlienType("alien_emberkit")!)); // its own + the generic traits
+        foreach (var t in a.Traits) Assert.Contains(t, AlienSystem.TraitPool(e.Content)); // one shared pool, no species traits (owner 2026-12-02)
         Assert.True(a.Traits.Count(t => e.Content.AlienTrait(t)!.Kind == AlienTraitKind.Tempo) <= 1, "Swift or Eager, not both");
         foreach (var g in new[] { a.Genes.Hp, a.Genes.Atk, a.Genes.Def, a.Genes.Speed, a.Genes.Work }) Assert.InRange(g, -15, 15);
         var genes = TestHelpers.Clone(a.Genes);

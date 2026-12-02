@@ -148,7 +148,7 @@ public class BreedingTests
     }
 
     [Fact]
-    public void Inheritance_GenesStayWithinBounds_TraitsFromParentsOrThePool_FitTheChildsPool()
+    public void Inheritance_GenesStayWithinBounds_TraitsFromParentsOrTheSharedPool()
     {
         var c = TestHelpers.Engine().Content;
         var a = Parent("alien_blorp", -10, "trait_twin", "trait_lingering");
@@ -156,7 +156,7 @@ public class BreedingTests
         var rng = new Rng(5);
         const int N = 4000;
         var counts = new int[4];
-        int fromParents = 0, all = 0, converted = 0;
+        int fromParents = 0, all = 0;
         for (int i = 0; i < N; i++)
         {
             double q = i % 2 == 0 ? 0 : 10;
@@ -166,20 +166,17 @@ public class BreedingTests
                 Assert.InRange(g, -10 - 8 + q - 0.01, 20 + 8 + q + 0.01);
             Assert.InRange(child.Traits.Count, 1, 3);
             Assert.Equal(child.Traits.Count, child.Traits.Distinct().Count());
-            // traits from the other species convert into the child's pool (its own + the generic ones); one tempo trait at most
-            var pool = AlienSystem.TraitPool(c, c.AlienType(child.TypeId)!);
-            Assert.All(child.Traits, t => Assert.True(pool.Contains(t) || c.AlienTrait(t)!.Kind == AlienTraitKind.Work, child.TypeId + " got " + t));
+            // one shared pool (owner 2026-12-02: no per-species traits); one tempo trait at most
+            Assert.All(child.Traits, t => Assert.Contains(t, AlienSystem.TraitPool(c)));
             Assert.True(child.Traits.Count(t => c.AlienTrait(t)!.Kind == AlienTraitKind.Tempo) <= 1);
             counts[child.Traits.Count]++;
             foreach (var t in child.Traits) { all++; if (a.Traits.Contains(t) || b.Traits.Contains(t)) fromParents++; }
-            if (child.TypeId == "alien_blorp" && child.Traits.Contains("trait_twin") && !child.Traits.Contains("trait_wide")) converted++;
         }
         // owner 2026-12-02: 1 trait for sure, a 2nd 70%, a 3rd 30% (tempo / duplicate conversions may drop one)
         Assert.InRange(counts[3], (int)(N * 0.22), (int)(N * 0.32));
         Assert.InRange(counts[1], (int)(N * 0.25), (int)(N * 0.40));
-        // ~80% of the traits come from the parents (conversions move a few)
-        Assert.InRange(fromParents / (double)all, 0.65, 0.85);
-        Assert.True(converted > 0);
+        // ~80% of the traits come from the parents (a random pick can land on a parent's trait too)
+        Assert.InRange(fromParents / (double)all, 0.72, 0.9);
     }
 
     [Fact]

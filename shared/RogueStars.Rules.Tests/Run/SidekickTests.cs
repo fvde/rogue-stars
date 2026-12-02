@@ -242,7 +242,7 @@ public class SidekickTests
         var a = JsonSerializer.Deserialize<OwnedAlien>(json, TestHelpers.Json)!;
         Assert.Equal(100 / (34 * 1.15), AlienSystem.ActsEvery(C, a), 6); // Speed gene inactive; Swift +15%
         Assert.Equal(new[] { "Tough", "Armored", "Swift" }, a.Traits.Select(t => C.AlienTrait(t)!.Name));
-        Assert.Equal(new[] { "trait_bulwark", "trait_lingering", "trait_swift" }, AlienSystem.ConvertTraits(C, C.AlienType("alien_pebblehorn")!, a.Traits));
+        Assert.Equal(new[] { "trait_bulwark", "trait_lingering", "trait_swift" }, AlienSystem.ConvertTraits(C, a.Traits));
         Assert.Equal("ask_pebblehorn_3", AlienSystem.ArchetypeSkillId(C, a));
     }
 }

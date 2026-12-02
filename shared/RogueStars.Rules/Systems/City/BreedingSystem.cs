@@ -68,7 +68,7 @@ namespace RogueStars.Rules.Systems
         /// Roll a child (deterministic for a given rng state). Genes: lerp(parentA, parentB, u) + uniform(±GeneVariance) + quality,
         /// clamped to [GeneMin, GeneMax]. Traits (owner 2026-12-02): 1 for sure, a 2nd / 3rd with <see cref="BreedingTuningDef.TraitCountChances"/>,
         /// at most <paramref name="traitCap"/>; each from the parents' traits (<see cref="BreedingTuningDef.ParentTraitChance"/>) else a
-        /// random one of the child species' pool (<see cref="AlienSystem.TraitPool"/>, then <c>Mutated</c>); finally converted to the species
+        /// random one of the shared pool (<see cref="AlienSystem.TraitPool"/>, then <c>Mutated</c>); finally cleaned up
         /// (AlienSystem.ConvertTraits: one tempo trait at most, no duplicates).
         /// </summary>
         public static PendingChild RollChild(Rng rng, ContentDb content, OwnedAlien a, OwnedAlien b, double quality, int traitCap = 3)
@@ -82,7 +82,6 @@ namespace RogueStars.Rules.Systems
             child.Genes.Speed = Gene(rng, a.Genes.Speed, b.Genes.Speed, bt.GeneVariance, quality, at);
             child.Genes.Work = Gene(rng, a.Genes.Work, b.Genes.Work, bt.GeneVariance, quality, at);
 
-            var species = content.AlienType(child.TypeId);
             // one roll against the cumulative chances: 1 for sure, 2 or more with [1], 3 with [2]
             double u = rng.NextDouble();
             int count = 1;
@@ -91,7 +90,7 @@ namespace RogueStars.Rules.Systems
             var parents = new List<string>();
             foreach (var t in a.Traits) if (content.AlienTrait(t) != null && !parents.Contains(t)) parents.Add(t);
             foreach (var t in b.Traits) if (content.AlienTrait(t) != null && !parents.Contains(t)) parents.Add(t);
-            var pool = species != null ? AlienSystem.TraitPool(content, species) : content.AlienTraitOrder;
+            var pool = AlienSystem.TraitPool(content);
             for (int i = 0; i < count; i++)
             {
                 var free = parents.FindAll(t => !child.Traits.Contains(t));
@@ -105,7 +104,7 @@ namespace RogueStars.Rules.Systems
                 }
                 if (trait != null) child.Traits.Add(trait);
             }
-            if (species != null) child.Traits = AlienSystem.ConvertTraits(content, species, child.Traits);
+            child.Traits = AlienSystem.ConvertTraits(content, child.Traits);
             return child;
         }
 

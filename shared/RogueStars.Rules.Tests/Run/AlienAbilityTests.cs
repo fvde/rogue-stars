@@ -431,7 +431,7 @@ public class AlienAbilityTests
         foreach (var tr in C.AlienTraits.Values.Where(t => t.Kind is AlienTraitKind.Tempo or AlienTraitKind.Effect))
         {
             bool changed = false;
-            foreach (var sp in C.AlienTypes.Values.Where(a => AlienSystem.TraitPool(C, a).Contains(tr.Id)))
+            foreach (var sp in C.AlienTypes.Values) // one shared pool: any species may have it
             {
                 string Sig(bool with)
                 {

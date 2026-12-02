@@ -149,7 +149,7 @@ namespace RogueStars.Rules.Systems
             for (int i = 0; i < t.TraitChances.Length && i < t.MaxTraits; i++)
             {
                 if (!rng.Chance(t.TraitChances[i])) break;
-                string trait = PickTrait(rng, content, TraitPool(content, def), a.Traits);
+                string trait = PickTrait(rng, content, TraitPool(content), a.Traits);
                 if (trait == null) break;
                 a.Traits.Add(trait);
             }
@@ -159,14 +159,9 @@ namespace RogueStars.Rules.Systems
         private static double RollGene(Rng rng, double spread) => Math.Round((rng.NextDouble() * 2 - 1) * spread, 2);
 
         /// <summary>
-        /// A species' trait pool (owner 2026-12-02): its own traits plus the generic ones every species can have (status traits, Strong).
+        /// The one shared trait pool (owner 2026-12-02: aliens have no per-species traits): every active trait, content order.
         /// </summary>
-        public static List<string> TraitPool(ContentDb content, AlienTypeDef species)
-        {
-            var pool = new List<string>(species.PossibleTraits);
-            foreach (var id in content.AlienTraitOrder) if (content.AlienTrait(id).Generic && !pool.Contains(id)) pool.Add(id);
-            return pool;
-        }
+        public static List<string> TraitPool(ContentDb content) => content.AlienTraitOrder;
 
         /// <summary>
         /// Weighted pick from a pool (content order), excluding traits already present, legacy traits and a second tempo trait (Swift
@@ -190,56 +185,35 @@ namespace RogueStars.Rules.Systems
         }
 
         /// <summary>
-        /// A trait as the species has it (aliens pass): work traits and traits of the species' pool stay; a legacy trait becomes the
-        /// first of its remap targets in the pool that is still free (Tough → Bulwark or Lingering …); any other combat trait (from another
-        /// species, a mutation or a legacy remap outside the pool) becomes the pool's first free trait of the same kind (effect / tempo).
-        /// Null if the pool has none of that kind.
+        /// A trait as an alien keeps it: every active trait stays (one shared pool, no species pools); a legacy trait becomes the
+        /// first of its remap targets that is still free (Tough → Bulwark or Lingering …). Null for an unknown id.
         /// </summary>
-        public static string ConvertTrait(ContentDb content, AlienTypeDef species, string traitId, ICollection<string> taken = null)
+        public static string ConvertTrait(ContentDb content, string traitId, ICollection<string> taken = null)
         {
             var tr = content.AlienTrait(traitId);
-            if (tr == null || species == null) return null;
-            if (tr.Kind == AlienTraitKind.Work || tr.Generic || species.PossibleTraits.Contains(traitId)) return traitId;
-            bool Free(string id) => taken == null || !taken.Contains(id);
-            if (tr.Kind == AlienTraitKind.Legacy)
-            {
-                foreach (var to in tr.RemapTo) if (species.PossibleTraits.Contains(to) && Free(to)) return to;
-                foreach (var to in tr.RemapTo) if (species.PossibleTraits.Contains(to)) return to;
-            }
-            bool tempo = tr.Kind == AlienTraitKind.Tempo || (tr.Kind == AlienTraitKind.Legacy && tr.RemapTo.Contains(ContentDb.TraitSwift));
-            var kind = tempo ? AlienTraitKind.Tempo : AlienTraitKind.Effect;
-            foreach (bool free in new[] { true, false })
-                foreach (var id in species.PossibleTraits)
-                    if (content.AlienTrait(id)?.Kind == kind && (!free || Free(id))) return id;
-            return null;
+            if (tr == null) return null;
+            if (tr.Kind != AlienTraitKind.Legacy) return traitId;
+            foreach (var to in tr.RemapTo) if (taken == null || !taken.Contains(to)) return to;
+            return tr.RemapTo.Count > 0 ? tr.RemapTo[0] : null;
         }
 
         /// <summary>
-        /// A trait list as the species has it (<see cref="ConvertTrait"/>, in order): traits that already fit keep their place, the others
-        /// convert into what is still free; duplicates dropped, at most one tempo trait.
+        /// A trait list as an alien keeps it (<see cref="ConvertTrait"/>, in order): unknown ids dropped, legacy traits remapped,
+        /// duplicates dropped, at most one tempo trait.
         /// </summary>
-        public static List<string> ConvertTraits(ContentDb content, AlienTypeDef species, IEnumerable<string> traits)
+        public static List<string> ConvertTraits(ContentDb content, IEnumerable<string> traits)
         {
-            var src = new List<string>(traits);
-            var slot = new string[src.Count];
-            var taken = new List<string>();
-            for (int pass = 0; pass < 2; pass++)
-                for (int i = 0; i < src.Count; i++)
-                {
-                    var tr = content.AlienTrait(src[i]);
-                    bool fits = tr != null && (tr.Kind == AlienTraitKind.Work || tr.Generic || species.PossibleTraits.Contains(src[i]));
-                    if (fits != (pass == 0)) continue;
-                    var to = ConvertTrait(content, species, src[i], taken);
-                    if (to == null || taken.Contains(to)) continue;
-                    bool isTempo = content.AlienTrait(to)?.Kind == AlienTraitKind.Tempo;
-                    bool hasTempo = false;
-                    foreach (var t in taken) if (content.AlienTrait(t)?.Kind == AlienTraitKind.Tempo) hasTempo = true;
-                    if (isTempo && hasTempo) continue;
-                    slot[i] = to;
-                    taken.Add(to);
-                }
             var list = new List<string>();
-            foreach (var t in slot) if (t != null) list.Add(t);
+            bool tempo = false;
+            foreach (var id in traits)
+            {
+                var to = ConvertTrait(content, id, list);
+                if (to == null || list.Contains(to)) continue;
+                bool isTempo = content.AlienTrait(to)?.Kind == AlienTraitKind.Tempo;
+                if (isTempo && tempo) continue;
+                tempo |= isTempo;
+                list.Add(to);
+            }
             return list;
         }
 
@@ -307,7 +281,7 @@ namespace RogueStars.Rules.Systems
                 if (a == null || def == null) continue;
                 var ca = new CombatAlien { AlienTypeId = id, Name = def.Name, Stats = CombatStats(content, a), Stars = a.Stars };
                 ca.SkillIds.AddRange(SkillIds(content, a));
-                foreach (var t in ConvertTraits(content, def, a.Traits))
+                foreach (var t in ConvertTraits(content, a.Traits))
                     if (content.AlienTrait(t)?.Kind != AlienTraitKind.Work) ca.Traits.Add(t);
                 loadout.Aliens.Add(ca);
             }
