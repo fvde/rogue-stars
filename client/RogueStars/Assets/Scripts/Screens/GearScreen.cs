@@ -93,13 +93,17 @@ namespace RogueStars.Client.Screens
             wrap.GetComponent<KitDesignFit>().SetDesignHeight(designH);
             var design = (RectTransform)wrap.Find("Design");
 
-            Part(design, "inv:head", K(title, list.Count, _sort), d =>
+            int spares = PartPlanner.Feedable(State, Content, Locks).Count;
+            Part(design, "inv:head", K(title, list.Count, _sort, spares), d =>
             {
                 KitV2.Box(d, "grid_edge", 0, 0, 1080, 8, KitV2.Ink, 1, 0, null, null, "PanelEdge");
                 var head = KitV2.Box(d, "grid_header", 0, 8, 1080, 133, KitV2.GridHeader, 1, 0, null, null, "InventoryHead");
                 KitV2.Box(head.rectTransform, "grid_header_edge", 0, 128, 1080, 5.3f, KitV2.Ink, 1, 0, null, null, "HeadEdge");
                 KitV2.SmallButton(d, "button_small_blue", 27, 29, 213, 85, KitV2.Blue, GearGuide.SortLabel(_sort), () => SetSort(GearGuide.NextSort(_sort)), "SortToggle");
-                var t = KitV2.Text(d, title + " · " + list.Count, 250, 43, 600, 59, 53.3f, Color.white, TextAnchor.MiddleCenter, "InventoryTitle");
+                // recycling spares into Metal (owner 2026-12-02: everyone, not only the Forge)
+                var rec = KitV2.SmallButton(d, "button_small_blue", 840, 29, 213, 85, KitV2.Blue, "Recycle", OpenFeed, "RecycleSpares");
+                rec.interactable = spares > 0;
+                var t = KitV2.Text(d, title + " · " + list.Count, 250, 43, 580, 59, 53.3f, Color.white, TextAnchor.MiddleCenter, "InventoryTitle");
                 KitFit.On(t, 28);
             });
 
@@ -469,6 +473,11 @@ namespace RogueStars.Client.Screens
                 if (GearGuide.CanAwaken(State, Content, p))
                     SheetButton(row, "Awaken", null, BtnPurple, () => AwakenModal(uid), true, -1, "OpenAwaken", 96);
             }
+            if (PartsSystem.IsFeedable(State, Content, p) && !Locks.Contains(uid))
+            {
+                var one = new PartFeed(); one.Uids.Add(uid);
+                SheetButton(row, "Recycle", "+" + Fmt.Pay(PartsSystem.MetalValue(Content, p), Currencies.Metal), BtnGrey, () => { Ui.Clear(App.ModalLayer); Run(one); }, true, -1, "Recycle", 96);
+            }
             if (Session.IsUnlocked(Features.Forge) && p.Rarity >= (int)cfg.ForgeMinRarity && p.ForgedSlots < cfg.Forge.Count)
                 SheetButton(row, "Forge", Fmt.Pay(cfg.Forge[p.ForgedSlots].Diamonds, Currencies.Diamonds), BtnPurple, () => Run(new PartForgeUnlock { Uid = uid }, _ => Reopen(uid)), true, -1, "Forge", 96);
         }
@@ -732,11 +741,10 @@ namespace RogueStars.Client.Screens
             var feedable = PartPlanner.Feedable(State, Content, Locks);
             feedable.Sort((a, b) => a.Rarity != b.Rarity ? a.Rarity.CompareTo(b.Rarity) : string.CompareOrdinal(a.Uid, b.Uid));
             _feedSel.RemoveAll(u => !feedable.Exists(p => p.Uid == u));
+            // two sheets (owner 2026-12-02): recycling spares (the Parts screen, everyone) and the Replicator (the Forge only)
             KitSheet("Feed", (box, m) =>
             {
-                var tabs = Ui.Row(box, 96, 12, null, 0, "FeedTabs");
-                SheetButton(tabs, "Feed spares", null, _feedTab == 0 ? BtnYellow : BtnGrey, () => { _feedTab = 0; ShowFeed(); }, true, -1, "FeedTab:feed", 96);
-                SheetButton(tabs, "Replicator", null, _feedTab == 1 ? BtnPurple : BtnGrey, () => { _feedTab = 1; ShowFeed(); }, true, -1, "FeedTab:replicator", 96);
+                Kit.Title(box, _feedTab == 0 ? "Recycle spares" : "Replicator", 44, Color.white, TextAnchor.MiddleCenter, "SheetTitle");
                 if (_feedTab == 0) FeedTab(box, feedable);
                 else ReplicatorTab(box);
                 SheetButton(box, "Close", null, BtnGrey, () => { _feedSel = null; m.Close(); }, true, -1, "FeedClose", 90);
@@ -745,7 +753,7 @@ namespace RogueStars.Client.Screens
 
         private void FeedTab(Transform box, List<PartItem> feedable)
         {
-            SheetLabel(box, "Spare standard parts (not equipped, locked or forged; never Mythics) become Metal for the Mythic ladder: Common 1, Rare 2, Epic 6, Legendary 20. Their level Ore and runes come back.",
+            SheetLabel(box, "Recycle spare standard parts (not equipped, locked or forged; never Mythics) into Metal for the Mythic ladder: Common 1, Rare 2, Epic 6, Legendary 20. Their level Ore and runes come back.",
                 23, SheetDim, "FeedRule");
             var chips = Ui.Row(box, 76, 10, null, 0, "FeedRarities");
             for (int r = 0; r <= (int)PartRarity.Legendary; r++)
@@ -756,7 +764,7 @@ namespace RogueStars.Client.Screens
                 var b = SheetButton(chips, PartArt.Rank(r) + " " + sel + "/" + n, null, sel > 0 ? Color.Lerp(KitV2.TileColors(r).bottom, KitV2.Navy, 0.2f) : BtnGrey,
                     () => ToggleFeedRarity(rr), n > 0, -1, "FeedRarity:" + r, 76);
             }
-            if (feedable.Count == 0) SheetLabel(box, "No spare standard parts to feed.", 26, SheetDim, "NothingToFeed", TextAnchor.MiddleCenter);
+            if (feedable.Count == 0) SheetLabel(box, "No spare standard parts to recycle.", 26, SheetDim, "NothingToFeed", TextAnchor.MiddleCenter);
             else TileGrid(box, feedable, p => _feedSel.Contains(p.Uid), p => ToggleFeed(p.Uid), "FeedPart:", 600);
             long metal = FeedPreviewMetal;
             var sum = Ui.Row(box, 70, 10, null, 0, "FeedSummary");
@@ -765,7 +773,7 @@ namespace RogueStars.Client.Screens
             Ui.Size(icon, 60, 60, 0, 0);
             var ii = icon.gameObject.AddComponent<Image>(); ii.sprite = SummonArt.CurrencyIcon(Currencies.Metal); ii.preserveAspect = true; ii.raycastTarget = false;
             Kit.Title(sum, "+" + Fmt.Pay(metal, Currencies.Metal), 40, Theme.Hex(0xFFE14D), TextAnchor.MiddleRight, "FeedMetal");
-            SheetButton(box, "Feed " + _feedSel.Count, "+" + Fmt.Pay(metal, Currencies.Metal) + " (have " + Fmt.Num(State.Wallet.Get(Currencies.Metal)) + ")", _feedSel.Count > 0 ? BtnYellow : BtnGrey, ConfirmFeed, _feedSel.Count > 0, -1, "FeedConfirm");
+            SheetButton(box, "Recycle " + _feedSel.Count, "+" + Fmt.Pay(metal, Currencies.Metal) + " (have " + Fmt.Num(State.Wallet.Get(Currencies.Metal)) + ")", _feedSel.Count > 0 ? BtnYellow : BtnGrey, ConfirmFeed, _feedSel.Count > 0, -1, "FeedConfirm");
         }
 
         private void ReplicatorTab(Transform box)

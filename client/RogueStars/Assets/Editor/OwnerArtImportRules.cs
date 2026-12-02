@@ -25,6 +25,7 @@ namespace RogueStars.Client.Editor
             ("bosses", "Art/Enemies/", false),
             ("icons", "Art/Ui/Kit/", true),
             ("skill_icons", "Art/Skills/", true),
+            ("battle", "Art/Slice/Battle/", false), // the layout battle backgrounds (1080 × 2400, full frame; BattleLayouts)
         };
 
         public static List<ArtImportItem> Plan(string root, Func<string, IEnumerable<string>> files)

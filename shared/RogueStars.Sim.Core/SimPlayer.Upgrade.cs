@@ -164,7 +164,6 @@ namespace RogueStars.Sim
         /// <summary>Every spare standard part (not equipped) becomes Metal (its level Ore and runes come back).</summary>
         private void FeedSpares()
         {
-            if (!Unlocked(Features.Forge)) return; // the Forge's work
             var spare = S.Parts.Items.Values.Where(p => PartsSystem.IsFeedable(S, C, p)).OrderBy(p => p.Uid, StringComparer.Ordinal).Select(p => p.Uid).ToList();
             if (spare.Count > 0) Exec(new PartFeed { Uids = spare });
         }

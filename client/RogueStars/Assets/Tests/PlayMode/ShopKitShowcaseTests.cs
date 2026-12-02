@@ -70,7 +70,9 @@ namespace RogueStars.Client.PlayTests
                 yield return Wait(0.6f);
                 yield return Shot("shop_pulls_info");
                 Ui.Clear(_app.ModalLayer);
-                pulls.Root.GetComponentsInChildren<UnityEngine.UI.Button>(true).First(b => b.name == "Mode:Standard").onClick.Invoke();
+                var standard = pulls.Root.GetComponentsInChildren<UnityEngine.UI.Button>(true).FirstOrDefault(b => b.name == "Mode:Standard");
+                if (standard == null) continue; // the standard pool's toggle is gone (one banner per section)
+                standard.onClick.Invoke();
                 yield return Wait(0.6f);
                 yield return Shot("shop_pulls_standard");
             }

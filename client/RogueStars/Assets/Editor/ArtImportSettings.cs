@@ -24,7 +24,7 @@ namespace RogueStars.Client.Editor
             ti.spriteImportMode = SpriteImportMode.Single;
             ti.mipmapEnabled = false;
             ti.alphaIsTransparency = true;
-            ti.maxTextureSize = 2048;
+            ti.maxTextureSize = assetPath.Contains("/Art/Slice/Battle/battle_") && !assetPath.EndsWith("battle_meadow.png") ? 4096 : 2048; // the 1080 × 2400 layout backgrounds at full size
             var s = new TextureImporterSettings();
             ti.ReadTextureSettings(s);
             s.spriteMeshType = SpriteMeshType.FullRect;
@@ -120,7 +120,7 @@ namespace RogueStars.Client.Editor
         /// <summary>Full-screen pictures (skies, loading art, biome backgrounds, the story's ground): ASTC 6x6 on Android.</summary>
         public static bool IsBigPicture(string path) =>
             path.Contains("/Art/Hub/Scene/") || path.Contains("/Art/Ui/Loading/") || path.EndsWith("/background.png")
-            || path.EndsWith("/Story/Crash/ground.png") || path.EndsWith("/Story/Parts/closeup.png")
+            || path.Contains("/Art/Slice/Battle/battle_") || path.EndsWith("/Story/Crash/ground.png") || path.EndsWith("/Story/Parts/closeup.png")
             || path.EndsWith("/Story/Biomass/kitchen.png") || path.EndsWith("/Story/Biomass/divine_sky.png")
             || path.EndsWith("/Story/Aliens/stump_overhead.png") || path.EndsWith("/Story/Aliens/stump_side.png") || path.EndsWith("/Story/Aliens/squad.png")
             || path.EndsWith("/Story/City/valley.png") || path.EndsWith("/Art/Pulls/chamber.png");

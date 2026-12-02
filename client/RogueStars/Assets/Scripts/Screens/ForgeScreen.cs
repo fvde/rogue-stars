@@ -10,9 +10,9 @@ using UnityEngine.UI;
 namespace RogueStars.Client.Screens
 {
     /// <summary>
-    /// The Forge (owner, 2026-12-01): a Mythic City building, unlocked the moment its blueprint is pulled. Part feeding (spare
-    /// standard parts → Metal for the Mythic ladder) and the Replicator are its work; they live only here (the Worm and Parts
-    /// inventories have no Feed). The slot forging stays on each part's sheet (Features.Forge). Opened from the building in the
+    /// The Forge (owner, 2026-12-01): a Mythic City building, unlocked the moment its blueprint is pulled.
+    /// The Replicator (Mythic copies) is its work and lives only here; recycling spare standard parts into Metal is open to everyone
+    /// on the Parts screen (owner 2026-12-02). The slot forging stays on each part's sheet (Features.Forge). Opened from the building in the
     /// City, the Forge unlock and deep links ("forge").
     /// </summary>
     public sealed class ForgeScreen : GearScreen
@@ -29,14 +29,6 @@ namespace RogueStars.Client.Screens
             int stars = open ? CitySystem.Stars(State, ContentDb.ForgeId) : 0;
             Part(body, "forge:head", K(open, stars), b => Head(b, def, open, stars));
             if (!open) return;
-
-            var feedable = PartPlanner.Feedable(State, Content, Locks);
-            long metal = 0;
-            foreach (var p in feedable) metal += PartsSystem.MetalValue(Content, p);
-            Part(body, "forge:feed", K(feedable.Count, metal), b => Card(b, "Feed", "Feed spares",
-                feedable.Count == 0 ? "No spare standard parts right now. Spares from Parts pulls and boss clears land here."
-                    : feedable.Count + " spare standard part" + (feedable.Count == 1 ? "" : "s") + " can become up to +" + Fmt.Pay(metal, Currencies.Metal) + " for the Mythic ladder.",
-                "Feed spares", Theme.Warn, OpenFeed, feedable.Count > 0, "OpenFeed"));
 
             var cfg = Content.PartsConfig;
             int spare = PartPlanner.Candidates(State, Content, null).Count;

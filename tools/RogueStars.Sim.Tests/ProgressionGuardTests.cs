@@ -59,7 +59,8 @@ public class ProgressionGuardTests
     // after (Active Whale 9 / 10 / 5 / 8 / 9 / 7 → 7 / 10 / 6 / 6 / 7 / 11); nothing parts-related changed.
     // 14 → 25 (same change): seed 1 only is noisy for parts. Seeds 1–6 before / after, Active F2P 11/25/8/43/31/27 → 14/15/26/39/21/16,
     // Active Whale 9/25/30/7/17/31 → 24/20/34/32/26/32 (whale main level at day 60 unchanged, ~86). Pull luck, not a new wall.
-    [InlineData("Parts", 25)]
+    // 25 → 35 (recycling open to everyone, 2026-12-02): seeds 1–6 before / after 20/19/10/28/20/44 → 32/13/9/29/29/20; pull luck.
+    [InlineData("Parts", 35)]
     [InlineData("PartLevels", 20)] // 9 before the plateau fix; see progression-report.md "Plateau fix"
     [InlineData("Heroes", 25)]
     // 21 → 24 (playtest 0.1.308): two minibosses per run (was ~3–4 Mythic choices) and 3-offer shops make runs a little
@@ -120,9 +121,9 @@ public class ProgressionGuardTests
         Assert.Equal(0, At(F2p.Value, 60, "parts_awakened"));
         Assert.Equal(0, At(Whale.Value, 60, "parts_awakened"));
         Assert.True(At(Whale.Value, 60, "bal_part_awaken_cores") < 50);
-        // No part hoarding once the Forge is open (spares are fed for Metal there). Without the Forge blueprint the spares pile up
-        // (seed luck: 1 094–1 129 by day 60 on seeds 1 / 2 / 4 of 4 depending on content shifts): reported to the owner 2026-12-02.
-        if (At(F2p.Value, 60, "forge_open") > 0) Assert.True(At(F2p.Value, 60, "parts_spare_below_legendary") <= 12);
+        // No part hoarding: spares are recycled for Metal (open to everyone since 2026-12-02; before, without the Forge blueprint they
+        // piled up to 1 000+ by day 60).
+        Assert.True(At(F2p.Value, 60, "parts_spare_below_legendary") <= 12);
     }
 
     [Fact]

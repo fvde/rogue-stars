@@ -99,10 +99,14 @@ namespace RogueStars.Client.Screens
         /// <summary>Season label and bar (board y 267 / 323), the rails (448), the title (496) and "Longest survived" (under the title banner).</summary>
         public const float SeasonLabelY = 30, SeasonBarY = 86, RailY = 211, TitleY = 259, LongestY = 360;
         /// <summary>
-        /// The season bar's x: the bar (643 wide) with the tier badge over its left end (from −32) centred on 540 as one group
-        /// (owner 2026-11-29: "not centred").
+        /// The season bar's x: the bar (643 wide) with the tier badge over its left end centred on 540 as one group (owner 2026-11-29:
+        /// "not centred"); the badge's width follows its art (the remastered ranks differ in shape), the level hex reaches 32 left.
         /// </summary>
-        public const float SeasonBarX = 234.5f;
+        public static float SeasonBarX(Sprite badge)
+        {
+            float reach = badge != null && badge.rect.height > 0 ? KitV2.SeasonTierHeight * badge.rect.width / badge.rect.height / 2 - KitV2.SeasonTierCx : 32;
+            return 540 - (643 - reach) / 2;
+        }
         /// <summary>The level title on <c>01 banner_planet</c>: its width and the centre y of its text face (body px).</summary>
         public const float TitleBannerWidth = 560, TitleFaceY = 300;
         /// <summary>Everything above the planet moves up by this while the season pass is locked (no season bar).</summary>
@@ -209,8 +213,9 @@ namespace RogueStars.Client.Screens
             long per = System.Math.Max(1, Content.SeasonPass.XpPerLevel);
             bool done = tier >= Content.SeasonPass.Levels.Count;
             KitV2.Text(_design, "Season " + (ShopSystem.SeasonIndex(Content, Now) + 1), 340, SeasonLabelY, 400, 51, 42.7f, Color.white, TextAnchor.MiddleCenter, "SeasonLabel");
-            var bar = KitV2.SeasonBar(_design, SeasonBarX, SeasonBarY, done ? 1 : (xp % per) / (float)per, tier.ToString(), done ? "Completed!" : (xp % per) + " / " + per,
-                KitArt.Get("icon_season_chest") ?? ScreenArt.Prop("chest_mythic"), "SeasonBar", Kit3Art.Get(Kit3Art.Banners + SeasonRank(tier, Content.SeasonPass.Levels.Count)));
+            var badge = Kit3Art.Get(Kit3Art.Banners + SeasonRank(tier, Content.SeasonPass.Levels.Count));
+            var bar = KitV2.SeasonBar(_design, SeasonBarX(badge), SeasonBarY, done ? 1 : (xp % per) / (float)per, tier.ToString(), done ? "Completed!" : (xp % per) + " / " + per,
+                KitArt.Get("icon_season_chest") ?? ScreenArt.Prop("chest_mythic"), "SeasonBar", badge);
             KitV2.Tap(bar, () => App.Open("passes"));
         }
 

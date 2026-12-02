@@ -269,19 +269,19 @@ public class PartsTests
     }
 
     [Fact]
-    public void FeedAndReplicator_AreTheForges_UnlockedTheMomentItsBlueprintIsOwned()
+    public void Recycling_IsOpenToEveryone_TheReplicatorIsTheForges()
     {
         var e = Engine(); var s = TestHelpers.NewLockedPlayer(e);
         s.Counters[Requirements.MainLevelCounter] = 60; // every level feature open: the Forge is the blueprint's, never a level's
         e.Settle(s, TestHelpers.T0);
         var spare = Add(s, "c_legs_swift", PartRarity.Common);
+        var spare2 = Add(s, "c_legs_guard", PartRarity.Common);
         Assert.False(Features.IsUnlocked(s, e.Content, Features.Forge));
-        Assert.Equal("feature locked", Fail(e, ref s, new PartFeed { Uids = { spare.Uid } }));
-        Assert.Equal("feature locked", Fail(e, ref s, new PartReplicate { TargetUid = spare.Uid }));
+        Ok(e, ref s, new PartFeed { Uids = { spare.Uid } }); // owner 2026-12-02: recycling spares needs no Forge
+        Assert.Equal("feature locked", Fail(e, ref s, new PartReplicate { TargetUid = spare2.Uid }));
         RogueStars.Rules.Tests.City.Kit.GrantBlueprint(e, s, ContentDb.ForgeId);
         e.Settle(s, TestHelpers.T0);
         Assert.True(Features.IsUnlocked(s, e.Content, Features.Forge));
-        Ok(e, ref s, new PartFeed { Uids = { spare.Uid } });
         Assert.Equal(Rarity.Mythic, e.Content.Blueprint(ContentDb.ForgeId).Rarity);
     }
 

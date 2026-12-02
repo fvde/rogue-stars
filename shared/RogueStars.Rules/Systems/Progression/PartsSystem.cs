@@ -363,7 +363,7 @@ namespace RogueStars.Rules.Systems
         private static CommandResult HandleFeed(PartFeed cmd, CommandContext ctx)
         {
             var s = ctx.State;
-            Features.Require(s, ctx.Content, Features.Forge); // the Forge's work (owner, 2026-12-01)
+            // recycling spares is open to everyone (owner 2026-12-02); the Replicator and slot forging stay the Forge's
             long metal = ValidateFeed(s, ctx.Content, cmd.Uids);
             foreach (var uid in cmd.Uids) Consume(s, s.Parts.Items[uid]);
             s.Wallet.Add(Currencies.Metal, metal);

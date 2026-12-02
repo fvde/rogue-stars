@@ -160,7 +160,7 @@ namespace RogueStars.Client.Tests
             Assert.That(Named(Modal, "Unequip"), Is.Null);
             Assert.That(Named(Modal, "PartLevelUp"), Is.Not.Null);
             Assert.That(Named(Modal, "PartLock"), Is.Not.Null);
-            Assert.That(Named(Modal, "Feed"), Is.Null, "feeding is the Forge building's (owner, 2026-12-01)");
+            Assert.That(Named(Modal, "Recycle"), Is.Not.Null, "a spare standard part recycles from its sheet (owner 2026-12-02)");
             Assert.That(Named(Modal, "OpenClimb"), Is.Null);
             Assert.That(Named(Modal, "OpenAwaken"), Is.Null);
             Assert.That(Child(Modal, "Ladder"), Is.Null, "no ladder on a standard part");
@@ -183,7 +183,7 @@ namespace RogueStars.Client.Tests
             worm.ShowSlot(PartSlot.Head);
             Assert.That(Named(Modal, "Unequip"), Is.Not.Null);
             Assert.That(Named(Modal, "Equip:Head"), Is.Null);
-            Assert.That(Named(Modal, "Feed"), Is.Null, "never feed what is worn");
+            Assert.That(Named(Modal, "Recycle"), Is.Null, "never recycle what is worn");
             Assert.That(Named(Modal, "OpenClimb"), Is.Null, "standard parts never climb");
             Assert.That(Modal.GetComponentsInChildren<Transform>(true).Count(t => t.name == "Skill:on"), Is.EqualTo(2), "Legendary: two skills");
             Assert.That(Child(Modal, "EquippedChip"), Is.Not.Null);
@@ -278,9 +278,8 @@ namespace RogueStars.Client.Tests
             var mythic = Grant(Crown, PartRarity.Mythic, 1)[0];
             var worn = Grant("e_head_swift", PartRarity.Epic, 1)[0];
             Equip(worn, PartSlot.Head);
-            Assert.That(Named(OpenParts().Root, "FeedSpares"), Is.Null, "not on the Parts screen either");
-            var worm = OpenForge(); // feeding is the Forge building's (owner, 2026-12-01)
-            Named(worm.Root, "OpenFeed").onClick.Invoke();
+            var worm = OpenParts(); // recycling spares is open to everyone on the Parts screen (owner 2026-12-02)
+            Named(worm.Root, "RecycleSpares").onClick.Invoke();
             Assert.That(Child(Modal, "Modal:Feed"), Is.Not.Null);
             // default: every spare Common and Rare; locked, worn and Mythic parts are never offered
             var expected = PartPlanner.Feedable(S, C, null).Where(p => p.Rarity <= (int)PartRarity.Rare).Select(p => p.Uid).ToList();
@@ -429,9 +428,9 @@ namespace RogueStars.Client.Tests
             Assert.That(worm.ShownParts[0], Is.EqualTo(leg));
             var guardIdx = guards.Select(u => worm.ShownParts.IndexOf(u)).OrderBy(i => i).ToList();
             Assert.That(guardIdx.Last() - guardIdx.First(), Is.EqualTo(2), "the copies sit side by side");
-            // the Forge's Feed sheet offers each Common copy on its own; feeding drops exactly those tiles
-            var parts = OpenForge();
-            Named(parts.Root, "OpenFeed").onClick.Invoke();
+            // the Recycle sheet offers each Common copy on its own; recycling drops exactly those tiles
+            var parts = OpenParts();
+            Named(parts.Root, "RecycleSpares").onClick.Invoke();
             var fed = parts.FeedSelection.ToList();
             Assert.That(fed, Is.SupersetOf(commons));
             foreach (var uid in commons) Assert.That(Named(Modal, "FeedPart:" + uid), Is.Not.Null, uid);

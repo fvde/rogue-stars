@@ -193,10 +193,23 @@ namespace RogueStars.Client.Screens
             // the arena: the battle art covers the board down into the dimmed area (cover fit, centred)
             var arena = KitV2.Place(d, "Arena", 0, 0, KitV2.DesignWidth, dimTop + ArenaOverlap);
             arena.gameObject.AddComponent<RectMask2D>();
-            var bg = ArtCatalog.BattleBackground(null) ?? HudArt.Arena();
-            float k = Mathf.Max(KitV2.DesignWidth / bg.rect.width, (dimTop + ArenaOverlap) / bg.rect.height);
-            float bw = bg.rect.width * k, bh = bg.rect.height * k;
-            KitV2.Icon(arena, bg, (KitV2.DesignWidth - bw) / 2, 0, bw, bh, "Art").preserveAspect = false;
+            // a layout background of the run's biome (owner 2026-12-02: "_side" for every battle, "_boss" for the boss): the full
+            // 1080 × 2400 picture from the top, the fighters on its spots (BattleLayouts); else the classic arena (cover fit)
+            bool bossFight = _battle.Fighters.Exists(f => f.Role == CombatRole.Boss);
+            var lvl = State?.Run?.Active != null ? Content?.RunLevel(State.Run.Active.LevelId) : null;
+            string layoutId = BattleLayouts.BackgroundId(lvl?.Biome, bossFight);
+            var layoutArt = ArtCatalog.SliceBattle(layoutId);
+            _layout = layoutArt != null ? BattleLayouts.For(layoutId) : null;
+            LayoutId = _layout != null ? layoutId : null;
+            if (_layout != null)
+                KitV2.Icon(arena, layoutArt, 0, 0, KitV2.DesignWidth, KitV2.DesignWidth * layoutArt.rect.height / layoutArt.rect.width, "Art").preserveAspect = false;
+            else
+            {
+                var bg = ArtCatalog.BattleBackground(null) ?? HudArt.Arena();
+                float k = Mathf.Max(KitV2.DesignWidth / bg.rect.width, (dimTop + ArenaOverlap) / bg.rect.height);
+                float bw = bg.rect.width * k, bh = bg.rect.height * k;
+                KitV2.Icon(arena, bg, (KitV2.DesignWidth - bw) / 2, 0, bw, bh, "Art").preserveAspect = false;
+            }
             // the lower area: navy, dimmed over the arena's foot, its top edge cut at an angle (code-drawn on purpose)
             var panel = KitV2.Place(d, "SkillPanel", 0, dimTop, KitV2.DesignWidth, H - dimTop);
             if (panel.GetComponent<CanvasRenderer>() == null) panel.gameObject.AddComponent<CanvasRenderer>();
@@ -285,6 +298,21 @@ namespace RogueStars.Client.Screens
 
         /// <summary>Board px: the stage's centre line, the kit HUD / NEXT row, the bottom row (speed, Continue) from the bottom.</summary>
         public const float StageCenterY = 850, KitRowY = 336, BottomRowFromBottom = 171;
+
+        private BattleLayouts.Layout _layout;
+        /// <summary>The layout background in use ("battle_lava_boss"), or null (the classic arena).</summary>
+        public string LayoutId { get; private set; }
+
+        /// <summary>A fighter card's centre (stage px) for a spot of the layout: feet (grounded) or the sprite's centre (airborne) at scale <paramref name="k"/>.</summary>
+        private Vector2 LayoutHome(string spot, float k, float spriteSize)
+        {
+            var p = _layout.Spots.TryGetValue(spot, out var v) ? v : new Vector2(540, 1200);
+            float half = spriteSize * k / 2; // keep the art on the screen (the guide's edge spots would cut it)
+            p.x = Mathf.Clamp(p.x, half, KitV2.DesignWidth - half);
+            float feet = BattleLayouts.Airborne(spot) ? p.y + spriteSize * k / 2 : p.y;
+            float centre = feet + SpriteBase * k - ViewSize.y * k / 2;
+            return new Vector2(p.x - KitV2.DesignWidth / 2, StageCenterY - centre);
+        }
         /// <summary>The dimmed lower area: 800 px on the 2400 board, its left edge <see cref="DimCut"/> lower (the angled cut).</summary>
         public const float DimHeight = 800, DimCut = 80, ArenaOverlap = 107;
         /// <summary>Shortest design height laid out (16:9 phones are 1920).</summary>
@@ -587,10 +615,20 @@ namespace RogueStars.Client.Screens
             v.Home = worm ? StagePosition(BattleSide.Player, 0, 1)
                 : sidekick ? CompanionPosition(SidekickOrdinal(f))
                 : playerSide && index == count - 1 ? CompanionPosition(index) : StagePosition(f.Side, index, count);
-            root.anchoredPosition = v.Home;
             if (sidekick) root.localScale = Vector3.one * SidekickScale;
             else if (playerSide && !worm) root.localScale = Vector3.one * 0.62f;
-            else if (f.Side != BattleSide.Player) root.localScale = Vector3.one * EnemyScale(count);
+            else if (f.Side != BattleSide.Player) root.localScale = Vector3.one * (_layout == null ? EnemyScale(count) : f.Role == CombatRole.Boss ? 1 : _layout.EnemyScale);
+            if (worm && _layout != null) root.localScale = Vector3.one * _layout.WormScale;
+            if (_layout != null)
+            {
+                // the layout's spot: the worm on "player", sidekicks on the alien / airborne spots, the boss on "boss", the rest on the enemy spots
+                int ally = 0;
+                if (!playerSide) foreach (var o in _battle.Fighters) { if (o == f) break; if (o.Side != BattleSide.Player && o.Role != CombatRole.Boss) ally++; }
+                string spot = worm ? "player" : playerSide ? BattleLayouts.SidekickSpot(SidekickOrdinal(f))
+                    : BattleLayouts.EnemySpot(_layout, _layout.Boss ? ally : index, count, f.Role == CombatRole.Boss);
+                v.Home = LayoutHome(spot, root.localScale.x, worm ? WormSpriteSize : playerSide ? AlienSpriteSize : EnemySpriteSize);
+            }
+            root.anchoredPosition = v.Home;
             v.Root = root;
             v.Group = root.gameObject.AddComponent<CanvasGroup>();
             bool player = f.Side == BattleSide.Player;

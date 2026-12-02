@@ -150,7 +150,6 @@ public static class Metrics
         int legendary = c.PartsConfig.Rarities.FindIndex(r => r.Name == "Legendary");
         A("parts_spare_legendary_plus", s.Parts.Items.Values.Count(x => x.Rarity >= legendary && !PartsSystem.IsEquipped(s, x.Uid)));
         A("parts_spare_below_legendary", s.Parts.Items.Values.Count(x => x.Rarity < legendary && !PartsSystem.IsEquipped(s, x.Uid)));
-        A("forge_open", Features.IsUnlocked(s, c, Features.Forge) ? 1 : 0); // spares are fed only at the Forge
         A("parts_obtained", s.Counter("parts_obtained"));
         A("parts_fed", s.Counter("parts_fed"));
         A("part_climbs", s.Counter("part_climbs"));

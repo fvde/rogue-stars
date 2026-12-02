@@ -80,7 +80,7 @@ namespace RogueStars.Client.UiKit
         /// The owner's high-res redraws that changed a piece's shape (2026-11-30: the 01 ribbons and status markers, the 02 plus / gift badges,
         /// bursts, diamonds, product frames, mascot, satellite, claw, hourglass, flag; then banner_boss / premium, status_combat / locked / selected, diamond_capsule / large_pile, orbital_diamond,
         /// planet, portal_gate; 2026-12-01: banner_chapter / defeat / event / planet / transmission / victory / worm, rank_blue, status_completed,
-        /// diamond_cargo, banner_worm's stretch band re-measured on the redraw; medal_bronze / silver / gold / purple / diamond) carry the imported remaster's size, their scale
+        /// diamond_cargo, banner_worm's stretch band re-measured on the redraw; medal_bronze / silver / gold / purple / diamond; 2026-12-02: emblem_ufo, diamond_rift, offer_banner_planet / portal) carry the imported remaster's size, their scale
         /// keeps the old board width and the product frames' borders are re-measured on the remaster (tools/art/kit3/borders.py).
         /// </summary>
         public static readonly Kit3Piece[] Pieces =
@@ -122,21 +122,21 @@ namespace RogueStars.Client.UiKit
             P("01_banners/rank_cosmic", Kit3Mode.Whole, 240, 244, 0, 0, 0, 0, 1.175f),
             P("01_banners/emblem_portal", Kit3Mode.Whole, 244, 216, 0, 0, 0, 0, 1.132f),
             P("01_banners/emblem_time", Kit3Mode.Whole, 244, 229, 0, 0, 0, 0, 1.223f),
-            P("01_banners/emblem_ufo", Kit3Mode.Whole, 244, 224, 0, 0, 0, 0, 1.186f),
+            P("01_banners/emblem_ufo", Kit3Mode.Whole, 244, 148, 0, 0, 0, 0, 1.186f), // 2026-12-02 remaster: a wide saucer (same native width)
             P("01_banners/emblem_worm", Kit3Mode.Whole, 244, 195, 0, 0, 0, 0, 1.053f),
             P("02_shop/diamond_single", Kit3Mode.Whole, 768, 572, 0, 0, 0, 0, 3.928f),
             P("02_shop/diamond_small_pile", Kit3Mode.Whole, 766, 498, 0, 0, 0, 0, 3.55f),
             P("02_shop/diamond_large_pile", Kit3Mode.Whole, 768, 553, 0, 0, 0, 0, 2.937f),
             P("02_shop/diamond_capsule", Kit3Mode.Whole, 537, 766, 0, 0, 0, 0, 2.789f),
             P("02_shop/diamond_cargo", Kit3Mode.Whole, 1227, 1136, 0, 0, 0, 0, 3.502f),
-            P("02_shop/diamond_rift", Kit3Mode.Whole, 500, 349, 0, 0, 0, 0, 1.165f),
+            P("02_shop/diamond_rift", Kit3Mode.Whole, 500, 510, 0, 0, 0, 0, 1.165f),
             P("02_shop/product_frame_gray", Kit3Mode.Fixed, 577, 767, 163, 250, 166, 203, 3.319f),
             P("02_shop/product_frame_green", Kit3Mode.Fixed, 574, 768, 147, 250, 153, 205, 3.326f),
             P("02_shop/product_frame_blue", Kit3Mode.Fixed, 577, 768, 153, 283, 154, 248, 3.293f),
             P("02_shop/product_frame_purple", Kit3Mode.Fixed, 576, 768, 154, 248, 156, 206, 3.263f),
             P("02_shop/product_frame_gold", Kit3Mode.Fixed, 575, 767, 153, 241, 155, 193, 3.3f),
-            P("02_shop/offer_banner_planet", Kit3Mode.Whole, 500, 277, 0, 0, 0, 0, 1.172f),
-            P("02_shop/offer_banner_portal", Kit3Mode.Whole, 500, 238, 0, 0, 0, 0, 1.088f),
+            P("02_shop/offer_banner_planet", Kit3Mode.Whole, 500, 174, 0, 0, 0, 0, 1.172f),
+            P("02_shop/offer_banner_portal", Kit3Mode.Whole, 500, 166, 0, 0, 0, 0, 1.088f),
             P("02_shop/shop_panel", Kit3Mode.Fixed, 500, 374, 188, 95, 189, 94, 1.368f),
             P("02_shop/premium_panel", Kit3Mode.FitWidth, 500, 335, 0, 115, 0, 99, 1.235f),
             P("02_shop/purchase_dialog", Kit3Mode.FitWidth, 500, 291, 0, 140, 0, 113, 1.0f),
