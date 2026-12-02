@@ -32,14 +32,14 @@ namespace RogueStars.Rules.Content
         {
             new RageAttackDef { Id = RageSlamId, Name = "Rage Slam", Text = "200% ATK to the front enemy.", Color = "B9B3D6" },
             new RageAttackDef { Id = "supernova_burst", Name = "Supernova Burst", Synergy = "Fire", Text = "200% ATK to every enemy, then 3 Heat on each.", Color = "FF7A1A" },
-            new RageAttackDef { Id = "glacier_lance", Name = "Glacier Lance", Synergy = "Ice", Text = "200% ATK to the front enemy, then Freeze on every enemy (a boss loses 20 rage instead).", Color = "7FD8FF" },
+            new RageAttackDef { Id = "glacier_lance", Name = "Glacier Lance", Synergy = "Ice", Text = "200% ATK to the front enemy, then Freeze on every enemy, bosses too.", Color = "7FD8FF" },
             new RageAttackDef { Id = "storm_chain", Name = "Storm Chain", Synergy = "Lightning", Text = "200% ATK to the front enemy, then an Arc to 2 more enemies for 50% each. 2 Shock on every enemy hit.", Color = "FFE14D" },
             new RageAttackDef { Id = "fallout_bloom", Name = "Fallout Bloom", Synergy = "Radiation", Text = "200% ATK to the front enemy and 5 Radiation, then Radiation ticks once on every enemy.", Color = "8CFF4D" },
             new RageAttackDef { Id = "crimson_harvest", Name = "Crimson Harvest", Synergy = "Bleed", Text = "200% ATK to the front enemy. Consumes its Bleed: +20% damage and heal 2% max HP per stack.", Color = "E0304A" },
             new RageAttackDef { Id = "cyclone_flurry", Name = "Cyclone Flurry", Synergy = "Combo", Text = "5 hits of 50% ATK on random enemies; every hit can chain a combo (the chance drops with each one, as usual).", Color = "5CE0C0" },
             new RageAttackDef { Id = "bulwark_retort", Name = "Bulwark Retort", Synergy = "Counter", Text = "200% ATK to the front enemy and a shield of 15% max HP; you counter every hit until your next turn.", Color = "4C8BFF" },
             new RageAttackDef { Id = "hive_call", Name = "Hive Call", Synergy = "Alien", Text = "150% ATK to the front enemy, then every sidekick acts at once.", Color = "C084FC" },
-            new RageAttackDef { Id = "echo_rewind", Name = "Echo Rewind", Synergy = "Time", Text = "200% ATK to the front enemy; an Echo repeats it at 50%. Refunds 25 rage.", Color = "F5C26B" },
+            new RageAttackDef { Id = "echo_rewind", Name = "Echo Rewind", Synergy = "Time", Text = "200% ATK to the front enemy, then take another turn (cooldown 5 turns).", Color = "F5C26B" },
         };
 
         public RageAttackDef RageAttack(string id)

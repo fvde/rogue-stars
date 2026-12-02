@@ -256,6 +256,25 @@ def req_missing_icons():
     return [{"id": i, "name": n, "used_for": u, "kind": "side-rail tab icon"} for i, n, u in L]
 
 
+def in_game_skill_icons(n):
+    """The skill icons the game uses now (client Art/Skills): never older, replaced versions from the art store (owner 2026-12-02)."""
+    d = os.path.join(REPO, "client/RogueStars/Assets/Art/Resources/Art/Skills")
+    pick = ["gen_cull", "gen_overclocked", "fire_ember", "ice_shard", "bleed_serrated", "combo_flurry", "counter_spiked", "mythic_loop", "time_paradox", "alien_bond"]
+    return [os.path.join(d, i + ".png") for i in pick if os.path.exists(os.path.join(d, i + ".png"))][:n]
+
+
+def in_game_kit_icons(ids):
+    """Kit icons the game uses now (client Art/Ui/Kit): never older, replaced versions from the art store (owner 2026-12-02)."""
+    d = os.path.join(REPO, "client/RogueStars/Assets/Art/Resources/Art/Ui/Kit")
+    return [os.path.join(d, i + ".png") for i in ids if os.path.exists(os.path.join(d, i + ".png"))]
+
+
+def req_missing_skill_icons():
+    """Skills without an icon of their own (the game shows a fallback until the owner delivers; never a replaced older icon)."""
+    L = [("gen_pain_fuel", "Pain Fuel", "Legendary run skill (any synergy): each time the worm is hit it gains 10 rage, so getting hurt fills its rage attack faster")]
+    return [{"id": i, "name": n, "used_for": u, "kind": "skill icon"} for i, n, u in L]
+
+
 # ---------------------------------------------------------------- categories
 CATS = {
     "aliens": dict(title="Aliens", samples=lambda: approved("Aliens"), req=req_aliens, size=[512, 512], anchor="bottom-center",
@@ -286,8 +305,10 @@ CATS = {
         notes="One icon for EVERY skill in the game: rework the ones that have a current icon (has_current_icon), design the rest new. One bold subject per icon, same slight three-quarter view, subject about 440 px long, readable at 48 px. The family colour dominates, so one family reads as one family at a glance. The game draws the rarity frame; no frame or background."),
     "menu_icons": dict(title="Home and menu icons", samples=lambda: approved("Home tab and side icons")[:10], req=req_menu_icons, size=[512, 512], anchor="center",
         notes="Navigation and menu icons for the home screen, bottom nav and menus. Readable at 64-140 px, one bold object each, no text."),
-    "missing_icons": dict(title="Missing tab icons", samples=lambda: approved("Home tab and side icons")[:10], req=req_missing_icons, size=[512, 512], anchor="center", rework=False,
+    "missing_icons": dict(title="Missing tab icons", samples=lambda: in_game_kit_icons(["icon_quests", "icon_arena", "icon_laboratory", "icon_aliens", "icon_city", "icon_guild", "icon_runes", "icon_talents", "icon_mounts", "icon_shop"]), req=req_missing_icons, size=[512, 512], anchor="center", rework=False,
         notes="Side-rail tab icons for the quests, arena and laboratory screens. They sit next to the approved tab and side icons in samples/ and must look like the same set: readable at 64-120 px, one bold object each, no text, no frame (the game draws the tab button)."),
+    "missing_skill_icons": dict(title="Missing skill icons", samples=lambda: in_game_skill_icons(10), req=req_missing_skill_icons, size=[512, 512], anchor="center", rework=False,
+        notes="Run skill icons, the same set as the approved skill icons in samples/: one bold subject, slight three-quarter view, readable at 48 px, no frame or background (the game draws the rarity frame)."),
     "status_run_icons": dict(title="Status, reward and HUD icons (rework)", samples=lambda: approved("Status icons") + approved("Reward icons") + approved("HUD icons"), max_samples=40, req=req_status_run, size=[512, 512], anchor="center",
         notes="Rework of the existing status effect, reward and HUD icons into the same unified quality. Keep each icon's meaning."),
 }

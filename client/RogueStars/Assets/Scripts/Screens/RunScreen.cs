@@ -2005,7 +2005,7 @@ namespace RogueStars.Client.Screens
         /// <summary>The revive's centrepiece: <c>Art/Run/Icons/tombstone</c> (art import 5; the art package run-icons-tombstone), or null.</summary>
         public static Sprite TombstoneSprite() => ArtCatalog.RunIcon("tombstone");
 
-        private UiModal BurrowModal(ActiveRun run) =>
+        private UiModal BurrowModal(ActiveRun run) => run.Mode == RunMode.Invasion ? InvasionChoiceModal(run) :
             Modal("Floor " + run.Floor + " cleared", b =>
             {
                 Ui.Label(b, "Dive deeper for better loot, or cash out now.", Theme.FontNormal);
@@ -2013,6 +2013,16 @@ namespace RogueStars.Client.Screens
             },
             new ModalButton("Cash out", () => Run(new RunBurrowCashOut()), Theme.Good),
             new ModalButton("Descend", () => Run(new RunBurrowDescend()), Theme.Bad));
+
+        /// <summary>Invasions v2: after battle 1 and 2, flee with the loot and score so far, or fight on (a loss pays nothing).</summary>
+        private UiModal InvasionChoiceModal(ActiveRun run) =>
+            Modal("Battle " + run.InvasionBattlesWon + " of 3 won", b =>
+            {
+                Ui.Label(b, run.InvasionBattlesWon == 1 ? "Next: a choice, 2 Legendary picks, then the miniboss." : "Next: a choice, a Mythic pick, then the boss.", Theme.FontNormal);
+                Note(b, "Score so far: " + Fmt.Num(run.InvasionScore) + ". Loot: " + Fmt.Rewards(run.PendingLoot, Content, State, Now) + ". Lose a battle and you keep nothing.");
+            },
+            new ModalButton("Flee", () => Run(new RunBurrowCashOut()), Theme.Good),
+            new ModalButton("Fight on", () => Run(new RunBurrowDescend()), Theme.Bad));
 
         private void LootModal(ActiveRun run) =>
             Modal("Pending loot", b =>

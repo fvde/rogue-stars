@@ -97,8 +97,7 @@ public class RageAttackTests
                     Assert.Equal(3, after.Count(e => e.Action == BattleAction.StatusApplied && e.Status == StatusId.Heat));
                     break;
                 case "glacier_lance":
-                    Assert.Equal(2, after.Count(e => e.Action == BattleAction.StatusApplied && e.Status == StatusId.Freeze));
-                    Assert.Contains(after, e => e.Action == BattleAction.GainRage && e.Amount == -20 && r.Fighters[e.Target].Role == CombatRole.Boss);
+                    Assert.Equal(3, after.Count(e => e.Action == BattleAction.StatusApplied && e.Status == StatusId.Freeze)); // bosses too
                     break;
                 case "storm_chain":
                     Assert.Equal(1, RageHits());
@@ -117,8 +116,7 @@ public class RageAttackTests
                 case "bulwark_retort": Assert.Contains(after, e => e.Action == BattleAction.Shield && e.Target == wi); break;
                 case "hive_call": Assert.Equal(1, RageHits()); break;
                 case "echo_rewind":
-                    Assert.Contains(after, e => e.Action == BattleAction.Echo && e.Actor == wi);
-                    Assert.Contains(after, e => e.Action == BattleAction.GainRage && e.Actor == wi && e.Amount == 25);
+                    Assert.Contains(after, e => e.Action == BattleAction.Buff && e.Actor == wi && e.Amount == 1); // another turn granted
                     break;
                 default: throw new InvalidOperationException("untested rage attack " + def.Id);
             }
@@ -133,5 +131,14 @@ public class RageAttackTests
         var hit = r.Log.First(e => e.Actor == wi && e.Action == BattleAction.Rage);
         Assert.Equal(200, hit.Amount); // 100 ATK, 0 DEF
         Assert.DoesNotContain(r.Log, e => e.Target == wi && e.Action == BattleAction.Basic && e.TargetRage > 25 + 1e-6 && e.Round == 1);
+    }
+    /// <summary>Echo Rewind's extra turn has a 5-turn cooldown (owner 2026-12-02).</summary>
+    [Fact]
+    public void EchoRewind_ExtraTurn_HasAFiveTurnCooldown()
+    {
+        var r = Cast("echo_rewind", 4, w => w.Stats.Add(new StatMod(StatId.RageGain, 300))); // full rage every turn
+        int wi = Worm(r);
+        Assert.True(r.Log.Count(e => e.Actor == wi && e.Action == BattleAction.RageCast) >= 4);
+        Assert.Equal(1, r.Log.Count(e => e.Actor == wi && e.Action == BattleAction.Buff && e.Amount == 1));
     }
 }

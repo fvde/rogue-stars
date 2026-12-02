@@ -94,7 +94,7 @@ namespace RogueStars.Client.Screens
             if (!unlocked) Note(body, "Invasions unlock later (" + Requirements.Describe(Content, Content.Feature(Features.Invasions)?.Requires ?? new RequirementSet()) + ").");
             else
             {
-                Note(body, "Attempts left: " + State.Wallet.Get(Currencies.InvasionAttempts) + (Debug.isDebugBuild && !Session.IsOnline ? "  (offline: local damage roll)" : "")); // G7: dev hint only in dev builds
+                Note(body, "Attempts left: " + State.Wallet.Get(Currencies.InvasionAttempts) + ". An attempt: 3 battles (enemies, a miniboss, the boss) with skill picks between; flee after a battle to keep the loot, a loss pays nothing.");
                 if (_invasionError != null) Ui.Label(body, Fmt.Humanize(_invasionError), Theme.FontSmall, Theme.Bad);
             }
             var rows = MergeInvasions(Content, LiveOpsSystem.ActiveEvents(State, Content, Now), _invasions);
@@ -108,23 +108,26 @@ namespace RogueStars.Client.Screens
                 EventHead(card, "invader", e.Name + (e.Surprise ? " (surprise!)" : ""), Theme.ValenceColor(Valence.Boss), () => "Ends in " + Fmt.Duration(e.EndMs - Now));
                 var def = Content.Invasion(e.RefId);
                 if (def != null) Note(card, def.Description);
-                if (State.LiveOps.Contributions.TryGetValue(e.OccurrenceId, out var c))
-                    KeyValue(card, "Your contribution", "damage " + Fmt.Num(c.Damage) + ", score " + Fmt.Num(c.Score) + ", attempts " + c.Attempts);
-                if (def != null)
+                Note(card, "Your guild scores with you against 5 guilds of similar strength; the guild's rank pays a chest when the invasion ends.");
+                // invasions v2: one button per tier (locked ones say when they open); an attempt is a run on the run screen
+                if (!unlocked) continue;
+                var tiers = Ui.Row(card, 96, 10, null, 0, "Tiers");
+                for (int t = 0; t < Content.InvasionRuns.Tiers.Count; t++)
                 {
-                    Ui.Label(card, "Repelled: " + Describe(def.WinModifiers), Theme.FontSmall, Theme.ValenceColor(Valence.Positive));
-                    Ui.Label(card, "Overrun: " + Describe(def.LoseModifiers), Theme.FontSmall, Theme.ValenceColor(Valence.Negative));
+                    int tier = t;
+                    var td = Content.InvasionRuns.Tiers[t];
+                    bool open = RunSystem.InvasionTierUnlocked(State, Content, t);
+                    string label = td.Name.Replace(" Invasion", "") + "\n<size=20>" + (open ? "×" + td.RewardMult + " rewards" : "level " + td.UnlockLevel) + "</size>";
+                    Ui.Button(tiers, label, () => StartAttempt(e.RefId, tier), open ? Theme.ValenceColor(Valence.Enemy) : Theme.Panel, -1, 96,
+                        open && State.Wallet.Get(Currencies.InvasionAttempts) > 0, 24).name = "Tier:" + t;
                 }
-                var row2 = Ui.Row(card, 80, 10);
-                if (unlocked && inst != null)
-                    Ui.Button(row2, "Attack", () => Session.Service.InvasionAttack(inst.Id, r =>
-                    {
-                        if (r.Ok) App.Feedback.FloatNumber(card, "-" + Fmt.Num(r.Value.Damage), Theme.Bad); // T55: the hit pops on the target
-                        else Session.Error(Fmt.Humanize(r.Error));
-                        LoadInvasions();
-                    }), Theme.ValenceColor(Valence.Enemy), 220, 80, State.Wallet.Get(Currencies.InvasionAttempts) > 0);
             }
         }
+
+        /// <summary>Starts an invasion attempt (RunMode.Invasion) at the tier and opens the run screen.</summary>
+        public void StartAttempt(string invasionId, int tier) =>
+            SignaturePick.StartRun(App, new RunStart { LevelId = RunSystem.InvasionLevelId(State, Content), Mode = RunMode.Invasion, InvasionId = invasionId, InvasionTier = tier },
+                r => { if (r.Ok) App.Router.Push(new RunScreen()); else Session.Error(Fmt.Humanize(r.Error)); });
 
         private void Events(RectTransform body)
         {

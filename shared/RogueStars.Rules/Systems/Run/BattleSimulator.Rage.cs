@@ -9,6 +9,8 @@ namespace RogueStars.Rules.Systems
     {
         /// <summary>Bulwark Retort: the turn number it was used on; every hit is countered until the fighter's next turn.</summary>
         public int RetortTurn;
+        /// <summary>Echo Rewind: the turn it last granted an extra turn (its cooldown counts from there).</summary>
+        public int RewindTurn;
     }
 
     /// <summary>
@@ -19,7 +21,8 @@ namespace RogueStars.Rules.Systems
     internal sealed partial class BattleSim
     {
         private const int RetortShieldPct = 15, FlurryHits = 5, StormJumps = 2, StormShock = 2, BloomRadiation = 5, NovaHeat = 3;
-        private const double FlurryPct = 50, StormArcPct = 50, HivePct = 150, EchoPct = 50, HarvestPerStack = 20, HarvestHealPct = 2, EchoRefund = 25;
+        private const double FlurryPct = 50, StormArcPct = 50, HivePct = 150, HarvestPerStack = 20, HarvestHealPct = 2;
+        private const int RewindCooldown = 5;
 
         /// <summary>The fighter's rage attack on <paramref name="target"/>; returns the first hit's damage.</summary>
         private double RageMoves(Fighter f, Fighter target, int counterDepth, double mult)
@@ -41,12 +44,8 @@ namespace RogueStars.Rules.Systems
                 case "glacier_lance":
                 {
                     double first = Attack(f, target, AttackKind.Rage, counterDepth, Pct(200));
-                    foreach (var o in Enemies(f))
-                    {
-                        if (Over) break;
-                        if (o.Role == CombatRole.Boss) { AddRage(o, -20, true); var be = Log(BattleAction.GainRage, f, o, -20); if (be != null) be.SkillId = id; continue; }
-                        ApplyStatus(f, o, StatusId.Freeze, 1, 0, id);
-                    }
+                    // every enemy, bosses too (owner 2026-12-02: "Freeze works on bosses too")
+                    foreach (var o in Enemies(f)) { if (Over) break; ApplyStatus(f, o, StatusId.Freeze, 1, 0, id); }
                     return first;
                 }
                 case "storm_chain":
@@ -141,28 +140,12 @@ namespace RogueStars.Rules.Systems
                 }
                 case "echo_rewind":
                 {
+                    // owner 2026-12-02: "200%, take another turn after this one (cooldown 5 turns)"
                     double first = Attack(f, target, AttackKind.Rage, counterDepth, Pct(200));
-                    if (!Over && f.Alive && f.EchoDepth < MaxEchoDepth)
+                    if (!Over && f.Alive && (f.RewindTurn == 0 || f.Turns - f.RewindTurn >= RewindCooldown))
                     {
-                        var tg = target.Alive ? target : DefaultTarget(f);
-                        if (tg != null)
-                        {
-                            var e = Log(BattleAction.Echo, f, tg, 0);
-                            if (e != null) e.SkillId = id;
-                            f.ExtraDepth++; f.EchoDepth++;
-                            try
-                            {
-                                double ed = Attack(f, tg, AttackKind.Rage, 1, Pct(200) * EchoPct / 100.0 * Math.Max(0, 1 + f.S(StatId.EchoDamage) / 100.0));
-                                if (!Over && f.Alive) Fire(f, TriggerKind.OnEcho, tg, StatusId.None, ed);
-                            }
-                            finally { f.ExtraDepth--; f.EchoDepth--; }
-                        }
-                    }
-                    if (f.Alive && !Over)
-                    {
-                        AddRage(f, EchoRefund);
-                        var ge = Log(BattleAction.GainRage, f, f, EchoRefund);
-                        if (ge != null) ge.SkillId = id;
+                        f.RewindTurn = f.Turns;
+                        GrantExtraTurns(f, 1, null);
                     }
                     return first;
                 }

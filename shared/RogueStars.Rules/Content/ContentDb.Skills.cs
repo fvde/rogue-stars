@@ -355,8 +355,8 @@ namespace RogueStars.Rules.Content
             RunSkill("gen_cull", "Cull", SkillFamily.None, Rarity.Legendary).Desc("The weak fall at once.")
                 .Add(Tg(TriggerKind.OnHit, EffectKind.Execute, 15))
                 .Text("Hitting a non-boss enemy below {v0}% HP kills it outright.");
-            // owner review "Rage Attacks" rev 2: no rage from being hit by default; this Legendary brings it back (icon: the spare
-            // skills-v3 crit_brutal fist, Art/Skills/gen_pain_fuel)
+            // owner review "Rage Attacks" rev 2: no rage from being hit by default; this Legendary brings it back (its icon is requested
+            // in the missing_skill_icons art package; never a replaced older icon)
             RunSkill("gen_pain_fuel", "Pain Fuel", SkillFamily.None, Rarity.Legendary).Desc("Every bruise feeds the fury.")
                 .On(TriggerKind.OnDamaged, EffectKind.GainRage, 10, TargetKind.Self)
                 .Text("Each time you are hit: gain {v0} rage.");
