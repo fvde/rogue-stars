@@ -59,7 +59,7 @@ namespace RogueStars.Rules.Systems
         /// small tile pool). No level gate: from the second run of the game on.
         /// </summary>
         public static bool QuestEligible(ContentDb c, RunMode mode, LevelDef level) =>
-            mode != RunMode.Burrow && c.RunQuestOrder.Count > 0 && level != null && level.TilePoolId != c.Campaign.TutorialPool;
+            mode != RunMode.Burrow && mode != RunMode.Invasion && c.RunQuestOrder.Count > 0 && level != null && level.TilePoolId != c.Campaign.TutorialPool;
 
         /// <summary>The chain the next encounter belongs to: the first unfinished one, else (epilogues) the one seen least.</summary>
         public static RunQuestDef QuestNext(ContentDb c, GameState s)

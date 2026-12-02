@@ -33,6 +33,7 @@ namespace RogueStars.Rules.Systems
         private static void Continue(CommandContext ctx, ActiveRun run)
         {
             var c = ctx.Content;
+            if (run.Mode == RunMode.Invasion) { InvasionContinue(ctx, run); return; }
             for (int guard = 0; guard < c.RunTuning.MaxStepsGuard; guard++)
             {
                 if (ctx.State.Run.Active != run || run.Phase != RunPhase.AwaitRoll) return;
@@ -1779,7 +1780,7 @@ namespace RogueStars.Rules.Systems
                 void Add(Reward r, string source, bool chest = false) { rewards.Add(Scaled(r, Mult(r, chest))); sources.Add(source); biomeLines.Add(IsBiome(r)); }
                 // event biome chests already roll the doubled amount (RunTuning.BiomeChestRange): never doubled twice
                 for (int i = 0; i < run.PendingLoot.Count; i++) Add(run.PendingLoot[i], RunRewardLine.RunLoot, run.BiomeChestLoot.Contains(i));
-                if (run.Mode != RunMode.Burrow)
+                if (run.Mode != RunMode.Burrow && run.Mode != RunMode.Invasion)
                 {
                     RollRareDrops(level, run);
                     foreach (var r in level.CompletionRewards) Add(r, RunRewardLine.Completion);
@@ -1794,7 +1795,8 @@ namespace RogueStars.Rules.Systems
                     }
                 }
 
-                if (run.Mode != RunMode.Burrow)
+                if (run.Mode == RunMode.Invasion) InvasionScored(ctx, run); // fled or the boss beaten: no level progress
+                if (run.Mode != RunMode.Burrow && run.Mode != RunMode.Invasion)
                 {
                     var p = GetProgress(c, s, run.LevelId);
                     bool firstClear = run.Mode == RunMode.Overcharged ? !p.OverchargedCleared : !p.Cleared;

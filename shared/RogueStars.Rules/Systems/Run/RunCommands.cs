@@ -9,7 +9,12 @@ namespace RogueStars.Rules.Systems
     /// glitches #24): with an empty SignatureId and two or more offered, the run opens in phase Signature on its board and the
     /// player picks with <see cref="RunPickSignature"/> before the first roll.
     /// </summary>
-    [Serializable] public sealed class RunStart : GameCommand { public string PortalId; public string LevelId; public RunMode Mode; public string SignatureId; public bool PickOnBoard; }
+    [Serializable] public sealed class RunStart : GameCommand
+    {
+        public string PortalId; public string LevelId; public RunMode Mode; public string SignatureId; public bool PickOnBoard;
+        /// <summary>RunMode.Invasion: the invader (InvasionDef id; null = the running one) and the tier (ContentDb.InvasionRuns.Tiers).</summary>
+        public string InvasionId; public int InvasionTier;
+    }
 
     /// <summary>Phase Signature: pick the run's starting signature, one of ActiveRun.StartSignatures (empty = the first).</summary>
     [Serializable] public sealed class RunPickSignature : GameCommand { public string SignatureId; }

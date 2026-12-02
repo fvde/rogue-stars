@@ -17,7 +17,7 @@ namespace RogueStars.Rules.Core
 
 namespace RogueStars.Rules.Systems
 {
-    public enum RunMode { Normal, Overcharged, Burrow, DarkSide }
+    public enum RunMode { Normal, Overcharged, Burrow, DarkSide, Invasion }
 
     /// <summary>What the run is waiting for. The client shows the matching UI (RunSystem.Decision names the decision).</summary>
     /// <summary>Signature: the run-start signature pick on the run board, before the first roll (RunPickSignature).</summary>

@@ -59,6 +59,7 @@ namespace RogueStars.Rules.Systems
             var portal = level != null ? content.Portal(level.PortalId) : null;
             if (level == null || portal == null) return new Cost(Currencies.Stamina, 0);
             if (mode == RunMode.Burrow) return new Cost(portal.EntryCurrency, portal.EntryCost);
+            if (mode == RunMode.Invasion) return new Cost(Currencies.InvasionAttempts, 1);
             double mult = mode == RunMode.Overcharged ? portal.OverchargedStaminaMultiplier : 1;
             return new Cost(portal.EntryCurrency, (long)Math.Round(level.StaminaCost * mult));
         }
@@ -73,6 +74,8 @@ namespace RogueStars.Rules.Systems
             {
                 case RunMode.Burrow:
                     return portal.Kind == PortalKind.Burrow && level.Index == 1 && Features.IsUnlocked(state, content, Features.Burrow);
+                case RunMode.Invasion: // the highest main level beaten: the scaling of an invasion attempt
+                    return Features.IsUnlocked(state, content, Features.Invasions) && level.Id == InvasionLevelId(state, content);
                 case RunMode.DarkSide:
                     if (portal.Kind != PortalKind.DarkSide || !Features.IsUnlocked(state, content, Features.DarkSide)) return false;
                     return level.Index == 1 || Progress(state, content, PrevLevelId(content, portal, level)).Cleared;
@@ -166,6 +169,14 @@ namespace RogueStars.Rules.Systems
             if (cmd.Mode == RunMode.Overcharged) Require(Features.IsUnlocked(s, c, Features.Overcharged), "overcharged locked");
             if (cmd.Mode == RunMode.Burrow) Require(Features.IsUnlocked(s, c, Features.Burrow), "burrow locked");
             if (cmd.Mode == RunMode.DarkSide) Require(Features.IsUnlocked(s, c, Features.DarkSide), "dark side locked");
+            ActiveLiveEvent invasion = null;
+            if (cmd.Mode == RunMode.Invasion)
+            {
+                Require(Features.IsUnlocked(s, c, Features.Invasions), "invasions locked");
+                invasion = ActiveInvasion(s, c, ctx.NowMs, cmd.InvasionId);
+                Require(invasion != null, "no invasion running");
+                Require(InvasionTierUnlocked(s, c, cmd.InvasionTier), "invasion tier locked");
+            }
             Require(IsLevelUnlocked(s, c, level.Id, cmd.Mode), "level locked");
 
             var cost = EntryCost(c, level.Id, cmd.Mode);
@@ -181,6 +192,7 @@ namespace RogueStars.Rules.Systems
                 Rng = ctx.Rng.Fork("run:" + s.Run.RunsStarted + ":" + level.Id),
                 Loadout = ctx.Engine.BuildLoadout(s, ctx.NowMs),
             };
+            if (invasion != null) { run.InvasionId = invasion.RefId; run.InvasionOccurrence = invasion.OccurrenceId; run.InvasionTier = cmd.InvasionTier; }
             // before RunsStarted moves on: the offer the client showed; none before the signature unlock (LevelDef.SignatureChoice)
             var signatures = level.SignatureChoice ? SignatureOffer(s, c, run.Loadout) : new List<string>();
             s.Run.RunsStarted++;
@@ -255,6 +267,7 @@ namespace RogueStars.Rules.Systems
         private static void Roll(CommandContext ctx, ActiveRun run)
         {
             Require(run.Phase == RunPhase.AwaitRoll && run.StepsLeft == 0, "cannot roll now");
+            Require(run.Mode != RunMode.Invasion, "no dice in an invasion");
             var c = ctx.Content;
             int n = Math.Max(1, run.Dice + run.ExtraDicePermanent + run.ExtraDiceNext);
             run.ExtraDiceNext = 0;
@@ -454,6 +467,7 @@ namespace RogueStars.Rules.Systems
         {
             Require(run.Phase == RunPhase.Defeated, "nothing to revive from");
             Require(!run.ReviveUsed, "revive already used this run");
+            Require(run.Mode != RunMode.Invasion, "no revive in an invasion (a loss ends the attempt)");
             if (method == ReviveMethod.Ad) ShopSystem.ConsumeAdView(ctx, ReviveAdPlacement, adToken);
             if (method == ReviveMethod.Diamonds)
             {
@@ -499,6 +513,7 @@ namespace RogueStars.Rules.Systems
         private static void BurrowDescend(CommandContext ctx, ActiveRun run)
         {
             Require(run.Phase == RunPhase.BurrowChoice, "not at a burrow cash-out");
+            if (run.Mode == RunMode.Invasion) { run.Phase = RunPhase.AwaitRoll; Continue(ctx, run); return; } // fight on
             var portal = ctx.Content.Portal(run.PortalId);
             int idx = portal.LevelIds.IndexOf(run.LevelId);
             Require(idx >= 0 && idx + 1 < portal.LevelIds.Count, "no deeper floor");
@@ -518,7 +533,7 @@ namespace RogueStars.Rules.Systems
                 case RunPhase.ChooseBranch: return RunDecision.Branch;
                 case RunPhase.Draft: return RunDecision.Draft;
                 case RunPhase.Shop: return RunDecision.Shop;
-                case RunPhase.Defeated: return run.ReviveUsed ? RunDecision.GiveUp : RunDecision.Revive;
+                case RunPhase.Defeated: return run.ReviveUsed || run.Mode == RunMode.Invasion ? RunDecision.GiveUp : RunDecision.Revive;
                 case RunPhase.BurrowChoice: return RunDecision.BurrowChoice;
                 case RunPhase.Encounter: return RunDecision.Encounter;
                 case RunPhase.Minigame: return RunDecision.Minigame;

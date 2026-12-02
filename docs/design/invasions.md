@@ -30,10 +30,10 @@ The player picks the tier before the attempt; higher tiers unlock with the highe
 
 | Tier | Strength | Rewards and score | Unlocks at main level |
 |---|---|---|---|
-| Invasion | ×1.0 | ×1 | (the feature unlock) |
-| Fierce Invasion | ×1.3 | ×2 | 40 |
-| Brutal Invasion | ×1.7 | ×4 | 80 |
-| Nightmare Invasion | ×2.2 | ×8 | 120 |
+| Invasion | ×1.0 | ×1 | the feature unlock (44) |
+| Fierce Invasion | ×1.3 | ×2 | 70 |
+| Brutal Invasion | ×1.7 | ×4 | 100 |
+| Nightmare Invasion | ×2.2 | ×8 | 140 |
 
 ## Rewards and score
 
@@ -55,7 +55,7 @@ The 20-player groups, the group HP pool and the repelled / overrun lasting modif
 
 ## Build phases
 
-1. Rules: `RunMode.Invasion`, the step path, tiers, scaling, picks, events, flee, loot, score event; tests.
+1. Rules (done: `RunSystem.Invasion.cs`, `ContentDb.InvasionRuns.cs`): `RunMode.Invasion`, the step path, tiers, scaling, picks, events, flee, loot, score event; tests.
 2. Server: score from the attempt's finish; guild brackets of 6 by power; rank rewards at the end; remove groups.
 3. Client: tier choice on the invasion screen, the attempt on the run screen (the owner's background), Flee / Fight on sheet,
    guild bracket standings.
