@@ -105,7 +105,7 @@ namespace RogueStars.Client.Screens
             {
                 var o = PullOption(type, def, n);
                 int count = n;
-                spec.Buttons.Add(new PullBannerButton { Caption = o.Caption, Icon = o.Icon, Face = o.Face, Can = o.Can, Free = o.Free, Name = PullButtonName(type, n, o.Pay, std), OnClick = () => DoPull(type, count, o.Pay, bannerId) });
+                spec.Buttons.Add(new PullBannerButton { Caption = o.Caption, Icon = o.Icon, Face = o.Face, Can = o.Can, Free = o.Free, Count = o.Count, Name = PullButtonName(type, n, o.Pay, std), OnClick = () => DoPull(type, count, o.Pay, bannerId) });
             }
             PullBanner.Build(strip, App, spec, CardWidth, CardHeight, std ? "Card:" + type + ":standard" : "Card:" + type); // the shared banner
         }
@@ -116,11 +116,13 @@ namespace RogueStars.Client.Screens
             public string Caption, Icon;
             public Color Face;
             public bool Can, Free;
+            /// <summary>Free ad pulls left (an ad pull's button: the ad icon only, this number on its badge).</summary>
+            public int Count;
             public GachaPayment Pay;
         }
 
         /// <summary>
-        /// One pull button (owner, 2026-12-01): FREE when a free 10× (10) or an ad pull (1) waits; else "1 ×" / "10 ×" with the
+        /// One pull button (owner, 2026-12-01): FREE when a free 10× waits, the ad icon with the views left when an ad pull (1) does; else "1 ×" / "10 ×" with the
         /// pull currency's icon while the balance covers it; else the Diamond price with the Diamond icon (red when short).
         /// </summary>
         public PullChoice PullOption(GachaType type, GachaTypeDef def, int n)
@@ -128,7 +130,9 @@ namespace RogueStars.Client.Screens
             if (n == 10 && State.Gacha.FreePulls(type) > 0)
                 return new PullChoice { Caption = "FREE", Face = Theme.Hex(0xF6C94A), Can = true, Free = true, Pay = GachaPayment.Free };
             if (n == 1 && ShopRail.AdPullLeft(State, Content, type, Now))
-                return new PullChoice { Caption = "FREE", Icon = "ad", Face = Theme.Hex(0xF6C94A), Can = true, Free = true, Pay = GachaPayment.Ad };
+                // a free ad pull: just the ad icon, the views left on its badge (owner 2026-12-02: no "FREE")
+                return new PullChoice { Caption = "", Icon = "ad", Face = Theme.Hex(0xF6C94A), Can = true, Free = true, Pay = GachaPayment.Ad,
+                    Count = ShopSystem.AdViewsLeft(State, Content, def.AdPlacementId, Now) };
             long tokenCost = n == 1 ? def.TokenCost1 : def.TokenCost10, diaCost = n == 1 ? def.DiamondCost1 : def.DiamondCost10;
             if (State.Wallet.Get(def.TokenCurrency) >= tokenCost)
                 return new PullChoice { Caption = n + " ×", Icon = def.TokenCurrency, Face = Theme.Accent, Can = true, Pay = GachaPayment.Tokens };

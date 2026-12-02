@@ -25,6 +25,8 @@ namespace RogueStars.Client.Screens
         public string Caption, Icon, Name;
         public Color Face;
         public bool Can, Free;
+        /// <summary>Free ad interactions left: shown on the badge instead of the "!".</summary>
+        public int Count;
         public Action OnClick;
     }
 
@@ -88,7 +90,7 @@ namespace RogueStars.Client.Screens
             }
 
             // from the bottom: footer, buttons, progress, note, then the stage up to the title
-            float y = spec.Footer != null ? 70 : 26;
+            float y = spec.Footer != null ? 70 : 46; // the buttons clear of the frame's bottom border (owner 2026-12-02)
             if (spec.Footer != null)
             {
                 var foot = Ui.Rect(card, "Footer");
@@ -103,7 +105,7 @@ namespace RogueStars.Client.Screens
             foreach (var b in spec.Buttons)
             {
                 var btn = PullRevealPlayer.FitButton(row, b.Caption, b.Icon, b.Face, b.Can, b.Name, b.OnClick);
-                if (b.Free) Kit.NotifyDot(btn.transform); // the one red "!": something free waits
+                if (b.Free) Kit.NotifyDot(btn.transform, count: b.Count); // the red marker: "!" for something free, the count of free ad uses
             }
             y += 126;
             if (spec.ProgressLabel != null)

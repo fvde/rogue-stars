@@ -193,7 +193,7 @@ namespace RogueStars.Rules.Content
                 d.Exchange.Add(X(key + "_mythic_blueprint", "Random Mythic blueprint", 5000, new Reward(RewardKinds.Blueprint, "*", 1, (int)Rarity.Mythic), 1));
                 d.Exchange.Add(X(key + "_mythic_part", "Random Mythic part", 5000, new Reward(RewardKinds.Part, "*", 1, (int)Rarity.Mythic), 1));
                 d.Exchange.Add(X(key + "_shards", "Featured shards", 100, shards, 3));
-                d.Exchange.Add(X(key + "_ticket", "Event pull", 150, Cur(d.TicketCurrency, 1), 3));
+                d.Exchange.Add(X(key + "_ticket", d.TicketCurrency == Currencies.HeroTickets ? "Crest" : "Saddle", 150, Cur(d.TicketCurrency, 1), 3)); // the pull currency by its name
                 d.Exchange.Add(X(key + "_part_tokens", "Crates", 80, Cur(Currencies.PartTokens, 2), 5));
                 d.Exchange.Add(X(key + "_alien_tokens", "Signals", 80, Cur(Currencies.AlienTokens, 2), 5));
                 d.Exchange.Add(X(key + "_bp_tokens", "Schematics", 80, Cur(Currencies.BlueprintTokens, 2), 5));

@@ -564,9 +564,9 @@ namespace RogueStars.Client.Screens
                 if (Session.IsAdPending(ad.Id)) AdPending(row); // T51: a spinner until the server grants the reward
                 else
                 {
-                    var b = Kit.Button(row, noAds ? "Claim" : "Free", () => Session.WatchAd(ad.Id), KitButtonColor.Positive, 220, 86, left > 0);
-                    b.name = "Watch:" + ad.Id;
-                    if (left > 0) Kit.NotifyDot(b.transform);
+                    // an ad reward: the ad icon only, the views left on its badge (owner 2026-12-02: no "Free")
+                    var b = PullRevealPlayer.FitButton(row, noAds ? "Claim" : "", noAds ? null : "ad", Theme.Good, left > 0, "Watch:" + ad.Id, () => Session.WatchAd(ad.Id));
+                    if (left > 0) Kit.NotifyDot(b.transform, count: left);
                 }
             }
         }

@@ -371,6 +371,7 @@ namespace RogueStars.Client.Screens
                 ? Fmt.CurrencyName(reward.Kind == RewardKinds.HeroShards ? Currencies.HeroShards(reward.Id) : reward.Id, Content)
                 : reward.Kind == RewardKinds.Alien || reward.Kind == RewardKinds.Blueprint || reward.Kind == RewardKinds.Part
                     ? "Mythic " + PullReveal.ItemName(reward, Content) // this event's pick, the same for every player
+                    : reward.Kind == RewardKinds.Currency ? Fmt.CurrencyName(reward.Id, Content) // the currency's real name ("Saddles", not "Event pull")
                     : item.Name;
 
         // ---- packs --------------------------------------------------------------------------------------------------
@@ -392,7 +393,7 @@ namespace RogueStars.Client.Screens
                     if (Session.IsAdPending(ad.Id)) { ShopScreen.AdPending(row); return; } // T51
                     var btn = SummonKit.ActionButton(row, Session.NoAds ? "Free" : "", Session.NoAds ? null : "ad", null,
                         () => Session.WatchAd(ad.Id, _ => Rebuild()), Theme.Hex(0xF2C23C), 240, 96, left > 0, "Pack:" + ad.Id);
-                    SummonKit.Badge(btn.transform, left);
+                    if (left > 0) Kit.NotifyDot(btn.transform, count: left); // the views left on its badge
                 });
             }
             foreach (var id in def.PackProductIds)

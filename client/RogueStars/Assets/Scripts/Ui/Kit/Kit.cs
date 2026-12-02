@@ -291,8 +291,8 @@ namespace RogueStars.Client.UiKit
             KitV2.StatusChip(parent, text, color, Mathf.Max(height, 40), name);
 
         /// <summary>The red "!" marker inside the top-right corner of <paramref name="host"/> (<see cref="KitV2.Badge"/>: the one marker); never takes layout or raycasts.</summary>
-        public static RectTransform NotifyDot(Transform host, float size = KitV2.BadgeSize, string name = "NotifyDot") =>
-            KitV2.Badge((RectTransform)host, name, size);
+        public static RectTransform NotifyDot(Transform host, float size = KitV2.BadgeSize, string name = "NotifyDot", int count = 0) =>
+            KitV2.Badge((RectTransform)host, name, size, count);
 
         /// <summary>A round coloured badge in the top-right corner of a card (level-up arrow, check), outside its layout.</summary>
         public static RectTransform CornerBadge(Transform card, string text, Color color, string name, float size = 52)

@@ -132,7 +132,8 @@ namespace RogueStars.Client.UiKit
         /// <see cref="BadgeInset"/> in, so it never covers a neighbour. <c>badge_red</c> (one red disc with a hugging navy
         /// outline) or the code-drawn disc with a thin navy rim — nothing else around it. Children: "Text" (the "!").
         /// </summary>
-        public static RectTransform Badge(RectTransform owner, string name = "Badge", float size = BadgeSize)
+        /// <param name="count">Free ad interactions left (owner 2026-12-02): the number replaces the "!" (0 = the "!").</param>
+        public static RectTransform Badge(RectTransform owner, string name = "Badge", float size = BadgeSize, int count = 0)
         {
             var holder = Ui.Rect(owner, name);
             var le = holder.gameObject.AddComponent<LayoutElement>();
@@ -151,7 +152,7 @@ namespace RogueStars.Client.UiKit
             Ui.Stretch(red, rim, rim, rim, rim);
             var ri = red.gameObject.AddComponent<Image>();
             ri.raycastTarget = false; ri.color = BadgeRedFill; ri.sprite = UiShapes.Circle;
-            Text(holder, BadgeGlyph, 0, 0, size, size, size * 0.62f, Color.white, TextAnchor.MiddleCenter, "Text", false);
+            Text(holder, count > 0 ? count.ToString() : BadgeGlyph, 0, 0, size, size, size * 0.62f, Color.white, TextAnchor.MiddleCenter, "Text", false);
             ReserveCorner(owner, holder);
             return holder;
         }
