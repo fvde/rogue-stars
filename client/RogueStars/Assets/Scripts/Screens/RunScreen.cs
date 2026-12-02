@@ -2062,25 +2062,14 @@ namespace RogueStars.Client.Screens
             if (le != null) le.minHeight = le.preferredHeight;
         }
 
-        /// <summary>The Stats tab: one gold heading per group, a line per stat (name, dim note, value on the right).</summary>
+        /// <summary>The Stats tab: the shared <see cref="StatsSheet"/> per group, a line per stat (name, dim note, value).</summary>
         private void SkillsBookStats(RectTransform b, ActiveRun run)
         {
             foreach (var g in RunStatSheet.Build(Content, run))
             {
-                var head = SliceKit.Chunky(b, g.Title, 40, Theme.Gold, TextAnchor.MiddleLeft, "StatGroup:" + g.Title);
-                Ui.Size(head, -1, 64);
-                int i = 0;
-                foreach (var r in g.Rows)
-                {
-                    var row = Ui.Row(b, r.Note != null ? 92 : 68, 12, i++ % 2 == 0 ? new Color(1, 1, 1, 0.07f) : new Color(0, 0, 0, 0.18f), 18, "Stat:" + r.Stat);
-                    var names = Ui.Column(row, 0, 0, null, "Name");
-                    names.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
-                    Ui.Size(names, -1, -1, 1);
-                    Ui.Label(names, r.Label, Theme.FontNormal, Theme.Text, TextAnchor.MiddleLeft, "StatName");
-                    if (r.Note != null) Ui.Label(names, r.Note, 22, Theme.TextDim, TextAnchor.MiddleLeft, "StatNote");
-                    var v = SliceKit.Chunky(row, r.Value, 40, Color.white, TextAnchor.MiddleRight, "StatValue");
-                    Ui.Size(v, 320, -1, 0);
-                }
+                var rows = new List<StatsRow>();
+                foreach (var r in g.Rows) rows.Add(StatsSheet.Row(KitMeta.StatIcon(r.Stat), r.Label, r.Value, r.Note, "Stat:" + r.Stat));
+                StatsSheet.Build(b, g.Title, rows, name: "StatGroup:" + g.Title);
             }
         }
 
@@ -2088,32 +2077,10 @@ namespace RogueStars.Client.Screens
         {
             var ids = RunPresentation.ShownSkills(run);
             if (ids.Count == 0) Note(b, "No skills yet: level up on the board to draft some.");
-            // the signatures first (the run's identity; several can be found): each with its awakening and how far the next one is
-            foreach (var sigId in RunSystem.Signatures(run))
-            {
-                var sig = Content.Skill(sigId);
-                if (sig == null || !ids.Remove(sig.Id)) continue;
-                int slv = RunDraft.Level(run, sig.Id);
-                var scol = Theme.FamilyColor(sig.Family);
-                var sigRow = Ui.Row(b, -1, 16, Theme.Tint(scol, 0.3f), 14, "Signature:" + sig.Id);
-                var sigLayout = sigRow.GetComponent<HorizontalLayoutGroup>();
-                sigLayout.childAlignment = TextAnchor.UpperLeft;
-                sigLayout.childForceExpandHeight = false;
-                UiShapes.Outline(sigRow, SignaturePick.SignatureColor, 16, 4);
-                var sigTile = SkillTileView.Build(sigRow, sig.Id, SignaturePick.SignatureColor, sig.Family, 132);
-                Ui.Size(sigTile, 132, 132, 0);
-                var sigTip = SkillTip.Of(sig.Id, slv); sigTip.TierOverride = "Signature";
-                SkillTileView.Tappable(sigTile, Content, () => sigTip);
-                var card = Ui.Column(sigRow, 6, 0, null, "SignatureText");
-                Ui.Size(card, -1, -1, 1);
-                Ui.Label(card, "SIGNATURE · " + SkillText.FamilyName(sig.Family).ToUpperInvariant(), 20, SignaturePick.SignatureColor);
-                Ui.Label(card, SkillText.Title(Content, sig, slv), Theme.FontNormal, Color.Lerp(scol, Color.white, 0.6f));
-                Ui.Label(card, Fmt.SkillFull(SkillLeveling.At(Content, sig, slv)), Theme.FontSmall, Theme.Text);
-                int next = RunSystem.NextAwakeningAt(Content, run, sig.Id);
-                Ui.Label(card, next > 0 ? "Awakens at " + next + " " + SkillText.FamilyName(sig.Family) + " skills (have " + RunDraft.FamilyCount(Content, run, sig.Family) + ")." : "Fully awakened.",
-                    20, Theme.TextDim);
-            }
-            // every other skill as the shared tile (tier frame, art filling it) with its name and level; a tap = the full text
+            // the signatures first (the run's identity), then every other skill: all as the shared in-run tile, a tap = the full text
+            var sigs = new List<string>();
+            foreach (var sigId in RunSystem.Signatures(run)) if (ids.Remove(sigId)) sigs.Add(sigId);
+            ids.InsertRange(0, sigs);
             if (ids.Count == 0) return;
             const float cellW = 196, cellH = 262, tileSize = 168;
             var grid = Ui.Rect(b, "SkillGrid");
@@ -2128,20 +2095,23 @@ namespace RogueStars.Client.Screens
             {
                 var s = Content.Skill(id);
                 int lv = Math.Max(1, RunDraft.Level(run, id));
-                var cell = Ui.Rect(grid, "Skill:" + id);
-                var tile = SkillTileView.Build(cell, Content, id, tileSize);
+                bool sig = s != null && s.Signature;
+                var cell = Ui.Rect(grid, (sig ? "Signature:" : "Skill:") + id);
+                var tile = sig ? SkillTileView.Build(cell, id, SignaturePick.SignatureColor, s.Family, tileSize) : SkillTileView.Build(cell, Content, id, tileSize);
                 tile.anchorMin = tile.anchorMax = tile.pivot = new Vector2(0.5f, 1);
                 tile.anchoredPosition = Vector2.zero;
-                var lvl = SliceKit.Chunky(tile, "Lv " + lv, 26, Color.white, TextAnchor.LowerRight, "SkillLevel");
+                var lvl = SliceKit.Chunky(tile, sig ? "SIG" : "Lv " + lv, 26, sig ? SignaturePick.SignatureColor : Color.white, TextAnchor.LowerRight, "SkillLevel");
                 Ui.Stretch(lvl.rectTransform, 0, 0, 16, 12);
-                var name = Ui.Label(cell, s?.Name ?? id, 22, Theme.Text, TextAnchor.UpperCenter, "SkillName");
+                int nextAwake = sig ? RunSystem.NextAwakeningAt(Content, run, id) : 0;
+                var name = Ui.Label(cell, (s?.Name ?? id) + (sig ? (nextAwake > 0 ? "\n<size=80%>awakens at " + nextAwake + "</size>" : "\n<size=80%>fully awakened</size>") : ""), 22, Theme.Text, TextAnchor.UpperCenter, "SkillName");
                 name.rectTransform.anchorMin = new Vector2(0, 0); name.rectTransform.anchorMax = new Vector2(1, 0);
                 name.rectTransform.pivot = new Vector2(0.5f, 0);
                 name.rectTransform.sizeDelta = new Vector2(0, cellH - tileSize - 6);
                 name.rectTransform.anchoredPosition = Vector2.zero;
                 name.textWrappingMode = TextWrappingModes.Normal;
                 name.enableAutoSizing = true; name.fontSizeMin = 14; name.fontSizeMax = name.fontSize;
-                var tip = SkillTip.Of(id, lv);
+                var tip = SkillTip.Of(id, sig ? RunDraft.Level(run, id) : lv);
+                if (sig) tip.TierOverride = "Signature";
                 SkillTileView.Tappable(tile, Content, () => tip);
             }
         }

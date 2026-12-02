@@ -96,15 +96,6 @@ namespace RogueStars.Client.Screens
             { StatId.LifeSteal, ("LS", Theme.Hex(0xB1E04E)) },
         };
 
-        /// <summary>Three-letter badge text of a stat (HP, ATK, DEF ...).</summary>
-        public static string StatAbbr(StatId st) => StatLook.TryGetValue(st, out var l) ? l.abbr : st.ToString().Substring(0, 3).ToUpperInvariant();
-
-        private static (string key, string abbr, Color color, string value) StatEntry(StatId st, double v)
-        {
-            var look = StatLook.TryGetValue(st, out var l) ? l : (st.ToString().Substring(0, 3).ToUpperInvariant(), Theme.TextDim);
-            return (st.ToString(), look.Item1, look.Item2, StatText(st, v));
-        }
-
         protected override void Build(RectTransform body)
         {
             var vl = body.GetComponent<VerticalLayoutGroup>();
@@ -339,30 +330,21 @@ namespace RogueStars.Client.Screens
         // ---- Stats ------------------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// The Stats tab: every worm stat by group (owner, 2026-12-01: all of them here, no separate stat sheet), Core always,
-        /// the other groups' stats when they are not 0; two pills a row, each named "Stat:" + its id.
+        /// The Stats tab: every worm stat by group (owner, 2026-12-01: all of them here), Core always, the other groups' stats when they
+        /// are not 0, on the shared <see cref="StatsSheet"/>; each row named "Stat:" + its id.
         /// </summary>
         private void StatsView(RectTransform body, CombatLoadout loadout)
         {
             foreach (var g in RunStatSheet.Groups)
             {
-                var stats = new List<StatId>();
-                foreach (var st in g.Stats) if (g.Title == "Core" || Math.Abs(loadout.WormStats.Value(st)) > 1e-9) stats.Add(st);
-                if (stats.Count == 0) continue;
-                var card = Kit.Card(body, KitTone.Card, 20, 12, "StatsCard:" + g.Title);
-                Kit.Title(card, g.Title, 34, Theme.Gold, TextAnchor.MiddleLeft, "Group");
-                for (int i = 0; i < stats.Count; i += 2)
+                var rows = new List<StatsRow>();
+                foreach (var st in g.Stats)
                 {
-                    var row = Ui.Row(card, 110, 14, null, 0, "StatRow");
-                    for (int j = i; j < Mathf.Min(i + 2, stats.Count); j++)
-                    {
-                        var one = new List<(string key, string abbr, Color color, string value)> { StatEntry(stats[j], loadout.WormStats.Value(stats[j])) };
-                        var cell = Ui.Column(row, 2, 0, null, "Stat:" + stats[j]);
-                        Ui.Size(cell, 440, 100, 1);
-                        Kit.StatPills(cell, one);
-                        Ui.Label(cell, Fmt.StatName(stats[j]), 20, Theme.TextDim, TextAnchor.MiddleLeft, "StatName");
-                    }
+                    double v = loadout.WormStats.Value(st);
+                    if (g.Title != "Core" && Math.Abs(v) <= 1e-9) continue;
+                    rows.Add(StatsSheet.Row(KitMeta.StatIcon(st), RunStatSheet.Label(st), RunStatSheet.Value(st, v), name: "Stat:" + st));
                 }
+                if (rows.Count > 0) StatsSheet.Build(body, g.Title, rows, name: "StatsCard:" + g.Title);
             }
         }
 

@@ -243,20 +243,20 @@ namespace RogueStars.Client.Screens
             return modal;
         }
 
+        /// <summary>The kit's lines on the shared skill block: what it has (the numbers the next step changes in colour), the next step dimmed.</summary>
         public static void Lines(Transform card, List<KitText> have, KitText next)
         {
             foreach (var line in have)
             {
                 // a number line already names its element ("Starfall: 60% → 90% ATK.")
                 bool named = line.Text.StartsWith(line.Name + ":", System.StringComparison.Ordinal);
-                var l = Ui.Label(card, "<b>" + line.StepLabel + " " + line.Slot + (named ? ":</b> " : " · " + line.Name + ":</b> ") + line.Text, 22);
-                l.name = "Kit:" + line.Slot + ":" + line.StepLabel;
+                string compare = next != null && next.Slot == line.Slot ? next.Text : null;
+                SkillBlock.Build(card, line.StepLabel + " " + line.Slot + (named ? "" : " · " + line.Name), line.Text, compare, true, null, "Kit:" + line.Slot + ":" + line.StepLabel);
             }
             if (next != null)
             {
                 bool named = next.Text.StartsWith(next.Name + ":", System.StringComparison.Ordinal);
-                var l = Ui.Label(card, "<color=#8A8AA0>Next " + next.StepLabel + " " + next.Slot + (named ? ": " : " · " + next.Name + ": ") + next.Text + "</color>", 20);
-                l.name = "KitNext:" + next.Slot;
+                SkillBlock.Build(card, "Next " + next.StepLabel + " " + next.Slot + (named ? "" : " · " + next.Name), next.Text, null, false, null, "KitNext:" + next.Slot);
             }
         }
     }

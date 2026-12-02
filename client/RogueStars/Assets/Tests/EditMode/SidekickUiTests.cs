@@ -101,12 +101,13 @@ namespace RogueStars.Client.Tests
         {
             var c = _f.Service.Content;
             var a = new OwnedAlien { TypeId = "alien_pebblehorn", Stars = 1 };
-            Assert.That(AliensScreen.AbilityLine(c, a), Is.EqualTo("Stone Guard — Guard the worm: the next hit it takes deals 20% less."));
-            Assert.That(AliensScreen.NextStarLine(c, a), Is.EqualTo("Next: 2★ — Guard the worm: the next hit it takes deals 23% less."));
+            Assert.That(AliensScreen.Ability(c, a), Is.EqualTo(("Stone Guard", "Guard the worm: the next hit it takes deals 20% less.")));
+            Assert.That(AliensScreen.NextStar(c, a), Is.EqualTo(("Next: 2★", "Guard the worm: the next hit it takes deals 23% less.")));
             // a small range holds between tier stars: the next change is the next tier star
             var tq = new OwnedAlien { TypeId = "alien_thornqueen", Stars = 1 };
-            Assert.That(AliensScreen.NextStarLine(c, tq), Does.StartWith("Next: 3★ (tier star) — ").And.Contains("2% of ATK"));
-            Assert.That(AliensScreen.NextStarLine(c, new OwnedAlien { TypeId = "alien_thornqueen", Stars = 10 }), Is.Null);
+            Assert.That(AliensScreen.NextStar(c, tq).Value.Title, Is.EqualTo("Next: 3★ (tier star)"));
+            Assert.That(AliensScreen.NextStar(c, tq).Value.Text, Does.Contain("2% of ATK"));
+            Assert.That(AliensScreen.NextStar(c, new OwnedAlien { TypeId = "alien_thornqueen", Stars = 10 }), Is.Null);
             Assert.That(AliensScreen.ActsText(AlienSystem.ActsEvery(c, a)), Is.EqualTo("acts about every 3 turns"));
             Assert.That(AliensScreen.ActsText(100 / 50.0), Is.EqualTo("acts about every 2 turns"));
             Assert.That(AliensScreen.ActsText(100 / 40.0), Is.EqualTo("acts about every 2.5 turns"));
@@ -125,7 +126,8 @@ namespace RogueStars.Client.Tests
                 "the screen itself has no detail buttons: the alien's sub-menu has them, the squad is set at the Launch Pod");
             screen.ShowAlien("alien_pebblehorn");
             Assert.That(screen.OpenAlien, Is.EqualTo("alien_pebblehorn"));
-            var texts = screen.Root.GetComponentsInChildren<TMP_Text>(true).Concat(_f.App.ModalLayer.GetComponentsInChildren<TMP_Text>(true)).Select(t => t.text).ToList();
+            var texts = screen.Root.GetComponentsInChildren<TMP_Text>(true).Concat(_f.App.ModalLayer.GetComponentsInChildren<TMP_Text>(true))
+                .Select(t => System.Text.RegularExpressions.Regex.Replace(t.text, "<[^>]+>", "")).ToList(); // the skill block colours the level numbers
             Assert.That(texts.Any(t => t.StartsWith("Lv ") || t.StartsWith("Lv up")), Is.False, string.Join(" | ", texts));
             Assert.That(texts.Any(t => t.StartsWith("Genes")), Is.False, "genes stay hidden until they exist (AL1)");
             Assert.That(texts.Any(t => t.Contains("hero_xp") || t.Contains("blueprint_tokens")), Is.False, "display names, never ids (AL1)");

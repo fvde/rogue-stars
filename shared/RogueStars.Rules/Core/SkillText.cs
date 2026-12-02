@@ -214,6 +214,32 @@ namespace RogueStars.Rules.Core
         /// <summary>The arrow between an old and a new number.</summary>
         public const string Arrow = " → ";
 
+        /// <summary>Marks around a number that levels change (the client colours it; <see cref="MarkChanged"/>).</summary>
+        public const char LevelStart = '\u0004', LevelEnd = '\u0005';
+
+        /// <summary>
+        /// <paramref name="text"/> with every number that differs in <paramref name="other"/> (the same text at another level / star /
+        /// step) between <see cref="LevelStart"/> / <see cref="LevelEnd"/>: the numbers level-ups change (owner 2026-12-02: out-of-run
+        /// skills show them coloured). Different wording or no <paramref name="other"/>: unmarked.
+        /// </summary>
+        public static string MarkChanged(string text, string other)
+        {
+            if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(other) || text == other) return text;
+            var ma = NumberToken.Matches(text);
+            var mb = NumberToken.Matches(other);
+            if (ma.Count != mb.Count || ma.Count == 0 || NumberToken.Replace(text, "#") != NumberToken.Replace(other, "#")) return text;
+            var sb = new StringBuilder();
+            int pos = 0;
+            for (int i = 0; i < ma.Count; i++)
+            {
+                sb.Append(text, pos, ma[i].Index - pos);
+                if (ma[i].Value != mb[i].Value) sb.Append(LevelStart).Append(ma[i].Value).Append(LevelEnd); else sb.Append(ma[i].Value);
+                pos = ma[i].Index + ma[i].Length;
+            }
+            sb.Append(text, pos, text.Length - pos);
+            return sb.ToString();
+        }
+
         /// <summary>Effect lines of a run skill at a level (its leveled numbers, SkillLeveling); level ≤ 1 = the base skill.</summary>
         public static List<string> Effects(ContentDb content, SkillDef s, int level) => Effects(SkillLeveling.At(content, s, level));
 

@@ -765,7 +765,17 @@ namespace RogueStars.Client.Screens
             tag.name = "CopiesTag";
             Ui.Button(head, "✕", () => { _selected = null; Refresh(); }, new Color(0.25f, 0.2f, 0.4f, 1), 56, 56, true, 28).name = "CloseCard";
 
-            if (!CampMode) Ui.Label(card, "Lv " + b.Level + "/" + CitySystem.MaxLevel(Content) + "   " + Fmt.Stars(stars) + "   " + def.Category, Theme.FontSmall, Theme.Gold, TextAnchor.MiddleLeft, "LevelLine");
+            if (!CampMode)
+            {
+                Ui.Label(card, "Lv " + b.Level + "/" + CitySystem.MaxLevel(Content) + "   " + def.Category, Theme.FontSmall, Theme.Gold, TextAnchor.MiddleLeft, "LevelLine");
+                // the blueprint's stars on the shared progression sheet: 1★–10★, the shards for the next star
+                long bshards = State.Wallet.Get(Currencies.BlueprintShards(def.Id));
+                var bowned = CitySystem.Owned(State, def.Id);
+                long bneed = bowned != null ? CitySystem.StarCost(Content, bowned) : 0;
+                bool bmax = stars >= CitySystem.MaxStars;
+                ProgressionSheet.Build(card, "Blueprint stars", ProgressionSheet.Stars(stars, CitySystem.MaxStars), bmax ? 1 : bneed > 0 ? Mathf.Clamp01((float)bshards / bneed) : 0,
+                    bmax ? "MAX" : bshards + " / " + bneed + " shards", null, "StarProgress", "ShardText");
+            }
 
             if (CampMode) CampSeats(card, b, def);
             else FullCardBody(card, b, def, stars);
@@ -871,10 +881,18 @@ namespace RogueStars.Client.Screens
                 Ui.Button(pops, "Pop", () => PopChances(b.Uid, false), Theme.Purple, -1, 70, ready >= 1, 28).name = "PopOne";
                 Ui.Button(pops, "Pop all", () => PopChances(b.Uid, true), Theme.Purple, -1, 70, ready >= 2, 28).name = "PopAll";
             }
+            // the boons on the shared skill block: the numbers the next level raises in colour
             foreach (var boon in def.Boons)
             {
                 if (boon.Kind == BoonKind.SquadSlots) continue;
-                Ui.Label(card, BoonLine(boon.Kind, CitySystem.BoonValue(State, Content, b, boon.Kind)), Theme.FontSmall, Theme.Cream, TextAnchor.MiddleLeft, "Boon:" + boon.Kind);
+                string now = BoonLine(boon.Kind, CitySystem.BoonValue(State, Content, b, boon.Kind)), next = null;
+                if (b.Level >= 1 && b.Level < CitySystem.MaxLevel(Content))
+                {
+                    int lv = b.Level;
+                    try { b.Level = lv + 1; next = BoonLine(boon.Kind, CitySystem.BoonValue(State, Content, b, boon.Kind)); }
+                    finally { b.Level = lv; }
+                }
+                SkillBlock.Build(card, "Boon", now, next, true, null, "Boon:" + boon.Kind);
             }
 
             // upgrade (cost type) / timers
@@ -924,7 +942,7 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>
-        /// The building upgrade preview (asset plan top 10 #9): the kit's before → after panel (<see cref="KitMeta.Compare"/>) of what
+        /// The building upgrade preview: the shared <see cref="StatsSheet"/> (now → next level) of what
         /// the next level changes (output per hour and storage, chances per day and storage, boons), the gain in green; placed just
         /// above the upgrade row. Reads the rules at both levels, changes nothing.
         /// </summary>
@@ -933,14 +951,14 @@ namespace RogueStars.Client.Screens
             if (b.Level < 1) return;
             var rows = UpgradeRows(State, Content, b, def, stars, Now);
             if (rows.Count == 0) return;
-            var panel = KitMeta.Compare(card, "Upgrade", "Lv " + b.Level, "Lv " + (b.Level + 1), rows, "UpgradeCompare", 104);
+            var panel = StatsSheet.Build(card, "Upgrade", rows, "Lv " + b.Level, "Lv " + (b.Level + 1), "UpgradeCompare", 104);
             panel.SetSiblingIndex(urow.GetSiblingIndex());
         }
 
         /// <summary>The upgrade preview's rows: each value at the building's level and the next (pure: the level is put back).</summary>
-        public static List<KitMeta.CompareRow> UpgradeRows(GameState s, ContentDb c, CityBuilding b, BlueprintDef def, int stars, long now)
+        public static List<StatsRow> UpgradeRows(GameState s, ContentDb c, CityBuilding b, BlueprintDef def, int stars, long now)
         {
-            var rows = new List<KitMeta.CompareRow>();
+            var rows = new List<StatsRow>();
             int level = b.Level;
             double rate0 = 0, rate1 = 0, cap0 = 0, cap1 = 0;
             var boons0 = new List<double>();
@@ -956,22 +974,22 @@ namespace RogueStars.Client.Screens
             finally { b.Level = level; }
             if (def.ProduceCurrency != null)
             {
-                rows.Add(KitMeta.Row(KitMeta.Icon("clock"), "Per hour", rate0, rate1, v => Fmt.Num(Math.Round(v))));
-                rows.Add(KitMeta.Row(KitMeta.Icon("inventory"), "Storage", cap0, cap1, v => Fmt.Num(Math.Floor(v))));
+                rows.Add(StatsSheet.Row(KitMeta.Icon("clock"), "Per hour", rate0, rate1, v => Fmt.Num(Math.Round(v))));
+                rows.Add(StatsSheet.Row(KitMeta.Icon("inventory"), "Storage", cap0, cap1, v => Fmt.Num(Math.Floor(v))));
             }
             if (def.Pull != null)
             {
-                rows.Add(KitMeta.Row(KitMeta.Icon("clock"), "A day", CitySystem.NominalChancesPerDay(c, def, level, stars), CitySystem.NominalChancesPerDay(c, def, level + 1, stars), v => Fmt.OneDecimal(v)));
-                rows.Add(KitMeta.Row(KitMeta.Icon("inventory"), "Storage", CitySystem.ChanceStorage(c, def, level), CitySystem.ChanceStorage(c, def, level + 1), v => Fmt.Num(v)));
+                rows.Add(StatsSheet.Row(KitMeta.Icon("clock"), "A day", CitySystem.NominalChancesPerDay(c, def, level, stars), CitySystem.NominalChancesPerDay(c, def, level + 1, stars), v => Fmt.OneDecimal(v)));
+                rows.Add(StatsSheet.Row(KitMeta.Icon("inventory"), "Storage", CitySystem.ChanceStorage(c, def, level), CitySystem.ChanceStorage(c, def, level + 1), v => Fmt.Num(v)));
             }
             for (int i = 0; i < def.Boons.Count; i++)
             {
                 var kind = def.Boons[i].Kind;
                 if (kind == BoonKind.SquadSlots || Math.Abs(boons1[i] - boons0[i]) < 1e-9) continue;
-                var r = KitMeta.Row(KitMeta.Icon("upgrade"), Fmt.Humanize(kind.ToString()), boons0[i], boons1[i], v => Fmt.OneDecimal(v));
+                var r = StatsSheet.Row(KitMeta.Icon("upgrade"), Fmt.Humanize(kind.ToString()), boons0[i], boons1[i], v => Fmt.OneDecimal(v));
                 rows.Add(r);
             }
-            rows.RemoveAll(r => string.IsNullOrEmpty(r.Delta));
+            rows.RemoveAll(r => string.IsNullOrEmpty(r.Gain));
             return rows;
         }
 

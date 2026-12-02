@@ -325,42 +325,6 @@ namespace RogueStars.Client.UiKit
         public static UiBar ProgressPill(Transform parent, float value, Color fill, string label = null, float height = 36) =>
             KitV2.ProgressBar(parent, value, label, KitV2.FillIdOf(fill), Mathf.Max(height, 40));
 
-        /// <summary>
-        /// A row of stat pills (icon disc + value): the stat bar under the worm and the aliens' bonus row. Entries are
-        /// (key, colour, value); the icon slot is <c>stat_&lt;key&gt;</c> (else the key's abbreviation on a coloured disc).
-        /// </summary>
-        public static RectTransform StatPills(Transform parent, IList<(string key, string abbr, Color color, string value)> stats, string name = "StatPills")
-        {
-            var row = Ui.Row(parent, 64, 14, null, 0, name);
-            row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
-            foreach (var st in stats)
-            {
-                var pill = Ui.Rect(row, "Stat:" + st.key);
-                Ui.Size(pill, -1, 56, 1, 0);
-                var track = Ui.Panel(pill, new Color(0.05f, 0.03f, 0.08f, 0.78f), "Track");
-                // kit v2's stat_bar is the same dark value pill the icon overlaps (untinted), else the tinted v1 slot
-                if (!KitV2.Skin(track, "stat_bar")) Decorate(track, 28, "stat_pill", false, 1.1f, 0.9f);
-                track.raycastTarget = false;
-                Ui.Stretch(track.rectTransform, 28, 8, 0, 8);
-                var disc = Ui.Dot(pill, st.color, 56, "Icon");
-                var icon = KitArt.Get("stat_" + st.key);
-                if (icon != null) { disc.sprite = icon; disc.color = Color.white; }
-                var drt = disc.rectTransform;
-                drt.anchorMin = drt.anchorMax = new Vector2(0, 0.5f); drt.pivot = new Vector2(0, 0.5f);
-                drt.sizeDelta = new Vector2(56, 56); drt.anchoredPosition = Vector2.zero;
-                UiShapes.Outline(drt, Theme.Shade(st.color, 0.5f), 28, 3);
-                if (icon == null)
-                {
-                    var a = Title(disc.transform, st.abbr, 18, Color.white, TextAnchor.MiddleCenter, "Abbr");
-                    Ui.Stretch(a.rectTransform);
-                }
-                var v = Title(pill, st.value, 30, Color.white, TextAnchor.MiddleCenter, "Value");
-                Ui.Stretch(v.rectTransform, 56, 0, 4, 0);
-                KitFit.On(v, 16);
-            }
-            return row;
-        }
-
         // ---- nodes, slots, backdrops, lines ---------------------------------------------------------------------
 
         /// <summary>

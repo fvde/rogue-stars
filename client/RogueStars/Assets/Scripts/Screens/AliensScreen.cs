@@ -75,13 +75,13 @@ namespace RogueStars.Client.Screens
             // the bonus row: what the collection gives (squad seats, aliens owned, their work power)
             double work = 0;
             foreach (var o in aliens) work += AlienSystem.WorkPower(Content, o);
-            var bonus = new List<(string key, string abbr, Color color, string value)>
+            var bonus = new List<StatsRow>
             {
-                ("Squad", "SQD", Theme.Accent, State.Aliens.Squad.Count + "/" + Math.Max(0, slots)),
-                ("Owned", "OWN", Theme.Good, aliens.Count + "/" + Content.AlienTypes.Count),
-                ("Work", "WRK", Theme.Blue, "+" + Fmt.Whole(work) + "%"),
+                StatsSheet.Row(KitMeta.Icon("upgrade"), "Squad seats", State.Aliens.Squad.Count + "/" + Math.Max(0, slots), name: "Stat:Squad"),
+                StatsSheet.Row(KitMeta.Icon("alien"), "Owned", aliens.Count + "/" + Content.AlienTypes.Count, name: "Stat:Owned"),
+                StatsSheet.Row(KitMeta.Icon("energy"), "Work power", "+" + Fmt.Whole(work) + "%", name: "Stat:Work"),
             };
-            Part(body, "bonus", K(bonus[0].value, bonus[1].value, bonus[2].value), b => Kit.StatPills(b, bonus, "BonusBar"));
+            Part(body, "bonus", K(bonus[0].Value, bonus[1].Value, bonus[2].Value), b => StatsSheet.Build(b, "Collection", bonus, name: "BonusBar")); // the shared stats sheet
 
             if (aliens.Count == 0) { Part(body, "empty", "", b => Note(b, "No aliens yet. Pull them in the Shop (Aliens) or find them in events.")); return; }
             Part(body, "ribbon", "", b => Kit.Ribbon(b, "Collection", new Color32(0x2E, 0x7A, 0x5A, 255), 76));
@@ -307,9 +307,7 @@ namespace RogueStars.Client.Screens
             var tags = Ui.Row(who, 56, 10, null, 0, "Tags");
             tags.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
             tags.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
-            // no rarity ribbon: the frame colour shows it (owner playtest 2026-12-01)
-            var stars = Kit.Title(tags, Fmt.Stars(a.Stars), 40, Theme.Gold, TextAnchor.MiddleLeft, "Stars");
-            Ui.Size(stars, 120, 56, 0, 0);
+            // no rarity ribbon: the frame colour shows it (owner playtest 2026-12-01); the stars are on the progression sheet
             var syn = Ui.Label(who, SynergyLine(def), 26, Color.Lerp(color, Color.white, 0.55f), TextAnchor.MiddleLeft, "Synergies");
             syn.textWrappingMode = TextWrappingModes.Normal;
             var workAt = CitySystem.Building(State, a.WorkBuildingId);
@@ -319,18 +317,24 @@ namespace RogueStars.Client.Screens
             wl.textWrappingMode = TextWrappingModes.Normal;
 
             // its one ability at its star, what the next star changes, and how often it acts (Speed)
+            // the shared skill block: the numbers the next star changes in colour
+            var ab = Ability(Content, a);
+            var nx = NextStar(Content, a);
+            SkillBlock.Build(card, ab.Title, ab.Text, nx?.Text, true, Fmt.Whole(a.Stars) + "★", "Ability");
+            if (nx != null) SkillBlock.Build(card, nx.Value.Title, nx.Value.Text, ab.Text, false, null, "NextStar");
             var box = Kit.Card(card, KitTone.Raised, 34, 8, "AbilityBox"); // room inside the frame's rim (the text touched it)
-            var ability = Ui.Label(box, AbilityLine(Content, a), Theme.FontSmall, Color.Lerp(color, Color.white, 0.55f), TextAnchor.MiddleLeft, "Ability");
-            ability.textWrappingMode = TextWrappingModes.Normal;
-            string next = NextStarLine(Content, a);
-            if (next != null) Note(box, next).name = "NextStar";
             Note(box, ActsText(AlienSystem.ActsEvery(Content, a)) + " · numbers are % of the worm's ATK / max HP").name = "Acts";
             Note(box, TraitsLine(Content, a)).name = "Traits";
 
-            StarUpCompare(card, a);
-            var row = Ui.Row(card, 90, 10, null, 0, "Actions");
             long shards = State.Wallet.Get(Currencies.AlienShards(a.TypeId));
             long need = AlienSystem.StarCost(Content, a);
+            bool maxed = a.Stars >= AlienSystem.MaxStars;
+            // its stars on the shared progression sheet: 1★–10★ (tier stars marked), the shards for the next star
+            ProgressionSheet.Build(card, "Stars", ProgressionSheet.Stars(a.Stars, AlienSystem.MaxStars, s => AlienSystem.IsTierStar(Content, s) ? "tier" : ""),
+                maxed ? 1 : need > 0 ? Mathf.Clamp01((float)shards / need) : 0, maxed ? "MAX" : shards + " / " + need + " shards",
+                maxed ? null : "Next star: " + (a.Stars + 1) + "★ for " + need + " " + (def?.Name ?? "") + " shards (from Alien pulls and duplicates).", "StarProgress", "ShardText");
+            StarUpCompare(card, a);
+            var row = Ui.Row(card, 90, 10, null, 0, "Actions");
             string id = a.TypeId;
             Kit.Button(row, a.Stars >= AlienSystem.MaxStars ? "Max ★" : "Star up\n<size=20>" + shards + "/" + need + " shards</size>",
                 () => Run(new AlienStarUp { AlienTypeId = id }, r => { if (r == null || r.Ok) ShowAlien(id, true); }), KitButtonColor.Gold, -1, 90, a.Stars < AlienSystem.MaxStars && shards >= need, 26).name = "StarUp";
@@ -345,19 +349,19 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>
-        /// The star-up preview (asset plan top 10 #9): the kit's before → after panel (<see cref="KitMeta.Compare"/>): stars and work
+        /// The star-up preview: the shared <see cref="StatsSheet"/> (now → next star): stars and work
         /// power at the next star, the gain in green. Nothing at max stars.
         /// </summary>
         private void StarUpCompare(Transform parent, OwnedAlien a)
         {
             if (a.Stars >= AlienSystem.MaxStars || Content.AlienType(a.TypeId) == null) return;
             var next = new OwnedAlien { TypeId = a.TypeId, Stars = a.Stars + 1, Traits = a.Traits };
-            var rows = new List<KitMeta.CompareRow>
+            var rows = new List<StatsRow>
             {
-                KitMeta.Row(KitMeta.Icon("upgrade"), "Stars", a.Stars, next.Stars, v => Fmt.Whole(v) + "★"),
-                KitMeta.Row(KitMeta.Icon("alien"), "Work power", AlienSystem.WorkPower(Content, a), AlienSystem.WorkPower(Content, next), v => Fmt.Whole(v) + "%"),
+                StatsSheet.Row(KitMeta.Icon("upgrade"), "Stars", a.Stars, next.Stars, v => Fmt.Whole(v) + "★"),
+                StatsSheet.Row(KitMeta.Icon("alien"), "Work power", AlienSystem.WorkPower(Content, a), AlienSystem.WorkPower(Content, next), v => Fmt.Whole(v) + "%"),
             };
-            KitMeta.Compare(parent, "Star up", Fmt.Whole(a.Stars) + "★", Fmt.Whole(next.Stars) + "★", rows, "StarCompare");
+            StatsSheet.Build(parent, "Star up", rows, Fmt.Whole(a.Stars) + "★", Fmt.Whole(next.Stars) + "★", "StarCompare");
         }
 
         /// <summary>"Squad 2/3"; without housing slots (or fewer slots than members): "Squad 2 · build housing for slots" (AL1).</summary>
@@ -372,29 +376,27 @@ namespace RogueStars.Client.Screens
             return Color.HSVToRGB((h % 360) / 360f, 0.55f, 0.95f);
         }
 
-        /// <summary>"Stone Guard — Guard the worm: the next hit it takes deals 20% less." (the ability of the alien's star).</summary>
-        public static string AbilityLine(ContentDb content, OwnedAlien a)
+        /// <summary>The ability of the alien's star: its name ("Stone Guard") and text ("Guard the worm: … 20% less.").</summary>
+        public static (string Title, string Text) Ability(ContentDb content, OwnedAlien a)
         {
             var skill = content.Skill(AlienSystem.ArchetypeSkillId(content, a));
-            if (skill == null) return "Ability: none";
-            string name = BattlePlaybackScreen.AbilityName(skill.Id, content.AlienType(a.TypeId)?.Name, content);
-            return name + " — " + SkillText.Full(skill);
+            if (skill == null) return ("Ability", "none");
+            return (BattlePlaybackScreen.AbilityName(skill.Id, content.AlienType(a.TypeId)?.Name, content), SkillText.Full(skill));
         }
 
         /// <summary>
-        /// What the next star brings: "Next ★ (4★): Hit … 18% …" or, between tier stars of a small range, the next tier star that changes
-        /// the card; null at 10★.
+        /// What the next star brings ("Next: 4★" and its text) or, between tier stars of a small range, the next tier star that changes the
+        /// ability ("Next: 3★ (tier star)"); null at 10★.
         /// </summary>
-        public static string NextStarLine(ContentDb content, OwnedAlien a)
+        public static (string Title, string Text)? NextStar(ContentDb content, OwnedAlien a)
         {
             if (a.Stars >= AlienSystem.MaxStars) return null;
             string now = SkillText.Full(content.Skill(AlienSystem.ArchetypeSkillId(content, a)));
             for (int star = a.Stars + 1; star <= AlienSystem.MaxStars; star++)
             {
-                var s = content.Skill(AlienSystem.AbilityAt(content, a.TypeId, star));
-                string text = SkillText.Full(s);
+                string text = SkillText.Full(content.Skill(AlienSystem.AbilityAt(content, a.TypeId, star)));
                 if (text == now) continue;
-                return "Next: " + star + "★" + (AlienSystem.IsTierStar(content, star) ? " (tier star)" : "") + " — " + text;
+                return ("Next: " + star + "★" + (AlienSystem.IsTierStar(content, star) ? " (tier star)" : ""), text);
             }
             return null;
         }

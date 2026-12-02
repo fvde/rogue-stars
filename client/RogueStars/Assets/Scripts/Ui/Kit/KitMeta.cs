@@ -148,18 +148,6 @@ namespace RogueStars.Client.UiKit
             return Kit3Art.Banners + r[Mathf.Clamp(league, 0, r.Length - 1)];
         }
 
-        // ---- the comparison panel -----------------------------------------------------------------------------------
-
-        /// <summary>One line of a <see cref="Compare"/> panel: a 03 icon, the stat, old → new and the change ("+12").</summary>
-        public sealed class CompareRow
-        {
-            public string Icon, Label, Old, New, Delta;
-            /// <summary>The new value is better: new value and delta in green.</summary>
-            public bool Grows;
-        }
-
-        public static readonly Color Gain = Theme.Hex(0x8FE39A);
-
         /// <summary>The 03 icon of a stat (attack, defense, health, speed, critical, dodge; energy for the rest) (pure).</summary>
         public static string StatIcon(StatId s)
         {
@@ -173,59 +161,6 @@ namespace RogueStars.Client.UiKit
                 case StatId.Dodge: case StatId.DodgeIgnore: return Icon("dodge");
                 default: return Icon("energy");
             }
-        }
-
-        /// <summary>A row from two numbers (<paramref name="fmt"/> formats a value; the delta is "+" the difference, green when it grows) (pure).</summary>
-        public static CompareRow Row(string icon, string label, double before, double after, Func<double, string> fmt)
-        {
-            double d = after - before;
-            return new CompareRow
-            {
-                Icon = icon, Label = label, Old = fmt(before), New = fmt(after), Grows = d > 1e-9,
-                Delta = Math.Abs(d) < 1e-9 ? "" : (d > 0 ? "+" : "−") + fmt(Math.Abs(d)),
-            };
-        }
-
-        /// <summary>
-        /// The before → after panel (part level up, alien star up, building upgrade): <c>05 frame_blue</c>, the title and the two
-        /// heads ("Lv 4" → "Lv 5"), a <c>divider_star</c>, then per row the 03 stat icon, the stat, the old value, the
-        /// <c>03 forward</c> arrow, the new value and the change in green. Named <paramref name="name"/>; rows "CompareRow:" + label.
-        /// </summary>
-        public static RectTransform Compare(Transform parent, string title, string fromHead, string toHead, IList<CompareRow> rows, string name = "Compare", float valueWidth = 150)
-        {
-            var card = Ui.Column(parent, 6, 0, Theme.Panel, name);
-            var lg = card.GetComponent<VerticalLayoutGroup>();
-            lg.childAlignment = TextAnchor.UpperCenter;
-            if (!Skin(card, Kit3Art.Panels + "frame_blue", new Vector4(46, 40, 46, 40))) lg.padding = new RectOffset(20, 20, 16, 16);
-            var head = Ui.Row(card, 56, 10, null, 0, "CompareHead");
-            head.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-            var t = KitLabel.Label(head, title, 32, Theme.Hex(0xFFE14D), TextAlignmentOptions.MidlineLeft, true, KitLabelStyle.Outlined, "CompareTitle", false);
-            KitLabel.Fit(t, 22);
-            var heads = KitLabel.Label(head, fromHead + "  →  <color=#8FE39A>" + toHead + "</color>", 28, Color.white, TextAlignmentOptions.MidlineRight, true, KitLabelStyle.Outlined, "CompareHeads", false);
-            heads.richText = true;
-            Ui.Size(heads, valueWidth * 2, 56, 0, 0);
-            var div = KitShop.Piece(card, Divider, "Divider");
-            Ui.Size(div, -1, 34, 1, 0);
-            foreach (var r in rows)
-            {
-                var row = Ui.Row(card, 52, 10, null, 0, "CompareRow:" + r.Label);
-                row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-                if (r.Icon != null) Piece(row, r.Icon, 44, 44, "StatIcon");
-                var l = KitLabel.Label(row, r.Label, 26, Theme.Cream, TextAlignmentOptions.MidlineLeft, false, KitLabelStyle.Plain, "Stat", false);
-                KitLabel.Fit(l, 18);
-                var o = KitLabel.Label(row, r.Old, 28, Color.white, TextAlignmentOptions.MidlineRight, true, KitLabelStyle.Outlined, "Old", false);
-                Ui.Size(o, valueWidth, 52, 0, 0);
-                KitLabel.Fit(o, 18);
-                var arrow = Piece(row, Icon("forward"), 34, 34, "Arrow");
-                if (arrow.sprite == null) Ui.DestroyGo(arrow.gameObject);
-                var n = KitLabel.Label(row, r.New, 28, r.Grows ? Gain : Color.white, TextAlignmentOptions.MidlineLeft, true, KitLabelStyle.Outlined, "New", false);
-                Ui.Size(n, valueWidth, 52, 0, 0);
-                KitLabel.Fit(n, 18);
-                var d = KitLabel.Label(row, r.Delta ?? "", 24, r.Grows ? Gain : Theme.TextDim, TextAlignmentOptions.MidlineRight, true, KitLabelStyle.Plain, "Delta", false);
-                Ui.Size(d, valueWidth * 0.72f, 52, 0, 0);
-                KitLabel.Fit(d, 16);
-            }
-            return card;
         }
     }
 }

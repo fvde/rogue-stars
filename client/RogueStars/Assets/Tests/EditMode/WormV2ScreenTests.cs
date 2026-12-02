@@ -204,7 +204,7 @@ namespace RogueStars.Client.Tests
             var off = Modal.GetComponentsInChildren<Transform>(true).Where(t => t.name == "Skill:off").ToList();
             Assert.That(Modal.GetComponentsInChildren<Transform>(true).Count(t => t.name == "Skill:on"), Is.EqualTo(4));
             Assert.That(off.Count, Is.EqualTo(1));
-            Assert.That(Child(off[0], "SkillLock").GetComponentInChildren<TMP_Text>().text, Is.EqualTo("AT SS"));
+            Assert.That(Child(off[0], "SkillTag").GetComponentInChildren<TMP_Text>().text, Is.EqualTo("AT SS"));
             var skill5 = C.Skill(C.PartsConfig.Defs[Blaster].SkillIds[4]);
             Assert.That(Child(off[0], "SkillText").GetComponent<TMP_Text>().text, Is.EqualTo(Fmt.SkillFull(skill5)), "the approved text");
             Assert.That(Named(Modal, "OpenClimb"), Is.Not.Null);

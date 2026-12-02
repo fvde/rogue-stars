@@ -42,10 +42,10 @@ namespace RogueStars.Client.Tests
             Assert.That(KitMeta.RankMedal(4), Is.Null, "no baked-number rows: from 4th on the plain rank");
             Assert.That(KitMeta.LeagueRank(0), Does.EndWith("rank_bronze"));
             Assert.That(KitMeta.LeagueRank(C.Arena.Leagues.Count - 1), Does.EndWith("rank_cosmic"));
-            var r = KitMeta.Row(null, "ATK", 100, 112, v => v.ToString("0"));
-            Assert.That(r.Old, Is.EqualTo("100")); Assert.That(r.New, Is.EqualTo("112"));
-            Assert.That(r.Delta, Is.EqualTo("+12")); Assert.That(r.Grows, Is.True);
-            Assert.That(KitMeta.Row(null, "x", 5, 5, v => v.ToString()).Delta, Is.Empty);
+            var r = StatsSheet.Row(null, "ATK", 100, 112, v => v.ToString("0"));
+            Assert.That(r.Value, Is.EqualTo("100")); Assert.That(r.Next, Is.EqualTo("112"));
+            Assert.That(r.Gain, Is.EqualTo("+12")); Assert.That(r.Grows, Is.True);
+            Assert.That(StatsSheet.Row(null, "x", 5, 5, v => v.ToString()).Gain, Is.Empty);
         }
 
         [Test]
@@ -140,7 +140,7 @@ namespace RogueStars.Client.Tests
             Assert.That(b.Level, Is.EqualTo(2));
             var storage = rows.Single(r => r.Label == "Storage");
             Assert.That(storage.Grows, Is.True);
-            Assert.That(storage.Delta, Does.StartWith("+"));
+            Assert.That(storage.Gain, Does.StartWith("+"));
         }
 
         [Test]

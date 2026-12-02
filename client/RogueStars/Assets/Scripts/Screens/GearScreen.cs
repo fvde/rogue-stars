@@ -220,12 +220,10 @@ namespace RogueStars.Client.Screens
                 {
                     SheetHeader(b, p, def, slot, cap);
                     RageSection(b, p);
-                    if (def.IsMythic) Ladder(b, p);
+                    Progression(b, p, def, cap);
                     StatsSection(b, p, cap);
                     SkillsSection(b, p, def);
                     RunesSection(b, p);
-                    if (!def.IsMythic)
-                        SheetLabel(b, "Standard parts never merge or climb. In the Forge a spare one feeds into " + Fmt.Pay(PartsSystem.MetalValue(Content, p), Currencies.Metal) + " for the Mythic ladder.", 22, SheetDim, "StdNote");
                 }, 18, 888);
                 Actions(box, p, def, slot, locked, cap);
                 CloseButton(box, () => { _sheetAwakened = false; m.Close(); });
@@ -258,8 +256,6 @@ namespace RogueStars.Client.Screens
             if (slot.HasValue) Ui.Chip(chips, "ON " + GearGuide.SlotName(slot.Value).ToUpperInvariant(), Theme.Good, Theme.OnAccent, 20, 38, null, "EquippedChip");
             if (p.Awaken > 0) Ui.Chip(chips, "AWAKENED", Theme.Hex(0xFFC23D), KitV2.Ink, 20, 38, null, "AwakenedChip");
             if (p.Locked || Locks.Contains(p.Uid)) Ui.Chip(chips, "LOCKED", Theme.Hex(0x5B5578), Color.white, 20, 38, null, "LockedChip");
-            var bar = Ui.Bar(col, cap > 0 ? p.Level / (float)cap : 1, Theme.Hex(0xFFC23D), "Lv " + p.Level + " / " + cap, 40);
-            if (bar.Label != null) bar.Label.name = "LevelText";
             HeaderTools(col, p, Locks.Contains(p.Uid) || p.Locked);
             if (def.IsMythic && !string.IsNullOrEmpty(def.Identity)) SheetLabel(band, def.Identity, 22, Theme.Hex(0xF3E6C8), "Identity");
         }
@@ -292,82 +288,66 @@ namespace RogueStars.Client.Screens
             tx.textWrappingMode = TextWrappingModes.Normal;
         }
 
-        /// <summary>The Mythic ladder: M (70) → +1 → +2 → S (skill 4) → S+1 → S+2 → SS (skill 5, final); this part's step lit.</summary>
-        private void Ladder(Transform b, PartItem p)
+        /// <summary>
+        /// The part's progression on the shared <see cref="ProgressionSheet"/>: a Mythic's ladder M (70) → +1 → +2 → S (skill 4) → S+1 →
+        /// S+2 → SS (skill 5, final) with this part's step lit, the item level bar and what the next climb takes; a standard part: its
+        /// level bar and that it never climbs.
+        /// </summary>
+        private void Progression(Transform b, PartItem p, PartDef def, int cap)
         {
-            var sec = SheetSection(b, "Mythic ladder", "Ladder");
-            var row = Ui.Row(sec, 150, 6, null, 0, "LadderSteps");
             var cfg = Content.PartsConfig;
-            for (int r = (int)PartRarity.Mythic; r <= (int)cfg.TopRarity; r++)
+            var steps = new List<ProgressionStep>();
+            string next;
+            if (def.IsMythic)
             {
-                bool done = p.Rarity > r, now = p.Rarity == r;
-                bool skill = cfg.RarityDef(r).SkillCount > cfg.RarityDef(r - 1).SkillCount && r > (int)PartRarity.Mythic;
-                var col = Ui.Column(row, 2, 0, null, "Step:" + PartArt.Rank(r));
-                col.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
-                Ui.Size(col, -1, 150, 1);
-                var fill = now ? Theme.Hex(0xFFC23D) : done ? Theme.Hex(0xD93B3B) : Theme.Hex(0x2B2847);
-                var node = Ui.Rect(col, "Node");
-                Ui.Size(node, 84, 84, 0, 0);
-                var ni = node.gameObject.AddComponent<Image>();
-                ni.sprite = UiShapes.Hex; ni.color = fill; ni.preserveAspect = true; ni.raycastTarget = false;
-                var nt = Kit.Title(node, PartArt.Rank(r), r == (int)PartRarity.Mythic || r == (int)PartRarity.MythicS || r == (int)PartRarity.MythicSS ? 34 : 26,
-                    Color.white, TextAnchor.MiddleCenter, "Rank");
-                Ui.Stretch(nt.rectTransform);
-                SheetLabel(col, "Lv " + cfg.RarityDef(r).LevelCap, 20, now ? Theme.Hex(0xFFE14D) : SheetDim, "Cap", TextAnchor.MiddleCenter);
-                SheetLabel(col, skill ? "+skill " + cfg.RarityDef(r).SkillCount : "", 18, done || now ? Theme.Hex(0x8FE39A) : Theme.Hex(0xC084FC), "Adds", TextAnchor.MiddleCenter);
+                for (int r = (int)PartRarity.Mythic; r <= (int)cfg.TopRarity; r++)
+                {
+                    bool skill = cfg.RarityDef(r).SkillCount > cfg.RarityDef(r - 1).SkillCount && r > (int)PartRarity.Mythic;
+                    steps.Add(new ProgressionStep
+                    {
+                        Label = PartArt.Rank(r), Sub = "Lv " + cfg.RarityDef(r).LevelCap, Extra = skill ? "+skill " + cfg.RarityDef(r).SkillCount : "",
+                        Done = p.Rarity > r, Now = p.Rarity == r, Name = "Step:" + PartArt.Rank(r),
+                    });
+                }
+                var step = PartsSystem.NextClimb(Content, p);
+                next = step == null ? "Mythic SS: the top of the ladder (level cap 100, all five skills)."
+                    : "Next: " + RarityName(Content, p.Rarity + 1) + " (cap " + cfg.RarityDef(p.Rarity + 1).LevelCap + ") takes " + step.Copies + " cop" + (step.Copies == 1 ? "y" : "ies")
+                      + (step.Others > 0 ? " + " + step.Others + " other " + def.Kind + " Mythics" : "") + ", " + Fmt.Pay(step.Metal, Currencies.Metal) + ", " + Fmt.Pay(step.Ore, Currencies.Ore) + ".";
             }
-            var step = PartsSystem.NextClimb(Content, p);
-            if (step == null) SheetLabel(sec, "Mythic SS: the top of the ladder (level cap 100, all five skills).", 22, SheetDim, "LadderNext");
-            else
-                SheetLabel(sec, "Next: " + RarityName(Content, p.Rarity + 1) + " (cap " + cfg.RarityDef(p.Rarity + 1).LevelCap + ") takes " + step.Copies + " cop" + (step.Copies == 1 ? "y" : "ies")
-                    + (step.Others > 0 ? " + " + step.Others + " other " + PartsSystem.Def(Content, p).Kind + " Mythics" : "") + ", " + Fmt.Pay(step.Metal, Currencies.Metal) + ", " + Fmt.Pay(step.Ore, Currencies.Ore) + ".", 22, SheetDim, "LadderNext");
+            else next = "Standard parts never merge or climb. In the Forge a spare one feeds into " + Fmt.Pay(PartsSystem.MetalValue(Content, p), Currencies.Metal) + " for the Mythic ladder.";
+            ProgressionSheet.Build(b, def.IsMythic ? "Mythic ladder" : "Level", steps, cap > 0 ? p.Level / (float)cap : 1, "Lv " + p.Level + " / " + cap, next, def.IsMythic ? "Ladder" : "Progression");
         }
 
         /// <summary>
-        /// The part's stats in one table (owner playtest 2026-12-02: "unify stats and next level, they show the same; remove the
-        /// stats at max level"): each stat now and at the next level, the gain in green; at the cap only "now".
+        /// The part's stats on the shared <see cref="StatsSheet"/> (owner playtest 2026-12-02: one table, now and the next level, no
+        /// stats at max level): each stat now and at the next level with the gain in green; at the cap only "now".
         /// </summary>
         private void StatsSection(Transform b, PartItem p, int cap)
         {
-            var sec = SheetSection(b, null, "Stats");
             var now = PartsSystem.PartStats(State, Content, p);
-            bool more = p.Level < cap;
             StatBlock next = null;
-            if (more)
+            if (p.Level < cap)
             {
                 var nextItem = PartPlanner.CloneItem(p);
                 nextItem.Level = p.Level + 1;
                 next = PartsSystem.PartStats(State, Content, nextItem);
             }
-            var head = Ui.Row(sec, 44, 8, null, 0, "StatsHead");
-            Ui.Size(Kit.Title(head, "Stats", 30, Theme.Hex(0xFFE14D), TextAnchor.MiddleLeft, "SectionTitle"), 330, -1, 0);
-            Ui.Size(SheetLabel(head, "Lv " + p.Level, 24, SheetDim, "NowHead"), -1, -1, 1);
-            if (more) Ui.Size(SheetLabel(head, "Next · Lv " + (p.Level + 1), 24, SheetDim, "NextHead"), -1, -1, 1);
+            var rows = new List<StatsRow>();
             foreach (var kv in now.Flat)
             {
-                double n = 0; if (next != null) next.Flat.TryGetValue(kv.Key, out n);
-                StatLine(sec, KitMeta.StatIcon(kv.Key), Fmt.StatName(kv.Key), WormScreen.StatText(kv.Key, kv.Value), more ? WormScreen.StatText(kv.Key, n) : null, more ? n - kv.Value : 0, v => WormScreen.StatText(kv.Key, v));
+                var k = kv.Key;
+                if (next == null) { rows.Add(StatsSheet.Row(KitMeta.StatIcon(k), Fmt.StatName(k), WormScreen.StatText(k, kv.Value), name: "Stat:" + k)); continue; }
+                next.Flat.TryGetValue(k, out double n);
+                var r = StatsSheet.Row(KitMeta.StatIcon(k), Fmt.StatName(k), kv.Value, n, v => WormScreen.StatText(k, v)); r.Name = "Stat:" + k; rows.Add(r);
             }
             foreach (var kv in now.Percent)
             {
-                double n = 0; if (next != null) next.Percent.TryGetValue(kv.Key, out n);
-                StatLine(sec, KitMeta.StatIcon(kv.Key), Fmt.StatName(kv.Key) + " %", "+" + Fmt.Pct(kv.Value), more ? "+" + Fmt.Pct(n) : null, more ? n - kv.Value : 0, v => Fmt.Pct(v));
+                var k = kv.Key;
+                if (next == null) { rows.Add(StatsSheet.Row(KitMeta.StatIcon(k), Fmt.StatName(k) + " %", "+" + Fmt.Pct(kv.Value), name: "Stat:" + k + "%")); continue; }
+                next.Percent.TryGetValue(k, out double n);
+                var r = StatsSheet.Row(KitMeta.StatIcon(k), Fmt.StatName(k) + " %", kv.Value, n, v => "+" + Fmt.Pct(v)); r.Name = "Stat:" + k + "%"; rows.Add(r);
             }
-        }
-
-        /// <summary>One stat row: icon, name, the value now and (below the cap) the next level's with the gain in green.</summary>
-        private static void StatLine(Transform parent, string icon, string stat, string now, string next, double gain, Func<double, string> fmt)
-        {
-            var row = Ui.Row(parent, 44, 8, null, 0, "StatRow");
-            var ic = Kit3Art.Get(icon);
-            if (ic != null) { var im = Ui.Panel(row, Color.white, "StatIcon"); im.sprite = ic; im.preserveAspect = true; im.raycastTarget = false; Ui.Size(im, 36, 36, 0, 0); }
-            Ui.Size(SheetLabel(row, stat, 24, SheetDim, "Stat"), ic != null ? 286 : 330, -1, 0);
-            Ui.Size(Kit.Title(row, now, 28, Color.white, TextAnchor.MiddleLeft, "Now"), -1, -1, 1);
-            if (next == null) return;
-            string g = gain > 1e-9 ? "  <color=#8FE39A>+" + fmt(gain).TrimStart('+') + "</color>" : "";
-            var nt = Kit.Title(row, next + g, 28, Color.white, TextAnchor.MiddleLeft, "Next");
-            nt.richText = true;
-            Ui.Size(nt, -1, -1, 1);
+            StatsSheet.Build(b, "Stats", rows, "Lv " + p.Level, next != null ? "Next · Lv " + (p.Level + 1) : null, "Stats");
         }
 
         /// <summary>Short "at S" text of the step a Mythic skill unlocks at.</summary>
@@ -387,14 +367,9 @@ namespace RogueStars.Client.Screens
                 string uid = p.Uid;
                 Ui.Button(head, _sheetAwakened ? "Now" : "Awakened", () => { _sheetAwakened = !_sheetAwakened; Detail(uid); }, BtnPurple, 220, 56, true, 24).name = "ToggleAwakened";
             }
+            // the shared skill block (a part's skills do not change with its level: no numbers to colour)
             foreach (var sk in lines)
-            {
-                var card = Ui.Card(sec, sk.Unlocked ? Theme.Hex(0x2B2847) : Theme.Hex(0x302C45), sk.Unlocked ? Theme.Hex(0x6A4FD0) : Theme.Hex(0x45405E), 20, 16, 4, 3, sk.Unlocked ? "Skill:on" : "Skill:off");
-                var top = Ui.Row(card, 40, 8, null, 0, "SkillTop");
-                Ui.Size(Kit.Title(top, sk.Name, 28, sk.Unlocked ? Color.white : Theme.Hex(0x8C86A8), TextAnchor.MiddleLeft, "SkillName"), -1, -1, 1);
-                if (!sk.Unlocked) Ui.Chip(top, UnlockShort(sk.UnlockRarity).ToUpperInvariant(), Theme.Hex(0x5B5578), Color.white, 20, 36, null, "SkillLock");
-                SheetLabel(card, Fmt.SkillFull(Content.Skill(sk.SkillId)), 23, sk.Unlocked ? Theme.Hex(0xE8E4F8) : Theme.Hex(0x8C86A8), "SkillText");
-            }
+                SkillBlock.Build(sec, sk.Name, Fmt.SkillFull(Content.Skill(sk.SkillId)), null, sk.Unlocked, sk.Unlocked ? null : UnlockShort(sk.UnlockRarity), sk.Unlocked ? "Skill:on" : "Skill:off");
         }
 
         /// <summary>Rune sockets as tile slots (owner playtest 2026-12-02): a socketed rune's stat icon and value on its rarity tile, an empty socket a "+" tile.</summary>
@@ -828,15 +803,17 @@ namespace RogueStars.Client.Screens
             {
                 Ui.Label(b, pv.NameBefore + "  →  " + pv.NameAfter, Theme.FontLarge, Theme.Warn, TextAnchor.MiddleCenter).name = "AwakenNames";
                 Note(b, "Once per part. Level, ladder step, runes and Forge are kept; level-1 stats ×2 and all five skills become their awakened versions.");
-                var stats = Ui.Column(b, 2, 0, null, "AwakenStats");
+                // the shared stats sheet (now → awakened) and skill blocks (the numbers awakening raises in colour)
+                var rows = new List<StatsRow>();
                 var keys = new List<StatId>();
                 foreach (var k in pv.StatsAfter.Flat.Keys) if (!keys.Contains(k)) keys.Add(k);
                 foreach (var k in pv.StatsBefore.Flat.Keys) if (!keys.Contains(k)) keys.Add(k);
                 foreach (var k in keys)
                 {
+                    var key = k;
                     pv.StatsBefore.Flat.TryGetValue(k, out double before);
                     pv.StatsAfter.Flat.TryGetValue(k, out double after);
-                    AwakenStatRow(stats, Fmt.StatName(k), WormScreen.StatText(k, before), WormScreen.StatText(k, after), after > before);
+                    rows.Add(StatsSheet.Row(KitMeta.StatIcon(k), Fmt.StatName(k), before, after, v => WormScreen.StatText(key, v)));
                 }
                 var pkeys = new List<StatId>();
                 foreach (var k in pv.StatsAfter.Percent.Keys) if (!pkeys.Contains(k)) pkeys.Add(k);
@@ -845,41 +822,21 @@ namespace RogueStars.Client.Screens
                 {
                     pv.StatsBefore.Percent.TryGetValue(k, out double before);
                     pv.StatsAfter.Percent.TryGetValue(k, out double after);
-                    AwakenStatRow(stats, Fmt.StatName(k) + " %", "+" + Fmt.Pct(before), "+" + Fmt.Pct(after), after > before);
+                    rows.Add(StatsSheet.Row(KitMeta.StatIcon(k), Fmt.StatName(k) + " %", before, after, v => "+" + Fmt.Pct(v)));
                 }
-                var cols = Ui.Row(b, -1, 12);
-                SkillColumn(cols, "Now", pv.SkillsBefore);
-                SkillColumn(cols, "Awakened", pv.SkillsAfter);
+                StatsSheet.Build(b, "Stats", rows, "Now", "Awakened", "AwakenStats");
+                for (int i = 0; i < pv.SkillsAfter.Count; i++)
+                {
+                    var after = pv.SkillsAfter[i];
+                    string before = i < pv.SkillsBefore.Count ? Fmt.SkillFull(Content.Skill(pv.SkillsBefore[i].SkillId)) : null;
+                    SkillBlock.Build(b, after.Name, Fmt.SkillFull(Content.Skill(after.SkillId)), before, after.Unlocked, after.Unlocked ? null : UnlockShort(after.UnlockRarity), "AwakenSkill:" + i);
+                }
                 Ui.Label(b, pv.BlockReason == null ? "Cost: " + Fmt.Pay(pv.Cost, ProgressionCurrencies.PartAwakenCores) + " (have " + pv.Have + ")" : Fmt.Humanize(pv.BlockReason), Theme.FontSmall,
                     pv.BlockReason == null ? Theme.Good : Theme.Bad, TextAnchor.MiddleCenter).name = "AwakenCost";
             },
             new ModalButton("Cancel", () => Reopen(uid)),
             new ModalButton("Awaken (" + pv.Cost + ")", () => { if (pv.BlockReason == null) Run(new PartAwaken { Uid = uid }, _ => Reopen(uid)); else Reopen(uid); },
                 pv.BlockReason == null ? Theme.Warn : Theme.Locked));
-        }
-
-        private static void AwakenStatRow(Transform parent, string stat, string before, string after, bool up)
-        {
-            var row = Ui.Row(parent, 34, 8);
-            Ui.Size(Ui.Label(row, stat, 22, Theme.TextDim), 300, -1, 0);
-            Ui.Label(row, before, 22, Theme.Text);
-            Ui.Label(row, "→ " + after, 22, up ? Theme.Good : Theme.Text);
-        }
-
-        private void SkillColumn(Transform parent, string title, List<PartSkillLine> skills)
-        {
-            var col = Ui.Column(parent, 4, 8, Theme.PanelAlt, "SkillColumn");
-            Ui.Size(col, -1, -1, 1);
-            Ui.Label(col, title, Theme.FontSmall, Theme.Accent);
-            foreach (var sk in skills)
-            {
-                Ui.Label(col, sk.Name, 22, sk.Unlocked ? Theme.Text : Theme.TextDim, TextAnchor.MiddleLeft, "SkillName");
-                var rr = Ui.Row(col, 32, 8, null, 0, "SkillRarity");
-                rr.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
-                var rcol = RarityColor((int)sk.UnlockRarity);
-                Ui.Size(Ui.Dot(rr, sk.Unlocked ? rcol : Theme.Shade(rcol, 0.6f), 18, "RarityDot"), 18, 18, 0);
-                Ui.Label(rr, RarityName(Content, (int)sk.UnlockRarity) + (sk.Unlocked ? "" : " · locked"), 22, sk.Unlocked ? Color.Lerp(rcol, Color.white, 0.35f) : Theme.TextDim);
-            }
         }
 
         private void SocketModal(string partUid, int slot)
