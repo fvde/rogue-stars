@@ -234,16 +234,25 @@ namespace RogueStars.Rules.Content
                     GachaThemeOf("bp_forge_fire", "Forge Fire", RewardKinds.Blueprint, ForgeId, 1, mythic),
                 },
             });
-            g.Rotations.Add(new BannerRotation
+            // alien banners always feature two Mythics (owner 2026-12-02): the 8 Mythics in 4 banners, one a week
+            var alienBanners = new BannerRotation { Type = GachaType.Alien, EpochMs = epoch, DurationMs = week };
+            foreach (var (bannerId, bannerName, first, second) in AlienBanners)
             {
-                Type = GachaType.Alien, EpochMs = epoch, DurationMs = week,
-                Themes =
-                {
-                    GachaThemeOf("alien_nebula_court", "Nebula Court", RewardKinds.Alien, "alien_nebulisk", 1, mythic),
-                    GachaThemeOf("alien_swarm_season", "Swarm Season", RewardKinds.Alien, "alien_swarmheart", 1, mythic),
-                },
-            });
+                var theme = GachaThemeOf(bannerId, bannerName, RewardKinds.Alien, first, 1, mythic);
+                theme.MoreFeatured.Add(new BannerFeature { Kind = RewardKinds.Alien, Id = second, Amount = 1, Rarity = mythic, Tier = Rarity.Mythic });
+                alienBanners.Themes.Add(theme);
+            }
+            g.Rotations.Add(alienBanners);
         }
+
+        /// <summary>The alien banners: id, name and its two featured Mythics (owner 2026-12-02: always two).</summary>
+        public static readonly (string Id, string Name, string First, string Second)[] AlienBanners =
+        {
+            ("alien_nebula_court", "Nebula Court", "alien_nebulisk", "alien_oculith"),
+            ("alien_swarm_season", "Swarm Season", "alien_swarmheart", "alien_voxorr"),
+            ("alien_time_fracture", "Time Fracture", "alien_paradox", "alien_ambercrypt"),
+            ("alien_quicksilver_tide", "Quicksilver Tide", "alien_mercurix", "alien_mobius"),
+        };
 
         /// <summary>The 10 Part banners (parts v2, owner rev 3f): id, name, synergy (its 3 Mythics are featured).</summary>
         public static readonly (string Id, string Name, string Synergy)[] PartBanners =

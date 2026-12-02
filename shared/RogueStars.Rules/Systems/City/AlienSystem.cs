@@ -78,7 +78,7 @@ namespace RogueStars.Rules.Systems
         {
             var def = content.AlienType(a.TypeId);
             var s = new StatBlock();
-            s.Add(new StatMod(StatId.Speed, def != null ? def.BaseSpeed : 0));
+            s.Add(new StatMod(StatId.Speed, def != null ? def.SpeedAt(a.Stars, content.Combat.SidekickActAt) : 0)); // per star for Oculith & co (owner 2026-12-02)
             foreach (var tid in a.Traits)
             {
                 var tr = content.AlienTrait(tid);

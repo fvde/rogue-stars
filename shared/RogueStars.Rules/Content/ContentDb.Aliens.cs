@@ -35,6 +35,15 @@ namespace RogueStars.Rules.Content
         public List<AlienSkillStep> ArchetypeSkills = new List<AlienSkillStep>();
         /// <summary>Charge per round (Combat.SidekickActAt = 100): 34 acts about every 3 rounds, 50 every 2.</summary>
         public double BaseSpeed;
+        /// <summary>
+        /// Optional rounds between its actions per star (1★ … 10★; owner 2026-12-02: Oculith every 6 → 4): its speed is
+        /// SidekickActAt / rounds at that star; null = <see cref="BaseSpeed"/> at every star.
+        /// </summary>
+        public double[] ActsEveryByStar;
+
+        /// <summary>Its speed at <paramref name="stars"/> (before traits).</summary>
+        public double SpeedAt(int stars, double actAt = 100) =>
+            ActsEveryByStar == null ? BaseSpeed : actAt / ActsEveryByStar[Math.Max(1, Math.Min(ActsEveryByStar.Length, stars)) - 1];
         /// <summary>Work power: percent production bonus at 1★ (stars raise it, AlienTuning.StarWorkPct).</summary>
         public double BaseWork;
     }
@@ -357,6 +366,62 @@ namespace RogueStars.Rules.Content
                     var t = Act(EffectKind.Summon, TargetKind.Self, AlienHit15[s]); t.Param = "sk_drone;max:" + max;
                     return new AbilityStep("Hatch a Drone that zaps for {v0}% ATK. Max " + max + (max == 1 ? " Drone." : " Drones."), t);
                 });
+            BuildBonusMythics();
+        }
+
+        // ---- the bonus Mythics (owner 2026-12-02): two per alien banner ------------------------------------------------------
+
+        /// <summary>Voxorr acts every 9 rounds, every 6 at 10★ (the War Horn: "every 3rd action, every 2nd at 10★").</summary>
+        public static readonly double[] VoxorrEvery = { 9, 9, 9, 9, 9, 9, 9, 9, 9, 6 };
+        /// <summary>Oculith acts every 6 rounds, 5 from 5★, 4 at 10★ (owner).</summary>
+        public static readonly double[] OculithEvery = { 6, 6, 6, 6, 5, 5, 5, 5, 5, 4 };
+        /// <summary>Ambercrypt acts every 4 rounds (owner).</summary>
+        public static readonly double[] AmbercryptEvery = { 4, 4, 4, 4, 4, 4, 4, 4, 4, 4 };
+        /// <summary>Paradox acts every 4 rounds, 3 from 5★, 2 at 10★ (its stars make it copy more often).</summary>
+        public static readonly double[] ParadoxEvery = { 4, 4, 4, 4, 3, 3, 3, 3, 3, 2 };
+        /// <summary>Möbius acts every 4 rounds (its heal is big).</summary>
+        public static readonly double[] MobiusEvery = { 4, 4, 4, 4, 4, 4, 4, 4, 4, 4 };
+        /// <summary>Mercurix's ATK per stack 5% → 10% (owner; small: tier stars only).</summary>
+        public static readonly int[] AlienAtk5To10 = { 5, 5, 6, 6, 7, 7, 8, 8, 8, 10 };
+        /// <summary>Ambercrypt: the hit becomes a shield of 50% → 100% of it (owner; tier stars 50 / 60 / 70 / 80 / 100).</summary>
+        public static readonly int[] AmberConvert50To100 = { 50, 55, 60, 65, 70, 75, 80, 85, 90, 100 };
+        /// <summary>Möbius heals 10% → 25% of max HP (owner; tier stars 10 / 13 / 16 / 20 / 25).</summary>
+        public static readonly int[] MobiusHeal10To25 = { 10, 12, 13, 15, 16, 18, 20, 22, 23, 25 };
+        public const int MercurixMaxStacks = 10;
+
+        private void BuildBonusMythics()
+        {
+            AlienSpecies("alien_voxorr", "Voxorr", Rarity.Mythic, 0, 1, "War Horn", "Sounds the horn: the worm unleashes its rage attack for free.",
+                new[] { SkillFamily.Combo, SkillFamily.Crit, SkillFamily.Counter },
+                s => { var t = Act(EffectKind.FreeRageAttack, TargetKind.Enemy); t.Param = "worm"; return new AbilityStep("The worm makes its rage attack for free.", t); },
+                VoxorrEvery);
+            AlienSpecies("alien_mercurix", "Mercurix", Rarity.Mythic, 50, 1, "Quicksilver", "Battle-long ATK for the worm, stack by stack.",
+                new[] { SkillFamily.Crit, SkillFamily.Combo, SkillFamily.Bleed },
+                s =>
+                {
+                    var t = new SkillTrigger { When = TriggerKind.OnAct, Effect = EffectKind.BuffStat, Target = TargetKind.Worm, Stat = new StatMod(StatId.Atk, 0, AlienAtk5To10[s]), Param = "stack:" + MercurixMaxStacks };
+                    return new AbilityStep("Give the worm +{b0}% ATK. Stacks up to " + MercurixMaxStacks + " times, lasts the battle.", t);
+                });
+            AlienSpecies("alien_oculith", "Oculith", Rarity.Mythic, 0, 1, "Maddening Gaze", "Turns an enemy's next attack on itself or its allies.",
+                new[] { SkillFamily.Counter, SkillFamily.AlienSynergy },
+                s => new AbilityStep("The front enemy's next attack hits itself or another enemy.", ActStatus(StatusId.Charm, 1)),
+                OculithEvery);
+            AlienSpecies("alien_paradox", "Paradox", Rarity.Mythic, 0, 1, "Paradox", "Copies the last alien action.",
+                new[] { SkillFamily.Time, SkillFamily.AlienSynergy },
+                s => { var t = Act(EffectKind.AllyAction, TargetKind.Self); t.Param = "last"; return new AbilityStep("Copy the last action another alien took.", t); },
+                ParadoxEvery);
+            AlienSpecies("alien_ambercrypt", "Ambercrypt", Rarity.Mythic, 0, 1, "Amber Shell", "Turns the next enemy attack into a shield.",
+                new[] { SkillFamily.Counter },
+                s =>
+                {
+                    var t = Act(EffectKind.Guard, TargetKind.Worm, 100); t.Param = "convert:" + AmberConvert50To100[s];
+                    return new AbilityStep("The next enemy attack on the worm is turned into a shield of " + AmberConvert50To100[s] + "% of its damage.", t);
+                },
+                AmbercryptEvery);
+            AlienSpecies("alien_mobius", "Möbius", Rarity.Mythic, 0, 1, "Endless Loop", "Heals the worm by a big share of its life.",
+                new[] { SkillFamily.AlienSynergy, SkillFamily.Counter },
+                s => new AbilityStep("Heal the worm {v0}% of max HP.", Act(EffectKind.Heal, TargetKind.Worm, MobiusHeal10To25[s])),
+                MobiusEvery);
         }
 
         private static AbilityStep WormBuffStep(StatId stat, int points, string what)
@@ -366,7 +431,7 @@ namespace RogueStars.Rules.Content
         }
 
         private void AlienSpecies(string id, string name, Rarity rarity, double speed, double workFactor, string ability, string description,
-            SkillFamily[] synergies, Func<int, AbilityStep> step)
+            SkillFamily[] synergies, Func<int, AbilityStep> step, double[] actsEvery = null)
         {
             var a = new AlienTypeDef
             {
@@ -374,6 +439,8 @@ namespace RogueStars.Rules.Content
                 BaseSpeed = speed, BaseWork = AlienBaseWork[(int)rarity] * workFactor,
             };
             a.Synergies.AddRange(synergies);
+            a.ActsEveryByStar = actsEvery;
+            if (actsEvery != null) a.BaseSpeed = Combat.SidekickActAt / actsEvery[0];
             string prev = null;
             for (int star = 1; star <= 10; star++)
             {

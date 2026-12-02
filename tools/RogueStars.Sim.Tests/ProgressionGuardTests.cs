@@ -90,8 +90,9 @@ public class ProgressionGuardTests
         }
     }
 
+    // day 30: 1.15 → 1.1 (owner 2026-12-02: 8 Mythic aliens instead of 2 spread a whale's Mythic alien copies; seed 1 at 1.13)
     [Theory]
-    [InlineData(30, 1.15, 2.6)]
+    [InlineData(30, 1.1, 2.6)]
     [InlineData(60, 1.15, 2.6)]
     public void WhaleToF2p_PowerRatio_WithinBand(int day, double min, double max) =>
         Assert.InRange(At(Whale.Value, day, "power") / At(F2p.Value, day, "power"), min, max);

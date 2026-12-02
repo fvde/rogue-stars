@@ -431,7 +431,7 @@ namespace RogueStars.Client.UiKit
         public static string AlienKey(string alienTypeId) => AlienFolder + "/" + alienTypeId;
 
         /// <summary>
-        /// Every alien species' art key (aliens pass: 20 species; the art generator's list). All 20 have art since the 2026-11-26 import (aliens3); a missing file
+        /// Every alien species' art key (26 species: the 20 of the aliens pass and the 6 bonus Mythics of 2026-12-02). All have art; a missing file
         /// still draws the critter of the synergy's colour.
         /// </summary>
         public static readonly string[] AlienKeys =
@@ -440,6 +440,9 @@ namespace RogueStars.Client.UiKit
             "Art/Aliens/alien_shiverpup", "Art/Aliens/alien_emberkit", "Art/Aliens/alien_frostmite", "Art/Aliens/alien_sporeling", "Art/Aliens/alien_clackclaw",
             "Art/Aliens/alien_whirrbit", "Art/Aliens/alien_arcwhisk", "Art/Aliens/alien_voidmaw", "Art/Aliens/alien_thornqueen", "Art/Aliens/alien_gravitoad",
             "Art/Aliens/alien_chronoslug", "Art/Aliens/alien_solarch", "Art/Aliens/alien_tidecaller", "Art/Aliens/alien_nebulisk", "Art/Aliens/alien_swarmheart",
+            // the bonus Mythics (owner 2026-12-02)
+            "Art/Aliens/alien_voxorr", "Art/Aliens/alien_mercurix", "Art/Aliens/alien_oculith", "Art/Aliens/alien_paradox", "Art/Aliens/alien_ambercrypt",
+            "Art/Aliens/alien_mobius",
         };
 
         /// <summary>Battle status icons: <c>Art/Status/&lt;key&gt;</c> (<see cref="StatusKey"/>; plus <c>guard</c> for the guard chip).</summary>

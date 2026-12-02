@@ -22,6 +22,13 @@ public class AlienAbilityTests
     public static readonly Dictionary<string, string[]> TierCards = new()
     {
         ["alien_blorp"] = Hits("Hit", "Bleed", 15, 17, 19, 22, 25, 1, 1, 2, 2, 3),
+        // the bonus Mythics (owner 2026-12-02)
+        ["alien_voxorr"] = Enumerable.Repeat("The worm makes its rage attack for free.", 5).ToArray(),
+        ["alien_mercurix"] = new[] { 5, 6, 7, 8, 10 }.Select(v => $"Give the worm +{v}% ATK. Stacks up to 10 times, lasts the battle.").ToArray(),
+        ["alien_oculith"] = Enumerable.Repeat("The front enemy's next attack hits itself or another enemy.", 5).ToArray(),
+        ["alien_paradox"] = Enumerable.Repeat("Copy the last action another alien took.", 5).ToArray(),
+        ["alien_ambercrypt"] = new[] { 50, 60, 70, 80, 100 }.Select(v => $"The next enemy attack on the worm is turned into a shield of {v}% of its damage.").ToArray(),
+        ["alien_mobius"] = new[] { 10, 13, 16, 20, 25 }.Select(v => $"Heal the worm {v}% of max HP.").ToArray(),
         ["alien_mossling"] = Hits("Hit", "Radiation", 15, 17, 19, 22, 25, 2, 2, 3, 3, 4),
         ["alien_glimmerfly"] = Hits("Zap", "Shock", 15, 17, 19, 22, 25, 1, 1, 2, 2, 3),
         ["alien_shiverpup"] = Hits("Bite", "Chill", 15, 17, 19, 22, 25, 1, 1, 2, 2, 3),
@@ -78,9 +85,18 @@ public class AlienAbilityTests
     [Fact]
     public void TierStarsChangeTheCard_SmallRangesHoldBetween_WideRangesGrowEveryStar()
     {
-        var small = new HashSet<string> { "alien_sporeling", "alien_clackclaw", "alien_whirrbit", "alien_thornqueen", "alien_tidecaller", "alien_nebulisk" };
+        var small = new HashSet<string> { "alien_sporeling", "alien_clackclaw", "alien_whirrbit", "alien_thornqueen", "alien_tidecaller", "alien_nebulisk", "alien_mercurix" };
+        // owner 2026-12-02: their stars make them act more often (AlienTypeDef.ActsEveryByStar), the card stays
+        var byFrequency = new HashSet<string> { "alien_voxorr", "alien_oculith", "alien_paradox" };
         foreach (var sp in C.AlienTypes.Keys)
         {
+            if (byFrequency.Contains(sp))
+            {
+                var every = C.AlienType(sp)!.ActsEveryByStar!;
+                Assert.True(every[9] < every[0], sp + " acts more often at 10★");
+                for (int i = 1; i < 10; i++) Assert.True(every[i] <= every[i - 1], sp + " never acts less often with a star");
+                continue;
+            }
             var cards = Enumerable.Range(1, 10).Select(s => Card(sp, s)).ToList();
             for (int star = 2; star <= 10; star++)
             {

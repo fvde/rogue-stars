@@ -11,11 +11,11 @@ public class AlienTests
 
     /// <summary>Aliens pass: 20 species (7 C · 5 R · 4 E · 2 L · 2 M), one ability step per star, species-fitted trait pools.</summary>
     [Fact]
-    public void Content_TwentySpecies_OneAbilityStepPerStar_AndFittedTraitPools()
+    public void Content_TwentySixSpecies_OneAbilityStepPerStar()
     {
         var c = TestHelpers.Engine().Content;
-        Assert.Equal(20, c.AlienTypes.Count);
-        Assert.Equal(new[] { 7, 5, 4, 2, 2 }, Enumerable.Range(0, 5).Select(r => c.AlienTypes.Values.Count(a => (int)a.Rarity == r)));
+        Assert.Equal(26, c.AlienTypes.Count); // + the six bonus Mythics (owner 2026-12-02)
+        Assert.Equal(new[] { 7, 5, 4, 2, 8 }, Enumerable.Range(0, 5).Select(r => c.AlienTypes.Values.Count(a => (int)a.Rarity == r)));
         Assert.Equal(Rarity.Common, c.AlienType("alien_emberkit")!.Rarity);
         foreach (var id in new[] { "alien_shiverpup", "alien_arcwhisk", "alien_chronoslug", "alien_swarmheart" }) Assert.NotNull(c.AlienType(id));
         foreach (var a in c.AlienTypes.Values)

@@ -375,6 +375,8 @@ namespace RogueStars.Rules.Systems
         public readonly List<int> Guards = new List<int>();
         /// <summary>Guard (aliens pass): the next GuardHits attack hits taken deal GuardPct % less (GuardBy = the guarding sidekick).</summary>
         public double GuardPct;
+        /// <summary>Ambercrypt's guard: this % of the stopped hit becomes a shield (0 = a plain guard).</summary>
+        public double GuardConvertPct;
         public int GuardHits, GuardBy = -1;
 
         // ---- per-battle counters for conditions and timing (skill redesign) ----
@@ -424,6 +426,8 @@ namespace RogueStars.Rules.Systems
     {
         private readonly BattleSetup _setup;
         private readonly ContentDb C;
+        /// <summary>The sidekick that acted last per side, copiers excepted (Paradox).</summary>
+        private readonly Dictionary<BattleSide, Fighter> _lastKick = new Dictionary<BattleSide, Fighter>();
         private readonly BattleTuning T;
         private readonly Rng R;
         private readonly List<Fighter> F = new List<Fighter>();
@@ -958,9 +962,15 @@ namespace RogueStars.Rules.Systems
             if (!f.Alive || Over) return;
             f.ActCount++;
             string ability = null;
+            bool copier = false;
             foreach (var sk in f.Skills)
                 foreach (var t in sk.Triggers)
+                {
                     if (ability == null && t.When == TriggerKind.OnAct) ability = sk.Id;
+                    if (t.When == TriggerKind.OnAct && t.Effect == EffectKind.AllyAction && HasToken(t.Param, "last")) copier = true;
+                }
+            // Paradox (owner 2026-12-02) copies the last action another alien took: remember who acted last (never a copier)
+            if (!copier && f.Role != CombatRole.Summon) _lastKick[f.Side] = f;
             var e = Log(BattleAction.SidekickAct, f, f, 0);
             if (e != null) { e.SkillId = ability; e.Stacks = extra ? 1 : 0; }
             f.SidekickHitThisAct = false; f.SidekickHitTarget = -1;
@@ -1129,6 +1139,8 @@ namespace RogueStars.Rules.Systems
         {
             var options = new List<Fighter>();
             foreach (var o in F) if (o.Side == f.Side && o != f && o.Alive && o.Targetable) options.Add(o);
+            // a charmed enemy (Oculith, owner 2026-12-02) may hit itself as well as another enemy; the player side never hits itself
+            if (f.Side != BattleSide.Player) options.Add(f);
             return options.Count == 0 ? null : options[R.Range(0, options.Count)];
         }
 
@@ -1309,10 +1321,16 @@ namespace RogueStars.Rules.Systems
                     DealDamage(def, att, prevented * def.Rules.GuardReflectPct / 100.0 * CombatMath.DamageReductionFactor(att.S(StatId.DamageReduction), T) * TakenMultiplier(att),
                         false, BattleAction.Skill, false, StatusId.None, null);
                 dmg -= prevented;
+                if (def.GuardConvertPct > 0 && prevented > 0)
+                {
+                    double sh = prevented * def.GuardConvertPct / 100.0;
+                    def.Shield += sh;
+                    var se = Log(BattleAction.Shield, def.GuardBy >= 0 && def.GuardBy < F.Count ? F[def.GuardBy] : def, def, sh);
+                }
                 def.GuardHits--;
                 var gl = Log(BattleAction.Guarded, def.GuardBy >= 0 && def.GuardBy < F.Count ? F[def.GuardBy] : def, def, prevented);
                 if (gl != null) gl.Stacks = def.GuardHits;
-                if (def.GuardHits <= 0) { def.GuardPct = 0; def.GuardBy = -1; }
+                if (def.GuardHits <= 0) { def.GuardPct = 0; def.GuardBy = -1; def.GuardConvertPct = 0; }
                 Fire(def, TriggerKind.OnBlock, att, StatusId.None, prevented);
                 if (Over || !def.Alive || !att.Alive) return 0;
             }
@@ -2353,8 +2371,13 @@ namespace RogueStars.Rules.Systems
                     // Stacks extra sidekick actions, round-robin over the side's sidekicks (a lone sidekick acts several times); "all": each acts;
                     // "others" (Tidecaller): another sidekick than the owner, rotating with the owner's actions. Capped per round (ReserveExtra).
                     var kicks = new List<Fighter>();
-                    bool others = HasToken(t.Param, "others"), drones = HasToken(t.Param, "drones");
-                    foreach (var o in F) if (o.Side == owner.Side && o.Alive && o.Sidekick && !(others && o == owner) && (!drones || o.Role == CombatRole.Summon)) kicks.Add(o);
+                    bool others = HasToken(t.Param, "others"), drones = HasToken(t.Param, "drones"), lastOne = HasToken(t.Param, "last");
+                    if (lastOne)
+                    {
+                        // Paradox: the alien that acted last (not the copier) acts once more
+                        if (_lastKick.TryGetValue(owner.Side, out var lk) && lk != null && lk != owner && lk.Alive) kicks.Add(lk);
+                    }
+                    else foreach (var o in F) if (o.Side == owner.Side && o.Alive && o.Sidekick && !(others && o == owner) && (!drones || o.Role == CombatRole.Summon)) kicks.Add(o);
                     if (kicks.Count == 0) break;
                     bool all = HasToken(t.Param, "all") || drones;
                     double joinCharge = ParamNumber(t.Param, "charge"); // Symbiote: each ally that joins loses 50 charge
@@ -2382,7 +2405,10 @@ namespace RogueStars.Rules.Systems
                         Fighter by = owner;
                         if (HasToken(t.Param, "kick")) { by = null; foreach (var o in F) if (o.Side == owner.Side && o.Alive && o.Sidekick) { by = o; break; } }
                         if (by == null) continue;
-                        tg.GuardPct = Math.Min(at.GuardCapPct, t.Value * (owner.Sidekick && owner.Bulwark ? 1 + at.BulwarkPct / 100.0 : 1));
+                        // "convert:N" (Ambercrypt, owner 2026-12-02): the whole hit is stopped and N % of it becomes a shield
+                        double convert = ParamNumber(t.Param, "convert");
+                        tg.GuardConvertPct = convert;
+                        tg.GuardPct = convert > 0 ? 100 : Math.Min(at.GuardCapPct, t.Value * (owner.Sidekick && owner.Bulwark ? 1 + at.BulwarkPct / 100.0 : 1));
                         tg.GuardHits = Math.Max(1, (int)ParamNumber(t.Param, "hits")); // Lingering no longer adds a hit (owner 2026-12-02)
                         tg.GuardBy = by.Index;
                         var e = Log(BattleAction.Guard, owner, tg, tg.GuardPct);
