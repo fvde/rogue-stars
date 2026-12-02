@@ -75,15 +75,9 @@ public static class FeatureEndpoints
     {
         var g = v1.MapGroup("/invasions");
         g.MapGet("", async (InvasionService inv, CancellationToken ct) => Results.Ok(new { ok = true, invasions = await inv.ActiveAsync(ct) }));
-        g.MapPost("/{invasionId}/join", async (HttpContext http, string invasionId, InvasionService inv, CancellationToken ct) =>
-        {
-            var group = await inv.JoinAsync(http.PlayerId(), invasionId, ct);
-            return Results.Ok(new { ok = true, groupId = group.Id, members = group.Members.Count });
-        });
-        g.MapPost("/{invasionId}/attack", async (HttpContext http, string invasionId, AttackRequest? req, InvasionService inv, CancellationToken ct) =>
-            Results.Json(await inv.AttackAsync(http.PlayerId(), invasionId, req ?? new AttackRequest(null), ct), StateJson.Wire));
-        g.MapGet("/{invasionId}/group", async (HttpContext http, string invasionId, InvasionService inv, CancellationToken ct) =>
-            Results.Json(await inv.GroupStatusAsync(http.PlayerId(), invasionId, ct), StateJson.Wire));
+        // Invasions v2: attempts are runs (RunStart Mode = Invasion); their scores arrive through the command pipeline
+        g.MapGet("/{invasionId}/bracket", async (HttpContext http, string invasionId, InvasionService inv, CancellationToken ct) =>
+            Results.Json(await inv.BracketStatusAsync(http.PlayerId(), invasionId, ct), StateJson.Wire));
     }
 
     public static void MapInternal(WebApplication app)

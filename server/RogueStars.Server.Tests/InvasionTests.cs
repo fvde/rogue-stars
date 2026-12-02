@@ -18,109 +18,60 @@ public class InvasionTests : IDisposable
         Assert.Equal(200, (int)resp.StatusCode);
     }
 
-    [Fact]
-    public async Task Players_AreBatchedIntoGroupsOf20()
+    private InvasionService Invasions => _app.Service<InvasionService>();
+
+    private async Task<string> GuildOf(PlayerClient leader, string name, params PlayerClient[] members)
     {
-        await CreateInvasion("inv1", 500);
-        var groups = new Dictionary<string, int>();
-        for (int i = 0; i < 25; i++)
-        {
-            var p = await _app.PlayerAsync("p" + i);
-            var (s, body) = await p.PostAsync("/v1/invasions/inv1/join");
-            Assert.Equal(200, s);
-            var gid = body.GetProperty("groupId").GetString()!;
-            groups[gid] = groups.GetValueOrDefault(gid) + 1;
-        }
-        Assert.Equal(20, groups["inv1_0"]);
-        Assert.Equal(5, groups["inv1_1"]);
+        var (_, guild) = await leader.PostAsync("/v1/guilds", new { name });
+        string id = guild.GetProperty("guild").GetProperty("id").GetString()!;
+        foreach (var m in members) Assert.Equal(200, (await m.PostAsync($"/v1/guilds/{id}/join")).Status);
+        return id;
     }
 
+    /// <summary>Invasions v2: an attempt's score counts for the player, the guild's progress and the guild's bracket of 6.</summary>
     [Fact]
-    public async Task Attack_RecordsDamage_GuildContribution_AndResolveAppliesOutcomes()
+    public async Task Scores_GoToTheGuildBracket_AndTheEndPaysRankChests()
     {
         await CreateInvasion("inv2", 1500);
-        var players = new List<PlayerClient>();
-        for (int i = 0; i < 22; i++) players.Add(await _app.PlayerAsync("q" + i));
+        string occ = (await Invasions.GetAsync("inv2", default)).OccurrenceId;
+        var a = await _app.PlayerAsync("a"); var b = await _app.PlayerAsync("b"); var c = await _app.PlayerAsync("c");
+        var solo = await _app.PlayerAsync("solo");
+        string g1 = await GuildOf(a, "Defenders", b);
+        string g2 = await GuildOf(c, "Raiders");
+        await Invasions.RecordScoreAsync(a.PlayerId, occ, 100, default);
+        await Invasions.RecordScoreAsync(b.PlayerId, occ, 40, default);
+        await Invasions.RecordScoreAsync(c.PlayerId, occ, 200, default);
+        await Invasions.RecordScoreAsync(solo.PlayerId, occ, 100, default); // no guild: its own score only
 
-        // Group 0 (first 20): only 2 attack -> 2 * 1000 < 20 * 1500 -> overrun.
-        // Group 1 (last 2): both attack twice -> 4000 >= 2 * 1500 -> repelled.
-        foreach (var p in players) await p.PostAsync("/v1/invasions/inv2/join");
-        var guildLeader = players[0];
-        var (_, guild) = await guildLeader.PostAsync("/v1/guilds", new { name = "Defenders" });
-        string guildId = guild.GetProperty("guild").GetProperty("id").GetString()!;
-
-        var (s, atk) = await players[0].PostAsync("/v1/invasions/inv2/attack");
+        var (s, status) = await a.GetAsync("/v1/invasions/inv2/bracket");
         Assert.Equal(200, s);
-        Assert.Equal(1000, atk.GetProperty("damage").GetInt64());
-        Assert.Equal(30_000, atk.GetProperty("groupHp").GetInt64());
-        await players[1].PostAsync("/v1/invasions/inv2/attack");
-        _app.Battles.Damage = 3000;
-        await players[1].PostAsync("/v1/invasions/inv2/attack");
-        _app.Battles.Damage = 1000;
-        for (int r = 0; r < 2; r++)
-        {
-            await players[20].PostAsync("/v1/invasions/inv2/attack");
-            await players[21].PostAsync("/v1/invasions/inv2/attack");
-        }
-
-        var (_, contributions) = await guildLeader.GetAsync($"/v1/guilds/{guildId}/contributions");
-        Assert.Equal(1000, contributions.GetProperty("contributions").GetProperty("total").GetInt64());
-
-        // Real InvasionRecordDamage: attempts consumed and contribution recorded in the rules state.
-        Assert.Equal(2, await players[1].CounterAsync("invasion_attempts_used"));
-        Assert.Equal(4000, await players[1].CounterAsync("invasion_damage"));
-        Assert.True(await players[0].CounterAsync("guild_contribution") > 0); // real GuildSetMembership + score
-
-        var (_, status) = await players[20].GetAsync("/v1/invasions/inv2/group");
-        Assert.Equal(4000, status.GetProperty("groupDamage").GetInt64());
-
-        // Not ended yet: resolve job does nothing.
-        var early = await PlayerClient.Read(await _app.JobClient().PostAsync("/internal/jobs/invasion-resolve", null));
-        Assert.Empty(early.GetProperty("result").EnumerateArray());
+        Assert.Equal(100, status.GetProperty("score").GetInt64());
+        var standings = status.GetProperty("bracket").EnumerateArray().ToList();
+        Assert.Equal(2, standings.Count); // similar power: the same bracket
+        Assert.Equal(g2, standings[0].GetProperty("guildId").GetString());
+        Assert.Equal(140, standings[1].GetProperty("score").GetInt64());
+        Assert.True(standings[1].GetProperty("mine").GetBoolean());
+        var contributions = (await a.GetAsync($"/v1/guilds/{g1}/contributions")).Body.GetProperty("contributions");
+        Assert.Equal(140, contributions.GetProperty("total").GetInt64());
 
         _app.Time.Advance(TimeSpan.FromHours(2));
-        var resp = await _app.JobClient().PostAsync("/internal/jobs/invasion-resolve", null);
-        var report = (await PlayerClient.Read(resp)).GetProperty("result")[0];
+        var report = (await PlayerClient.Read(await _app.JobClient().PostAsync("/internal/jobs/invasion-resolve", null))).GetProperty("result")[0];
         Assert.True(report.GetProperty("resolved").GetBoolean());
-        Assert.Equal(22, report.GetProperty("applied").GetInt32());
-
-        // Real LiveOpsApplyOutcome: lasting modifiers of the content invasion (rust_swarm) for the group outcome.
-        static List<string> InvMods(List<System.Text.Json.JsonElement> mods) => mods
-            .Where(m => m.GetProperty("source").GetString() == "invasion:rust_swarm")
-            .Select(m => m.GetProperty("target").GetString() + "x" + m.GetProperty("multiplier").GetDouble().ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)).ToList();
-        Assert.Equal(new[] { "production:orex0.667" }, InvMods(await players[1].ModifiersAsync()));
-        Assert.Equal(1, await players[1].CounterAsync("invasion_top_contributor"));
-        Assert.Single(await players[1].MailsAsync("Invasion top contributor"));
-        Assert.Equal(new[] { "production:orex1.5", "run_reward:orex1.5" }, InvMods(await players[20].ModifiersAsync()));
-        Assert.Equal(1, await players[20].CounterAsync("invasions_repelled"));
-        Assert.Single(await players[21].MailsAsync("Invasion top contributor"));
-        // Non-attackers get the outcome but no top-contributor mail.
-        Assert.Equal(new[] { "production:orex0.667" }, InvMods(await players[10].ModifiersAsync()));
-        Assert.Empty(await players[10].MailsAsync("Invasion top contributor"));
-
-        // Idempotent re-run.
-        var again = await PlayerClient.Read(await _app.JobClient().PostAsync("/internal/jobs/invasion-resolve", null));
-        Assert.Empty(again.GetProperty("result").EnumerateArray());
-        Assert.Equal(1, await players[1].CounterAsync("invasion_top_contributor"));
-        Assert.Single(InvMods(await players[1].ModifiersAsync()));
-        var inv = await _app.Service<IDocStore>().GetAsync<Invasion>(Collections.Invasions, "inv2");
-        Assert.True(inv!.Value.Resolved);
-
-        // Attacks after the end are rejected.
-        Assert.Equal(409, (await players[0].PostAsync("/v1/invasions/inv2/attack")).Status);
+        Assert.Single(await c.MailsAsync("Invasion: guild rank 1"));
+        Assert.Single(await a.MailsAsync("Invasion: guild rank 2"));
+        Assert.Single(await b.MailsAsync("Invasion: guild rank 2"));
+        Assert.Empty(await solo.MailsAsync("Invasion: guild rank 1"));
+        // resumable: a second run pays nothing twice
+        await _app.JobClient().PostAsync("/internal/jobs/invasion-resolve", null);
+        Assert.Single(await a.MailsAsync("Invasion: guild rank 2"));
     }
 
     [Fact]
-    public async Task Resolve_WithoutOutcomeCommand_KeepsInvasionPending()
+    public void Brackets_AreBandsOfSimilarPower()
     {
-        _app.DisableHook("InvasionOutcome");
-        await CreateInvasion("inv3", 10);
-        var p = await _app.PlayerAsync("solo");
-        await p.PostAsync("/v1/invasions/inv3/attack");
-        _app.Time.Advance(TimeSpan.FromHours(2));
-        var report = (await PlayerClient.Read(await _app.JobClient().PostAsync("/internal/jobs/invasion-resolve", null))).GetProperty("result")[0];
-        Assert.False(report.GetProperty("resolved").GetBoolean());
-        Assert.Equal(1, report.GetProperty("pending").GetInt32());
+        Assert.Equal(0, InvasionService.BandOf(500, 1.5));
+        Assert.Equal(InvasionService.BandOf(8_000, 1.5), InvasionService.BandOf(9_500, 1.5));
+        Assert.NotEqual(InvasionService.BandOf(10_000, 1.5), InvasionService.BandOf(40_000, 1.5));
     }
 
     /// <summary>Moves the clock into the next weekly Gloop Tide occurrence of the rules calendar (Saturday 01:00 UTC).</summary>
@@ -156,15 +107,9 @@ public class InvasionTests : IDisposable
         Assert.Empty(job.GetProperty("created").EnumerateArray());
         Assert.Equal(key, job.GetProperty("active")[0].GetString());
 
-        // Attacks are recorded in the player state under the rules occurrence id; the outcome uses it too.
-        var (st, _) = await p.PostAsync($"/v1/invasions/{key}/attack");
-        Assert.Equal(200, st);
-        var contributions = (await p.StateAsync()).GetProperty("liveOps").GetProperty("contributions");
-        Assert.Equal(1000, contributions.GetProperty(occ).GetProperty("damage").GetInt64());
-        _app.Time.Advance(TimeSpan.FromDays(2));
-        await _app.JobClient().PostAsync("/internal/jobs/invasion-resolve", null);
-        var applied = (await p.StateAsync()).GetProperty("liveOps").GetProperty("appliedOutcomes").EnumerateArray().Select(x => x.GetString()).ToList();
-        Assert.Contains(occ, applied);
+        // invasions v2: a score is found by the rules occurrence id
+        await Invasions.RecordScoreAsync(p.PlayerId, occ, 60, default);
+        Assert.Equal(60, (await p.GetAsync($"/v1/invasions/{key}/bracket")).Body.GetProperty("score").GetInt64());
     }
 
     [Fact]

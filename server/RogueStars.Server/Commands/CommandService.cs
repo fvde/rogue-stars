@@ -112,9 +112,23 @@ public sealed class CommandCatalog(GameEngine engine, IOptions<ServerOptions> op
 /// Version conflicts with concurrent writers are retried on fresh state unless the caller pinned a version.
 /// </summary>
 public sealed class CommandService(GameEngine engine, IPlayerStore store, Clock clock, IOptions<ServerOptions> options,
-    BattleAuditService battles, ILogger<CommandService> log)
+    BattleAuditService battles, IServiceProvider services, ILogger<CommandService> log)
 {
     private const int MaxAttempts = 8;
+
+    /// <summary>
+    /// Server work a saved command's events ask for. Invasions v2: an attempt that ended alive ("invasion_score": invasion,
+    /// occurrence, score, …) counts for the player's guild and its bracket. Never fails the player's command.
+    /// </summary>
+    private async Task AfterEventsAsync(string playerId, List<GameEvent> events, CancellationToken ct)
+    {
+        foreach (var e in events)
+        {
+            if (e.Type != "invasion_score" || e.Args.Count < 3 || !long.TryParse(e.Args[2], out long score)) continue;
+            try { await services.GetRequiredService<RogueStars.Server.Invasions.InvasionService>().RecordScoreAsync(playerId, e.Args[1], score, ct); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { log.LogError(ex, "Invasion score of {PlayerId} not recorded", playerId); }
+        }
+    }
 
     /// <summary>
     /// Executes a command. <paramref name="localFirst"/>: the client already applied it locally; the command runs at the
@@ -174,6 +188,7 @@ public sealed class CommandService(GameEngine engine, IPlayerStore store, Clock 
                     try { await battles.RecordAsync(playerId, checks, now, ct); }
                     catch (Exception ex) when (ex is not OperationCanceledException) { log.LogError(ex, "Battle audit for {PlayerId} not recorded", playerId); }
                 }
+                await AfterEventsAsync(playerId, result.Events, ct);
                 var reply = Reply(response, state, localFirst);
                 // Dev servers, and the owner's allowlisted players anywhere (DevTools:AllowedPlayerIds): the developer sees checks.
                 if (checks.Count > 0 && (battles.Options.ReportToClient || options.Value.DevTools.IsAllowed(playerId)))

@@ -76,22 +76,20 @@ public class ServerFlowTests : IDisposable
         Assert.Equal("hello", chat[0].GetProperty("text").GetString());
         Assert.Equal(2, (await a.GetAsync("/v1/guilds/mine")).Body.GetProperty("guild").GetProperty("members").GetArrayLength());
 
-        // Invasion: create, attack (guild contribution), resolve job.
+        // Invasion: create, two attempt scores (guild bracket), resolve job (invasions v2).
         long now = _app.Time.GetUtcNow().ToUnixTimeMilliseconds();
         var created = await _app.JobClient().PostAsJsonAsync("/internal/invasions",
             new { id = "fs-inv", name = "Rust Swarm", typeId = "rust_swarm", startsMs = now - 1000, endsMs = now + 3_600_000, hpPerMember = 500 });
         Assert.Equal(200, (int)created.StatusCode);
-        var (atkStatus, atk) = await a.PostAsync("/v1/invasions/fs-inv/attack", new { requestId = "atk-1" });
-        Assert.Equal(200, atkStatus);
-        Assert.Equal(1000, atk.GetProperty("damage").GetInt64());
-        await b.PostAsync("/v1/invasions/fs-inv/attack", new { requestId = "atk-2" });
+        var invasions = _app.Service<RogueStars.Server.Invasions.InvasionService>();
+        string occ = (await invasions.GetAsync("fs-inv", default)).OccurrenceId;
+        await invasions.RecordScoreAsync(a.PlayerId, occ, 100, default);
+        await invasions.RecordScoreAsync(b.PlayerId, occ, 40, default);
         var contributions = (await a.GetAsync($"/v1/guilds/{guildId}/contributions")).Body.GetProperty("contributions");
-        Assert.Equal(2000, contributions.GetProperty("total").GetInt64());
+        Assert.Equal(140, contributions.GetProperty("total").GetInt64());
         _app.Time.Advance(TimeSpan.FromHours(2));
         var resolve = await PlayerClient.Read(await _app.JobClient().PostAsync("/internal/jobs/invasion-resolve", null));
         Assert.True(resolve.GetProperty("ok").GetBoolean());
-        var group = (await a.GetAsync("/v1/invasions/fs-inv/group")).Body;
-        Assert.Equal("repelled", group.GetProperty("outcome").GetString());
         Assert.Equal(System.Net.HttpStatusCode.OK, (await _app.JobClient().PostAsync("/internal/jobs/daily-reset", null)).StatusCode);
     }
 }

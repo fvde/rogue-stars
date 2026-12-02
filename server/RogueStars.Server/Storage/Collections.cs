@@ -18,6 +18,9 @@ public static class Collections
     public const string InvasionGroups = "invasion_groups";    // {invasionId}_{n}
     public const string InvasionCursors = "invasion_cursors";  // {invasionId}
     public const string InvasionPlayers = "invasion_players";  // {invasionId}_{playerId}
+    public const string InvasionBrackets = "invasion_brackets";        // {invasionId}_b{band}_{n}: 6 guilds of similar power
+    public const string InvasionBracketCursors = "invasion_bracket_cursors"; // {invasionId}_b{band}
+    public const string InvasionGuilds = "invasion_guilds";            // {invasionId}_{guildId}: the guild's bracket
     public const string IapReceipts = "iap_receipts";          // {sha256(purchaseToken)}
     public const string AdEvents = "ad_events";                // {sha256(eventId)}
     public const string AdCredits = "ad_credits";              // {playerId}

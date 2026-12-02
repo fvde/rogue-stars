@@ -35,6 +35,20 @@ namespace RogueStars.Rules.Content
         public int[] CommonPicks = { 3, 0, 0 }, LegendaryPicks = { 0, 2, 0 }, MythicPicks = { 0, 0, 1 };
         /// <summary>Regular enemies in battle 1.</summary>
         public int Battle1Enemies = 3;
+        /// <summary>Guild brackets (server): this many guilds of similar total power compete per invasion.</summary>
+        public int BracketSize = 6;
+        /// <summary>A bracket's guilds are within this power ratio of each other (bands of ×1.5 total power).</summary>
+        public double BracketPowerBand = 1.5;
+        /// <summary>Guild chest by rank in the bracket (1st … 6th), mailed to every member who scored.</summary>
+        public List<List<Core.Reward>> GuildRankRewards = new List<List<Core.Reward>>
+        {
+            new List<Core.Reward> { Core.Reward.Cur(Core.Currencies.Diamonds, 300), Core.Reward.Cur(Core.Currencies.PartTokens, 5) },
+            new List<Core.Reward> { Core.Reward.Cur(Core.Currencies.Diamonds, 200), Core.Reward.Cur(Core.Currencies.PartTokens, 4) },
+            new List<Core.Reward> { Core.Reward.Cur(Core.Currencies.Diamonds, 150), Core.Reward.Cur(Core.Currencies.PartTokens, 3) },
+            new List<Core.Reward> { Core.Reward.Cur(Core.Currencies.Diamonds, 100), Core.Reward.Cur(Core.Currencies.PartTokens, 2) },
+            new List<Core.Reward> { Core.Reward.Cur(Core.Currencies.Diamonds, 60), Core.Reward.Cur(Core.Currencies.PartTokens, 1) },
+            new List<Core.Reward> { Core.Reward.Cur(Core.Currencies.Diamonds, 30), Core.Reward.Cur(Core.Currencies.PartTokens, 1) },
+        };
     }
 
     public sealed partial class ContentDb

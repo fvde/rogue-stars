@@ -62,10 +62,6 @@ public class BattleSimulatorResolverTests : IDisposable
             new { id = "realinv", name = "X", typeId = "no_such_type", startsMs = now - 1000, endsMs = now + 3_600_000 })).StatusCode);
         Assert.Equal(200, (int)(await _app.JobClient().PostAsJsonAsync("/internal/invasions",
             new { id = "realinv", name = "Gloop", typeId = "gloop_tide", startsMs = now - 1000, endsMs = now + 3_600_000 })).StatusCode);
-        var (s2, atk) = await a.PostAsync("/v1/invasions/realinv/attack");
-        Assert.Equal(200, s2);
-        long dmg = atk.GetProperty("damage").GetInt64();
-        Assert.True(dmg > 0);
-        Assert.Equal(dmg, await a.CounterAsync("invasion_damage"));
+        // invasions v2: attempts are runs played through the command pipeline (InvasionTests), no server-side attack
     }
 }
