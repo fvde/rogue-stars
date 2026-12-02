@@ -1313,11 +1313,12 @@ namespace RogueStars.Client.World
                 if (loopBoss)
                 {
                     RunBoard.Centre(run.Tiles, out double cx, out double cy);
-                    bossGo.transform.localScale = Vector3.one * LoopBossScale;
+                    float bossScale = Globe ? GlobeLoopBossScale(run, (float)cx, (float)cy) : LoopBossScale;
+                    bossGo.transform.localScale = Vector3.one * bossScale;
                     ring.enabled = false; // it stands on the ground inside the loop, not on a tile
                     // its body's middle on the loop's middle (the body hovers HoverLift + its height above its feet)
                     BossFocus = Cell((float)cx, (float)cy);
-                    PlaceBoss(BossFocus - new Vector2(0, (HoverLift + BossHeight / 2) * LoopBossScale), new Vector2((float)cx, (float)cy));
+                    PlaceBoss(BossFocus - new Vector2(0, (HoverLift + BossHeight / 2) * bossScale), new Vector2((float)cx, (float)cy));
                     bool awake = run.Awakening >= 100 - 1e-9 || run.Phase == RunPhase.Encounter && run.EncounterKind == "boss";
                     float lit = awake ? 1f : Mathf.Lerp(0.45f, 0.85f, (float)(run.Awakening / 100.0));
                     bossBody.color = new Color(lit, lit, lit, 1);
@@ -1580,6 +1581,23 @@ namespace RogueStars.Client.World
 
         /// <summary>The loop boss's size against a tile boss (it stands in the middle of the loop).</summary>
         public const float LoopBossScale = 2.6f;
+        /// <summary>
+        /// The loop boss's size on the planet: it stands upright inside the ring, so it is sized to the ring's inner
+        /// width (<see cref="GlobeLoopBossFill"/> of it) and never covers the tiles around it; at most <see cref="LoopBossScale"/>.
+        /// </summary>
+        public static float GlobeLoopBossScale(ActiveRun run, float cx, float cy)
+        {
+            float inner = float.MaxValue;
+            foreach (var t in run.Tiles) if (t.Segment >= 0) inner = Mathf.Min(inner, Vector2.Distance(new Vector2((float)t.PosX, (float)t.PosY), new Vector2(cx, cy)));
+            if (inner == float.MaxValue) return 1f;
+            // the ring's free middle (a tile's half-width off each side), in world units on the globe
+            float free = Mathf.Max(0, 2 * inner - 1) * GlobeCell;
+            float width = BossHeight * 1.15f; // the body's width at scale 1 (Hover fits it to height × 1.15)
+            return Mathf.Clamp(free * GlobeLoopBossFill / width, 0.8f, LoopBossScale);
+        }
+        /// <summary>How much of the loop's free middle the boss's body spans on the planet.</summary>
+        public const float GlobeLoopBossFill = 0.6f;
+
         /// <summary>How high a boss / miniboss floats above its tile (its shadow stays on the tile).</summary>
         public const float HoverLift = 0.55f;
 

@@ -57,8 +57,11 @@ namespace RogueStars.Client.Tests
             var world = Open().World;
             Assert.That(world.Tiles.Count, Is.EqualTo(run.Tiles.Count), "every tile of the loop is drawn");
             Assert.That(world.Boss, Is.Not.Null);
-            Assert.That(world.Boss.localScale.x, Is.EqualTo(WorldBoard.LoopBossScale).Within(1e-4f));
             RunBoard.Centre(run.Tiles, out double cx, out double cy);
+            // on the planet it is sized to the ring's free middle so it never covers the loop's tiles (owner 2026-12-02)
+            float expected = RunScreen.Planet ? WorldBoard.GlobeLoopBossScale(run, (float)cx, (float)cy) : WorldBoard.LoopBossScale;
+            Assert.That(world.Boss.localScale.x, Is.EqualTo(expected).Within(1e-4f));
+            if (RunScreen.Planet) Assert.That(expected, Is.LessThan(WorldBoard.LoopBossScale), "smaller than the flat board's loop boss");
             Assert.That(Vector2.Distance(world.BossFocus, WorldBoard.Cell((float)cx, (float)cy)), Is.LessThan(1e-3f), "its body in the middle");
             Assert.That(world.BossTileDrawn, Is.EqualTo(-1));
         }
