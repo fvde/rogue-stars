@@ -86,7 +86,7 @@ namespace RogueStars.Rules.Content
         private void RunBuildBattleTuning()
         {
             var b = Combat;
-            b.Styles[AttackStyle.Slam] = new AttackStyleDef(100, 60, 70, 220);
+            b.Styles[AttackStyle.Slam] = new AttackStyleDef(100, 60, 70, 200); // Rage Slam 200% (owner review "Rage Attacks" rev 2)
             b.Styles[AttackStyle.Claw] = new AttackStyleDef(95, 70, 60, 200);
             b.Styles[AttackStyle.Blaster] = new AttackStyleDef(100, 55, 55, 230);
             b.Styles[AttackStyle.Drill] = new AttackStyleDef(105, 60, 60, 190);

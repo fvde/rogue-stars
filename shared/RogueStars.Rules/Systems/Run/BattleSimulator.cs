@@ -32,8 +32,8 @@ namespace RogueStars.Rules.Systems
                 Id = "worm", Name = string.IsNullOrEmpty(loadout.DisplayName) ? "Worm" : loadout.DisplayName, Role = CombatRole.Worm,
                 Stats = loadout.WormStats.Clone(), Targetable = true,
                 // parts v2: arms are interchangeable and carry no attack style; the worm always attacks with the neutral style
-                // (Slam: basic 100%, combo 60%, counter 70%, rage 220% — what an armless worm used before)
-                Style = AttackStyle.Slam,
+                // (Slam: basic 100%, combo 60%, counter 70%, rage 200%)
+                Style = AttackStyle.Slam, RageAttackId = loadout.RageAttackId,
             };
             if (wormExtraStats != null) worm.Stats.AddAll(wormExtraStats);
             CombatantSpec mount = null;
@@ -1368,7 +1368,7 @@ namespace RogueStars.Rules.Systems
             Repeat(att, def, kind, mult);
             if (Over || !def.Alive || !att.Alive || counterDepth >= T.MaxChain) return dealt;
             var dr = def.Rules;
-            bool window = def.CounterWindow || def.CounterWindowUntil >= Round;
+            bool window = def.CounterWindow || def.CounterWindowUntil >= Round || (def.RetortTurn > 0 && def.RetortTurn == def.Turns); // Bulwark Retort
             bool always = counterDepth == 0 && (dr.CounterAll || window || def.ForceCounterHit) && !ShutDown(def);
             def.ForceCounterHit = false;
             double chance = ShutDown(def) ? 0 : def.S(StatId.CounterChance) + (dr.ComboAsCounter ? def.S(StatId.ComboChance) : 0);

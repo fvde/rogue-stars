@@ -189,18 +189,19 @@ public class BattleSimulatorTests
         var foe = Unit("foe", CombatRole.Enemy, 1_000_000, 0, 0, 1);
         var res = BattleSimulator.Simulate(Duel(worm, foe, 4), c, new Rng(1));
         int w = res.Fighters.First(f => f.Role == CombatRole.Worm).Index;
-        // Worm acts first each round (+RagePerAction after its hit), then the foe hits it (+RagePerHitTaken after the hit);
-        // in round 3 the foe's rage is full (3 × 35) and its extra rage attack hits the worm once more.
+        // Worm acts first each round (+RagePerAction after its hit), then the foe hits it; hits give no rage by default (owner review
+        // "Rage Attacks" rev 2: only the Legendary skill Pain Fuel does). Round 4: both reach RageMax and make their rage attack.
+        Assert.Equal(0, T.RagePerHitTaken);
         var basics = res.Log.Where(e => e.Actor == w && e.Action == BattleAction.Basic).Select(e => e.ActorRage).ToList();
-        long perRound = (long)(T.RagePerAction + T.RagePerHitTaken);
-        Assert.Equal(new long[] { 0, perRound, 2 * perRound, 3 * perRound + (long)T.RagePerHitTaken }, basics);
-        Assert.Contains(res.Log, e => e.Round == 3 && e.Actor != w && e.Action == BattleAction.Rage && e.ActorRage == (long)(3 * perRound - T.RageMax));
+        long perRound = (long)T.RagePerAction;
+        Assert.Equal(new long[] { 0, perRound, 2 * perRound, 3 * perRound }, basics);
         var hitsTaken = res.Log.Where(e => e.Target == w && e.Action == BattleAction.Basic).Select(e => e.TargetRage).ToList();
         Assert.Equal((long)T.RagePerAction, hitsTaken[0]);
-        // Round 4: 115 + 25 → capped at the overfill max, the rage attack spends RageMax.
         var rage = res.Log.Single(e => e.Actor == w && e.Action == BattleAction.Rage);
-        Assert.Equal((long)(T.RageOverfillMax - T.RageMax), rage.ActorRage);
-        Assert.Equal(res.Fighters[w].EndRage, res.Log.Last(e => e.Target == w).TargetRage + (long)T.RagePerHitTaken);
+        Assert.Equal(4 * perRound - (long)T.RageMax, rage.ActorRage);
+        Assert.Contains(res.Log, e => e.Actor == w && e.Action == BattleAction.RageCast && e.SkillId == ContentDb.RageSlamId);
+        Assert.Contains(res.Log, e => e.Round == 4 && e.Actor != w && e.Action == BattleAction.Rage);
+        Assert.Equal(res.Fighters[w].EndRage, res.Log.Last(e => e.Target == w).TargetRage);
         Assert.All(res.Log, e => Assert.InRange(e.ActorRage, 0, (long)T.RageOverfillMax));
 
         // A shield kit (Star Knight's Starguard: 12% max HP at battle start); entries carry the shield of actor and target.

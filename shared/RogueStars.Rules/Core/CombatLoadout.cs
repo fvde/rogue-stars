@@ -49,6 +49,8 @@ namespace RogueStars.Rules.Core
         public int RunStartCoins;
         public int SkipNegativeEvents;
         public double AwakeningSlowPct;
+        /// <summary>The worm's rage attack (its helmet's, ContentDb.RageAttacks); null = Rage Slam.</summary>
+        public string RageAttackId;
         /// <summary>Power score for display and matchmaking.</summary>
         public long Power;
     }

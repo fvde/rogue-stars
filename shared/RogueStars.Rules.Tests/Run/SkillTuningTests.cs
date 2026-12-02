@@ -250,6 +250,10 @@ public class SkillTuningTests
             Triggers = { new SkillTrigger { When = TriggerKind.OnBattleStart, Effect = EffectKind.BuffStat, Stat = new StatMod(StatId.Atk, 0, 400), Target = TargetKind.AllEnemies } } });
         c.AddSkill(new SkillDef { Id = "kit_enemy_crit", Name = "Enemy crit", Source = SkillSource.Building, Draftable = false,
             Triggers = { new SkillTrigger { When = TriggerKind.OnBattleStart, Effect = EffectKind.BuffStat, Stat = new StatMod(StatId.CritChance, 60), Target = TargetKind.AllEnemies } } });
+        // angry enemies (rage from hits is gone by default, owner review "Rage Attacks" rev 2): when-hit-by-a-rage-attack skills
+        // (Feint Mask's reflect) are judged where enemies reach full rage often
+        c.AddSkill(new SkillDef { Id = "kit_enemy_rage", Name = "Enemy rage", Source = SkillSource.Building, Draftable = false,
+            Triggers = { new SkillTrigger { When = TriggerKind.OnBattleStart, Effect = EffectKind.BuffStat, Stat = new StatMod(StatId.RageGain, 150), Target = TargetKind.AllEnemies } } });
         // a sharp eye: skills gated on a critical rage attack (lab Frost Nova) are judged where rage attacks crit
         c.AddSkill(new SkillDef { Id = "kit_keen", Name = "Keen", Source = SkillSource.Building, Draftable = false, Stats = { new StatMod(StatId.CritChance, 60) } });
         // heavy stackers: skills gated on many stacks (20 Radiation, max Bleed / Shock) are judged where those stacks happen

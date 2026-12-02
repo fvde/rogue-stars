@@ -443,10 +443,12 @@ public class SignatureTests(Xunit.Abstractions.ITestOutputHelper output)
                 bool moved = false;
                 for (int seed = 1; seed <= 6 && !moved; seed++)
                 {
-                    string A(int l) => SkillTuningTests.Signature(l == 0
-                        ? Fight(c, new string[0], seed, 0, 6, true, null, 4)
-                        : Fight(c, new[] { s.Id }, seed, 0, 6, true, new Dictionary<string, int> { [s.Id] = l }, 4)); // 4 enemies, 3 aliens: Arc's and Command's third
-                    moved = A(lv) != A(lv - 1);
+                    string A(int l, bool aliens) => SkillTuningTests.Signature(l == 0
+                        ? Fight(c, new string[0], seed, 0, 6, aliens, null, 4)
+                        : Fight(c, new[] { s.Id }, seed, 0, 6, aliens, new Dictionary<string, int> { [s.Id] = l }, 4)); // 4 enemies, 3 aliens: Arc's and Command's third
+                    // also without aliens: with them every enemy reaches the status cap in the first round at Lv2 and Lv3 alike
+                    // (owner review "Rage Attacks" rev 2 shortened the arena fights)
+                    moved = A(lv, true) != A(lv - 1, true) || A(lv, false) != A(lv - 1, false);
                 }
                 if (!moved) failures.Add(s.Id + " Lv" + lv);
             }

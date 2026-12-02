@@ -116,8 +116,8 @@ namespace RogueStars.Rules.Core
                 "A critical hit deals +" + N(b.BaseCritDamage) + "% damage. Crit chance makes them more likely; crit damage adds to the bonus.",
                 "crit", "crits", "critical"));
             list.Add(new GlossaryEntry(Rage, "Rage",
-                "You gain " + N(b.RagePerAction) + " rage each turn and " + N(b.RagePerHitTaken) + " each time you are hit. At " + N(b.RageMax)
-                + " rage you unleash a rage attack, a much stronger hit.",
+                "You gain " + N(b.RagePerAction) + " rage each turn" + (b.RagePerHitTaken > 0 ? " and " + N(b.RagePerHitTaken) + " each time you are hit" : "") + ". At " + N(b.RageMax)
+                + " rage you unleash your rage attack: Rage Slam (a much stronger hit), or the one your helmet carries.",
                 "rage"));
             list.Add(new GlossaryEntry(Shield, "Shield",
                 "A shield absorbs damage before your HP does. Shield power makes your shields bigger.",

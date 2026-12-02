@@ -439,7 +439,7 @@ public class PlaytestRulesTests(ITestOutputHelper output)
                 Assert.True(r.Ok);
                 Assert.True(r.Events.Count(x => x.Type == "run_level_up") <= 1, $"seed {seed}: several level-ups in one step");
             }
-            Assert.InRange(s.Run.LastSummary.Level, 6, 16); // 16: both miniboss lairs always stop the worm and pay their fight XP (0.1.308)
+            Assert.InRange(s.Run.LastSummary.Level, 6, 18); // 16: both miniboss lairs always stop the worm and pay their fight XP (0.1.308); 18: rage attacks (2026-12-02) shift the seeded runs
         }
     }
 

@@ -202,8 +202,23 @@ namespace RogueStars.Rules.Systems
             return keys;
         }
 
+        /// <summary>
+        /// The rage attack a part carries (owner review "Rage Attacks" rev 2): Legendary and Mythic helmets have one, picked from the
+        /// part's own uid and def (FNV-1a: the same everywhere, nothing stored, no reroll); every other part none (null).
+        /// </summary>
+        public static RageAttackDef RageAttackOf(ContentDb c, PartItem p)
+        {
+            if (p == null || !c.PartsConfig.Defs.TryGetValue(p.DefId, out var def) || def.Kind != PartKind.Head || p.Rarity < (int)PartRarity.Legendary) return null;
+            int n = c.RageAttacks.Count - 1; // index 0 is Rage Slam, never rolled
+            if (n <= 0) return null;
+            uint h = 2166136261;
+            foreach (char ch in p.Uid + "|" + p.DefId) { h ^= ch; h *= 16777619; }
+            return c.RageAttacks[1 + (int)(h % (uint)n)];
+        }
+
         private static void Contribute(GameState s, ContentDb c, long now, CombatLoadout l)
         {
+            if (s.Parts.Equipped.TryGetValue(PartSlot.Head, out var headUid)) l.RageAttackId = RageAttackOf(c, Get(s, headUid))?.Id;
             foreach (var slot in AllSlots)
             {
                 if (!s.Parts.Equipped.TryGetValue(slot, out var uid)) continue;

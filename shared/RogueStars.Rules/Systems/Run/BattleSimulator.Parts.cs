@@ -277,7 +277,7 @@ namespace RogueStars.Rules.Systems
                 double bonus = f.NextRageBonus + f.RageCharge;
                 f.NextRageBonus = 0;
                 if (f.RageCharge > 0) { f.RageCharge = 0; }
-                dealt = Attack(f, target, AttackKind.Rage, asCounter ? 1 : 0, mult * (1 + bonus / 100.0));
+                dealt = RageMoves(f, target, asCounter ? 1 : 0, mult * (1 + bonus / 100.0)); // the fighter's rage attack (BattleSimulator.Rage.cs)
                 Fire(f, TriggerKind.OnRageAttack, target, StatusId.None, dealt);
                 if (asCounter && !Over && f.Alive) Fire(f, TriggerKind.OnCounter, target, StatusId.None, dealt);
                 // Rage Turbine: the rage attack also hits every other enemy (the highest % of all sources)

@@ -170,6 +170,8 @@ public class DeadEffectsTests
         if (Has("crit_overflow")) Add("kit_overcrit");
         if (Has("RemoveStatus")) Add("kit_cursed");
         if (Has("crit_in")) Add("kit_enemy_crit");
+        if (Has("rage_in")) Add("kit_enemy_rage");
+        if (Has("overheal_cap")) Add("kit_keen"); // more lifesteal bursts to overheal (the arena's fights changed when hits stopped giving rage)
         if (Has("overheal") || Has("HealReceived")) Add("kit_leech");
         if (Has("HealReceived")) Add("kit_frail");
         if (Has("OnShieldBreak")) Add("kit_brutes");

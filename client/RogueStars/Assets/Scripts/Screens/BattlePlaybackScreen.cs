@@ -912,6 +912,11 @@ namespace RogueStars.Client.Screens
                 case BattleAction.Echo:
                     if (actor != null) Popup(actor, "ECHO", Theme.Hex(0xB89CFF), animate, 40);
                     break;
+                case BattleAction.RageCast:
+                    if (actor == null) break;
+                    if (actor.Info.Role == CombatRole.Worm) RageMoment(actor, target, Content.RageAttack(e.SkillId), animate);
+                    else Popup(actor, "RAGE!", Theme.Hex(0xFF5A4A), animate, 44);
+                    break;
                 case BattleAction.Staggered:
                     if (actor != null) Popup(actor, "STAGGERED", StatusColor(StatusId.Stagger), animate, 40, "rage attack lost");
                     break;
@@ -1298,6 +1303,76 @@ namespace RogueStars.Client.Screens
         /// <summary>Supernovas played so far (tests).</summary>
         public int SupernovaCount { get; private set; }
 
+        /// <summary>The worm's last rage attack shown (tests, screenshots); null = none yet.</summary>
+        public string LastRageCast { get; private set; }
+
+        /// <summary>
+        /// The rage moment (owner review "Rage Attacks" rev 2): the stage dims, the attack's name drops in as a chunky banner in its
+        /// colour, a glow ring swells around the worm and a burst flashes on the target. The hits that follow play as usual.
+        /// </summary>
+        private void RageMoment(FighterView v, FighterView target, RageAttackDef def, bool animate)
+        {
+            string name = def != null ? def.Name : "Rage Slam";
+            LastRageCast = name;
+            if (!animate || v == null || Instant || !Application.isPlaying || _stage == null) return;
+            var col = Theme.Hex(Convert.ToInt32(def != null ? def.Color : "B9B3D6", 16));
+            float life = Mathf.Max(0.8f, StepSeconds * 2.4f);
+            var dim = Ui.Panel(_stage, new Color(0.05f, 0.04f, 0.12f, 0), "RageDim");
+            dim.raycastTarget = false;
+            Ui.Stretch(dim.rectTransform, -400, -400, -400, -400);
+            dim.transform.SetAsFirstSibling();
+            Vector2 At(FighterView f)
+            {
+                var sp = f.Sprite;
+                float sx = (sp.anchorMin.x - 0.5f) * ViewSize.x * f.Root.localScale.x;
+                float sy = (-ViewSize.y / 2 + sp.anchoredPosition.y + sp.sizeDelta.y / 2) * f.Root.localScale.y;
+                return f.Root.anchoredPosition + new Vector2(sx, sy);
+            }
+            var ring = Ui.Panel(_stage, col, "RageGlow");
+            ring.sprite = UiShapes.Ring(10); ring.raycastTarget = false;
+            var rrt = ring.rectTransform;
+            rrt.anchorMin = rrt.anchorMax = new Vector2(0.5f, 0.5f);
+            rrt.sizeDelta = new Vector2(260, 260);
+            rrt.anchoredPosition = At(v);
+            Image burst = null;
+            if (target != null && target != v)
+            {
+                burst = Ui.Panel(_stage, col, "RageBurst");
+                burst.sprite = UiShapes.Circle; burst.raycastTarget = false;
+                var brt = burst.rectTransform;
+                brt.anchorMin = brt.anchorMax = new Vector2(0.5f, 0.5f);
+                brt.sizeDelta = new Vector2(200, 200);
+                brt.anchoredPosition = At(target);
+                brt.localScale = Vector3.zero;
+            }
+            var word = SliceKit.Chunky(_fx ?? _stage, name.ToUpperInvariant() + "!", 84, col, TextAnchor.MiddleCenter, "RageBanner");
+            word.raycastTarget = false;
+            var wrt = word.rectTransform;
+            wrt.anchorMin = wrt.anchorMax = new Vector2(0.5f, 0.5f);
+            wrt.sizeDelta = new Vector2(980, 130);
+            wrt.anchoredPosition = new Vector2(0, StageH * 0.32f);
+            UiTweens.Play(word.gameObject, "rage", life * 1.3f, t =>
+            {
+                float drop = t < 0.14f ? Mathf.Lerp(80, 0, t / 0.14f) : 0;
+                wrt.anchoredPosition = new Vector2(0, StageH * 0.32f + drop);
+                wrt.localScale = Vector3.one * (t < 0.14f ? Mathf.Lerp(1.3f, 1f, t / 0.14f) : 1f);
+                word.color = new Color(col.r, col.g, col.b, t < 0.78f ? 1 : 1 - (t - 0.78f) / 0.22f);
+                dim.color = new Color(0.05f, 0.04f, 0.12f, 0.3f * (t < 0.15f ? t / 0.15f : t > 0.75f ? (1 - t) / 0.25f : 1));
+            }, () => { Ui.DestroyGo(word.gameObject); Ui.DestroyGo(dim.gameObject); });
+            UiTweens.Play(ring.gameObject, "rageRing", life, t =>
+            {
+                float e = 1 - (1 - t) * (1 - t);
+                rrt.localScale = Vector3.one * Mathf.Lerp(0.4f, 2.2f, e);
+                ring.color = new Color(col.r, col.g, col.b, 0.95f * (1 - t));
+                if (burst != null)
+                {
+                    float b = Mathf.Clamp01((t - 0.45f) / 0.55f); // lands with the hit
+                    burst.rectTransform.localScale = Vector3.one * Mathf.Lerp(0f, 2.6f, b);
+                    burst.color = new Color(col.r, col.g, col.b, b <= 0 ? 0 : 0.85f * (1 - b));
+                }
+            }, () => { Ui.DestroyGo(ring.gameObject); if (burst != null) Ui.DestroyGo(burst.gameObject); });
+        }
+
         /// <summary>Heat at or above this reads as dangerous (the chip turns red and pulses): 80% of the Supernova threshold.</summary>
         public static int HeatDangerAt(ContentDb c) =>
             c.Combat.Statuses.TryGetValue(StatusId.Heat, out var d) && d.BurstAtStacks > 0 ? Mathf.Max(1, Mathf.CeilToInt(d.BurstAtStacks * 0.8f)) : int.MaxValue;
@@ -1409,6 +1484,7 @@ namespace RogueStars.Client.Screens
             switch (e.Action)
             {
                 case BattleAction.Death: what = tgt.Length > 0 ? tgt + " is knocked out" : who + " is knocked out"; break;
+                case BattleAction.RageCast: what = who + " unleashes " + (Content.RageAttack(e.SkillId)?.Name ?? "a rage attack"); break;
                 case BattleAction.StatusApplied: what = who + " applies " + SkillText.StatusName(e.Status) + (e.Stacks > 1 ? " ×" + e.Stacks : "") + " to " + tgt; break;
                 case BattleAction.StatusTick: what = SkillText.StatusName(e.Status) + " deals " + Fmt.Num(e.Amount) + " to " + (target?.Info.Name ?? ""); break;
                 case BattleAction.StatusRemoved: what = SkillText.StatusName(e.Status) + " −" + e.Amount + " on " + (target?.Info.Name ?? ""); break;

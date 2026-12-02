@@ -49,7 +49,7 @@ public class TimePackageTests
         var w = Worm("sig_time", "time_paradox"); w.StartRage = 100;
         var p = Fight(c, w, 3);
         int j = p.Log.FindIndex(e => e.Action == BattleAction.Echo);
-        Assert.Equal((BattleAction.Rage, 275L), (p.Log[j + 1].Action, p.Log[j + 1].Amount));
+        Assert.Equal((BattleAction.Rage, 250L), (p.Log[j + 1].Action, p.Log[j + 1].Amount)); // Rage Slam 200% (was 220%)
         Assert.False(RunDraft.HasSource(c, new ActiveRun(), "echo"));
         // Stasis Field: every 4th round all enemies lose their turn
         var s = Fight(c, Worm("time_stasis"), 8, Hitter("x"), Hitter("y"));

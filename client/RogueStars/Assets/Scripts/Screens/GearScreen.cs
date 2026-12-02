@@ -219,6 +219,7 @@ namespace RogueStars.Client.Screens
                 var scroll = Ui.ScrollingColumn(box, DetailMaxHeight, b =>
                 {
                     SheetHeader(b, p, def, slot, cap);
+                    RageSection(b, p);
                     if (def.IsMythic) Ladder(b, p);
                     StatsSection(b, p, cap);
                     SkillsSection(b, p, def);
@@ -261,6 +262,34 @@ namespace RogueStars.Client.Screens
             if (bar.Label != null) bar.Label.name = "LevelText";
             HeaderTools(col, p, Locks.Contains(p.Uid) || p.Locked);
             if (def.IsMythic && !string.IsNullOrEmpty(def.Identity)) SheetLabel(band, def.Identity, 22, Theme.Hex(0xF3E6C8), "Identity");
+        }
+
+        /// <summary>
+        /// The helmet's rage attack (owner review "Rage Attacks" rev 2): a hex in the attack's colour, its name and what it does, right
+        /// under the header; only on parts that carry one (Legendary and Mythic helmets). Tap: the same text as a tooltip.
+        /// </summary>
+        private void RageSection(Transform b, PartItem p)
+        {
+            var ra = PartsSystem.RageAttackOf(Content, p);
+            if (ra == null) return;
+            var col = Theme.Hex(Convert.ToInt32(ra.Color, 16));
+            var sec = SheetSection(b, null, "RageAttack");
+            var row = Ui.Row(sec, 120, 18, null, 0, "RageRow");
+            row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+            var hex = Ui.Rect(row, "RageHex");
+            Ui.Size(hex, 104, 104, 0, 0);
+            var hi = hex.gameObject.AddComponent<Image>();
+            hi.sprite = UiShapes.Hex; hi.color = col; hi.preserveAspect = true; hi.raycastTarget = false;
+            var core = Ui.Panel(hex, Color.Lerp(col, Color.white, 0.55f), "Core");
+            core.sprite = UiShapes.Circle; core.raycastTarget = false;
+            Ui.Stretch(core.rectTransform, 34, 34, 34, 34);
+            var col2 = Ui.Column(row, 4, 0, null, "RageText");
+            Ui.Size(col2, -1, -1, 1);
+            SheetLabel(col2, "RAGE ATTACK" + (ra.Synergy != null ? "  ·  " + ra.Synergy.ToUpperInvariant() : ""), 20, SheetDim, "RageLabel");
+            var nm = Kit.Title(col2, ra.Name, 34, col, TextAnchor.MiddleLeft, "RageName");
+            Ui.Size(nm, -1, 44, 1);
+            var tx = SheetLabel(col2, ra.Text, 23, Theme.Hex(0xE8E4F8), "RageDesc");
+            tx.textWrappingMode = TextWrappingModes.Normal;
         }
 
         /// <summary>The Mythic ladder: M (70) → +1 → +2 → S (skill 4) → S+1 → S+2 → SS (skill 5, final); this part's step lit.</summary>

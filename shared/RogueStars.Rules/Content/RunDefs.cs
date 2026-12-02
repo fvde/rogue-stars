@@ -38,7 +38,8 @@ namespace RogueStars.Rules.Content
         public double ChainDecay = 0.5;
         public int MaxChain = 6;
         public double BaseCritDamage = 50;
-        public double RageMax = 100, RageOverfillMax = 125, RagePerAction = 25, RagePerHitTaken = 10;
+        /// <summary>Rage from being hit: 0 by default (owner review "Rage Attacks" rev 2); the Legendary shared-pool skill Pain Fuel gives it.</summary>
+        public double RageMax = 100, RageOverfillMax = 125, RagePerAction = 25, RagePerHitTaken = 0;
         /// <summary>OnLowHp fires once per battle when HP drops below this %.</summary>
         public double LowHpTriggerPct = 30;
         /// <summary>Conditional bonus thresholds: "vs &gt;70% HP" and "vs &lt;40% HP".</summary>

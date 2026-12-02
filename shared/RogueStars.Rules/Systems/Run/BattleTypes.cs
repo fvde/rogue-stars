@@ -64,6 +64,9 @@ namespace RogueStars.Rules.Systems
         KitCounter,
         /// <summary>The mount marked an enemy (Actor = the mount, Target = the marked enemy; Scout Saucer's Spotlight).</summary>
         Mark,
+        // ---- rage attacks (appended) ----
+        /// <summary>A rage attack starts: marker before its hits (Actor = the attacker, Target = its first target, SkillId = the RageAttackDef id).</summary>
+        RageCast,
     }
 
     /// <summary>
@@ -95,6 +98,8 @@ namespace RogueStars.Rules.Systems
         /// <summary>Current HP at battle start; &lt; 0 = full. May exceed the HP stat (boss HP pools).</summary>
         public double StartHp = -1;
         public double StartShield;
+        /// <summary>The rage attack (ContentDb.RageAttacks id; the worm's helmet); null = a plain rage hit.</summary>
+        public string RageAttackId;
         /// <summary>Rage at battle start (Ambush Instinct: landing on an enemy tile).</summary>
         public double StartRage;
         /// <summary>Statuses every enemy starts the battle with, applied by this fighter (Plague: status name → stacks); null = none.</summary>

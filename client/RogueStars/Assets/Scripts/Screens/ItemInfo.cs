@@ -122,6 +122,9 @@ namespace RogueStars.Client.Screens
                 if (sk != null) skills.Add("• " + SkillText.Full(sk));
             }
             if (skills.Count > 0) list.Add(new InfoSection(skills.Count == 1 ? "Skill" : "Skills", string.Join("\n", skills)));
+            // Legendary and Mythic helmets carry a rage attack (which one: the part's own, shown on its sheet)
+            if (def.Kind == PartKind.Head && (def.IsMythic || def.Rarity >= PartRarity.Legendary))
+                list.Add(new InfoSection("Rage attack", "Carries one of " + (c.RageAttacks.Count - 1) + " rage attacks; each helmet has its own (see the part)."));
         }
 
         private static string Cap(string t) => string.IsNullOrEmpty(t) ? t : char.ToUpperInvariant(t[0]) + t.Substring(1) + ".";
