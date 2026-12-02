@@ -465,6 +465,8 @@ namespace RogueStars.Client.Screens
             var wormAnim = wormRig == null ? UiCreature.Attach(worm) : null; // the worm breathes and sways (code spine)
             WormTap = HubCreatureTap.Add(worm, wormAnim, _frame, _s, 0.4f); // tap: celebrate + hearts (a body-sized target, clear of the crash-site props)
             WormTap.Rig = wormRig;
+            // the rigged worm answers a tap even while the code animation is deferred (owner 2026-12-02: tap → its happy jump)
+            if (wormRig != null && WormTap.TryGetComponent<Image>(out var hitImg)) hitImg.raycastTarget = true;
             // C4: the squad wanders around the worm (the City's walkers and social events)
             Squad = null; // no aliens walking on the planet (owner, 2026-11-30: it doesn't work)
             // no "Just you, a worm with no arms…" line at the start (owner 2026-12-02)
@@ -766,8 +768,7 @@ namespace RogueStars.Client.Screens
             KitV2.Tap(b, StartNextLevel);
             if (Session.IsUnlocked(Features.Guilds))
                 KitV2.EdgeTab(_design, true, _h - EdgeFromBottom, KitArt.Get("icon_guild") ?? ScreenArt.HubIcon("guild"), "Guild", "GuildButton", () => App.Open("guild"));
-            if (ModesUnlocked())
-                KitV2.EdgeTab(_design, false, _h - EdgeFromBottom, KitArt.Get("icon_modes") ?? HudArt.Icon("skull"), "Modes", "ModesButton", () => App.Open("portals"));
+            // no "Modes" button (owner 2026-12-02: it only opened the portal map)
         }
 
         /// <summary>

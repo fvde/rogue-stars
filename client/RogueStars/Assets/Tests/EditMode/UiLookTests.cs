@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using NUnit.Framework;
 using RogueStars.Client.App;
@@ -248,6 +249,8 @@ namespace RogueStars.Client.Tests
             var screen = new BattlePlaybackScreen(battle);
             _f.App.Router.Push(screen);
             Assert.That(FindNamed(screen.Root, "TurnOrder").GetComponentsInChildren<Image>().Length, Is.GreaterThan(0), "turn order strip");
+            // where every fighter stands before the battle plays (a battle outside a level: the Deep Space arena's spots)
+            var home = battle.Fighters.ToDictionary(f => f.Index, f => ((RectTransform)FindNamed(screen.Root, "Fighter:" + f.Index)).anchoredPosition);
             for (int guard = 0; guard < 10000 && !screen.Finished; guard++) screen.Frame(screen.StepSeconds); // animate = true
             Assert.That(screen.Finished, Is.True);
             // in EditMode every tween completes at once: fighters are back at their places, no leftover popups
@@ -256,8 +259,7 @@ namespace RogueStars.Client.Tests
             foreach (var f in battle.Fighters)
             {
                 var root = (RectTransform)FindNamed(screen.Root, "Fighter:" + f.Index);
-                var side = f.Side == BattleSide.Player ? players : enemies;
-                Assert.That(root.anchoredPosition, Is.EqualTo(BattlePlaybackScreen.StagePosition(f.Side, side.IndexOf(f), side.Count)), f.Name + " back home");
+                Assert.That(root.anchoredPosition, Is.EqualTo(home[f.Index]), f.Name + " back home");
                 Assert.That(((RectTransform)root.Find("Sprite")).anchoredPosition, Is.EqualTo(new Vector2(0, BattlePlaybackScreen.SpriteBase)));
                 if (!f.Alive && f.SummonedBy < 0) Assert.That(root.GetComponent<CanvasGroup>().alpha, Is.LessThan(0.5f), f.Name + " faded out");
             }

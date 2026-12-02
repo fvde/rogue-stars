@@ -52,15 +52,18 @@ namespace RogueStars.Client.PlayTests
 
             _svc.DevGrantStarterKit();
             var c = _svc.Content;
-            _svc.State.Counters[Requirements.MainLevelCounter] = 45;
-            for (int i = 1; i <= 45; i++) _svc.State.Run.Levels[c.MainLevelId(i)] = new LevelProgress { Cleared = true, Clears = 1, Feats = new List<bool> { true, true, false } };
+            const int Reach = 220; // every biome's first level is inside it
+            _svc.State.Counters[Requirements.MainLevelCounter] = Reach;
+            for (int i = 1; i <= Reach; i++) _svc.State.Run.Levels[c.MainLevelId(i)] = new LevelProgress { Cleared = true, Clears = 1, Feats = new List<bool> { true, true, false } };
             _svc.Refresh(_ => { });
 
-            foreach (var biome in new[] { "lava", "gas_giant" })
+            var only = Environment.GetEnvironmentVariable("ROGUESTARS_BIOMES");
+            var biomes = !string.IsNullOrEmpty(only) ? only.Split(',') : c.Campaign.Biomes.ConvertAll(b => b.Id).ToArray();
+            foreach (var biome in biomes)
             {
                 int n = -1;
-                for (int i = 1; i <= 45 && n < 0; i++) if (c.MainLevel(i).Biome == biome) n = i;
-                Assert.That(n, Is.GreaterThan(0), "no main level in " + biome);
+                for (int i = 1; i <= Reach && n < 0; i++) if (c.MainLevel(i).Biome == biome) n = i;
+                if (n < 0) continue; // not in the rotation yet (CampaignBiomeDef.Ready): its arena waits for it
                 var level = c.MainLevel(n);
                 var start = _svc.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Normal });
                 Assert.That(start.Ok, Is.True, start.Error);
@@ -74,8 +77,6 @@ namespace RogueStars.Client.PlayTests
                     yield return Wait(0.3f);
                     Assert.That(playback.LayoutId, Is.EqualTo("battle_" + biome + (boss ? "_boss" : "_side")));
                     yield return Shot(playback.LayoutId + "_a");
-                    yield return Wait(2.0f);
-                    yield return Shot(playback.LayoutId + "_b");
                     playback.PlayAll();
                     playback.Continue();
                     yield return Wait(0.3f);
@@ -83,6 +84,20 @@ namespace RogueStars.Client.PlayTests
                 _svc.ExecuteNow(new RunAbandon());
                 _app.Router.Reset(new HubScreen());
                 yield return Wait(0.2f);
+            }
+            // a fight outside the regular levels: the Deep Space
+            foreach (bool boss in new[] { false, true })
+            {
+                var r0 = c.BiomeRoster(c.Campaign.Biomes[0]);
+                var enemies = boss ? new[] { r0.Bosses[0], r0.Enemies[0], r0.Enemies[1 % r0.Enemies.Count] } : new[] { r0.Enemies[0], r0.Enemies[1 % r0.Enemies.Count], r0.Enemies[2 % r0.Enemies.Count] };
+                var playback = new BattlePlaybackScreen(Fight(c, enemies));
+                _app.Router.Push(playback);
+                yield return Wait(0.3f);
+                Assert.That(playback.LayoutId, Is.EqualTo("battle_deep_space" + (boss ? "_boss" : "_side")));
+                yield return Shot(playback.LayoutId + "_a");
+                playback.PlayAll();
+                playback.Continue();
+                yield return Wait(0.3f);
             }
         }
 

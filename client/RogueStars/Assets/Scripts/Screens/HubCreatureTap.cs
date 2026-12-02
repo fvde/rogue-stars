@@ -46,11 +46,17 @@ namespace RogueStars.Client.Screens
         /// <summary>A tap at time <paramref name="now"/>: true when it played (not within the cooldown of the last one).</summary>
         public bool Tap(float now)
         {
-            if (!AnimSettings.Enabled || now < _next) return false; // animation deferred: no celebrate, no hearts
+            // code animation deferred: no celebrate, no hearts; the rigged worm animates on its own, so its tap always plays
+            if ((!AnimSettings.Enabled && Rig == null) || now < _next) return false;
             _next = now + Cooldown;
             Plays++;
             if (Creature != null) Creature.Play(CreatureClip.Celebrate);
-            if (Rig != null) Rig.Play(RogueStars.WormRig.WormClip.Hop);
+            if (Rig != null)
+            {
+                // the happy jump (owner 2026-12-02): Victory once (the clip loops), then back to its idle
+                Rig.Play(RogueStars.WormRig.WormClip.Victory);
+                Rig.Play(RogueStars.WormRig.WormClip.Idle, 0, RogueStars.WormRig.WormClipInfo.Length(RogueStars.WormRig.WormClip.Victory));
+            }
             Hearts();
             return true;
         }

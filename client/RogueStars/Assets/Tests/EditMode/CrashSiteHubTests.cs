@@ -103,9 +103,9 @@ namespace RogueStars.Client.Tests
             var tap = hub.WormTap;
             Assert.That(tap, Is.Not.Null);
             Assert.That(tap.Rig, Is.Not.Null, "the hub's worm is the rigged worm");
-            Assert.That(tap.Rig.Actor.Count(RogueStars.WormRig.WormClip.Hop), Is.EqualTo(0));
+            Assert.That(tap.Rig.Actor.Count(RogueStars.WormRig.WormClip.Victory), Is.EqualTo(0));
             Assert.That(tap.Tap(10f), Is.True);
-            Assert.That(tap.Rig.Actor.Count(RogueStars.WormRig.WormClip.Hop), Is.EqualTo(1), "a tap hops");
+            Assert.That(tap.Rig.Actor.Count(RogueStars.WormRig.WormClip.Victory), Is.EqualTo(1), "a tap: the happy jump (owner 2026-12-02)");
             Assert.That(tap.Tap(10.5f), Is.False, "cooldown");
             Assert.That(tap.Tap(11.4f), Is.False);
             Assert.That(tap.Tap(11.6f), Is.True);
@@ -125,15 +125,16 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void AnimationDisabled_HubTapsAreInert()
+        public void AnimationDisabled_TheRiggedWormStillJumps()
         {
+            // the code animation is deferred, but the rigged worm animates on its own: its tap plays (owner 2026-12-02)
             RogueStars.Client.World.Anim.AnimSettings.Enabled = false;
             ReachLevel(6);
             var hub = Hub;
-            Assert.That(hub.WormTap.Tap(10f), Is.False);
-            Assert.That(hub.WormTap.Plays, Is.EqualTo(0));
-            Assert.That(hub.WormTap.GetComponent<Image>().raycastTarget, Is.False, "never eats a tap");
-            Assert.That(hub.WormTap.Rig.Actor.Plays, Is.EqualTo(0));
+            Assert.That(hub.WormTap.GetComponent<Image>().raycastTarget, Is.True);
+            Assert.That(hub.WormTap.Tap(10f), Is.True);
+            Assert.That(hub.WormTap.Rig.Actor.Count(RogueStars.WormRig.WormClip.Victory), Is.EqualTo(1));
+            Assert.That(hub.WormTap.Tap(10.5f), Is.False, "the cooldown");
         }
 
         [Test]

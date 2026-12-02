@@ -343,6 +343,8 @@ namespace RogueStars.Client.App
                     OnClick = () =>
                     {
                         if (entry.Locked) { App.Feedback.Tip(HubLayout.LockedHint(Content, entry.Label, entry.Feature)); return; } // "City unlocks at level 6"
+                        // the planet always goes home (owner 2026-12-02): whatever is open closes, even from the planet itself
+                        if (entry.Id == HubLayout.PlanetTab) { App.GoHome(); return; }
                         if (entry.Id == ActiveMainTab) return;
                         App.OpenTab(entry.ScreenId);
                     },

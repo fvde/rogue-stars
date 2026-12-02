@@ -199,7 +199,9 @@ namespace RogueStars.Client.Screens
             // a layout background of the run's biome (owner 2026-12-02: "_side" for every battle, "_boss" for the boss): the full
             // 1080 × 2400 picture from the top, the fighters on its spots (BattleLayouts); else the classic arena (cover fit)
             bool bossFight = _battle.Fighters.Exists(f => f.Role == CombatRole.Boss);
-            var lvl = State?.Run?.Active != null ? Content?.RunLevel(State.Run.Active.LevelId) : null;
+            // the run's level (its last battle plays after the run closed: the summary's level); no level → Deep Space
+            string levelId = State?.Run?.Active?.LevelId ?? (_ctx != null && _ctx.InRun ? State?.Run?.LastSummary?.LevelId : null);
+            var lvl = levelId != null ? Content?.RunLevel(levelId) : null;
             string layoutId = BattleLayouts.BackgroundId(lvl?.Biome, bossFight);
             var layoutArt = ArtCatalog.SliceBattle(layoutId);
             _layout = layoutArt != null ? BattleLayouts.For(layoutId) : null;

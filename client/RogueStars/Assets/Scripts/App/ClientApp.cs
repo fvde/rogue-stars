@@ -235,6 +235,13 @@ namespace RogueStars.Client.App
             Router.ToRoot(entry?.Create());
         }
 
+        /// <summary>Home (the planet tab): every popup closes and the hub is the only screen left.</summary>
+        public void GoHome()
+        {
+            Ui.Clear(ModalLayer);
+            OpenTab(null);
+        }
+
         /// <summary>Navigate to a catalog screen by id.</summary>
         public void Open(string screenId)
         {
