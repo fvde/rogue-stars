@@ -207,6 +207,7 @@ namespace RogueStars.Client.Screens
             // without the art the cream panel with a lip and the rarity outline
             var kitFrame = Kit3Art.Get(KitRun.CardFrame(spec.Tier));
             bool dark = kitFrame != null;
+            float cardH = height * s, faceTop, faceBottom; // the visible face, from the card's bottom (the icon centres on it)
             if (dark)
             {
                 var panel = Ui.Panel(c, Color.white, "Panel");
@@ -230,6 +231,8 @@ namespace RogueStars.Client.Screens
                 // the glass inside the segmented frame's face (its walls and ornaments stay clear), else a fixed inset
                 if (ins != Vector4.zero) Ui.Stretch(glass.rectTransform, ins.x, ins.w, ins.z, ins.y);
                 else Ui.Stretch(glass.rectTransform, 16 * s, 16 * s, 16 * s, 14 * s);
+                faceTop = cardH + panel.rectTransform.offsetMax.y - (ins != Vector4.zero ? ins.w : 16 * s);
+                faceBottom = ins != Vector4.zero ? ins.y : 14 * s;
             }
             else
             {
@@ -241,6 +244,8 @@ namespace RogueStars.Client.Screens
                 var face = Ui.RoundPanel(lip.transform, spec.Dim ? Shade(Cream, -0.25f) : Cream, 24 * s, "Face");
                 face.raycastTarget = false;
                 Ui.Stretch(face.rectTransform, 4 * s, 4 * s, 4 * s, 12 * s);
+                faceTop = cardH - 52 * s * k - 4 * s;
+                faceBottom = 12 * s;
             }
             // name ribbon along the top of the panel
             var rib = Ui.RoundPanel(c, dark ? new Color(0.02f, 0.03f, 0.1f, 0.55f) : NameRibbon, 10 * s, "NameRibbon");
@@ -252,7 +257,8 @@ namespace RogueStars.Client.Screens
             var name = SliceKit.Chunky(c, spec.Title, (int)(TitleSize * s * Mathf.Lerp(0.8f, 1, k)), Color.white, TextAnchor.MiddleLeft, "SkillName");
             name.rectTransform.anchorMin = new Vector2(0, 1); name.rectTransform.anchorMax = new Vector2(1, 1);
             name.rectTransform.pivot = new Vector2(0, 1);
-            name.rectTransform.offsetMin = new Vector2(266 * s * k, -96 * s * k); name.rectTransform.offsetMax = new Vector2(-(InfoRight + 10) * s, -18 * s * k);
+            // centred on the name bar like the "?" (owner playtest 2026-12-02: it rode up over the frame's top border)
+            name.rectTransform.offsetMin = new Vector2(266 * s * k, -96 * s * k); name.rectTransform.offsetMax = new Vector2(-(InfoRight + 10) * s, -50 * s * k);
             if (!string.IsNullOrEmpty(spec.Chip))
             {
                 var chip = Ui.Chip(c, spec.Chip, spec.ChipColor, BodyInk, (int)(22 * s), 38 * s, IsoArt.Ink, spec.ChipName ?? "Chip");
@@ -279,7 +285,8 @@ namespace RogueStars.Client.Screens
             var frame = SkillTileView.Build(c, spec.Id, spec.TierColor, spec.Family, fs * s, "Frame", spec.IconArt);
             frame.anchorMin = frame.anchorMax = new Vector2(0, 0.5f);
             frame.pivot = new Vector2(0, 0.5f);
-            frame.anchoredPosition = new Vector2(22 * s, -16 * s * k);
+            // centred on the visible face, as much room above as below (owner playtest 2026-12-02: it sat high)
+            frame.anchoredPosition = new Vector2(22 * s, (faceTop + faceBottom) / 2 - cardH / 2);
             if (spec.Tip.HasValue && spec.TipContent != null)
             {
                 var tip = spec.Tip.Value;

@@ -363,7 +363,11 @@ namespace RogueStars.Rules.Systems
     /// effect (Id = tile id for tiles, e.g. a toll with no coins left). Avoided: a boon kept a negative tile away. StepPenalty:
     /// the next roll moves Amount steps less (Gravity Vortex).
     /// </summary>
-    public enum OutcomeKind { Coins, Hp, Stat, SkillGained, SkillLost, Xp, LevelUp, AccountLoot, Awakening, AwakenRate, BossStat, Danger, Battle, Nothing, SkillLevel, SkillRoll, Empty, Avoided, StepPenalty,
+    /// <remarks>
+    /// The numbers travel (server replies, saves): never reorder or remove a kind. 7 was Shards (retired 2026-12-01; dropping
+    /// it shifted every later kind and an older server's "+820 loot" read as "Boss wakes 820% sooner").
+    /// </remarks>
+    public enum OutcomeKind { Coins, Hp, Stat, SkillGained, SkillLost, Xp, LevelUp, AccountLoot = 8, Awakening, AwakenRate, BossStat, Danger, Battle, Nothing, SkillLevel, SkillRoll, Empty, Avoided, StepPenalty,
         /// <summary>Run coins the account's quest bonus added (Id = the bonus name, e.g. Starglint; the Coins line shows the rest).</summary>
         CoinBonus,
         /// <summary>A quest boon: the account coin bonus is now Amount coins per gain (Id = the bonus name).</summary>

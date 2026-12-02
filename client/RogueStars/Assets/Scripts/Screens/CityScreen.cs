@@ -464,7 +464,7 @@ namespace RogueStars.Client.Screens
             {
                 new KitV2.RailEntry { Name = "Dock:Build", Label = "Build", Icon = KitArt.Get("icon_build") ?? DockIcon("build"), OnClick = EnterEdit },
                 new KitV2.RailEntry { Name = "Dock:Workers", Label = "Workers", Icon = KitArt.Get("icon_workers") ?? DockIcon("workers"), Badge = IdleCount() > 0, OnClick = OpenWorkers },
-                new KitV2.RailEntry { Name = "Dock:Output", Label = "Production", Icon = KitArt.Get("icon_production") ?? DockIcon("output"), Badge = StoreFull(), OnClick = OutputSheet },
+                new KitV2.RailEntry { Name = "Dock:Output", Label = "Production", Icon = KitArt.Get("icon_city_statistics") ?? DockIcon("output"), Badge = StoreFull(), OnClick = OutputSheet },
             };
             SideRail(modes, "ModesRail", false);
         }

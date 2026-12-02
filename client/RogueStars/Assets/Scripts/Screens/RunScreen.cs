@@ -378,6 +378,7 @@ namespace RogueStars.Client.Screens
                 _runId = run.RunId; _trailSeen = run.Trail.Count; _rollsSeen = run.Rolls; _battlesSeen = run.BattleCount; _outcomeSeen = run.OutcomeSeq;
                 _bossSeen = run.BossTile;
                 _bossPanned = false;
+                _ambushShown = 0;
                 _cam = new Vector2(float.NaN, float.NaN); _camWidth = float.NaN; _camManual = false; _camReturn = -1; _hudShown = null;
             }
 
@@ -464,9 +465,16 @@ namespace RogueStars.Client.Screens
             if (run.Shape == BoardShape.Loop && run.Phase == RunPhase.Encounter && run.EncounterKind == "ambush" && _world?.Boss != null)
             {
                 // a loop's miniboss comes out of the middle (owner, 2026-12-01): the camera looks over to it, then the fight
+                // once per miniboss (owner playtest 2026-12-02: the toast came 5–6 times; a loop sends 2): a redraw of the same
+                // waiting encounter (a server correction, a reopened screen) only starts the fight
+                bool fresh = run.MinibossesSpawned > _ambushShown;
+                _ambushShown = Math.Max(_ambushShown, run.MinibossesSpawned);
                 var focus = _world.BossFocus;
-                _anim.Call(() => { _camFocus = focus; Toast("A miniboss comes for you!"); });
-                if (!RunFx.Skip) _anim.Wait(BossPanSeconds * 0.7f);
+                if (fresh)
+                {
+                    _anim.Call(() => { _camFocus = focus; Toast("A miniboss comes for you!"); });
+                    if (!RunFx.Skip) _anim.Wait(BossPanSeconds * 0.7f);
+                }
                 _anim.Call(() =>
                 {
                     var r = State?.Run.Active;
@@ -821,6 +829,8 @@ namespace RogueStars.Client.Screens
         /// <summary>A point the camera eases to instead of the worm (the loop boss rising in the middle); null = follow.</summary>
         private Vector2? _camFocus;
         private bool _bossPanned;
+        /// <summary>Minibosses of the awakening clock already announced this run (the toast comes once each).</summary>
+        private int _ambushShown;
 
         /// <summary>Seconds the camera rests on the loop boss before the fight starts.</summary>
         public const float BossPanSeconds = 1.4f;
