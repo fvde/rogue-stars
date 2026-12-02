@@ -171,6 +171,8 @@ namespace RogueStars.Client.Editor
         /// <summary>"0.1.&lt;commit count&gt;" and the commit count as versionCode; constant fallback without git.</summary>
         public static (string version, int code) GitVersion()
         {
+            // the release script may raise the code above what Play already has (scripts/release.sh)
+            if (int.TryParse(Environment.GetEnvironmentVariable("ROGUESTARS_VERSION_CODE"), out int forced) && forced > 0) return ("0.1." + forced, forced);
             try
             {
                 var psi = new ProcessStartInfo("git", "rev-list --count HEAD")

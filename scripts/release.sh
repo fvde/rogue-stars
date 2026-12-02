@@ -46,7 +46,21 @@ export ROGUESTARS_KEYSTORE=${ROGUESTARS_KEYSTORE:-$HOME/keys/roguestars-upload.j
 export ROGUESTARS_KEY_ALIAS=${ROGUESTARS_KEY_ALIAS:-upload}
 [[ -f $ROGUESTARS_KEYSTORE ]] || die "keystore not found: $ROGUESTARS_KEYSTORE"
 [[ -x $U ]] || die "Unity not found at $U (set UNITY=...)"
+# --- Play access (also read before the build: the versionCode must beat every one already on Play) ------------------
+T=$("$GCLOUD" auth application-default print-access-token 2>/dev/null) || die "gcloud ADC token failed (gcloud auth application-default login --scopes=...androidpublisher)"
+A=https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$PACKAGE
+UP=https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/$PACKAGE
+H=(-H "Authorization: Bearer $T" -H "x-goog-user-project: $PROJECT")
+api() { local out; out=$(curl -sS "${H[@]}" "$@"); if jq -e '.error' >/dev/null 2>&1 <<<"$out"; then echo "$out" >&2; return 1; fi; echo "$out"; }
+
+# versionCode = commit count, but above the highest code on any track (a build from another branch, e.g. an experiment
+# with more commits, may already be out; Play refuses a lower code)
 VERSION_CODE=$(git rev-list --count HEAD)
+PEEK=$(api -X POST "$A/edits" -H 'content-type: application/json' -d '{}' | jq -r .id)
+PLAY_MAX=$(api "$A/edits/$PEEK/tracks" | jq '[.tracks[]?.releases[]?.versionCodes[]? | tonumber] | max // 0')
+api -X DELETE "$A/edits/$PEEK" >/dev/null || true
+if (( PLAY_MAX >= VERSION_CODE )); then VERSION_CODE=$((PLAY_MAX + 1)); echo "versionCode raised to $VERSION_CODE (Play already has $PLAY_MAX)"; fi
+export ROGUESTARS_VERSION_CODE=$VERSION_CODE
 VERSION_NAME=0.1.$VERSION_CODE
 [[ -n $NOTES ]] || NOTES=$(git log -1 --format=%s)
 echo "release $VERSION_NAME ($VERSION_CODE) -> track $TRACK"
@@ -93,17 +107,11 @@ fi
 # --- publish ---------------------------------------------------------------------------------------------------
 if [[ $DRY_RUN == 1 ]]; then say "dry run: not publishing $AAB"; exit 0; fi
 say "publish"
-T=$("$GCLOUD" auth application-default print-access-token 2>/dev/null) || die "gcloud ADC token failed (gcloud auth application-default login --scopes=...androidpublisher)"
-A=https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$PACKAGE
-UP=https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/$PACKAGE
-H=(-H "Authorization: Bearer $T" -H "x-goog-user-project: $PROJECT")
-api() { local out; out=$(curl -sS "${H[@]}" "$@"); if jq -e '.error' >/dev/null 2>&1 <<<"$out"; then echo "$out" >&2; return 1; fi; echo "$out"; }
-
 EDIT=$(api -X POST "$A/edits" -H 'content-type: application/json' -d '{}' | jq -r .id)
 echo "edit $EDIT"
 UPLOADED=$(api -X POST "$UP/edits/$EDIT/bundles?uploadType=media" -H 'content-type: application/octet-stream' --data-binary @"$AAB" | jq -r .versionCode)
 echo "uploaded versionCode $UPLOADED"
-[[ $UPLOADED == "$VERSION_CODE" ]] || echo "note: uploaded versionCode $UPLOADED differs from commit count $VERSION_CODE"
+[[ $UPLOADED == "$VERSION_CODE" ]] || echo "note: uploaded versionCode $UPLOADED differs from $VERSION_CODE"
 
 track_body() {
   jq -n --arg name "$VERSION_NAME" --arg vc "$UPLOADED" --arg notes "$NOTES" --arg status "$1" \
