@@ -466,7 +466,9 @@ public class PlaytestRulesTests(ITestOutputHelper output)
         Assert.Contains(sum.Rewards, l => l.Source == RunRewardLine.CompletionRoll && l.Doublable);
         Assert.Contains(sum.Rewards, l => l.Source == RunRewardLine.Milestone && l.Doublable);
         Assert.Contains(sum.Rewards, l => l.Source == RunRewardLine.Feat && l.Doublable);
-        Assert.All(sum.Rewards, l => Assert.True(l.Doublable, l.Source)); // everything the result screen lists
+        // everything the result screen lists, except random items: shown as what they rolled, never doubled (owner 2026-12-02)
+        Assert.All(sum.Rewards, l => Assert.True(l.Doublable || l.Reward.Kind == RewardKinds.Part || l.Reward.Kind == RewardKinds.Rune, l.Source));
+        Assert.DoesNotContain(sum.Rewards, l => l.Reward.Id == RewardWildcard.Any);
         Assert.Equal(sum.Rewards.Count(l => l.Doublable), sum.Doublable.Count);
         var grantedBefore = Totals(sum.Granted);
         int partsBefore = s.Parts.Items.Count;
@@ -480,7 +482,7 @@ public class PlaytestRulesTests(ITestOutputHelper output)
         // the wallet got every doublable currency line once more (surged Biomass included)
         foreach (var g in sum.Rewards.Where(l => l.Doubled && l.Reward.Kind == RewardKinds.Currency).GroupBy(l => l.Reward.Id))
             Assert.Equal(wallet.GetValueOrDefault(g.Key) + g.Sum(l => l.Reward.Amount), s.Wallet.Get(g.Key));
-        Assert.True(s.Parts.Items.Count > partsBefore);                         // the item drop came again
+        Assert.Equal(partsBefore, s.Parts.Items.Count);                          // a random item drop is never doubled (owner 2026-12-02)
         // the summary totals show the doubled amounts: every line twice
         var grantedAfter = Totals(sum.Granted);
         foreach (var id in grantedAfter.Keys)

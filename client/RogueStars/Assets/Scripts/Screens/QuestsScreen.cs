@@ -312,11 +312,17 @@ namespace RogueStars.Client.Screens
                 float textX = width * 0.05f + stageW + 30;
                 t.rectTransform.offsetMin = new Vector2(textX, 0); t.rectTransform.offsetMax = new Vector2(-40, -50);
                 // the day's rewards as tiles under its title (owner playtest 2026-12-02: no reward text)
-                var tiles = RewardTiles.Row(big, cycle[i], Content, State, Now, 110, "DayRewards", taken ? "claimed" : "open");
+                var tiles = RewardTiles.Row(big, cycle[i], Content, State, Now, 110, "DayRewards", taken ? "claimed" : today && canClaim ? "ready" : "open");
                 tiles.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
                 tiles.anchorMin = new Vector2(0, 0); tiles.anchorMax = new Vector2(1, 0.55f);
                 tiles.offsetMin = new Vector2(textX, 50); tiles.offsetMax = new Vector2(-40, 0);
-                if (today && canClaim) KitV2.Badge(big, "Todo");
+                if (today && canClaim)
+                {
+                    KitV2.Badge(big, "Todo");
+                    int day = i; var rewards = cycle[i];
+                    TapToClaim(big, () => ClaimLogin(day, rewards));
+                    foreach (Transform tl in tiles) TapToClaim((RectTransform)tl, () => ClaimLogin(day, rewards));
+                }
             }
             Kit.Button(body, canClaim ? "Claim today's reward" : "Come back tomorrow", () => ClaimLogin(next, cycle.Count > next ? cycle[next] : null), KitButtonColor.Positive, -1, Theme.ButtonHeight, canClaim);
         }
@@ -347,10 +353,22 @@ namespace RogueStars.Client.Screens
                 var holder = Ui.Rect(cell, "Icon");
                 holder.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
                 KitShop.Anchor(holder, 0.14f, 0.08f, 0.86f, 0.74f);
-                var tile = RewardTiles.Tile(holder, first, Content, _loginTile, taken ? "claimed" : "open");
+                bool claimable = today && canClaim;
+                var tile = RewardTiles.Tile(holder, first, Content, _loginTile, taken ? "claimed" : claimable ? "ready" : "open");
                 tile.anchorMin = tile.anchorMax = new Vector2(0.5f, 0.5f); tile.pivot = new Vector2(0.5f, 0.5f); tile.anchoredPosition = Vector2.zero;
+                if (claimable) TapToClaim(tile, () => ClaimLogin(i, rewards));
             }
-            if (today && canClaim) KitV2.Badge(cell, "Todo");
+            if (today && canClaim) { KitV2.Badge(cell, "Todo"); TapToClaim(cell, () => ClaimLogin(i, rewards)); }
+        }
+
+        /// <summary>
+        /// A claimable reward tile / day answers a tap with its claim (owner 2026-12-02: the daily tiles are tapped to get their
+        /// rewards, not only the page's button); its tooltip gives way to the claim.
+        /// </summary>
+        private static void TapToClaim(RectTransform rt, System.Action claim)
+        {
+            if (rt.TryGetComponent<Button>(out var b)) { b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => claim()); return; }
+            KitV2.Tap(rt, claim); // keeps its name (the claim flash finds the day by it)
         }
 
         /// <summary>Claims today's login reward: <c>claim_effect</c> on its day, the shared reveal when the rewards earn it (Q4).</summary>
@@ -385,7 +403,8 @@ namespace RogueStars.Client.Screens
                 // the day, then its rewards as tiles (owner playtest 2026-12-02: no reward text)
                 var lab = Kit.Title(row, "Day " + day, 34, claimed ? Theme.TextDim : Theme.Text, TextAnchor.MiddleLeft, "DayTitle");
                 Ui.Size(lab, 110, 100, 0);
-                var tiles = RewardTiles.Row(row, days[day - 1], Content, State, Now, 100, "DayRewards", claimed ? "claimed" : day > today ? "locked" : "open");
+                var tiles = RewardTiles.Row(row, days[day - 1], Content, State, Now, 100, "DayRewards", claimed ? "claimed" : day > today ? "locked" : "ready");
+                if (can) foreach (Transform tl in tiles) TapToClaim((RectTransform)tl, () => ClaimNewPlayerDay(day));
                 Ui.Size(tiles, -1, 100, 1);
                 if (claimed)
                 {

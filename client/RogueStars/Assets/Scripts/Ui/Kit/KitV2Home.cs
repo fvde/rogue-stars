@@ -159,13 +159,15 @@ namespace RogueStars.Client.UiKit
                     var cell = Place(tile, "Face", 0, -NavIconRise, tw, th + NavIconRise - NavActiveLip);
                     cell.anchorMax = new Vector2(1, 1); cell.sizeDelta = new Vector2(0, cell.sizeDelta.y); // follows the tile's width while it animates
                     (activeIcon, activeLabel) = IconLabel(cell, t.Icon, t.Label, 16, 0, tw - 32, cell.sizeDelta.y, tw - 32, NavActiveFont, 24, centreSolid: NavCentreSolidArt);
+                    FollowMiddle(activeIcon.rectTransform, tw); FollowMiddle(activeLabel.rectTransform, tw);
                 }
                 else
                 {
                     float th = NavDesign - NavTileTop;
                     tile = Box(design, "nav_tile", x, NavTileTop, tw, th, NavTile, 26.7f, 6.7f, Ink, null, "Tab:" + t.Id).rectTransform;
                     var icon = NavIcon(tile, t.Icon, tw / 2, (th - NavTileLip) / 2, NavIconSide);
-                    if (t.Locked) LockedIcon(tile, icon);
+                    if (t.Locked) FollowMiddle(LockedIcon(tile, icon).rectTransform, tw);
+                    FollowMiddle(icon.rectTransform, tw);
                     if (t.Badge && !t.Locked) Badge(tile, "Badge");
                 }
                 var click = t.OnClick;
@@ -176,12 +178,23 @@ namespace RogueStars.Client.UiKit
             AnimateNav(placed, activeId, activeLabel, activeIcon);
         }
 
+        /// <summary>
+        /// Re-anchors a piece placed at board px in a tile of width <paramref name="width"/> on the tile's horizontal middle (owner
+        /// 2026-12-02: while a tile glided to its new width its icon stayed where the final width puts it, then snapped).
+        /// </summary>
+        private static void FollowMiddle(RectTransform rt, float width)
+        {
+            // a left-anchored piece (KitV2.At): the same spot measured from the middle instead of the left edge
+            rt.anchorMin = new Vector2(0.5f, rt.anchorMin.y); rt.anchorMax = new Vector2(0.5f, rt.anchorMax.y);
+            rt.anchoredPosition = new Vector2(rt.anchoredPosition.x - width / 2, rt.anchoredPosition.y);
+        }
+
         /// <summary>The nav as last built (tab id → its tile's position and size) and its open tab: the next nav morphs from it.</summary>
         private static readonly Dictionary<string, Rect> _lastNav = new Dictionary<string, Rect>();
         private static string _lastNavActive;
 
         /// <summary>Seconds of the nav's switch animation.</summary>
-        public const float NavSwitchTime = 0.3f;
+        public const float NavSwitchTime = 0.35f;
 
         /// <summary>
         /// A switch of the open tab glides (owner 2026-12-02: "a nice smooth animation, not a jarring switch"): every tile moves and
@@ -221,7 +234,9 @@ namespace RogueStars.Client.UiKit
                 UiTweens.Play(icon.gameObject, "navicon", NavSwitchTime * 1.2f, k =>
                 {
                     if (rt == null) return;
-                    float pop = k < 0.6f ? Mathf.Lerp(0.8f, 1.08f, k / 0.6f) : Mathf.Lerp(1.08f, 1f, (k - 0.6f) / 0.4f);
+                    // grows from the inactive icon's size (owner 2026-12-02: the big active icon flashed over the small tile, then snapped)
+                    float start = NavIconSide / Mathf.Max(1f, rt.sizeDelta.y);
+                    float pop = k < 0.7f ? Mathf.Lerp(start, 1.06f, Mathf.SmoothStep(0, 1, k / 0.7f)) : Mathf.Lerp(1.06f, 1f, (k - 0.7f) / 0.3f);
                     rt.localScale = Vector3.one * pop;
                 }, () => { if (rt != null) rt.localScale = Vector3.one; });
             }

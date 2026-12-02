@@ -1841,10 +1841,16 @@ namespace RogueStars.Rules.Systems
                 for (int i = 0; i < rewards.Count; i++) GrantRunReward(ctx, rewards[i], summary, sources[i], biomeLines[i]);
                 foreach (var r in run.PendingRare)
                 {
-                    if (!ctx.Grant(r)) continue; // no use yet: stashed (RewardGate), not shown as granted
-                    summary.Granted.Add(new Reward(r.Kind, r.Id, r.Amount, r.Rarity));
-                    summary.Rewards.Add(new RunRewardLine { Reward = new Reward(r.Kind, r.Id, r.Amount, r.Rarity), Source = RunRewardLine.RareDrop, Doublable = RunRewardLine.IsDoublable(RunRewardLine.RareDrop) });
-                    if (RunRewardLine.IsDoublable(RunRewardLine.RareDrop)) summary.Doublable.Add(new Reward(r.Kind, r.Id, r.Amount, r.Rarity));
+                    var got = GrantRolled(ctx, r);
+                    if (got == null) continue; // no use yet: stashed (RewardGate), not shown as granted
+                    // a random item (wildcard) is shown as what it rolled and is never doubled (owner 2026-12-02)
+                    bool doublable = RunRewardLine.IsDoublable(RunRewardLine.RareDrop) && !RewardWildcard.IsWildcard(r);
+                    foreach (var g in got)
+                    {
+                        summary.Granted.Add(new Reward(g.Kind, g.Id, g.Amount, g.Rarity));
+                        summary.Rewards.Add(new RunRewardLine { Reward = new Reward(g.Kind, g.Id, g.Amount, g.Rarity), Source = RunRewardLine.RareDrop, Doublable = doublable });
+                        if (doublable) summary.Doublable.Add(new Reward(g.Kind, g.Id, g.Amount, g.Rarity));
+                    }
                     ctx.Emit("run_rare_drop", r.Kind, r.Id, r.Amount.ToString());
                 }
                 CompactProgress(s, c);
@@ -1898,7 +1904,8 @@ namespace RogueStars.Rules.Systems
         /// </summary>
         private static void GrantRunReward(CommandContext ctx, Reward r, RunSummary summary, string source, bool biome = false)
         {
-            bool doublable = RunRewardLine.IsDoublable(source);
+            // a random item (wildcard) is shown as what it rolled and is never doubled (owner 2026-12-02)
+            bool doublable = RunRewardLine.IsDoublable(source) && !RewardWildcard.IsWildcard(r);
             var reward = new Reward(r.Kind, r.Id, r.Amount, r.Rarity);
             if (reward.Kind == RewardKinds.Currency)
             {
@@ -1906,11 +1913,36 @@ namespace RogueStars.Rules.Systems
                 reward.Amount = Math.Max(0, (long)Math.Round(reward.Amount * m));
             }
             if (reward.Amount <= 0) return;
-            if (!ctx.Grant(reward)) return; // no use yet: stashed (RewardGate), not shown as granted (nor doubled)
+            var got = GrantRolled(ctx, reward);
+            if (got == null) return; // no use yet: stashed (RewardGate), not shown as granted (nor doubled)
             // separate copies: Granted totals grow when the rewards are doubled, Doublable / Rewards keep the single amounts
-            summary.Granted.Add(new Reward(reward.Kind, reward.Id, reward.Amount, reward.Rarity));
-            summary.Rewards.Add(new RunRewardLine { Reward = new Reward(reward.Kind, reward.Id, reward.Amount, reward.Rarity), Source = source, Doublable = doublable, Biome = biome });
-            if (doublable) summary.Doublable.Add(new Reward(reward.Kind, reward.Id, reward.Amount, reward.Rarity));
+            foreach (var g in got)
+            {
+                summary.Granted.Add(new Reward(g.Kind, g.Id, g.Amount, g.Rarity));
+                summary.Rewards.Add(new RunRewardLine { Reward = new Reward(g.Kind, g.Id, g.Amount, g.Rarity), Source = source, Doublable = doublable, Biome = biome });
+                if (doublable) summary.Doublable.Add(new Reward(g.Kind, g.Id, g.Amount, g.Rarity));
+            }
+        }
+
+        /// <summary>
+        /// Grants <paramref name="reward"/>; returns what was granted (a wildcard: the items it rolled, from the granter's
+        /// "reward_rolled" events), null when it went to the stash (no use yet).
+        /// </summary>
+        private static List<Reward> GrantRolled(CommandContext ctx, Reward reward)
+        {
+            int from = ctx.Events.Count;
+            if (!ctx.Grant(reward)) return null;
+            if (!RewardWildcard.IsWildcard(reward)) return new List<Reward> { reward };
+            var rolled = new List<Reward>();
+            for (int i = from; i < ctx.Events.Count; i++)
+            {
+                var e = ctx.Events[i];
+                if (e.Type != "reward_rolled" || e.Args.Count < 4) continue;
+                long.TryParse(e.Args[2], out long amount);
+                int.TryParse(e.Args[3], out int rarity);
+                rolled.Add(new Reward(e.Args[0], e.Args[1], amount, rarity));
+            }
+            return rolled.Count > 0 ? rolled : new List<Reward> { reward };
         }
     }
 }

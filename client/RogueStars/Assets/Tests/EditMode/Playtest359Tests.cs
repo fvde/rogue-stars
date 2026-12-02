@@ -104,7 +104,9 @@ namespace RogueStars.Client.Tests
             var sum = _f.Service.State.Run.LastSummary;
             Assert.That(sum.Won, Is.True);
             Assert.That(sum.Rewards.Any(l => l.Source == RunRewardLine.Feat), Is.True, "a first clear pays its feat Diamonds");
-            Assert.That(sum.Rewards.All(l => l.Doublable), Is.True, "every listed reward is doublable");
+            // every listed reward is doublable except random items: shown as what they rolled, never doubled (owner 2026-12-02)
+            Assert.That(sum.Rewards.All(l => l.Doublable || l.Reward.Kind == RewardKinds.Part || l.Reward.Kind == RewardKinds.Rune), Is.True, "every listed non-random reward is doublable");
+            Assert.That(sum.Rewards.Any(l => l.Reward.Id == "*"), Is.False, "a random item shows what it rolled");
             var before = RunResultScreen.Aggregate(sum.Granted).Where(r => r.Kind == RewardKinds.Currency).ToDictionary(r => r.Id, r => r.Amount);
 
             _f.App.Router.Reset(new HubScreen());

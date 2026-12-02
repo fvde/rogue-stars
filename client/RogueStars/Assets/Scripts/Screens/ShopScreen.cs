@@ -149,6 +149,10 @@ namespace RogueStars.Client.Screens
             var view = Ui.Rect(body, "OfferStrip");
             Ui.Size(view, -1, OfferStripHeight, 1, 0);
             view.gameObject.AddComponent<RectMask2D>();
+            // a touch surface over the whole strip (owner 2026-12-02: the side scroll did nothing: the cards' frames ignore touches, so
+            // a drag between or on them went to the page's vertical scroll)
+            var hit = view.gameObject.AddComponent<Image>();
+            hit.color = Color.clear; hit.raycastTarget = true;
             var strip = Ui.Rect(view, "Strip");
             strip.anchorMin = new Vector2(0, 0); strip.anchorMax = new Vector2(0, 1); strip.pivot = new Vector2(0, 0.5f);
             var hl = strip.gameObject.AddComponent<HorizontalLayoutGroup>();
@@ -162,7 +166,7 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>Height of a strip of offers (the tallest card fits).</summary>
-        public const float OfferStripHeight = 720;
+        public const float OfferStripHeight = 600; // owner 2026-12-02: 720 left the cards half empty
 
         // ---- Diamonds tab (mockup 2) ---------------------------------------------------------------------------------------
 

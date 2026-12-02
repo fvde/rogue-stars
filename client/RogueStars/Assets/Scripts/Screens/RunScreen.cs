@@ -1406,6 +1406,10 @@ namespace RogueStars.Client.Screens
                 && (Mathf.Abs(BodyFrame.rect.width - _holderSize.x) > 1 || Mathf.Abs(BodyFrame.rect.height - _holderSize.y) > 1)
                 && BodyFrame.rect.width > 100 && BodyFrame.rect.height > 100)
                 Rebuild();
+            // a command run from inside the animation (the boss / a miniboss fight that starts by itself after the move) changed the
+            // state while the screen skipped rebuilds: catch up the moment the animation ends (owner 2026-12-02: boss fights
+            // started seconds late, on the next periodic refresh)
+            if (!Animating && IsStale && App.Router.Current == this) { Rebuild(); return; }
             StepCamera(dt);
             StepPreRoll(dt);
             SyncBoardBook();

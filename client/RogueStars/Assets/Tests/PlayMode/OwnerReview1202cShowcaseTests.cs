@@ -73,6 +73,38 @@ namespace RogueStars.Client.PlayTests
             foreach (var id in _svc.State.Aliens.Owned.Keys) { aliens.ShowAlien(id); break; }
             yield return Wait(0.5f);
             yield return Shot("c03_alien_sheet");
+            Ui.Clear(_app.ModalLayer);
+
+            _app.Router.Reset(ShopScreen.Of(ShopRail.Offers));
+            yield return Wait(0.6f);
+            yield return Shot("c04_offers");
+
+            _app.Open("quests");
+            yield return Wait(0.5f);
+            foreach (var b in _app.Root.GetComponentsInChildren<UnityEngine.UI.Button>(true)) if (b.name == "SideTab:3") { b.onClick.Invoke(); break; }
+            yield return Wait(0.5f);
+            yield return Shot("c05_login");
+
+            // the nav's tab switch, frame by frame (owner 2026-12-02: "a jarring flash … then they snap")
+            _app.OpenTab(null);
+            yield return Wait(1.0f);
+            yield return Shot("c06_nav_before");
+            UnityEngine.UI.Button tab = null;
+            foreach (var b in _app.Root.GetComponentsInChildren<UnityEngine.UI.Button>(true)) if (b.name == "Tab:shop") { tab = b; break; }
+            Assert.That(tab, Is.Not.Null, "the Shop tab");
+            tab.onClick.Invoke();
+            for (int f = 0; f < 14; f++) { yield return null; Canvas.ForceUpdateCanvases(); Frame("c07_nav_f" + f.ToString("00")); }
+        }
+
+        private void Frame(string name)
+        {
+            _cam.Render();
+            var prev = RenderTexture.active;
+            RenderTexture.active = _rt;
+            _tex.ReadPixels(new Rect(0, 0, W, H), 0, 0);
+            _tex.Apply();
+            RenderTexture.active = prev;
+            File.WriteAllBytes(Path.Combine(_shots, name + ".png"), _tex.EncodeToPNG());
         }
 
         private void SetupCapture()

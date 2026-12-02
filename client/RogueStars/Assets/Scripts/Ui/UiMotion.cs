@@ -15,6 +15,7 @@ namespace RogueStars.Client.UiKit
         private sealed class Tween
         {
             public float Duration, T;
+            public bool Started;
             public Action<float> Update;
             public Action Done;
         }
@@ -69,7 +70,11 @@ namespace RogueStars.Client.UiKit
             foreach (var k in _keys)
             {
                 if (!_running.TryGetValue(k, out var tw)) continue;
-                tw.T += dt / Mathf.Max(0.0001f, tw.Duration);
+                // the first frame after Play (usually the one that built the screen, often long) does not advance it: a glide
+                // started there played its first third in one jump and read as a snap (owner 2026-12-02)
+                float step = tw.Started ? dt : Mathf.Min(dt, 1 / 60f);
+                tw.Started = true;
+                tw.T += step / Mathf.Max(0.0001f, tw.Duration);
                 if (tw.T >= 1) { Finish(k); if (this == null) return; }
                 else tw.Update?.Invoke(tw.T);
             }
