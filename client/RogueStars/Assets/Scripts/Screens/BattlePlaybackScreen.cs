@@ -420,7 +420,7 @@ namespace RogueStars.Client.Screens
                 float cx = KitV2.DesignWidth / 2 - (cols - 1) * step / 2 + (i % cols) * step;
                 float cy = pad + row * step + step / 2;
                 var family = Content.Skill(t.SkillId)?.Family ?? SkillFamily.None;
-                var tileRt = KitV2.SkillTile(content, tile, ArtCatalog.SkillIcon(t.SkillId), family == SkillFamily.None ? "★" : SkillText.FamilyName(family).Substring(0, 1),
+                var tileRt = KitV2.SkillTile(content, tile, SkillArt.Of(Content, t.SkillId), family == SkillFamily.None ? "★" : SkillText.FamilyName(family).Substring(0, 1),
                     family == SkillFamily.None ? Theme.Hex(0xFFE05A) : Theme.FamilyColor(family), "Slot:" + t.SkillId);
                 tileRt.anchorMin = tileRt.anchorMax = new Vector2(0, 1);
                 tileRt.anchoredPosition = new Vector2(cx, -cy);

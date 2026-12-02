@@ -355,6 +355,13 @@ namespace RogueStars.Rules.Systems
 
         // burrow
         public int Floor = 1;
+        /// <summary>
+        /// Burrow (owner 2026-12-02): the main level whose enemies floor 1 matches (two below the player's frontier when the dive
+        /// started); 0 = the classic fixed floors. Every floor deeper is <see cref="Content.RunTuning.BurrowFloorGrowth"/> stronger.
+        /// </summary>
+        public int BurrowBase;
+        /// <summary>Extra enemy multiplier on top of the threat curve (the Burrow's depth and its base level's fine scale); 0 = 1.</summary>
+        public double ThreatScale;
     }
 
     /// <summary>Kind of one line of a <see cref="RunOutcome"/>.</summary>

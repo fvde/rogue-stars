@@ -157,6 +157,8 @@ namespace RogueStars.Client.Screens
             strip.anchorMin = new Vector2(0, 0); strip.anchorMax = new Vector2(0, 1); strip.pivot = new Vector2(0, 0.5f);
             var hl = strip.gameObject.AddComponent<HorizontalLayoutGroup>();
             hl.spacing = 14; hl.childAlignment = TextAnchor.UpperLeft;
+            // headroom for the frame's wings and the tags over its rim (owner 2026-12-02: the strip's mask cut the card tops)
+            hl.padding = new RectOffset(0, 0, OfferStripHeadroom, 0);
             hl.childControlWidth = true; hl.childControlHeight = true; hl.childForceExpandWidth = false; hl.childForceExpandHeight = true;
             strip.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
             var sr = view.gameObject.AddComponent<LockedScrollRect>();
@@ -166,7 +168,9 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>Height of a strip of offers (the tallest card fits).</summary>
-        public const float OfferStripHeight = 600; // owner 2026-12-02: 720 left the cards half empty
+        public const float OfferStripHeight = 600 + OfferStripHeadroom; // owner 2026-12-02: 720 left the cards half empty
+        /// <summary>Room above the strip's cards (their frame's wings reach over the card's top).</summary>
+        public const int OfferStripHeadroom = 60;
 
         // ---- Diamonds tab (mockup 2) ---------------------------------------------------------------------------------------
 

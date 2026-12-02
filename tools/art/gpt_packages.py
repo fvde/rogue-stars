@@ -278,7 +278,24 @@ def in_game_kit_icons(ids):
 
 def req_missing_skill_icons():
     """Skills without an icon of their own (the game shows a fallback until the owner delivers; never a replaced older icon)."""
-    L = [("gen_pain_fuel", "Pain Fuel", "Legendary run skill (any synergy): each time the worm is hit it gains 10 rage, so getting hurt fills its rage attack faster")]
+    L = [("gen_pain_fuel", "Pain Fuel", "Legendary run skill (any synergy): each time the worm is hit it gains 10 rage, so getting hurt fills its rage attack faster"),
+         # owner 2026-12-02: the Laboratory run skills (one icon per skill, every level uses it) and the Ice signature never had icons
+         ('lab_bloodletting', 'Bloodletting', 'Common Laboratory run skill (Bleed): On rage attack: deal 50% ATK damage to the enemy. On rage attack: apply Bleed ×2 to the enemy.'),
+         ('lab_bulwark', 'Bulwark Protocol', 'Legendary Laboratory run skill (Counter): Battle start: gain a shield of 10% of max HP. On counter: 50% chance to gain a shield of 2% of max HP.'),
+         ('lab_burning_soul', 'Burning Soul', 'Legendary Laboratory run skill (Fire): Battle start: apply Heat ×2 to all enemies.'),
+         ('lab_chain_strikes', 'Chain Strikes', 'Common Laboratory run skill (Combo): +10% combo chance.'),
+         ('lab_eagle_eye', 'Eagle Eye', 'Common Laboratory run skill (Generic): +10% crit chance. +15% crit damage.'),
+         ('lab_elemental_storm', 'Elemental Storm', 'Legendary Laboratory run skill (Generic): Each round: 40% chance to apply Heat to all enemies. Each round: 40% chance to apply Shock to all enemies. Each round: 40% chance to apply Radiation to all enemies.'),
+         ('lab_frost_nova', 'Frost Nova', 'Legendary Laboratory run skill (Ice): If your rage attack crits, cast Frost Nova: Freeze all enemies and deal 60% ATK to each.'),
+         ('lab_lucky_dice', 'Lucky Dice', 'Legendary Laboratory run skill (Generic): Each roll: 20% chance to roll 1 extra die next roll.'),
+         ('lab_overload', 'Overload', 'Legendary Laboratory run skill (Lightning): On crit: 50% chance to apply Shock to all enemies.'),
+         ('lab_pack_tactics', 'Pack Tactics', 'Legendary Laboratory run skill (Alien): +15% alien power. When an alien acts: the worm gain 10 rage.'),
+         ('lab_plague', 'Plague', 'Mythic Laboratory run skill (Generic): Every 20 stacks of a status you inflict: later enemies of this run begin with 1 more stack of it.'),
+         ('lab_retaliation', 'Knockout', 'Common Laboratory run skill (Counter): Counterattacks: 10% chance to stun.'),
+         ('lab_second_wind', 'Second Wind', 'Common Laboratory run skill (Generic): Below 30% HP: heal 25% of max HP (overheal becomes a shield).'),
+         ('lab_shatter', 'Shatter', 'Mythic Laboratory run skill (Ice): Each hit by you or an alien on a frozen enemy: +10% ATK this battle (max 15 stacks).'),
+         ('lab_toxic_cloud', 'Fallout Cloud', 'Common Laboratory run skill (Radiation): +3% dodge. On dodge: apply Radiation to all enemies.'),
+         ('sig_ice', 'Chill', 'Common signature (Ice): On hit: apply Chill to the enemy.')]
     return [{"id": i, "name": n, "used_for": u, "kind": "skill icon"} for i, n, u in L]
 
 

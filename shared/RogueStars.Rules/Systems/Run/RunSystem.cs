@@ -193,6 +193,9 @@ namespace RogueStars.Rules.Systems
                 Loadout = ctx.Engine.BuildLoadout(s, ctx.NowMs),
             };
             if (invasion != null) { run.InvasionId = invasion.RefId; run.InvasionOccurrence = invasion.OccurrenceId; run.InvasionTier = cmd.InvasionTier; }
+            // the Burrow follows the player (owner 2026-12-02): floor 1 = the main level just below the frontier
+            if (portal.Kind == PortalKind.Burrow)
+                run.BurrowBase = (int)Math.Max(1, s.Counter(Requirements.MainLevelCounter) + 1 - c.RunTuning.BurrowBaseBelowFrontier);
             // before RunsStarted moves on: the offer the client showed; none before the signature unlock (LevelDef.SignatureChoice)
             var signatures = level.SignatureChoice ? SignatureOffer(s, c, run.Loadout) : new List<string>();
             s.Run.RunsStarted++;
@@ -227,6 +230,19 @@ namespace RogueStars.Rules.Systems
             var portal = c.Portal(level.PortalId);
             run.LevelId = level.Id;
             run.Threat = level.Threat + (run.Mode == RunMode.Overcharged ? portal.OverchargedThreatBonus : 0);
+            run.ThreatScale = 0;
+            if (portal?.Kind == PortalKind.Burrow && run.BurrowBase > 0)
+            {
+                // floor 1 = the base main level's enemies (its threat and its fine HP / ATK scale), ×BurrowFloorGrowth per floor deeper
+                var main = c.RunLevel(c.MainLevelId(run.BurrowBase));
+                if (main != null)
+                {
+                    var m = main.Modifiers;
+                    double fine = m != null ? 1 + (m.EnemyHpPct + m.EnemyAtkPct) / 200.0 : 1;
+                    run.Threat = main.Threat;
+                    run.ThreatScale = fine * c.RunTuning.BurrowStartShare * CombatMath.PowInt(c.RunTuning.BurrowFloorGrowth, Math.Max(0, level.Index - 1));
+                }
+            }
             run.MinibossOrder = MinibossOrder(level, run.Rng); // a fork: the run's stream (and so its board) is untouched
             run.BoardRng = run.Rng.Fork("board:" + level.Id); // its own stream: the board is the same however early it grows
             run.Shape = RunBoard.LevelShape(c, level);

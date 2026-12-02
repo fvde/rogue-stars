@@ -57,6 +57,11 @@ namespace RogueStars.Client.PlayTests
             foreach (var id in new[] { "alien_voxorr", "alien_mercurix", "alien_oculith", "alien_paradox", "alien_ambercrypt", "alien_mobius" })
                 _svc.DevGrant(new[] { new Reward(RewardKinds.Alien, id, 1) });
             _svc.Refresh(_ => { });
+            _app.Router.Reset(ShopScreen.Of(ShopRail.Offers));
+            yield return Wait(0.8f);
+            foreach (var sr in _app.Root.GetComponentsInChildren<UnityEngine.UI.ScrollRect>(true)) if (sr.vertical) { sr.verticalNormalizedPosition = 0.15f; break; }
+            yield return Wait(0.3f);
+            yield return Shot("m00_offers");
             _app.Router.Reset(ShopScreen.Of(ShopRail.Portal));
             yield return Wait(0.8f);
             yield return Shot("m01_portal");

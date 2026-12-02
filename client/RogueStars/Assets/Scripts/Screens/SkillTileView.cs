@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using RogueStars.Client.App;
 using RogueStars.Client.UiKit;
 using RogueStars.Client.World;
 using RogueStars.Rules.Content;
@@ -61,7 +62,7 @@ namespace RogueStars.Client.Screens
             var face = Ui.RoundPanel(rt, Color.Lerp(new Color32(0x3A, 0x3E, 0x5A, 255), tierColor, 0.25f), Mathf.Max(2, r - f * 0.6f), "Face");
             face.raycastTarget = false;
             Ui.Stretch(face.rectTransform, f, f, f, f * 1.15f);
-            art = art != null ? art : ArtCatalog.SkillIcon(skillId);
+            art = art != null ? art : SkillArt.Of(AppBootstrap.Current?.Session?.Content, skillId);
             if (art != null)
             {
                 // the art fills the face fully, clipped to its rounded corners

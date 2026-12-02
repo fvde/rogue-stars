@@ -480,12 +480,11 @@ public class AwakenCoreSourceTests
         {
             var drops = c.RunLevel(burrow.LevelIds[i])!.RareDrops;
             var cores = drops.FindAll(d => d.Reward.Id == core);
-            if (i < burrow.LevelIds.Count - 2) Assert.Empty(cores);
+            // owner 2026-12-02 (Burrow redesign): an Awaken Core from floor 7 (1% … 4%), a Crate on every floor (2% a floor)
+            if (i < 6) Assert.Empty(cores);
             else Assert.All(cores, d => Assert.InRange(d.ChancePct, 0.1, 5));
-            // the other Burrow rare drop: a Crate on floors 5+ (was 1 Advancement Plate per floor; 75 plates = 1 Crate)
             var crates = drops.FindAll(d => d.Reward.Id == Currencies.PartTokens);
-            if (i < 4) Assert.Empty(crates);
-            else Assert.Equal(1.5, Assert.Single(crates).ChancePct);
+            Assert.Equal(2.0 * (i + 1), Assert.Single(crates).ChancePct);
             Assert.Equal(drops.Count, cores.Count + crates.Count);
         }
     }

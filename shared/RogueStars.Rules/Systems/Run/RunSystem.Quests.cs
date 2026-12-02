@@ -428,7 +428,7 @@ namespace RogueStars.Rules.Systems
             var t = c.RunTuning;
             var level = Level(c, run);
             var mods = level.Modifiers;
-            double scale = c.ThreatMultiplier(run.Threat);
+            double scale = EnemyScale(c, run);
             double common = DangerPct(c, run) + t.BoardEnemyPct + t.EnemyPctPerRoll * run.Rolls;
             double lead = common + c.QuestTuning.BattleBasePct + battle.BonusPct;
             string leader = level.MinibossId ?? (level.ElitePool.Count > 0 ? level.ElitePool[0] : level.EnemyPool[0]);

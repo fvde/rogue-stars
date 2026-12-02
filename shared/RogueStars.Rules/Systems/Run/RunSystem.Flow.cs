@@ -567,13 +567,28 @@ namespace RogueStars.Rules.Systems
             return order[run.MinibossesDefeated % order.Count];
         }
 
+        /// <summary>The run's enemy multiplier: the threat curve at its threat × its extra scale (the Burrow's depth).</summary>
+        public static double EnemyScale(ContentDb c, ActiveRun run) => c.ThreatMultiplier(run.Threat) * (run.ThreatScale > 0 ? run.ThreatScale : 1);
+
+        /// <summary>
+        /// A Burrow floor's currency reward multiplier (owner 2026-12-02: "reward more"): 1 + BurrowRewardPerFloor per floor deeper.
+        /// 1 for the classic floors.
+        /// </summary>
+        public static double BurrowRewardScale(ContentDb c, ActiveRun run)
+        {
+            if (run == null || run.BurrowBase <= 0) return 1;
+            // +30% a floor deeper (a level-wide reward scale on top doubled the whole economy's pace in the simulator: main level 67 by
+            // day 30 instead of 32–55)
+            return 1 + c.RunTuning.BurrowRewardPerFloor * Math.Max(0, run.Floor - 1);
+        }
+
         /// <summary>Enemy specs for a fight: kind = enemy | elite | miniboss | boss | an enemy id.</summary>
         private static List<CombatantSpec> EnemiesFor(ContentDb c, ActiveRun run, string kind, string enemyId, int tileLevel, double bonusPct)
         {
             var t = c.RunTuning;
             var level = Level(c, run);
             var mods = level.Modifiers;
-            double scale = c.ThreatMultiplier(run.Threat);
+            double scale = EnemyScale(c, run);
             // The boss's forces grow while the run (and the worm's build) grows: +EnemyPctPerRoll per roll so far.
             double common = DangerPct(c, run) + bonusPct + t.BoardEnemyPct + t.EnemyPctPerRoll * run.Rolls;
             var list = new List<CombatantSpec>();
@@ -745,9 +760,10 @@ namespace RogueStars.Rules.Systems
             if (boss == null) { BossDefeated(ctx, run); return; }
             var level = Level(c, run);
             var mods = level.Modifiers;
-            double scale = c.ThreatMultiplier(run.Threat);
+            double scale = EnemyScale(c, run);
             double common = DangerPct(c, run);
-            double bossPct = common + run.BossStatPct + c.RunTuning.BossBuildPct;
+            // a Burrow floor is 6 rolls, not a whole run: its boss does not expect the full build (BossBuildPct)
+            double bossPct = common + run.BossStatPct + (run.BurrowBase > 0 ? 0 : c.RunTuning.BossBuildPct);
             var enemies = new List<CombatantSpec>
             {
                 BattleSimulator.BuildEnemy(c, boss.EnemyId, scale, bossPct + run.BossAtkPct + mods.EnemyAtkPct, bossPct + run.BossHpPct + mods.EnemyHpPct, mods.EnemyDefPct),
@@ -770,8 +786,16 @@ namespace RogueStars.Rules.Systems
             if (run.Mode == RunMode.Burrow)
             {
                 var level = Level(c, run);
+                int from = run.PendingLoot.Count;
                 foreach (var r in level.CompletionRewards) run.PendingLoot.Add(new Reward(r.Kind, r.Id, r.Amount, r.Rarity));
                 for (int i = 0; i < level.CompletionLootRolls; i++) RollLoot(c, run, false);
+                // this floor's currencies grow with the dive's base level and the depth (Diamonds and the pull currencies stay)
+                double rs = BurrowRewardScale(c, run);
+                for (int i = from; i < run.PendingLoot.Count; i++)
+                {
+                    var r = run.PendingLoot[i];
+                    if (r.Kind == RewardKinds.Currency && BurrowScales(r.Id)) r.Amount = NiceAmount(r.Amount * rs);
+                }
                 RollRareDrops(level, run);
                 ctx.State.Count("burrow_floors_cleared");
                 var p = GetProgress(c, ctx.State, run.LevelId);
@@ -910,6 +934,11 @@ namespace RogueStars.Rules.Systems
                 }
             }
         }
+
+        /// <summary>Currencies a Burrow floor scales (bulk resources; not Diamonds, pull currencies or Awaken Cores).</summary>
+        public static bool BurrowScales(string currency) =>
+            currency == Currencies.Biomass || currency == Currencies.Ore || currency == Currencies.Grain || currency == Currencies.Fuel
+            || currency == Currencies.GearCores || currency == Currencies.HeroXp || currency == Currencies.Data || currency == Currencies.Metal;
 
         /// <summary>The bulk resources one reward chest adds on the level (its share of the level's completion rewards, rounded).</summary>
         public static List<Reward> RewardChestBundle(ContentDb c, LevelDef level)

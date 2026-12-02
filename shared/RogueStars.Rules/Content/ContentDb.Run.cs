@@ -645,14 +645,15 @@ namespace RogueStars.Rules.Content
                     new[] { "burrow_grub", "tunnel_stalker", "void_spawn" }, new[] { "elite_burrow_horror", "elite_grub_mother", "elite_stalker_prime" });
                 l.FixedTiles.RemoveAll(ft => ft.TileId == "shop" && ft.At > 0.8); // short floors: one shop each
                 l.BoardLength = 18; l.MaxRolls = 6; // short floors: the boss comes at the roll limit l.StaminaCost = 0; l.CompletionLootRolls = 1;
-                l.CompletionRewards.Add(Reward.Cur(Currencies.GearCores, 3 + f));
-                // Deep floors pay Fuel (mount levels; was 1 Mount Core = 300 Fuel); the two deepest floors have a small
-                // chance of an Awaken Core (rare drop, paid unscaled on cash-out).
-                l.CompletionRewards.Add(Reward.Cur(Currencies.Fuel, f >= 6 ? 300 : 0));
-                l.CompletionRewards.RemoveAll(r => r.Amount <= 0);
-                // Floors 5+ paid 1 Advancement Plate each; now a 1.5% chance of a Crate (75 plates = 1 Crate, see loot_burrow).
-                if (f >= 5) l.RareDrops.Add(new RareDrop(Reward.Cur(Currencies.PartTokens, 1), 1.5));
-                if (f >= 9) l.RareDrops.Add(new RareDrop(Reward.Cur(ProgressionCurrencies.PartAwakenCores, 1), f == 9 ? 1.0 : 1.5));
+                // rewards (owner 2026-12-02: "reward more"): per floor, +30% a floor deeper
+                // (RunSystem.BurrowRewardScale; Diamonds and pull currencies unscaled)
+                l.CompletionLootRolls = 2;
+                l.CompletionRewards.Add(Reward.Cur(Currencies.GearCores, 5 * f));
+                l.CompletionRewards.Add(Reward.Cur(Currencies.Fuel, 100 * f));
+                l.CompletionRewards.Add(Reward.Cur(Currencies.Diamonds, 5 * f));
+                // rare drops: a Crate 2% a floor (20% on floor 10), an Awaken Core from floor 7 (1% … 4%)
+                l.RareDrops.Add(new RareDrop(Reward.Cur(Currencies.PartTokens, 1), 2.0 * f));
+                if (f >= 7) l.RareDrops.Add(new RareDrop(Reward.Cur(ProgressionCurrencies.PartAwakenCores, 1), f - 6));
                 burrow.LevelIds.Add(l.Id);
             }
             Portals[burrow.Id] = burrow;

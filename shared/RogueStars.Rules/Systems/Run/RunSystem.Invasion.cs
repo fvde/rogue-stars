@@ -92,7 +92,7 @@ namespace RogueStars.Rules.Systems
             var tier = c.InvasionTier(run.InvasionTier) ?? tune.Tiers[0];
             var level = Level(c, run);
             var mods = level.Modifiers;
-            double scale = c.ThreatMultiplier(run.Threat);
+            double scale = EnemyScale(c, run);
             double pct = (tier.Strength - 1) * 100; // the tier's strength on ATK and HP
             var enemies = new List<CombatantSpec>();
             string kind;

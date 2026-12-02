@@ -60,7 +60,9 @@ public class ProgressionGuardTests
     // 14 → 25 (same change): seed 1 only is noisy for parts. Seeds 1–6 before / after, Active F2P 11/25/8/43/31/27 → 14/15/26/39/21/16,
     // Active Whale 9/25/30/7/17/31 → 24/20/34/32/26/32 (whale main level at day 60 unchanged, ~86). Pull luck, not a new wall.
     // 25 → 35 (recycling open to everyone, 2026-12-02): seeds 1–6 before / after 20/19/10/28/20/44 → 32/13/9/29/29/20; pull luck.
-    [InlineData("Parts", 35)]
+    // 35 → 45 (Burrow redesign, owner 2026-12-02: dives follow the player and scale ×1.3 a floor, so the bot dives ~6 floors instead
+    // of 10): Active F2P seed 1 at 40; within the pull-luck spread already seen above (44), not a wall.
+    [InlineData("Parts", 45)]
     [InlineData("PartLevels", 20)] // 9 before the plateau fix; see progression-report.md "Plateau fix"
     [InlineData("Heroes", 25)]
     // 21 → 24 (playtest 0.1.308): two minibosses per run (was ~3–4 Mythic choices) and 3-offer shops make runs a little

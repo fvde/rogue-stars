@@ -732,6 +732,16 @@ namespace RogueStars.Rules.Content
         /// runs): the ~22-roll run reaches the boss with the same ~22% growth.
         /// </summary>
         public double EnemyPctPerRoll = 1.0;
+        /// <summary>
+        /// The Burrow (owner 2026-12-02): floor 1 matches the main level <see cref="BurrowBaseBelowFrontier"/> below the player's
+        /// frontier; each floor deeper ×<see cref="BurrowFloorGrowth"/> enemy strength; its currency rewards ×<see cref="BurrowRewardPerFloor"/>
+        /// more per floor on top of that level's reward scale.
+        /// </summary>
+        public int BurrowBaseBelowFrontier = 2;
+        public double BurrowFloorGrowth = 1.3;
+        /// <summary>Floor 1's enemy strength as a share of its base main level's (a floor is 6 rolls: the worm arrives without a run's build).</summary>
+        public double BurrowStartShare = 0.5;
+        public double BurrowRewardPerFloor = 0.3;
         /// <summary>Boss HP/ATK % for the bigger end-of-run build (20–40 skills and perks instead of ~9 drafts).</summary>
         public double BossBuildPct = 60;
         /// <summary>Extra HP/ATK % of each later miniboss of the run (per miniboss already beaten).</summary>
