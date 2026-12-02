@@ -33,7 +33,7 @@ namespace RogueStars.Rules.Systems
     /// aliens are the run squad (its worker slots are the squad slots).</item>
     /// <item>Layout edits are one command each (place / move / store / streets / dig), validated by <see cref="CityLayout.Validate"/>.</item>
     /// </list>
-    /// Production per hour = BaseRatePerHour × growth × (1 + placement%) × (1 + (Command Spire% + worker bonus%)/100) × priority
+    /// Production per hour = BaseRatePerHour × growth × (1 + placement%) × (1 + (Command Spire% + worker bonus%)/100)
     /// × ModifierMath.Multiplier("production:&lt;currency&gt;") (integrated piecewise over modifier windows). Storage = StorageHours ×
     /// BaseRatePerHour × growth. Pull buildings make chances instead (<see cref="ChancesPerDay"/>), popped with CityPop.
     /// </summary>
@@ -59,7 +59,6 @@ namespace RogueStars.Rules.Systems
             e.Register<CityUpgrade>(HandleUpgrade);
             e.Register<CityCollect>(HandleCollect);
             e.Register<CityPop>(HandlePop);
-            e.Register<CitySetPriority>(HandleSetPriority);
             e.Register<BlueprintStarUp>(HandleStarUp);
             e.RegisterNewPlayer(InitNewPlayer);
             e.RegisterSettler(Settle);
@@ -325,12 +324,6 @@ namespace RogueStars.Rules.Systems
             return v;
         }
 
-        public static double PriorityFactor(GameState state, ContentDb content, string currency)
-        {
-            string p = state.City.PriorityCurrency;
-            if (string.IsNullOrEmpty(p)) return 1;
-            return p == currency ? 1 + content.CityTuning.PriorityBoostPct / 100.0 : 1 - content.CityTuning.PriorityPenaltyPct / 100.0;
-        }
 
         /// <summary>Growth multiplier of a production building (level and star ladders).</summary>
         public static double ProductionGrowth(GameState state, ContentDb content, CityBuilding b) =>
@@ -343,7 +336,7 @@ namespace RogueStars.Rules.Systems
             if (def == null || def.ProduceCurrency == null || !IsActive(state, content, b)) return 0;
             double rate = def.BaseRatePerHour * ProductionGrowth(state, content, b) * (1 + CityLayout.PlacementPct(state, content, b.Uid) / 100.0);
             double pct = BoonTotal(state, content, BoonKind.ProductionPct) + WorkerBonusPct(state, content, b);
-            return rate * (1 + pct / 100.0) * PriorityFactor(state, content, def.ProduceCurrency);
+            return rate * (1 + pct / 100.0);
         }
 
         /// <summary>Production per hour at a moment, including modifiers (for UI).</summary>
@@ -546,12 +539,6 @@ namespace RogueStars.Rules.Systems
                 if (k.StartsWith(shardPrefix, StringComparison.Ordinal) && c.Blueprint(k.Substring(shardPrefix.Length)) == null)
                     (shards ??= new List<string>()).Add(k);
             if (shards != null) foreach (var k in shards) s.Wallet.Balances.Remove(k);
-            if (!string.IsNullOrEmpty(city.PriorityCurrency))
-            {
-                bool produced = false;
-                foreach (var d in c.Blueprints.Values) if (d.ProduceCurrency == city.PriorityCurrency) { produced = true; break; }
-                if (!produced) city.PriorityCurrency = null;
-            }
         }
 
         /// <summary>
@@ -960,19 +947,6 @@ namespace RogueStars.Rules.Systems
                 }
             }
             return CommandResult.Success(results);
-        }
-
-        private static CommandResult HandleSetPriority(CitySetPriority cmd, CommandContext ctx)
-        {
-            if (!string.IsNullOrEmpty(cmd.Currency))
-            {
-                bool produced = false;
-                foreach (var d in ctx.Content.Blueprints.Values) if (d.ProduceCurrency == cmd.Currency) { produced = true; break; }
-                GameEngine.Require(produced, "currency is not produced in the city");
-            }
-            ctx.State.City.PriorityCurrency = string.IsNullOrEmpty(cmd.Currency) ? null : cmd.Currency;
-            ctx.Emit("city_priority", cmd.Currency ?? "");
-            return CommandResult.Success();
         }
 
         private static CommandResult HandleStarUp(BlueprintStarUp cmd, CommandContext ctx)

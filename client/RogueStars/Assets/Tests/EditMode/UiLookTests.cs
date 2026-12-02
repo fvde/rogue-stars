@@ -111,7 +111,7 @@ namespace RogueStars.Client.Tests
             // bottom card: the next level, its three star goals and START RUN with the stamina cost
             Assert.That(screen.SelectedLevel.Id, Is.EqualTo(C.MainLevelId(1)));
             var footer = screen.Root.Find("Footer");
-            Assert.That(Texts(footer), Does.Contain("1. " + C.CampaignBiome(1).Name).And.Contain("Clear the level").And.Contain("stamina"));
+            Assert.That(Texts(footer), Does.Contain("1. " + C.CampaignBiome(1).Name).And.Contain("Clear the level").And.Contain("Stamina"));
             Assert.That(FindNamed(footer, "StartRun").GetComponent<Button>().interactable, Is.True);
         }
 

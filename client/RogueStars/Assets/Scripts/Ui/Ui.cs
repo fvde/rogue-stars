@@ -438,7 +438,7 @@ namespace RogueStars.Client.UiKit
             var content = Scroll(frame, out var sr, spacing, 0);
             build?.Invoke(content);
             LayoutRebuilder.ForceRebuildLayoutImmediate(content);
-            le.preferredHeight = Mathf.Min(maxHeight, LayoutUtility.GetPreferredHeight(content));
+            le.preferredHeight = le.minHeight = Mathf.Min(maxHeight, LayoutUtility.GetPreferredHeight(content)); // short lists stay short
             sr.verticalNormalizedPosition = 1;
             return content;
         }

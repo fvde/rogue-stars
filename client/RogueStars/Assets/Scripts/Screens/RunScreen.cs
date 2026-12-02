@@ -1976,7 +1976,7 @@ namespace RogueStars.Client.Screens
                     if (ad.Ok) Run(new RunRevive { Method = ReviveMethod.Ad, AdToken = ad.Value });
                 }));
                 y += 185;
-                ReviveButton(frame, s, y, cost + " Diamonds", Fmt.Num(cost), SummonArt.CurrencyIcon(Currencies.Diamonds), new Color32(0x4C, 0xB8, 0xE8, 255), () => Run(new RunRevive { Method = ReviveMethod.Diamonds }));
+                ReviveButton(frame, s, y, Fmt.Pay(cost, Currencies.Diamonds), Fmt.Num(cost), SummonArt.CurrencyIcon(Currencies.Diamonds), new Color32(0x4C, 0xB8, 0xE8, 255), () => Run(new RunRevive { Method = ReviveMethod.Diamonds }));
                 y += 185;
             }
             ReviveButton(frame, s, y, "Give up", "Give up", null, new Color32(0xE0, 0x46, 0x50, 255), () => Run(new RunAbandon()), run.ReviveUsed ? 620 : 420);

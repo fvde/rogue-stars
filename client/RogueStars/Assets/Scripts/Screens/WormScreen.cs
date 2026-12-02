@@ -84,7 +84,7 @@ namespace RogueStars.Client.Screens
             for (int i = 0; i < 3; i++)
             {
                 string c = cur[i];
-                KitV2.CurrencyPill(top, x[i], 128, w[i], KitV2.CurrencyIcon(c), Fmt.Num(State.Wallet.Get(c)), () => App.Bar.ShowCurrency(c), "Currency:" + c);
+                KitV2.CurrencyPill(top, x[i], (TopBarDesign - 69) / 2, w[i], KitV2.CurrencyIcon(c), Fmt.Num(State.Wallet.Get(c)), () => App.Bar.ShowCurrency(c), "Currency:" + c);
             }
         }
 
@@ -388,7 +388,7 @@ namespace RogueStars.Client.Screens
             else
             {
                 var row = Ui.Row(head, 90, 10);
-                Kit.Button(row, "Level up\n<size=22>" + Fmt.Num(cost) + " Biomass</size>", () => Run(new WormLevelUp { Levels = 1 }), KitButtonColor.Positive, -1, 90, State.Wallet.CanAfford(Currencies.Biomass, cost), 30);
+                Kit.Button(row, "Level up\n<size=22>" + Fmt.Pay(cost, Currencies.Biomass) + "</size>", () => Run(new WormLevelUp { Levels = 1 }), KitButtonColor.Positive, -1, 90, State.Wallet.CanAfford(Currencies.Biomass, cost), 30);
                 Kit.Button(row, "+10", () => Run(new WormLevelUp { Levels = 10 }), KitButtonColor.Secondary, 160, 90);
             }
 
@@ -435,7 +435,7 @@ namespace RogueStars.Client.Screens
                 Kit.Button(card, maxed ? "OK" : Fmt.Num(c) + "\nBIO", () => Run(new WormTalentUpgrade { Button = btn.Key, Ranks = 1 }),
                     maxed ? KitButtonColor.Secondary : KitButtonColor.Positive, -1, 76, levelOk && !maxed && State.Wallet.CanAfford(Currencies.Biomass, c), 22).name = "Upgrade:" + btn.Key;
             }
-            Kit.Button(body, "Complete tier (" + Fmt.Num(tier.RankUpCost) + " Biomass)", () => Run(new WormTalentTierUp()), KitButtonColor.Primary, -1, 84,
+            Kit.Button(body, "Complete tier (" + Fmt.Pay(tier.RankUpCost, Currencies.Biomass) + ")", () => Run(new WormTalentTierUp()), KitButtonColor.Primary, -1, 84,
                 allCapped && levelOk && State.Wallet.CanAfford(Currencies.Biomass, tier.RankUpCost));
         }
 

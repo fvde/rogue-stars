@@ -225,27 +225,6 @@ public class CityTests
     }
 
     [Fact]
-    public void Production_PriorityBoostsOneCurrency_PenalizesOthers()
-    {
-        var (e, s, t, uid) = FarmReady();
-        t = BuildAt(e, ref s, "bp_grain_farm", 7, 9, t, out var grain); // 3 open tiles: Open Ground +20%
-        GrantAlien(e, s, "alien_pebblehorn");
-        Neutral(s, "alien_pebblehorn");
-        double work = AlienSystem.WorkBonusPct(s, e.Content, AlienSystem.Owned(s, "alien_pebblehorn"), Currencies.Grain);
-        Ok(e, ref s, new AlienAssign { AlienTypeId = "alien_pebblehorn", BuildingUid = grain }, t);
-        Ok(e, ref s, new CityCollect(), t);
-        CitySystem.Building(s, uid).Stored = 0;
-        CitySystem.Building(s, grain).Stored = 0;
-        Ok(e, ref s, new CitySetPriority { Currency = Currencies.Biomass }, t);
-        e.Settle(s, t + 2 * Hour);
-        Assert.Equal(120 * 1.3, Stored(s, uid), 6);
-        Assert.Equal(80 * 1.2 * (1 + work / 100) * 0.9, Stored(s, grain), 6);
-        Assert.Equal("currency is not produced in the city", Fail(e, ref s, new CitySetPriority { Currency = Currencies.Stamina }, t + 2 * Hour));
-        Ok(e, ref s, new CitySetPriority { Currency = null }, t + 2 * Hour);
-        Assert.Null(s.City.PriorityCurrency);
-    }
-
-    [Fact]
     public void Production_ModifiersIntegratePiecewiseOverTheirWindow()
     {
         var (e, s, t, uid) = FarmReady();
@@ -501,7 +480,6 @@ public class CityTests
         s.Wallet.Add(Currencies.BlueprintShards(gone), 120);
         s.Stash.Currencies[plates] = 20;
         s.Stash.Items.Add(new Reward(RewardKinds.Blueprint, gone, 1));
-        s.City.PriorityCurrency = plates;
         CityLayout.Invalidate(s);
 
         e.Settle(s, T0 + Min); // loading a save settles it
@@ -513,7 +491,6 @@ public class CityTests
         Assert.False(s.Wallet.Balances.ContainsKey(Currencies.BlueprintShards(gone)));
         Assert.False(s.Stash.Currencies.ContainsKey(plates));
         Assert.DoesNotContain(s.Stash.Items, r => r.Id == gone);
-        Assert.Null(s.City.PriorityCurrency);
         Assert.Equal(10_000_000, s.Wallet.Get(Currencies.Ore)); // content currencies stay
         // The tile is free: an Epic (2×2) building goes exactly where the foundry stood, and the timer passes.
         BuildAt(e, ref s, "bp_regen_spire", 9, 11, T0 + Min, out _);

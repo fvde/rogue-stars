@@ -84,7 +84,10 @@ namespace RogueStars.Client.World
         }
 
         /// <summary>The icon sprite of a currency everywhere in the UI (resource bar, explainers): stamina = the bolt.</summary>
-        public static Sprite CurrencyIcon(string currency) =>
+        public static Sprite CurrencyIcon(string currency) => KitV2.CurrencyIcon(currency); // the one lookup: the owner's kit icons first
+
+        /// <summary>The summon set's own icon of a currency (the fallback under the kit icons).</summary>
+        public static Sprite LegacyCurrencyIcon(string currency) =>
             currency == Currencies.Stamina ? KitV2.StaminaIcon() : Icon(IconOfCurrency(currency));
 
         /// <summary>Icon of a reward (copies show the featured art, see <see cref="Featured"/>).</summary>
@@ -97,7 +100,7 @@ namespace RogueStars.Client.World
             if (r.Kind == RewardKinds.FreePull) return Icon(FreePullIcon(r.Id));
             if (r.Kind == RewardKinds.Blueprint) return ArtCatalog.Building(r.Id) ?? Icon("token");
             if (r.Kind == RewardKinds.Part && PartArt.Icon(r.Id) is Sprite part) return part;
-            return Icon(IconOfCurrency(r.Kind == RewardKinds.Currency ? r.Id : null));
+            return r.Kind == RewardKinds.Currency ? CurrencyIcon(r.Id) : Icon(IconOfCurrency(null));
         }
 
         /// <summary>A free 10× pull shows its Signal's token.</summary>

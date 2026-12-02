@@ -251,7 +251,7 @@ namespace RogueStars.Client.Screens
                 Accent = SummonArt.Accent(Type),
                 InfoName = "LuckAfter",
                 Info = (result.LuckTriggered ? "Luck full — guaranteed! · " : "") + "Luck " + result.Luck + "/" + result.LuckMax
-                    + "   +" + Fmt.Num(result.Tokens) + " " + Fmt.CurrencyName(def?.TokenCurrency, Content),
+                    + "   +" + Fmt.Pay(result.Tokens, def?.TokenCurrency),
             };
             if (def != null)
             {

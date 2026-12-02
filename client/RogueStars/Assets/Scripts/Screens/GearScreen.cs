@@ -224,7 +224,7 @@ namespace RogueStars.Client.Screens
                     SkillsSection(b, p, def);
                     RunesSection(b, p);
                     if (!def.IsMythic)
-                        SheetLabel(b, "Standard parts never merge or climb. In the Forge a spare one feeds into " + PartsSystem.MetalValue(Content, p) + " Metal for the Mythic ladder.", 22, SheetDim, "StdNote");
+                        SheetLabel(b, "Standard parts never merge or climb. In the Forge a spare one feeds into " + Fmt.Pay(PartsSystem.MetalValue(Content, p), Currencies.Metal) + " for the Mythic ladder.", 22, SheetDim, "StdNote");
                 }, 18, 888);
                 Actions(box, p, def, slot, locked, cap);
                 CloseButton(box, () => { _sheetAwakened = false; m.Close(); });
@@ -290,7 +290,7 @@ namespace RogueStars.Client.Screens
             if (step == null) SheetLabel(sec, "Mythic SS: the top of the ladder (level cap 100, all five skills).", 22, SheetDim, "LadderNext");
             else
                 SheetLabel(sec, "Next: " + RarityName(Content, p.Rarity + 1) + " (cap " + cfg.RarityDef(p.Rarity + 1).LevelCap + ") takes " + step.Copies + " cop" + (step.Copies == 1 ? "y" : "ies")
-                    + (step.Others > 0 ? " + " + step.Others + " other " + PartsSystem.Def(Content, p).Kind + " Mythics" : "") + ", " + Fmt.Num(step.Metal) + " Metal, " + Fmt.Num(step.Ore) + " Ore.", 22, SheetDim, "LadderNext");
+                    + (step.Others > 0 ? " + " + step.Others + " other " + PartsSystem.Def(Content, p).Kind + " Mythics" : "") + ", " + Fmt.Pay(step.Metal, Currencies.Metal) + ", " + Fmt.Pay(step.Ore, Currencies.Ore) + ".", 22, SheetDim, "LadderNext");
         }
 
         private void StatsSection(Transform b, PartItem p, int cap)
@@ -421,9 +421,9 @@ namespace RogueStars.Client.Screens
             if (GearGuide.NextLevelCost(Content, p, out long ore, out long cores))
             {
                 bool afford = GearGuide.CanLevelUp(State, Content, p);
-                string price = Fmt.Num(ore) + " Ore" + (cores > 0 ? " + " + Fmt.Num(cores) + " Gear Cores" : "");
+                string price = Fmt.Pay(ore, Currencies.Ore) + (cores > 0 ? " + " + Fmt.Pay(cores, Currencies.GearCores) : "");
                 SheetButton(lvRow, "Level up", price, afford ? BtnGreen : BtnGrey, () => Run(new PartLevelUp { Uid = uid }, r => { Reopen(uid); if (r == null || r.Ok) FlashSheetTile(); }), afford, -1, "PartLevelUp");
-                if (!afford) SheetButton(lvRow, "Ore " + Fmt.Num(State.Wallet.Get(Currencies.Ore)), "where to get", BtnBlue, () => App.Bar.ShowCurrency(Currencies.Ore), true, 260, "OreInfo");
+                if (!afford) SheetButton(lvRow, Fmt.Pay(State.Wallet.Get(Currencies.Ore), Currencies.Ore), "where to get", BtnBlue, () => App.Bar.ShowCurrency(Currencies.Ore), true, 260, "OreInfo");
             }
             else
             {
@@ -480,11 +480,11 @@ namespace RogueStars.Client.Screens
                 Run(new PartLock { Uid = uid, Locked = !locked }, _ => { Reopen(uid); Refresh(); });
             }, true, -1, "PartLock", 80);
             if (p.Level > 1)
-                SheetButton(small, "Reset", "+" + Fmt.Num(p.SpentOre) + " Ore", BtnGrey, () => Run(new PartLevelDown { Uid = uid }, _ => Reopen(uid)), true, -1, "ResetLevel", 80);
+                SheetButton(small, "Reset", "+" + Fmt.Pay(p.SpentOre, Currencies.Ore), BtnGrey, () => Run(new PartLevelDown { Uid = uid }, _ => Reopen(uid)), true, -1, "ResetLevel", 80);
             if (Session.IsUnlocked(Features.Forge) && p.Rarity >= (int)cfg.ForgeMinRarity)
             {
                 bool forge = p.ForgedSlots < cfg.Forge.Count;
-                SheetButton(small, "Forge", forge ? cfg.Forge[p.ForgedSlots].Diamonds + " Diamonds" : "done", BtnPurple, () => Run(new PartForgeUnlock { Uid = uid }, _ => Reopen(uid)), forge, -1, "Forge", 80);
+                SheetButton(small, "Forge", forge ? Fmt.Pay(cfg.Forge[p.ForgedSlots].Diamonds, Currencies.Diamonds) : "done", BtnPurple, () => Run(new PartForgeUnlock { Uid = uid }, _ => Reopen(uid)), forge, -1, "Forge", 80);
             }
         }
 
@@ -764,15 +764,15 @@ namespace RogueStars.Client.Screens
             var icon = Ui.Rect(sum, "MetalIcon");
             Ui.Size(icon, 60, 60, 0, 0);
             var ii = icon.gameObject.AddComponent<Image>(); ii.sprite = SummonArt.CurrencyIcon(Currencies.Metal); ii.preserveAspect = true; ii.raycastTarget = false;
-            Kit.Title(sum, "+" + Fmt.Num(metal) + " Metal", 40, Theme.Hex(0xFFE14D), TextAnchor.MiddleRight, "FeedMetal");
-            SheetButton(box, "Feed " + _feedSel.Count, "+" + Fmt.Num(metal) + " Metal (have " + Fmt.Num(State.Wallet.Get(Currencies.Metal)) + ")", _feedSel.Count > 0 ? BtnYellow : BtnGrey, ConfirmFeed, _feedSel.Count > 0, -1, "FeedConfirm");
+            Kit.Title(sum, "+" + Fmt.Pay(metal, Currencies.Metal), 40, Theme.Hex(0xFFE14D), TextAnchor.MiddleRight, "FeedMetal");
+            SheetButton(box, "Feed " + _feedSel.Count, "+" + Fmt.Pay(metal, Currencies.Metal) + " (have " + Fmt.Num(State.Wallet.Get(Currencies.Metal)) + ")", _feedSel.Count > 0 ? BtnYellow : BtnGrey, ConfirmFeed, _feedSel.Count > 0, -1, "FeedConfirm");
         }
 
         private void ReplicatorTab(Transform box)
         {
             var cfg = Content.PartsConfig;
             int spare = PartPlanner.Candidates(State, Content, null).Count;
-            SheetLabel(box, cfg.ReplicateMythics + " spare Mythics (any slot, base step, not awakened) + " + Fmt.Num(cfg.ReplicateOre) + " Ore make 1 copy of a Mythic you own, for its ladder. You have "
+            SheetLabel(box, cfg.ReplicateMythics + " spare Mythics (any slot, base step, not awakened) + " + Fmt.Pay(cfg.ReplicateOre, Currencies.Ore) + " make 1 copy of a Mythic you own, for its ladder. You have "
                 + spare + " spare Mythic" + (spare == 1 ? "" : "s") + ".", 23, SheetDim, "ReplicatorRule");
             // one tile per owned Mythic item (the equipped one first): tap → pick the 3 spares
             var reps = new List<PartItem>();
@@ -825,7 +825,7 @@ namespace RogueStars.Client.Screens
                 var cols = Ui.Row(b, -1, 12);
                 SkillColumn(cols, "Now", pv.SkillsBefore);
                 SkillColumn(cols, "Awakened", pv.SkillsAfter);
-                Ui.Label(b, pv.BlockReason == null ? "Cost: " + pv.Cost + " Awaken Cores (have " + pv.Have + ")" : Fmt.Humanize(pv.BlockReason), Theme.FontSmall,
+                Ui.Label(b, pv.BlockReason == null ? "Cost: " + Fmt.Pay(pv.Cost, ProgressionCurrencies.PartAwakenCores) + " (have " + pv.Have + ")" : Fmt.Humanize(pv.BlockReason), Theme.FontSmall,
                     pv.BlockReason == null ? Theme.Good : Theme.Bad, TextAnchor.MiddleCenter).name = "AwakenCost";
             },
             new ModalButton("Cancel", () => Reopen(uid)),

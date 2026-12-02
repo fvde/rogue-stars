@@ -212,8 +212,6 @@ namespace RogueStars.Rules.Content
         public double TimeGrowth = 1.25;
         /// <summary>Storage of production buildings in hours of their current rate (before workers / placement).</summary>
         public double StorageHours = 8;
-        /// <summary>Production priority: prioritized currency +Boost%, every other currency −Penalty%.</summary>
-        public double PriorityBoostPct = 30, PriorityPenaltyPct = 10;
         public int MaxSquadSlots = 3;
         /// <summary>Own placement skill + auras, capped (percent).</summary>
         public double PlacementCapPct = 30;

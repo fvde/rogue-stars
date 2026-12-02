@@ -288,7 +288,7 @@ namespace RogueStars.Client.Tests
                          (Currencies.HeroXp, "hero_xp"), (Currencies.BurrowKeys, "burrow_keys"), (Currencies.Ore, "ore") })
             {
                 Assert.That(SummonArt.IconOfCurrency(cur), Is.EqualTo(id), cur);
-                Assert.That(SummonArt.CurrencyIcon(cur), Is.SameAs(ArtCatalog.Load(SummonArt.IconFolder + "/" + id)).And.Not.Null, cur);
+                Assert.That(SummonArt.LegacyCurrencyIcon(cur), Is.SameAs(ArtCatalog.Load(SummonArt.IconFolder + "/" + id)).And.Not.Null, cur);
             }
             Assert.That(SummonArt.Icon("metal"), Is.Not.SameAs(SummonArt.Icon("gear_cores")), "metal has its own icon (2026-11-30 currency set)");
             // the kit's currency icons (top bar, biome chips): the normalised bar icon when imported, else this imported art, never the drawn stand-in

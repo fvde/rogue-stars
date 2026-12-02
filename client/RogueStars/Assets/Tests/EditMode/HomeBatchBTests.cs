@@ -56,9 +56,9 @@ namespace RogueStars.Client.Tests
                 .Select(b => b.GetComponentsInChildren<TMP_Text>(true).First(t => t.text != "!").text).ToArray(); // "!" = the red badge
             Assert.That(labels, Is.EqualTo(new[] { "Portal Map", "Gather", "Patrol" }));
             Assert.That(root.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text == "Dark Side" || t.text == "Chapter"), Is.False, "no Dark Side shortcut for now (owner 2026-11-30), no Chapter");
-            // Gather opens the City (the City's gather), the Portal Map the map
+            // Gather collects the City's stores right on the home (owner playtest 2026-12-02): no trip into the City
             root.GetComponentsInChildren<Button>(true).First(b => b.name == "Feature:gather").onClick.Invoke();
-            Assert.That(_f.App.Router.Current, Is.InstanceOf<CityScreen>());
+            Assert.That(_f.App.Router.Current, Is.InstanceOf<HubScreen>());
         }
 
         [Test]

@@ -502,7 +502,8 @@ namespace RogueStars.Client.Screens
         {
             var list = new List<KitV2.QuickEntry>();
             Quick(list, "map", "Portal Map", KitArt.Get("icon_portal_map") ?? ScreenArt.HubIcon("map"), Features.Parts, "portals");
-            Quick(list, "gather", "Gather", KitArt.Get("icon_gather") ?? ScreenArt.HubIcon("patrol"), Features.BiomassFarm, "city");
+            // Gather collects every City store right here (owner playtest 2026-12-02: no trip into the City), then pops the chances
+            Quick(list, "gather", "Gather", KitArt.Get("icon_gather") ?? ScreenArt.HubIcon("patrol"), Features.BiomassFarm, null, GatherAll);
             // Portal Patrol (owner, 2026-11-30): idle rewards for clearing portals; the Dark Side shortcut is gone for now
             Quick(list, "patrol", "Patrol", KitArt.Get("icon_portal_patrol") ?? ScreenArt.HubIcon("patrol"), Features.Patrol, null,
                 () => PatrolPanel.Show(App));
@@ -510,6 +511,30 @@ namespace RogueStars.Client.Screens
             list[1].Badge = !list[1].Locked && CityStoreFull();
             list[2].Badge = !list[2].Locked && PatrolWaiting();
             return list;
+        }
+
+        /// <summary>
+        /// The quick band's Gather: collects every City building's goods (they fly to the bar) and pops every ready pull chance
+        /// (the reveal), without leaving the home; a tip when nothing waits.
+        /// </summary>
+        private void GatherAll()
+        {
+            bool goods = false, chances = false;
+            foreach (var b in State.City.Buildings)
+            {
+                var def = Content.Blueprint(b.BlueprintId);
+                if (def == null || !b.Placed || !CitySystem.IsBuilt(b)) continue;
+                if (def.ProduceCurrency != null && b.Stored >= 1) goods = true;
+                if (def.Pull != null && CitySystem.ChancesReady(b) > 0) chances = true;
+            }
+            if (!goods && !chances) { App.Feedback.Tip("Nothing to gather yet: the City is still producing"); return; }
+            void Pop()
+            {
+                if (!chances) return;
+                Run(new CityPop { Uid = null, All = true }, r => { if (r != null && r.Ok) CityScreen.ShowPopReveal(App.ModalLayer, CityScreen.PopResults(r.Payload), Content); });
+            }
+            if (goods) Run(new CityCollect(), _ => Pop());
+            else Pop();
         }
 
         /// <summary>A City building's store is full (goods or pull chances): collecting is waiting.</summary>

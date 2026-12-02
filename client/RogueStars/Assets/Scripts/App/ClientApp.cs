@@ -354,7 +354,9 @@ namespace RogueStars.Client.App
             string who = s.State != null ? (s.State.DisplayName ?? s.State.PlayerId) : "…";
             var name = Screens.SliceKit.Chunky(profile.transform, who, 38, Color.white, TextAnchor.UpperLeft, "Name");
             Ui.Stretch(name.rectTransform, 150, 14, 6, 70);
-            name.textWrappingMode = TextWrappingModes.Normal;
+            // one line: shrinks to fit, then ends in "…" (never cut mid-letter)
+            name.textWrappingMode = TextWrappingModes.NoWrap; name.enableAutoSizing = true; name.fontSizeMin = 24; name.fontSizeMax = 38;
+            name.overflowMode = TextOverflowModes.Ellipsis;
             // the worm's power only (owner: no attack icon, no connection status; the mode is in Settings)
             var power = Screens.SliceKit.Chunky(profile.transform, s.State != null && s.Engine != null ? Fmt.Num(Power()) : "", 34, new Color32(0xFF, 0xD0, 0x48, 255), TextAnchor.LowerLeft, "Power");
             Ui.Stretch(power.rectTransform, 196, 70, 6, 16);
@@ -394,9 +396,10 @@ namespace RogueStars.Client.App
             // last pill was cut off on screens narrower than the 1080 design): the pills keep their width, the profile gives way
             float pillsW = 0;
             foreach (var cid in shownIds) pillsW += KitPillWidth(s.Content, cid) + 6;
-            var rle = Ui.Size(row, pillsW, 140, 1);
+            // the pills keep exactly their width; the profile takes all the rest (owner playtest 2026-12-02: "Wiggl", "Wig")
+            var rle = Ui.Size(row, pillsW, 140, 0);
             rle.minWidth = pillsW;
-            var ple = Ui.Size(profile, ProfileWidth, 140, 0);
+            var ple = Ui.Size(profile, 180, 140, 1);
             ple.minWidth = 180;
             Tick();
         }

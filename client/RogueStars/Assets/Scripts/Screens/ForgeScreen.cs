@@ -20,7 +20,7 @@ namespace RogueStars.Client.Screens
         public override string Title => "Forge";
 
         public override string Subtitle =>
-            "Metal " + Fmt.Num(State.Wallet.Get(Currencies.Metal)) + " · Ore " + Fmt.Num(State.Wallet.Get(Currencies.Ore));
+            Fmt.Pay(State.Wallet.Get(Currencies.Metal), Currencies.Metal) + "   " + Fmt.Pay(State.Wallet.Get(Currencies.Ore), Currencies.Ore);
 
         protected override void Build(RectTransform body)
         {
@@ -35,13 +35,13 @@ namespace RogueStars.Client.Screens
             foreach (var p in feedable) metal += PartsSystem.MetalValue(Content, p);
             Part(body, "forge:feed", K(feedable.Count, metal), b => Card(b, "Feed", "Feed spares",
                 feedable.Count == 0 ? "No spare standard parts right now. Spares from Parts pulls and boss clears land here."
-                    : feedable.Count + " spare standard part" + (feedable.Count == 1 ? "" : "s") + " can become up to +" + Fmt.Num(metal) + " Metal for the Mythic ladder.",
+                    : feedable.Count + " spare standard part" + (feedable.Count == 1 ? "" : "s") + " can become up to +" + Fmt.Pay(metal, Currencies.Metal) + " for the Mythic ladder.",
                 "Feed spares", Theme.Warn, OpenFeed, feedable.Count > 0, "OpenFeed"));
 
             var cfg = Content.PartsConfig;
             int spare = PartPlanner.Candidates(State, Content, null).Count;
             Part(body, "forge:replicator", K(spare, State.Wallet.Get(Currencies.Ore) >= cfg.ReplicateOre), b => Card(b, "Replicator", "Replicator",
-                cfg.ReplicateMythics + " spare Mythics + " + Fmt.Num(cfg.ReplicateOre) + " Ore make 1 copy of a Mythic you own. You have " + spare + " spare Mythic" + (spare == 1 ? "" : "s") + ".",
+                cfg.ReplicateMythics + " spare Mythics + " + Fmt.Pay(cfg.ReplicateOre, Currencies.Ore) + " make 1 copy of a Mythic you own. You have " + spare + " spare Mythic" + (spare == 1 ? "" : "s") + ".",
                 "Replicator", Theme.Purple, OpenReplicator, spare >= cfg.ReplicateMythics, "OpenReplicator"));
 
             Part(body, "forge:slots", "slots", b => Card(b, "Slots", "Forge slots",
@@ -53,6 +53,8 @@ namespace RogueStars.Client.Screens
         {
             var panel = Ui.RoundPanel(b, Theme.Hex(0x2A1F3D), 28, "ForgeHead");
             var row = Ui.Row(panel.transform, 240, 20, null, 20, "HeadRow");
+            Ui.Stretch(row); // the panel has no layout: without this the row kept a new rect's 100 px (one letter per line)
+            row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
             Ui.Size((RectTransform)panel.transform, -1, 280, 1, 0);
             var art = Ui.Rect(row, "ForgeArt");
             Ui.Size(art, 220, 220, 0, 0);

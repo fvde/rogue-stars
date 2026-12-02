@@ -39,8 +39,6 @@ namespace RogueStars.Rules.Systems
         public int FreeDigs;
         /// <summary>Bumped on every layout change (placement-bonus cache key).</summary>
         public int LayoutRev;
-        /// <summary>Currency that gets the boosted production share; null/empty = no priority.</summary>
-        public string PriorityCurrency;
         /// <summary>Legacy (before the City redesign): unlocked area ids; read once by the reset (free digs).</summary>
         public List<string> UnlockedAreas = new List<string>();
 

@@ -530,17 +530,20 @@ namespace RogueStars.Client.Screens
             close.transition = Selectable.Transition.None;
             close.onClick.AddListener(HideTip);
             _tip = layer.rectTransform;
-            var lines = new List<string> { PullReveal.KindLine(it) };
-            if (!string.IsNullOrEmpty(it.Info)) lines.Add(it.Info);
-            if (!string.IsNullOrEmpty(it.Badge)) lines.Add(it.Badge);
-            if (it.IsNew) lines.Add("New!");
-            if (!string.IsNullOrEmpty(it.Note)) lines.Add(it.Note);
-            var box = KitV2.Tooltip(layer.rectTransform, it.Name, string.Join("\n", lines), 640, false, Theme.RarityColor(it.Tier));
+            // what it does, panel by panel (owner playtest 2026-12-02: no rarity line, no "+50 shards")
+            var app = AppBootstrap.Current;
+            var sections = new List<(string, string)>();
+            foreach (var sec in ItemInfo.Of(it.Kind, it.Id, app?.Session?.Content, app?.Session?.State)) sections.Add((sec.Heading, sec.Body));
+            if (sections.Count == 0 && !string.IsNullOrEmpty(it.Info)) sections.Add(("What it does", it.Info));
+            if (sections.Count == 0 && it.Kind == "chance") sections.Add((it.Note ?? "Chance", "Gives " + (it.Amount ?? "").TrimStart('×') + " " + it.Name + ": spend them in the Shop's Portal."));
+            var box = KitV2.InfoTooltip(layer.rectTransform, it.Name, Theme.RarityColor(it.Tier), sections, string.IsNullOrEmpty(it.Note) || it.Kind == "chance" ? null : it.Note, 680);
             LayoutRebuilder.ForceRebuildLayoutImmediate(box); // the box fits its text before it is placed
             var card = i == BestIndex && _hero != null ? _heroArt : _cards[i];
             Vector2 at = layer.rectTransform.InverseTransformPoint(card.position);
-            float half = layer.rectTransform.rect.width / 2 - 340;
-            box.anchoredPosition = new Vector2(Mathf.Clamp(at.x, -half, half), at.y + card.rect.height / 2 + 24);
+            float half = layer.rectTransform.rect.width / 2 - 350;
+            // above the card, but never past the top of the screen (owner playtest 2026-12-02: a tall one ran off it)
+            float topLimit = layer.rectTransform.rect.height / 2 - 40 - box.rect.height;
+            box.anchoredPosition = new Vector2(Mathf.Clamp(at.x, -half, half), Mathf.Min(at.y + card.rect.height / 2 + 24, topLimit));
         }
 
         public void HideTip()

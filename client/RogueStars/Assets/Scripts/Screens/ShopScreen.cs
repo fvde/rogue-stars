@@ -135,7 +135,9 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>Offer card width in the two-column grid (board px); the Diamond ladder and item cards (three to a row).</summary>
-        public const float OfferCardWidth = 450, PackCardWidth = 296, PackCardHeight = 440;
+        /// <summary>A full-width card beside the Shop rail (owner playtest 2026-12-02: wide offers ran off the right edge).</summary>
+        public const float WideCardWidth = 1080 - ShopRail.Inset - 40;
+        public const float OfferCardWidth = 450, PackCardWidth = 244, PackCardHeight = 440; // three packs fit beside the Shop rail (owner playtest 2026-12-02: the third was cut)
 
         /// <summary>Offers two to a row (equal heights); a lone offer takes the full width.</summary>
         private void ProductGrid(RectTransform body, List<ProductDef> list)
@@ -211,7 +213,7 @@ namespace RogueStars.Client.Screens
             var banner = KitShop.Piece(holder, Kit3Art.Shop + "offer_banner_planet", "Banner");
             var brt = banner.rectTransform;
             brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(0.5f, 0.5f);
-            brt.sizeDelta = new Vector2(820, 340); brt.anchoredPosition = new Vector2(60, 0);
+            brt.sizeDelta = new Vector2(640, 340); brt.anchoredPosition = new Vector2(90, 0); // inside the room beside the rail
             // the banner keeps its aspect (≈ 614 × 340): text across its sky
             var title = KitLabel.Label(banner.transform, "First purchase: double Diamonds", 44, Color.white, TMPro.TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Title", true);
             KitShop.Anchor(title.rectTransform, 0.24f, 0.5f, 0.8f, 0.8f);
@@ -221,9 +223,9 @@ namespace RogueStars.Client.Screens
             var mascot = KitShop.Piece(holder, Kit3Art.Shop + "mascot_worm", "Mascot");
             var mrt = mascot.rectTransform;
             mrt.anchorMin = mrt.anchorMax = mrt.pivot = new Vector2(0.5f, 0.5f);
-            mrt.sizeDelta = new Vector2(250, 320); mrt.anchoredPosition = new Vector2(-300, -10); // the mascot's aspect (0.78:1)
+            mrt.sizeDelta = new Vector2(210, 270); mrt.anchoredPosition = new Vector2(-300, -20); // the mascot's aspect (0.78:1)
             if (Application.isPlaying) UiBob.On(mrt, 6, 2.4f);
-            KitShop.Sticker(holder, "burst_gold", "x2", 140, new Vector2(0.5f, 0.5f), new Vector2(350, 120), "Burst");
+            KitShop.Sticker(holder, "burst_gold", "x2", 130, new Vector2(0.5f, 0.5f), new Vector2(340, 120), "Burst");
         }
 
         /// <summary>One Diamond pack on the ladder (rung = its place, cheapest first).</summary>
@@ -344,7 +346,7 @@ namespace RogueStars.Client.Screens
         private void ProductCard(Transform parent, ProductDef p, bool wide)
         {
             string block = ShopSystem.PurchaseBlockReason(State, Content, p, Now);
-            float w = wide ? 1000 : OfferCardWidth;
+            float w = wide ? WideCardWidth : OfferCardWidth; // a wide card is as wide as the room beside the rail
             float k = w / 500f; // premium_panel is drawn to the card's width (FitWidth)
             var card = Ui.Rect(parent, "Offer:" + p.Id);
             var img = card.gameObject.AddComponent<Image>();
@@ -363,7 +365,7 @@ namespace RogueStars.Client.Screens
                 var top = Ui.Row(card, 250, 18, null, 0, "Head");
                 top.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                 var art = KitShop.Piece(top, KeyArt(p), "PackArt");
-                Ui.Size(art.rectTransform, 250, 250, 0, 0);
+                Ui.Size(art.rectTransform, 200, 200, 0, 0);
                 var col = Ui.Column(top, 14, 0, null, "Text");
                 Ui.Size(col, -1, -1, 1);
                 text = col;
@@ -375,8 +377,10 @@ namespace RogueStars.Client.Screens
                 Ui.Size(art.rectTransform, -1, 170, 1, 0);
             }
             var anchor = wide ? TMPro.TextAlignmentOptions.MidlineLeft : TMPro.TextAlignmentOptions.Center;
-            var name = KitLabel.Label(text, OfferName(p), wide ? 52 : 40, Color.white, anchor, true, KitLabelStyle.Outlined, "OfferName", true);
-            if (p.Contents.Count > 0) Slots(text, p.Contents, wide ? 104 : 92, wide);
+            var name = KitLabel.Label(text, OfferName(p), wide ? 48 : 40, Color.white, anchor, true, KitLabelStyle.Outlined, "OfferName", true);
+            KitLabel.Fit(name, 26); // one line inside the card (owner playtest 2026-12-02: long names ran out of it)
+            name.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+            if (p.Contents.Count > 0) Slots(text, p.Contents, wide ? 88 : 80, wide);
             if (p.Contents.Count > 0 && RewardGate.Usable(State, Content, p.Contents, Now).Count < p.Contents.Count)
                 Ui.Label(text, "+ more for later features", Theme.FontSmall, Theme.Cream, wide ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter, "Note");
             if (p.FirstPurchaseBonus.Count > 0 && ShopSystem.PurchaseCount(State, p.Id) == 0)

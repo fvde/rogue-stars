@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using NUnit.Framework;
 using RogueStars.Client.Screens;
@@ -39,7 +40,10 @@ namespace RogueStars.Client.Tests
             var tip = modal.Root.transform.Find("Tip:1");
             Assert.That(tip, Is.Not.Null);
             var texts = tip.GetComponentsInChildren<TMPro.TMP_Text>(true);
-            Assert.That(System.Array.Exists(texts, t => t.text.Contains("Legendary alien") && t.text.Contains("Cashes Bleed")), Is.True);
+            // what it does, in panels; no rarity line, no shard remark (owner playtest 2026-12-02)
+            Assert.That(System.Array.Exists(texts, t => t.text.Contains("Cashes Bleed")), Is.True);
+            Assert.That(System.Array.Exists(texts, t => t.text.Contains("Legendary alien") || t.text.Contains("shards")), Is.False);
+            Assert.That(tip.GetComponentsInChildren<RectTransform>(true).Any(r => r.name.StartsWith("Section:")), Is.True);
             player.HideTip();
             Assert.That(modal.Root.transform.Find("Tip:1"), Is.Null);
         }

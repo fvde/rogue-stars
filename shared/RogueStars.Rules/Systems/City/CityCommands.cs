@@ -41,8 +41,6 @@ namespace RogueStars.Rules.Systems
     /// </summary>
     [Serializable] public sealed class CityPop : GameCommand { public string Uid; public bool All; }
 
-    /// <summary>Set the production priority currency (null/empty clears it).</summary>
-    [Serializable] public sealed class CitySetPriority : GameCommand { public string Currency; }
 
     /// <summary>Spend blueprint shards to raise stars (1..10; shared by every copy).</summary>
     [Serializable] public sealed class BlueprintStarUp : GameCommand { public string BlueprintId; }

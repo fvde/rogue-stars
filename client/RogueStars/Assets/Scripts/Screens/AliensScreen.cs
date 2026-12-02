@@ -241,7 +241,17 @@ namespace RogueStars.Client.Screens
             var row = Ui.Row(c, 34, 6, null, 0, "Stars");
             row.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
             Kit.LevelBadge(row, Fmt.Stars(a.Stars), Theme.Gold, 32);
-            if (inSquad) Kit.Pill(row, "SQUAD", Theme.Good, Theme.OnAccent, "InSquad", 32);
+            if (inSquad)
+            {
+                // a squad member: the Launch Pod's icon in the card's top-left corner (owner playtest 2026-12-02: the "SQUAD" pill
+                // did not fit beside the stars and was cut)
+                var mark = Ui.Rect(c.parent != null ? c.parent : c, "InSquad");
+                mark.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().ignoreLayout = true;
+                mark.anchorMin = mark.anchorMax = new Vector2(0, 1); mark.pivot = new Vector2(0, 1);
+                mark.sizeDelta = new Vector2(52, 52); mark.anchoredPosition = new Vector2(6, -6);
+                var mi = mark.gameObject.AddComponent<UnityEngine.UI.Image>();
+                mi.sprite = KitArt.Get("icon_launch_pod") ?? HudArt.AlienCritter(Theme.Good); mi.preserveAspect = true; mi.raycastTarget = false;
+            }
             long shards = State.Wallet.Get(Currencies.AlienShards(a.TypeId));
             long need = AlienSystem.StarCost(Content, a);
             bool max = a.Stars >= AlienSystem.MaxStars;
@@ -308,7 +318,7 @@ namespace RogueStars.Client.Screens
             wl.textWrappingMode = TextWrappingModes.Normal;
 
             // its one ability at its star, what the next star changes, and how often it acts (Speed)
-            var box = Kit.Card(card, KitTone.Raised, 20, 8, "AbilityBox");
+            var box = Kit.Card(card, KitTone.Raised, 34, 8, "AbilityBox"); // room inside the frame's rim (the text touched it)
             var ability = Ui.Label(box, AbilityLine(Content, a), Theme.FontSmall, Color.Lerp(color, Color.white, 0.55f), TextAnchor.MiddleLeft, "Ability");
             ability.textWrappingMode = TextWrappingModes.Normal;
             string next = NextStarLine(Content, a);

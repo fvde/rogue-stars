@@ -88,7 +88,6 @@ namespace RogueStars.Sim
         {
             UseTime(Timing.City);
             Exec(new CityCollect());
-            if (S.City.PriorityCurrency != Currencies.Biomass) Exec(new CitySetPriority { Currency = Currencies.Biomass });
             if (S.City.Buildings.Any(b => CitySystem.ChancesReady(b) >= 1)) Exec(new CityPop());
             SpeedUpTimers();
             if (Hoarding) return; // "spend only when stuck": collect, but build / dig / upgrade only in a spend pass

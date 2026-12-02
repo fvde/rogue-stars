@@ -94,8 +94,14 @@ namespace RogueStars.Client.Screens
                 bool can = !claimed && QuestSystem.CanClaim(State, Content, q, Now);
                 // mockup 5: the claimable row stands out in 05 frame_gold; the rest stay on the plain panel
                 var card = Kit.Card(body, claimed ? KitTone.Well : KitTone.Raised, 16, 8, "Quest:" + q.Id);
-                if (can) KitMeta.Skin(card, Kit3Art.Panels + "frame_gold", new Vector4(44, 40, 44, 34));
-                var row = Ui.Row(card, 0, 16, null, 0, "QuestRow");
+                // one size in every state (owner playtest 2026-12-02: completing a quest resized its card): the gold frame's
+                // padding on every card, a fixed-height row, the right column always 190 wide
+                if (!(can && KitMeta.Skin(card, Kit3Art.Panels + "frame_gold", QuestPad)))
+                {
+                    var lg = card.GetComponent<HorizontalOrVerticalLayoutGroup>();
+                    if (lg != null) lg.padding = new RectOffset((int)QuestPad.x, (int)QuestPad.z, (int)QuestPad.y, (int)QuestPad.w);
+                }
+                var row = Ui.Row(card, QuestRowHeight, 16, null, 0, "QuestRow");
                 row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
                 // daily and weekly quests pay points only (the bar's chests are the reward): the points sit under the quest's icon
                 string line = q.Points > 0 ? "+" + q.Points + " pts" : Fmt.Rewards(q.Rewards, Content, State, Now);
@@ -124,7 +130,7 @@ namespace RogueStars.Client.Screens
                 if (claimed)
                 {
                     var done = Ui.Rect(row, "Claimed");
-                    Ui.Size(done, 120, 96, 0, 0);
+                    Ui.Size(done, 190, 110, 0, 0);
                     if (KitMeta.Check(done, 84, new Vector2(0.5f, 0.5f), Vector2.zero).sprite == null)
                         Ui.Stretch(Kit.Title(done, "✓", 64, Theme.Good, TextAnchor.MiddleCenter, "Tick").rectTransform);
                 }
@@ -132,10 +138,13 @@ namespace RogueStars.Client.Screens
                 {
                     // G4: a disabled Claim says why; the one red "!" sits only on a Claim that can be taken
                     var col = Ui.Column(row, 4, 0, null, "ClaimColumn");
-                    Ui.Size(col, 190, -1, 0);
-                    var claim = Ui.ButtonWithReason(col, "Claim", () => ClaimQuest(q), can ? Theme.Good : Theme.Button, 190, 76, can,
-                        progress < q.Target ? (q.Target - System.Math.Min(progress, q.Target)) + " to go" : "Not yet");
+                    col.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+                    Ui.Size(col, 190, 110, 0, 0);
+                    var claim = Ui.Button(col, "Claim", () => ClaimQuest(q), can ? Theme.Good : Theme.Button, 190, 76, can);
                     claim.name = "Claim:" + q.Id;
+                    // the reason under a disabled Claim, in a line that is always there (an empty one once it can be claimed)
+                    var why = Ui.Label(col, can ? "" : progress < q.Target ? (q.Target - System.Math.Min(progress, q.Target)) + " to go" : "Not yet", 22, Theme.TextDim, TextAnchor.MiddleCenter, "DisabledReason");
+                    Ui.Size(why, 190, 28, 0, 0);
                     if (can) KitV2.Badge((RectTransform)claim.transform, "Todo");
                 }
             }
@@ -163,6 +172,10 @@ namespace RogueStars.Client.Screens
             foreach (var t in Root.GetComponentsInChildren<RectTransform>(true))
                 if (t.name == name) { KitReveal.Flash(t, Kit3Art.Rewards + "claim_effect", 1.1f, "ClaimFlash"); return; }
         }
+
+        /// <summary>Every quest card's padding (the gold frame's: left, top, right, bottom) and row height: one size in every state.</summary>
+        private static readonly Vector4 QuestPad = new Vector4(44, 40, 44, 34);
+        private const float QuestRowHeight = 160; // the icon (120) with its points line (36) under it
 
         /// <summary>The chests' reach state: grey until the points reach the threshold, gold while unclaimed, opened once claimed.</summary>
         public enum ChestState { Locked, Ready, Claimed }
@@ -342,12 +355,16 @@ namespace RogueStars.Client.Screens
                 var chest = KitShop.Piece(stage, Kit3Art.Rewards + "diamond_chest", "DiamondChest");
                 KitShop.Anchor(chest.rectTransform, 0.14f, 0.24f, 0.86f, 0.86f);
                 if (taken) { chest.color = new Color(0.6f, 0.6f, 0.68f, 1); KitMeta.Check(stage, 80, new Vector2(0.85f, 0.8f), Vector2.zero); }
-                var t = KitLabel.Label(big, "Day " + (i + 1) + "\n<size=30>" + Fmt.Rewards(cycle[i], Content, State, Now) + "</size>", 46, today ? Theme.Gold : Color.white,
+                var t = KitLabel.Label(big, "Day " + (i + 1), 46, today ? Theme.Gold : Color.white,
                     TMPro.TextAlignmentOptions.MidlineLeft, true, KitLabelStyle.Outlined, "Text");
                 t.GetComponent<LayoutElement>().ignoreLayout = true;
-                t.richText = true;
-                t.rectTransform.anchorMin = new Vector2(0, 0); t.rectTransform.anchorMax = new Vector2(1, 1);
-                t.rectTransform.offsetMin = new Vector2(400, 60); t.rectTransform.offsetMax = new Vector2(-60, -60);
+                t.rectTransform.anchorMin = new Vector2(0, 0.55f); t.rectTransform.anchorMax = new Vector2(1, 1);
+                t.rectTransform.offsetMin = new Vector2(400, 0); t.rectTransform.offsetMax = new Vector2(-60, -50);
+                // the day's rewards as tiles under its title (owner playtest 2026-12-02: no reward text)
+                var tiles = RewardTiles.Row(big, cycle[i], Content, State, Now, 110, "DayRewards", taken ? "claimed" : "open");
+                tiles.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                tiles.anchorMin = new Vector2(0, 0); tiles.anchorMax = new Vector2(1, 0.55f);
+                tiles.offsetMin = new Vector2(400, 50); tiles.offsetMax = new Vector2(-60, 0);
                 if (today && canClaim) KitV2.Badge(big, "Todo");
             }
             Kit.Button(body, canClaim ? "Claim today's reward" : "Come back tomorrow", () => ClaimLogin(next, cycle.Count > next ? cycle[next] : null), KitButtonColor.Positive, -1, Theme.ButtonHeight, canClaim);
@@ -362,16 +379,16 @@ namespace RogueStars.Client.Screens
             var day = KitLabel.Label(cell, "Day " + (i + 1), 34, today ? Theme.Gold : Color.white, TMPro.TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "DayTitle", false);
             day.GetComponent<LayoutElement>().ignoreLayout = true;
             KitShop.Anchor(day.rectTransform, 0.06f, 0.78f, 0.94f, 0.95f);
+            // the day's reward as its tile, the amount inside (owner playtest 2026-12-02: no reward text)
             var first = rewards != null && rewards.Count > 0 ? rewards[0] : null;
-            var icon = KitShop.Piece(cell, null, "Icon");
-            icon.sprite = World.SummonArt.RewardIcon(first); icon.color = Color.white; icon.preserveAspect = true;
-            KitShop.Anchor(icon.rectTransform, 0.22f, 0.33f, 0.78f, 0.76f);
-            if (taken) icon.color = new Color(0.62f, 0.62f, 0.68f, 1);
-            var t = KitLabel.Label(cell, Fmt.Rewards(rewards, Content, State, Now), 24, taken ? Theme.TextDim : Theme.Cream, TMPro.TextAlignmentOptions.Center, false, KitLabelStyle.Plain, "Text");
-            t.GetComponent<LayoutElement>().ignoreLayout = true;
-            KitShop.Anchor(t.rectTransform, 0.06f, 0.06f, 0.94f, 0.32f);
-            KitLabel.Fit(t, 16);
-            if (taken) KitMeta.Check(cell, 76, new Vector2(0.5f, 0.55f), Vector2.zero);
+            if (first != null)
+            {
+                var holder = Ui.Rect(cell, "Icon");
+                holder.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                KitShop.Anchor(holder, 0.14f, 0.08f, 0.86f, 0.74f);
+                var tile = RewardTiles.Tile(holder, first, Content, 190, taken ? "claimed" : "open");
+                tile.anchorMin = tile.anchorMax = new Vector2(0.5f, 0.5f); tile.pivot = new Vector2(0.5f, 0.5f); tile.anchoredPosition = Vector2.zero;
+            }
             if (today && canClaim) KitV2.Badge(cell, "Todo");
         }
 
@@ -405,14 +422,11 @@ namespace RogueStars.Client.Screens
                 var row = Ui.Row(rowCard, 110, 14);
                 var hl = row.GetComponent<HorizontalLayoutGroup>();
                 hl.childForceExpandWidth = false; hl.childForceExpandHeight = false; hl.childAlignment = TextAnchor.MiddleLeft;
-                var first = days[day - 1].Count > 0 ? days[day - 1][0] : null;
-                var left = Ui.Column(row, 0, 0, null, "DayBadge");
-                left.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
-                Ui.Size(left, 120, 100, 0);
-                var hex = KitMeta.Hex(left, null, 110, World.SummonArt.RewardIcon(first), "DayIcon");
-                if (claimed || day > today) foreach (var im in hex.GetComponentsInChildren<Image>()) im.color = new Color(0.62f, 0.62f, 0.7f, 1);
-                var lab = Ui.Label(row, "Day " + day + ": " + Fmt.Rewards(days[day - 1], Content, State, Now), Theme.FontSmall, claimed ? Theme.TextDim : Theme.Text);
-                Ui.Size(lab, -1, -1, 1);
+                // the day, then its rewards as tiles (owner playtest 2026-12-02: no reward text)
+                var lab = Kit.Title(row, "Day " + day, 34, claimed ? Theme.TextDim : Theme.Text, TextAnchor.MiddleLeft, "DayTitle");
+                Ui.Size(lab, 110, 100, 0);
+                var tiles = RewardTiles.Row(row, days[day - 1], Content, State, Now, 100, "DayRewards", claimed ? "claimed" : day > today ? "locked" : "open");
+                Ui.Size(tiles, -1, 100, 1);
                 if (claimed)
                 {
                     var done = Ui.Rect(row, "Claimed");

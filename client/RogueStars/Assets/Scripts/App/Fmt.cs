@@ -89,7 +89,17 @@ namespace RogueStars.Client.App
         }
 
         /// <summary>"1 Crate" / "10 Crates": an amount with its currency name.</summary>
-        public static string Amount(long amount, string currency, ContentDb content = null) => Num(amount) + " " + CurrencyName(currency, content, amount);
+        public static string Amount(long amount, string currency, ContentDb content = null) =>
+            Icon(currency) is string tag ? Num(amount) + " " + tag : Num(amount) + " " + CurrencyName(currency, content, amount);
+
+        /// <summary>
+        /// The currency's inline icon (owner playtest 2026-12-02: costs show the icon, not the name), or null without one (no
+        /// GPU, no kit icon): <see cref="RogueStars.Client.UiKit.CurrencyGlyphs"/>.
+        /// </summary>
+        public static string Icon(string currency) => RogueStars.Client.UiKit.CurrencyGlyphs.Tag(currency);
+
+        /// <summary>"900 [Biomass icon]" (the icon when it exists, else "900 Biomass").</summary>
+        public static string Pay(double amount, string currency) => Icon(currency) is string tag ? Num(amount) + " " + tag : Num(amount) + " " + CurrencyName(currency);
 
         public static string CurrencyShort(string id) => Short.TryGetValue(id, out var s) ? s : CurrencyName(id);
 

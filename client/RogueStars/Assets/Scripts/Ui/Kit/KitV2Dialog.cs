@@ -309,6 +309,36 @@ namespace RogueStars.Client.UiKit
             return rt;
         }
 
+        /// <summary>
+        /// An item's tooltip (aliens, blueprints, parts): the name in its rarity colour, then one dark panel per section
+        /// (heading + text: "In battle", "At work", "Stats", …) and an optional dim footer. Same frame and tail as
+        /// <see cref="Tooltip"/>; sized to its text.
+        /// </summary>
+        public static RectTransform InfoTooltip(Transform parent, string title, Color accent, IList<(string heading, string body)> sections, string footer = null, float width = 680)
+        {
+            var rt = Tooltip(parent, title, null, width, false, accent);
+            rt.GetComponent<VerticalLayoutGroup>().spacing = 12;
+            for (int i = 0; i < sections.Count; i++)
+            {
+                var panel = Ui.Rect(rt, "Section:" + i);
+                var bg = panel.gameObject.AddComponent<Image>();
+                bg.raycastTarget = false; UiShapes.Round(bg, 14); bg.color = new Color(0.04f, 0.05f, 0.14f, 0.55f);
+                var v = panel.gameObject.AddComponent<VerticalLayoutGroup>();
+                v.padding = new RectOffset(20, 20, 12, 14); v.spacing = 4;
+                v.childControlWidth = v.childControlHeight = true; v.childForceExpandWidth = true; v.childForceExpandHeight = false;
+                var h = Ui.Label(panel, sections[i].heading, 24, Color.Lerp(accent, Color.white, 0.35f), TextAnchor.MiddleLeft, "Heading");
+                h.fontStyle = TMPro.FontStyles.Bold; h.textWrappingMode = TextWrappingModes.Normal;
+                var b = Ui.Label(panel, sections[i].body, 26, new Color(0.93f, 0.92f, 0.98f), TextAnchor.UpperLeft, "Body");
+                b.richText = true; b.textWrappingMode = TextWrappingModes.Normal;
+            }
+            if (!string.IsNullOrEmpty(footer))
+            {
+                var f = Ui.Label(rt, footer, 22, new Color(0.73f, 0.71f, 0.85f), TextAnchor.MiddleLeft, "TipFooter");
+                f.textWrappingMode = TextWrappingModes.Normal;
+            }
+            return rt;
+        }
+
         // ---- reward slot / status chip ----------------------------------------------------------------------------------
 
         /// <summary>

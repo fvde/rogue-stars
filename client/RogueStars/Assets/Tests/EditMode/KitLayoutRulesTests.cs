@@ -464,8 +464,8 @@ namespace RogueStars.Client.Tests
             Assert.That(ResourceBar.KitCurrencyIcon(Currencies.Stamina), Is.SameAs(icon));
             // lists / rewards / shop: the approved currency bolt (stamina_bolt_core), never the generic token
             Assert.That(SummonArt.IconOfCurrency(Currencies.Stamina), Is.EqualTo("stamina"));
-            Assert.That(SummonArt.RewardIcon(new RogueStars.Rules.Core.Reward(RogueStars.Rules.Core.RewardKinds.Currency, Currencies.Stamina, 5)),
-                Is.SameAs(ArtCatalog.Load(SummonArt.IconFolder + "/stamina")).And.Not.Null);
+            // rewards show the same bolt as the bar (owner playtest 2026-12-02: one currency icon everywhere)
+            Assert.That(SummonArt.RewardIcon(new RogueStars.Rules.Core.Reward(RogueStars.Rules.Core.RewardKinds.Currency, Currencies.Stamina, 5)), Is.SameAs(icon));
         }
     }
 }

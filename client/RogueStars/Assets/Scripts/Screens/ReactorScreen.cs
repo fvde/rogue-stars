@@ -144,7 +144,7 @@ namespace RogueStars.Client.Screens
             var cost = Card(body, Theme.PanelAlt);
             cost.name = "Quote";
             KeyValue(cost, "Uses", W(q.SourceShards) + " " + ItemName(_kind, _source) + " shards (have " + W(haveShards) + ")", shardsOk ? Theme.Text : Theme.Bad);
-            KeyValue(cost, "Fuel", W(q.Fuel) + " " + Fmt.CurrencyName(q.FuelCurrency), fuelOk ? Theme.Text : Theme.Bad);
+            KeyValue(cost, "Fuel", Fmt.Pay(q.Fuel, q.FuelCurrency), fuelOk ? Theme.Text : Theme.Bad);
             KeyValue(cost, "Time", Fmt.Duration(q.DurationMs));
             KeyValue(cost, "Makes", W(q.OutputShards) + " " + ItemName(_kind, _target) + " shards", RarityColor(_kind, _target));
             bool free = State.Reactor.Jobs.Count < slots;

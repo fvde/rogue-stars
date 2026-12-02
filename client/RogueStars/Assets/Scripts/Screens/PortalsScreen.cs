@@ -819,7 +819,7 @@ namespace RogueStars.Client.Screens
             label.alignment = TextAlignmentOptions.MidlineLeft;
             label.rectTransform.offsetMin = new Vector2(40, label.rectTransform.offsetMin.y);
             bool afford = State.Wallet.CanAfford(cost.Currency, cost.Amount);
-            var costChip = Ui.Chip(label.transform.parent, cost.Amount + " " + Fmt.CurrencyName(cost.Currency).ToLowerInvariant(),
+            var costChip = Ui.Chip(label.transform.parent, Fmt.Pay(cost.Amount, cost.Currency),
                 new Color(0.16f, 0.07f, 0f, 0.16f), afford ? Theme.OnAccent : Theme.Bad, 28, 80, null, "Cost");
             costChip.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             costChip.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
@@ -856,7 +856,7 @@ namespace RogueStars.Client.Screens
                 }
                 KeyValue(b, "Boss", boss?.Name ?? "—", Theme.ValenceColor(Valence.Boss));
                 KeyValue(b, "Dice", DiceText(level));
-                KeyValue(b, "Entry", cost.Amount + " " + Fmt.CurrencyName(cost.Currency), State.Wallet.CanAfford(cost.Currency, cost.Amount) ? Theme.Text : Theme.Bad);
+                KeyValue(b, "Entry", Fmt.Pay(cost.Amount, cost.Currency), State.Wallet.CanAfford(cost.Currency, cost.Amount) ? Theme.Text : Theme.Bad);
                 if (!string.IsNullOrEmpty(level.Modifiers?.Text)) Ui.Label(b, level.Modifiers.Text, Theme.FontSmall, Theme.Warn);
                 if (mode != RunMode.Burrow)
                 {
@@ -875,7 +875,7 @@ namespace RogueStars.Client.Screens
                 if (State.Run.Active != null) Ui.Label(b, "Finish or abandon your current run first.", Theme.FontSmall, Theme.Bad);
             },
             unlocked ? new[] { new ModalButton("Cancel", null),
-                new ModalButton("Start (" + cost.Amount + " " + Fmt.CurrencyName(cost.Currency) + ")", () => Start(portal, level, mode, cost), Theme.Accent) } : new[] { new ModalButton("Close", null) });
+                new ModalButton("Start (" + Fmt.Pay(cost.Amount, cost.Currency) + ")", () => Start(portal, level, mode, cost), Theme.Accent) } : new[] { new ModalButton("Close", null) });
         }
 
         /// <summary>"2 dice · 45 rolls" (P3: was "2d6").</summary>
@@ -916,7 +916,7 @@ namespace RogueStars.Client.Screens
                 {
                     if (ad.Ok) s.Run(new BuyStamina { Method = StaminaRefillMethod.Ad, AdToken = ad.Value });
                 }), Theme.Button, -1, Theme.ButtonHeight, info.AdRefillsLeft > 0);
-                Ui.Button(b, info.NextDiamondPrice < 0 ? "Diamond refills used up" : info.NextDiamondPrice + " Diamonds (" + info.DiamondRefillsLeft + " left)",
+                Ui.Button(b, info.NextDiamondPrice < 0 ? "Diamond refills used up" : Fmt.Pay(info.NextDiamondPrice, Currencies.Diamonds) + " (" + info.DiamondRefillsLeft + " left)",
                     () => s.Run(new BuyStamina { Method = StaminaRefillMethod.Diamonds }), Theme.Premium, -1, Theme.ButtonHeight,
                     info.NextDiamondPrice >= 0 && s.State.Wallet.CanAfford(Currencies.Diamonds, info.NextDiamondPrice));
             }, new ModalButton("Close", null));

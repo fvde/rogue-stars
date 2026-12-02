@@ -462,17 +462,21 @@ namespace RogueStars.Client.Screens
             float s = w / PullReveal.CardW;
             if (!string.IsNullOrEmpty(it.Amount))
             {
-                var a = SummonKit.Chunky(front.transform, it.Amount, (int)(28 * s), Color.white, TextAnchor.MiddleCenter, "Amount");
-                a.enableAutoSizing = true; a.fontSizeMin = 12; a.fontSizeMax = (int)(28 * s);
-                SummonKit.Place(a, new Vector2(0.5f, 1), new Vector2(0, -h * 0.06f - art + 4 * s), new Vector2(w - 16, 34 * s));
+                // on the art's bottom-right corner (owner playtest 2026-12-02: as a band under the art it ran into the name)
+                var a = SummonKit.Chunky(box, it.Amount, (int)(30 * s), Color.white, TextAnchor.LowerRight, "Amount");
+                a.enableAutoSizing = true; a.fontSizeMin = 12; a.fontSizeMax = (int)(30 * s);
+                a.rectTransform.anchorMin = new Vector2(0.4f, 0); a.rectTransform.anchorMax = new Vector2(1, 0.3f);
+                a.rectTransform.offsetMin = Vector2.zero; a.rectTransform.offsetMax = new Vector2(-4 * s, 0);
             }
             var name = SummonKit.Chunky(front.transform, it.Name ?? "", (int)(21 * s), Color.white, TextAnchor.MiddleCenter, "Name");
             name.enableAutoSizing = true; name.fontSizeMin = 12; name.fontSizeMax = (int)(21 * s);
-            SummonKit.Place(name, new Vector2(0.5f, 0), new Vector2(0, (string.IsNullOrEmpty(it.Note) ? 8 : 26) * s), new Vector2(w - 14, 58 * s));
+            SummonKit.Place(name, new Vector2(0.5f, 0), new Vector2(0, (string.IsNullOrEmpty(it.Note) ? 8 : 30) * s), new Vector2(w * 0.84f, 52 * s));
             if (!string.IsNullOrEmpty(it.Note))
             {
+                // inside the face, one line shrunk to fit (owner playtest 2026-12-02: "Incoming Transmission" spilled out)
                 var n = Ui.Label(front.transform, it.Note, (int)(15 * s), Theme.Cream, TextAnchor.MiddleCenter, "Note");
-                SummonKit.Place(n, new Vector2(0.5f, 0), new Vector2(0, 4 * s), new Vector2(w - 10, 22 * s));
+                n.textWrappingMode = TextWrappingModes.NoWrap; n.enableAutoSizing = true; n.fontSizeMin = 8; n.fontSizeMax = (int)(15 * s);
+                SummonKit.Place(n, new Vector2(0.5f, 0), new Vector2(0, 10 * s), new Vector2(w * 0.8f, 20 * s));
             }
             string badge = !string.IsNullOrEmpty(it.Badge) ? it.Badge : it.Featured ? "FEATURED" : "";
             if (badge.Length > 0)

@@ -22,8 +22,9 @@ namespace RogueStars.Client.Screens
         public override string Title => "Parts";
 
         public override string Subtitle =>
-            "Ore " + Fmt.Num(State.Wallet.Get(Currencies.Ore)) + " · Gear Cores " + Fmt.Num(State.Wallet.Get(Currencies.GearCores))
-            + " · Awaken Cores " + State.Wallet.Get(ProgressionCurrencies.PartAwakenCores) + "/" + Content.PartsConfig.AwakenCost;
+            Fmt.Pay(State.Wallet.Get(Currencies.Ore), Currencies.Ore) + "   " + Fmt.Pay(State.Wallet.Get(Currencies.GearCores), Currencies.GearCores)
+            + "   " + (Fmt.Icon(ProgressionCurrencies.PartAwakenCores) is string aw ? State.Wallet.Get(ProgressionCurrencies.PartAwakenCores) + "/" + Content.PartsConfig.AwakenCost + " " + aw
+                : "Awaken Cores " + State.Wallet.Get(ProgressionCurrencies.PartAwakenCores) + "/" + Content.PartsConfig.AwakenCost);
 
         protected override void Build(RectTransform body)
         {

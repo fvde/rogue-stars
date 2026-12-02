@@ -314,7 +314,7 @@ namespace RogueStars.Client.UiKit
         public static Sprite CurrencyIcon(string c)
         {
             if (c == Currencies.Stamina) return StaminaIcon();
-            return (c != null && CurrencyIconIds.TryGetValue(c, out var kit) ? KitArt.Get(kit) : null) ?? RogueStars.Client.World.SummonArt.CurrencyIcon(c);
+            return (c != null && CurrencyIconIds.TryGetValue(c, out var kit) ? KitArt.Get(kit) : null) ?? RogueStars.Client.World.SummonArt.LegacyCurrencyIcon(c);
         }
 
         /// <summary>The navy pill of a currency in the top bar: icon, amount, the green "+" (tap = <paramref name="onPlus"/>).</summary>

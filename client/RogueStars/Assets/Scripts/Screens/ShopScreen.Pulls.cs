@@ -95,7 +95,7 @@ namespace RogueStars.Client.Screens
                 var all = new List<BannerFeature>();
                 foreach (var tier in new[] { Rarity.Mythic, Rarity.Legendary }) all.AddRange(th.FeaturedIn(tier));
                 if (all.Count == 0) all.Add(new BannerFeature { Kind = th.FeaturedKind, Id = th.FeaturedId, Rarity = th.FeaturedRarity, Tier = th.FeaturedTier });
-                for (int i = 1; i < all.Count && i <= 2; i++) FeaturedStage(card, all[i], i == 1 ? 0.17f : 0.83f, 150, 170, "FeaturedSide" + i, true);
+                for (int i = 1; i < all.Count && i <= 2; i++) FeaturedStage(card, all[i], i == 1 ? 0.2f : 0.8f, 150, 170, "FeaturedSide" + i, true);
                 FeaturedStage(card, all[0], 0.5f, 260, 150, "FeaturedStage", false);
             }
             var title = KitLabel.Label(card, th != null ? th.Name : "Standard " + PullSectionName(type), 44, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "BannerName", false);
@@ -176,9 +176,11 @@ namespace RogueStars.Client.Screens
             SummonKit.Place(art, new Vector2(0.5f, 0), new Vector2(0, w * 0.34f), new Vector2(a, a));
             if (Application.isPlaying) UiBob.On(art.rectTransform, w * 0.02f, 2.4f);
             if (!side) return;
-            var label = KitLabel.Label(st.Root, FeaturedName(f.Kind, f.Id), 28, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "SideName", false);
-            SummonKit.Place(label.rectTransform, new Vector2(0.5f, 0), new Vector2(0, -38), new Vector2(w + 40, 40));
-            KitLabel.Fit(label, 20);
+            var label = KitLabel.Label(st.Root, FeaturedName(f.Kind, f.Id), 22, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "SideName", false);
+            // inside the card: up to two lines under the side pedestal (owner playtest 2026-12-02: long names ran off the card)
+            SummonKit.Place(label.rectTransform, new Vector2(0.5f, 0), new Vector2(0, -52), new Vector2(w + 20, 60));
+            label.textWrappingMode = TMPro.TextWrappingModes.Normal;
+            KitLabel.Fit(label, 14);
         }
 
         /// <summary>The featured item's art: the alien, the building, the part's icon (any other reward: its icon).</summary>

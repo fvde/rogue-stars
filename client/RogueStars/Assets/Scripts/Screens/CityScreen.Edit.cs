@@ -486,7 +486,7 @@ namespace RogueStars.Client.Screens
             var title = SliceKit.Chunky(top.transform, "Build mode", 44, Color.white, TextAnchor.MiddleLeft, "Title");
             SummonKit.Place(title, new Vector2(0, 0.5f), new Vector2(28, 14), new Vector2(420, 60));
             var hint = Ui.Label(top.transform, Hint(_tool), 22, Theme.Cream, TextAnchor.MiddleLeft, "Hint");
-            SummonKit.Place(hint, new Vector2(0, 0.5f), new Vector2(28, -30), new Vector2(640, 34));
+            HintBeforeDone(hint);
             var done = Ui.Button(top.transform, "Done", ExitEdit, Theme.Hex(0xF6C94A), 190, 84, true, 34);
             done.name = "EditDone";
             SummonKit.Place((RectTransform)done.transform, new Vector2(1, 0.5f), new Vector2(-124, 0), new Vector2(190, 84)); // left of the "?"
@@ -561,6 +561,7 @@ namespace RogueStars.Client.Screens
             view.gameObject.AddComponent<RectMask2D>();
             var content = Ui.Rect(view, "Content");
             content.anchorMin = new Vector2(0, 1); content.anchorMax = new Vector2(1, 1); content.pivot = new Vector2(0.5f, 1);
+            content.sizeDelta = Vector2.zero; // exactly the viewport's width (a new rect's 100 px made every card 100 px too wide: the count chips were cut)
             var sr = view.gameObject.AddComponent<ScrollRect>();
             sr.content = content; sr.horizontal = false; sr.vertical = true; sr.viewport = view; sr.movementType = ScrollRect.MovementType.Clamped;
             var vl = content.gameObject.AddComponent<VerticalLayoutGroup>();
