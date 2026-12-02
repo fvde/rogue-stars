@@ -108,7 +108,7 @@ namespace RogueStars.Client.Tests
             }
             Assert.That(Child(Named(worm.Root, "Slot:LeftArm").transform, "Level").GetComponent<TMP_Text>().text, Is.EqualTo("Lv.1"));
             // board pieces: top bar with three currencies, power plate, three stat bars, four features, three tabs, the panel header
-            foreach (var c in worm.TopCurrencies) Assert.That(Child(worm.Root, "Currency:" + c), Is.Not.Null, c);
+            foreach (var c in worm.TopCurrencies) Assert.That(Child(worm.Root, "ChipBg:" + c), Is.Not.Null, c); // the shared ResourcePill
             Assert.That(worm.TopCurrencies, Is.EqualTo(new[] { Currencies.Ore, Currencies.Metal, Currencies.Diamonds }));
             Assert.That(Child(worm.Root, "Power").GetComponent<TMP_Text>().text, Is.EqualTo(Fmt.Num(_f.App.Session.Engine.BuildLoadout(S, _f.App.Session.NowMs).Power)));
             foreach (var st in new[] { StatId.Hp, StatId.Atk, StatId.Def }) Assert.That(Child(worm.Root, "StatBar:" + st), Is.Not.Null);

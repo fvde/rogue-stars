@@ -292,8 +292,8 @@ namespace RogueStars.Client.Screens
         {
             var card = Kit.Card(body, KitTone.Raised, 20, 8, "LabStatus");
             int slots = LaboratorySystem.Slots(State, Content), running = LaboratorySystem.Running(State);
-            var top = Ui.Row(card, 64, 14, null, 0, "StatusRow");
-            LiveCurrencyChip(top, Currencies.Data, () => App.Bar.ShowCurrency(Currencies.Data), "DataChip");
+            var top = Ui.Row(card, ResourcePill.Height, 14, null, 0, "StatusRow");
+            ResourcePill.Build(top, App, Currencies.Data);
             Kit.Pill(top, "Slots " + running + "/" + slots, running >= slots ? Theme.Warn : Theme.Good, Theme.OnAccent, "SlotsPill", 44);
             Ui.Spacer(top);
             // research cost by node (owner 2026-11-30): deeper nodes and higher levels cost more Data and time

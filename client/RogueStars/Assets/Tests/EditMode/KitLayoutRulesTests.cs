@@ -169,10 +169,10 @@ namespace RogueStars.Client.Tests
                 AssertInSlot(b.Find(icon).GetComponent<Image>(), b, sh, "run " + icon);
             }
             // the currency pill (owner playtest 2026-12-02): a bigger icon than the bar slot, centred on the left end cap, square
-            var pill = KitV2.CurrencyPill(Host, 0, 0, KitV2.GridPillWidth, KitV2.CurrencyIcon(Currencies.Diamonds), "1610", null, "Pill");
+            var pill = ResourcePill.Build(Host, null, Currencies.Diamonds).Find("ChipBg:" + Currencies.Diamonds);
             var pi = pill.Find("Icon").GetComponent<RectTransform>();
-            Assert.That(pi.anchoredPosition.x, Is.EqualTo(KitV2.GridPillHeight / 2).Within(4f), "currency pill: on the left end cap");
-            Assert.That(pi.sizeDelta.x, Is.EqualTo(pi.sizeDelta.y).And.GreaterThan(KitV2.GridPillHeight), "currency pill: a big square icon");
+            Assert.That(pi.anchoredPosition.x, Is.EqualTo(ResourcePill.Height / 2).Within(4f), "resource pill: on the left end cap");
+            Assert.That(pi.sizeDelta.x, Is.EqualTo(pi.sizeDelta.y).And.GreaterThan(ResourcePill.Height), "resource pill: a big square icon");
             Assert.That(pill.Find("Plus"), Is.Null, "no +: the whole pill is the button");
         }
 

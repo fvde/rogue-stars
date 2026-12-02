@@ -199,7 +199,7 @@ namespace RogueStars.Client.Tests
                 // the flat red dot with a thin dark rim (owner, 2026-12-01: the shaded badge art read as noise at this size)
                 Assert.That(img.color, Is.EqualTo(KitV2.Ink), "the rim");
                 Assert.That(dot.Find("Red").GetComponent<UnityEngine.UI.Image>().color, Is.EqualTo(KitV2.BadgeRedFill));
-                var chip = Kit.CurrencyChip(go.transform, Currencies.Diamonds, "12");
+                var chip = ResourcePill.Build(go.transform, null, Currencies.Diamonds).Find("ChipBg:" + Currencies.Diamonds);
                 Assert.That(chip.GetComponent<UnityEngine.UI.Image>().sprite, Is.SameAs(KitArt.Get("currency_pill")));
                 Assert.That(chip.GetComponent<UnityEngine.UI.Image>().type, Is.EqualTo(UnityEngine.UI.Image.Type.Sliced));
                 var strip = KitV2.PipStrip(go.transform, 0, 0, new System.Collections.Generic.List<Color?> { PartTileView.GemColor(3) }, 2);

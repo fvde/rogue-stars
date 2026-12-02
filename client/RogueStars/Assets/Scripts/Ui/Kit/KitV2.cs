@@ -318,54 +318,6 @@ namespace RogueStars.Client.UiKit
             return (c != null && CurrencyIconIds.TryGetValue(c, out var kit) ? KitArt.Get(kit) : null) ?? RogueStars.Client.World.SummonArt.LegacyCurrencyIcon(c);
         }
 
-        /// <summary>The navy pill of a currency in the top bar: icon, amount, the green "+" (tap = <paramref name="onPlus"/>).</summary>
-        public static RectTransform CurrencyPill(Transform parent, float x, float y, float w, Sprite icon, string amount, Action onPlus, string name) =>
-            CurrencyPill(parent, x, y, w, GridPillHeight, icon, amount, onPlus, name, false);
-
-        /// <summary>A currency pill's height (board px) and the grid it sits in: up to 6, two rows of 3.</summary>
-        public const float GridPillHeight = 78, GridPillWidth = 214, GridPillGap = 10;
-
-        /// <summary>
-        /// The currency pill (owner playtest 2026-12-02): the navy pill, a big icon on its left end, the amount large; no "+": the
-        /// whole pill does what the "+" did (<paramref name="onTap"/>). With <paramref name="timer"/> the amount sits higher and a
-        /// small "Timer" line (a regen countdown, filled by the caller) under it.
-        /// </summary>
-        public static RectTransform CurrencyPill(Transform parent, float x, float y, float w, float h, Sprite icon, string amount, Action onTap, string name, bool timer)
-        {
-            var pill = Box(parent, "currency_pill", x, y, w, h, Ink, h / 2, 0, null, null, name).rectTransform;
-            // the icon a little bigger than the pill, centred on its left cap
-            var ir = Ui.Rect(pill, "Icon");
-            ir.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            ir.anchorMin = ir.anchorMax = new Vector2(0, 0.5f); ir.pivot = new Vector2(0.5f, 0.5f);
-            ir.anchoredPosition = new Vector2(h / 2, 0); ir.sizeDelta = new Vector2(h * 1.08f, h * 1.08f);
-            var img = ir.gameObject.AddComponent<Image>();
-            img.sprite = icon != null && !KitArt.IsBarIcon(icon) ? KitArt.Opaque(icon) : icon; img.preserveAspect = true; img.raycastTarget = false;
-            float tx = h * 1.02f, tw = w - tx - h * 0.22f;
-            // the number always uses the whole pill (owner playtest 2026-12-02: the stamina number sat small in the top half)
-            var t = Text(pill, amount, tx, h * 0.12f, tw, h * 0.76f, h * 0.56f, Color.white, TextAnchor.MiddleCenter, "Amount");
-            KitFit.On(t, 20);
-            if (timer)
-            {
-                // a regen countdown: a small chip on the pill's lower edge, shown only while it runs (the caller hides "TimerChip")
-                var chip = Box(pill, "timer_chip", tx + tw / 2 - 52, h * 0.74f, 104, h * 0.34f, Ink, h * 0.17f, 0, null, null, "TimerChip").rectTransform;
-                var tt = Text(chip, "", 0, 0, 104, h * 0.34f, h * 0.26f, Color.white, TextAnchor.MiddleCenter, "Timer", false);
-                KitFit.On(tt, 12);
-            }
-            Tap(pill, onTap);
-            return pill;
-        }
-
-        /// <summary>
-        /// Where pill <paramref name="i"/> of <paramref name="n"/> goes (board px, top-left): rows of 3 under each other from
-        /// <paramref name="top"/>, each row right-aligned to <paramref name="right"/>.
-        /// </summary>
-        public static Vector2 PillAt(int i, int n, float right, float top)
-        {
-            int row = i / 3, inRow = Math.Min(3, n - row * 3), col = i % 3;
-            float start = right - inRow * GridPillWidth - (inRow - 1) * GridPillGap;
-            return new Vector2(start + col * (GridPillWidth + GridPillGap), top + row * (GridPillHeight + GridPillGap));
-        }
-
         /// <summary>A glossy small button (By Rarity blue, the inventory's yellow action) with outlined white text.</summary>
         public static Button SmallButton(Transform parent, string id, float x, float y, float w, float h, (Color top, Color bottom) colors, string label, Action onClick, string name)
         {

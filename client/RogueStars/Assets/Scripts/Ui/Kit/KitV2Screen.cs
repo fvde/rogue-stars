@@ -74,48 +74,6 @@ namespace RogueStars.Client.UiKit
         /// <summary>The pale lavender of secondary text on navy (subtitles, timers).</summary>
         public static readonly Color SubtitleInk = new Color32(0xC9, 0xCF, 0xF5, 255);
 
-        /// <summary>One currency pill of a top bar (<see cref="ScreenBarPills"/>).</summary>
-        public sealed class PillSpec
-        {
-            public string Id;
-            public Sprite Icon;
-            public string Amount;
-            public Action OnPlus;
-            /// <summary>Wider pill with a regen timer under it ("Timer:" + id).</summary>
-            public bool Timer;
-        }
-
-        /// <summary>Width of a pill in the top bar (one with a regen timer is wider, like the home's).</summary>
-        public static float PillWidth(bool timer) => timer ? 235 : 210;
-
-        /// <summary>
-        /// The currency pills of a top bar, right-aligned in <paramref name="row"/> (the bar's pills row), 16 apart, ending at
-        /// the right margin: <see cref="CurrencyPill"/> named "ChipBg:" + id with its amount "Chip:" + id (the app bar's names,
-        /// fly-to targets) and a regen timer "Timer:" + id under a timed one. Returns the pills' left edge (board px).
-        /// </summary>
-        public static float ScreenBarPills(RectTransform row, IList<PillSpec> pills, Action<TMP_Text, string> live = null)
-        {
-            float x = DesignWidth - ScreenBarMargin + 16;
-            foreach (var p in pills) x -= PillWidth(p.Timer) + 16;
-            float left = x;
-            foreach (var p in pills)
-            {
-                float w = PillWidth(p.Timer);
-                var cell = Place(row, "Cell:" + p.Id, x, 0, w, ScreenBarPillHeight + 26);
-                var pill = CurrencyPill(cell, 0, 0, w, p.Icon, p.Amount ?? "", p.OnPlus, "ChipBg:" + p.Id);
-                var amount = pill.Find("Amount").GetComponent<TMP_Text>();
-                amount.name = "Chip:" + p.Id;
-                live?.Invoke(amount, p.Id);
-                if (p.Timer)
-                {
-                    var timer = Text(cell, "", 0, ScreenBarPillHeight, w, 26, 22, SubtitleInk, TextAnchor.MiddleCenter, "Timer:" + p.Id);
-                    live?.Invoke(timer, "timer:" + p.Id);
-                }
-                x += w + 16;
-            }
-            return left;
-        }
-
         // ---- round buttons ------------------------------------------------------------------------------------------
 
         /// <summary>

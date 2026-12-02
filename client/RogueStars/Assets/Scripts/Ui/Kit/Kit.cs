@@ -285,37 +285,6 @@ namespace RogueStars.Client.UiKit
 
         // ---- chips and badges -----------------------------------------------------------------------------------
 
-        /// <summary>Currency chip: icon slot (the currency's icon art) and a chunky amount on a dark pill. Tappable when <paramref name="onTap"/> is set.</summary>
-        public static RectTransform CurrencyChip(Transform parent, string currencyId, string text, Action onTap = null, string name = null, float height = 60)
-        {
-            var rt = Ui.Rect(parent, name ?? "CurrencyChip:" + currencyId);
-            var img = rt.gameObject.AddComponent<Image>();
-            // kit v2's currency_pill is the same dark navy pill (outline baked in, untinted)
-            if (!KitV2.Skin(img, "currency_pill"))
-            {
-                img.color = new Color32(0x16, 0x12, 0x2A, 255);
-                Decorate(img, height / 2, "chip", false, 1.1f, 0.9f);
-                UiShapes.Outline(rt, Theme.Shade(NavActive, 0.5f), height / 2, 3);
-            }
-            var h = rt.gameObject.AddComponent<HorizontalLayoutGroup>();
-            // the icon in the one bar slot (KitV2.BarIcon, outside the layout), the amount after it
-            h.padding = new RectOffset(Mathf.RoundToInt(KitV2.BarTextLeft(height)), Mathf.RoundToInt(height * 0.4f), 4, 4);
-            h.spacing = 8; h.childAlignment = TextAnchor.MiddleLeft;
-            h.childControlWidth = true; h.childControlHeight = true; h.childForceExpandWidth = false; h.childForceExpandHeight = false;
-            KitV2.BarIcon(rt, KitV2.CurrencyIcon(currencyId), "Icon", height);
-            var t = Title(rt, text, Mathf.RoundToInt(height * 0.48f), Color.white, TextAnchor.MiddleLeft, "Amount");
-            Ui.Size(t, -1, height - 8, 0, 0);
-            if (onTap != null)
-            {
-                img.raycastTarget = true;
-                var b = rt.gameObject.AddComponent<Button>();
-                b.targetGraphic = img;
-                b.onClick.AddListener(() => onTap());
-            }
-            else img.raycastTarget = false;
-            Ui.Size(rt, -1, height, 0, 0);
-            return rt;
-        }
 
         /// <summary>Level badge ("Lv 12", "3/10"): the kit v2 status chip (<see cref="KitV2.StatusChip"/>, navy <c>timer_chip</c>).</summary>
         public static RectTransform LevelBadge(Transform parent, string text, Color? color = null, float height = 38, string name = "LevelBadge") =>

@@ -586,16 +586,6 @@ namespace RogueStars.Client.App
         /// </summary>
         protected string VersionKey(params object[] local) => K(State.Version, State.PlayerId, K(local));
 
-        /// <summary>A currency chip (<see cref="Kit.CurrencyChip"/>) whose amount updates in place (Live), so its part's key can leave the balance out.</summary>
-        protected RectTransform LiveCurrencyChip(Transform parent, string currency, Action onTap = null, string name = null, float height = 60)
-        {
-            var chip = Kit.CurrencyChip(parent, currency, Fmt.Num(State.Wallet.Get(currency)), onTap, name, height);
-            var amount = chip.Find("Amount");
-            var t = amount != null ? amount.GetComponent<TMP_Text>() : null;
-            if (t != null) Live(t, () => State != null ? Fmt.Num(State.Wallet.Get(currency)) : "");
-            return chip;
-        }
-
         /// <summary>Key helper: the values joined with '|' (null as "~").</summary>
         protected static string K(params object[] values)
         {

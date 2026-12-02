@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using RogueStars.Client.App;
@@ -84,53 +85,29 @@ namespace RogueStars.Client.Screens
         private void BannerCard(RectTransform strip, GachaType type, GachaTypeDef def, ActiveBannerInfo banner)
         {
             bool std = banner == null;
-            var card = Ui.Rect(strip, std ? "Card:" + type + ":standard" : "Card:" + type);
-            card.sizeDelta = new Vector2(CardWidth, CardHeight);
-            var frame = card.gameObject.AddComponent<Image>();
-            frame.raycastTarget = true; // drags on the card scroll the strip
-            if (!Kit3Art.Apply(frame, Kit3Art.Get(Kit3Art.Panels + "modal_reward"))) frame.color = Theme.PanelAlt;
-
             var th = banner?.Theme;
-            if (th == null)
+            var spec = new PullBannerSpec
             {
-                var crate = KitReveal.Crate(card, (int)Rarity.Epic, 260, "FeaturedStage");
-                At(crate.Stage.Root, 0.5f, 0, 0, 150, 260, 312);
-            }
-            else
+                Title = th != null ? th.Name : "Standard " + PullSectionName(type),
+                TimeLeft = banner != null ? () => Fmt.Duration(banner.EndMs - Now) + " left" : (Func<string>)null,
+                OnInfo = () => PullInfo(type, banner?.Id),
+            };
+            if (th != null)
             {
                 var all = new List<BannerFeature>();
                 foreach (var tier in new[] { Rarity.Mythic, Rarity.Legendary }) all.AddRange(th.FeaturedIn(tier));
                 if (all.Count == 0) all.Add(new BannerFeature { Kind = th.FeaturedKind, Id = th.FeaturedId, Rarity = th.FeaturedRarity, Tier = th.FeaturedTier });
-                for (int i = 1; i < all.Count && i <= 2; i++) FeaturedStage(card, all[i], i == 1 ? 0.2f : 0.8f, 150, 170, "FeaturedSide" + i, true);
-                FeaturedStage(card, all[0], 0.5f, 260, 150, "FeaturedStage", false);
+                foreach (var f in all)
+                    spec.Items.Add(new PullBannerItem { Kind = f.Kind, Id = f.Id, Name = FeaturedName(f.Kind, f.Id), Tier = f.Tier, Art = FeaturedSprite(f.Kind, f.Id) });
             }
-            var title = KitLabel.Label(card, th != null ? th.Name : "Standard " + PullSectionName(type), 44, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "BannerName", false);
-            At(title.rectTransform, 0.5f, 1, 0, -64, 560, 58);
-            KitLabel.Fit(title, 26);
-            if (banner != null)
-            {
-                var ends = KitLabel.Label(card, "", 26, Theme.Cream, TextAlignmentOptions.Center, false, KitLabelStyle.Outlined, "EndsIn", false);
-                At(ends.rectTransform, 0.5f, 1, 0, -118, 420, 34);
-                Live(ends, () => Fmt.Duration(banner.EndMs - Now) + " left");
-            }
-            var help = KitV2.HelpButton(card, () => PullInfo(type, banner?.Id), 72);
-            help.name = "PullInfo";
-            At((RectTransform)help.transform, 1, 1, -70, -60, 72, 72);
-
-            // the pull buttons: the pull results' buttons (one row, each as wide as its content)
-            var row = Ui.Rect(card, "PullButtons");
-            At(row, 0.5f, 0, 0, 26, CardWidth - 40, 112);
-            var rl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            rl.spacing = 24; rl.childAlignment = TextAnchor.MiddleCenter;
-            rl.childControlWidth = rl.childControlHeight = true; rl.childForceExpandWidth = rl.childForceExpandHeight = false;
             string bannerId = banner?.Id;
             foreach (int n in new[] { 1, 10 })
             {
                 var o = PullOption(type, def, n);
                 int count = n;
-                var b = PullRevealPlayer.FitButton(row, o.Caption, o.Icon, o.Face, o.Can, PullButtonName(type, n, o.Pay, std), () => DoPull(type, count, o.Pay, bannerId));
-                if (o.Free) Kit.NotifyDot(b.transform); // the one red "!": something free waits
+                spec.Buttons.Add(new PullBannerButton { Caption = o.Caption, Icon = o.Icon, Face = o.Face, Can = o.Can, Free = o.Free, Name = PullButtonName(type, n, o.Pay, std), OnClick = () => DoPull(type, count, o.Pay, bannerId) });
             }
+            PullBanner.Build(strip, App, spec, CardWidth, CardHeight, std ? "Card:" + type + ":standard" : "Card:" + type); // the shared banner
         }
 
         /// <summary>How a pull button reads and pays (the Portal's cards and the pull results share it).</summary>
@@ -170,22 +147,6 @@ namespace RogueStars.Client.Screens
             Session.Ads.Show(def.AdPlacementId, ad => { if (ad.Ok) Pull(type, 1, GachaPayment.Ad, bannerId, ad.Value); });
         }
 
-        /// <summary>A featured item on its tier's pedestal and aura, the art bobbing above the disc; side ones smaller; the tap tooltip names it.</summary>
-        private void FeaturedStage(RectTransform hero, BannerFeature f, float x, float w, float bottom, string name, bool side)
-        {
-            var st = KitReveal.Pedestal(hero, (int)f.Tier, w, name);
-            st.Root.anchorMin = st.Root.anchorMax = new Vector2(x, 0);
-            st.Root.pivot = new Vector2(0.5f, 0);
-            st.Root.anchoredPosition = new Vector2(0, bottom);
-            var art = SummonKit.Img(st.Root, FeaturedSprite(f.Kind, f.Id), "FeaturedSprite");
-            float a = w * 0.8f;
-            SummonKit.Place(art, new Vector2(0.5f, 0), new Vector2(0, w * 0.34f), new Vector2(a, a));
-            if (Application.isPlaying) UiBob.On(art.rectTransform, w * 0.02f, 2.4f);
-            // tap a featured item: what it does (owner playtest 2026-12-02: "I want to know right away what I'm pulling for")
-            ItemTip.Tappable(art.rectTransform, () => App.ModalLayer, f.Kind, f.Id, FeaturedName(f.Kind, f.Id), f.Tier, () => Content, () => State);
-            // no names on the stage (owner playtest 2026-12-02: "just remove the names, we have tooltips now")
-        }
-
         /// <summary>The featured item's art: the alien, the building, the part's icon (any other reward: its icon).</summary>
         private static Sprite FeaturedSprite(string kind, string id)
         {
@@ -193,16 +154,6 @@ namespace RogueStars.Client.Screens
             return art != null ? art : SummonArt.RewardIcon(new Reward(kind, id, 1));
         }
 
-        /// <summary>Placement outside any layout: anchor (<paramref name="ax"/>, <paramref name="ay"/>), pivot (0.5, ay), offset and size.</summary>
-        private static void At(RectTransform rt, float ax, float ay, float x, float y, float w, float h)
-        {
-            var le = rt.GetComponent<LayoutElement>();
-            if (le != null) le.ignoreLayout = true;
-            rt.anchorMin = rt.anchorMax = new Vector2(ax, ay);
-            rt.pivot = new Vector2(0.5f, ay);
-            rt.anchoredPosition = new Vector2(x, y);
-            rt.sizeDelta = new Vector2(w, h);
-        }
 
         /// <summary>"Parts pull" (the pull type's name, ContentDb.Gacha).</summary>
         private string PullName(GachaType type) => Content.GachaConfig.Types.TryGetValue(type, out var d) ? d.Name : PullSectionName(type) + " pull";

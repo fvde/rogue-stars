@@ -69,57 +69,40 @@ namespace RogueStars.Client.Screens
 
         private string Owned(string id) => OwnedLine(id);
 
-        /// <summary>The event as a Portal banner card: its name, time left and "?", the featured one on the Mythic pedestal (a tap: its tooltip), what you own of it, Luck, the pull buttons.</summary>
+        /// <summary>The event's banner: the shared <see cref="PullBanner"/> with the featured one as the prize, what you own of it, Luck and the ticket pulls.</summary>
         private void Banner(RectTransform b, SummonEventTypeDef def, SummonEventInfo ev)
         {
-            const float h = 860;
-            var card = Ui.Rect(b, "EventCard");
-            Ui.Size(card, -1, h, 1, 0);
-            var frame = card.gameObject.AddComponent<Image>();
-            if (!Kit3Art.Apply(frame, Kit3Art.Get(Kit3Art.Panels + "modal_reward"))) frame.color = Theme.PanelAlt;
             string featuredName = SummonView.FeaturedName(Content, Type, ev.FeaturedId);
-            var title = KitLabel.Label(card, Content.SummonEventName(ev.FeaturedId, featuredName), 44, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "EventName", false);
-            At(title.rectTransform, 0.5f, 1, 0, -64, 600, 58);
-            KitLabel.Fit(title, 26);
-            var ends = KitLabel.Label(card, "", 26, Theme.Cream, TextAlignmentOptions.Center, false, KitLabelStyle.Outlined, "TimeLeft", false);
-            At(ends.rectTransform, 0.5f, 1, 0, -112, 560, 34);
-            Live(ends, () => SummonView.TimeLeft(ev.EndMs, Now));
-            var help = KitV2.HelpButton(card, Info, 72);
-            help.name = "LuckInfo";
-            At((RectTransform)help.transform, 1, 1, -70, -60, 72, 72);
-
-            // the featured one on the Mythic pedestal: what it is on a tap
-            var st = KitReveal.Pedestal(card, (int)Rarity.Mythic, 330, "FeaturedStage");
-            At(st.Root, 0.5f, 0, 0, 300, 330, 400);
-            var art = SummonKit.FeaturedArt(st.Root, Type, ev.FeaturedId);
-            SummonKit.Place(art, new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(330, 330));
-            if (Application.isPlaying) UiBob.On(art, 6, 2.4f);
-            ItemTip.Tappable(art, () => App.ModalLayer, Type == SummonEventType.Hero ? RewardKinds.Hero : RewardKinds.Mount, ev.FeaturedId, featuredName, Rarity.Mythic, () => Content, () => State);
-            var owned = KitLabel.Label(card, featuredName + " · " + OwnedLine(ev.FeaturedId), 26, Theme.Hex(0xE8DAFF), TextAlignmentOptions.Center, false, KitLabelStyle.Outlined, "Owned", false);
-            At(owned.rectTransform, 0.5f, 0, 0, 262, 600, 34);
-
-            // Luck: the Mythic pity as a bar (the rule behind the "?")
             int luck = SummonEventSystem.Luck(State, Type), max = SummonEventSystem.LuckMax(Content, Type);
-            var luckRow = Ui.Rect(card, "LuckRow");
-            At(luckRow, 0.5f, 0, 0, 196, 520, 52);
-            var bar = Kit.ProgressPill(luckRow, max > 0 ? (float)luck / max : 0, Theme.Gold, "Luck " + luck + "/" + max, 44);
-            Ui.Stretch(bar.Holder);
-
-            // the pull buttons (the Portal's): "1 ×" / "10 ×" with the event's pull currency; short = disabled (never Diamonds)
-            var row = Ui.Rect(card, "PullButtons");
-            At(row, 0.5f, 0, 0, 70, 600, 112);
-            var rl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            rl.spacing = 24; rl.childAlignment = TextAnchor.MiddleCenter;
-            rl.childControlWidth = rl.childControlHeight = true; rl.childForceExpandWidth = rl.childForceExpandHeight = false;
+            var spec = new PullBannerSpec
+            {
+                Title = Content.SummonEventName(ev.FeaturedId, featuredName), TitleName = "EventName",
+                TimeLeft = () => SummonView.TimeLeft(ev.EndMs, Now), TimeName = "TimeLeft",
+                OnInfo = Info, InfoName = "LuckInfo",
+                Note = featuredName + " · " + OwnedLine(ev.FeaturedId),
+                ProgressFill = max > 0 ? (float)luck / max : 0, ProgressLabel = "Luck " + luck + "/" + max,
+                Footer = f =>
+                {
+                    var skip = Ui.Button(f, SkipAnimation ? "✓ Skip animation" : "Skip animation", () => { SkipAnimation = !SkipAnimation; Rebuild(); }, new Color(0, 0, 0, 0), 300, 44, true, 24);
+                    skip.name = "SkipAnimation";
+                    var sr = (RectTransform)skip.transform;
+                    sr.anchorMin = sr.anchorMax = sr.pivot = new Vector2(0.5f, 0.5f); sr.anchoredPosition = Vector2.zero; sr.sizeDelta = new Vector2(300, 44);
+                },
+            };
+            spec.Items.Add(new PullBannerItem
+            {
+                Kind = Type == SummonEventType.Hero ? RewardKinds.Hero : RewardKinds.Mount, Id = ev.FeaturedId, Name = featuredName, Tier = Rarity.Mythic,
+                Art = SummonArt.Featured(Type, ev.FeaturedId),
+            });
+            // the event's pull currency only ("1 ×" / "10 ×"); short = disabled (never Diamonds)
             foreach (int n in new[] { 1, 10 })
             {
                 int count = n;
                 bool can = SummonView.PaysWithTickets(State, def, count);
-                PullRevealPlayer.FitButton(row, n + " ×", def.TicketCurrency, can ? Theme.Accent : Theme.Button, can, "Draw:" + n, () => Pull(count, ev.Id));
+                spec.Buttons.Add(new PullBannerButton { Caption = n + " ×", Icon = def.TicketCurrency, Face = can ? Theme.Accent : Theme.Button, Can = can, Name = "Draw:" + n, OnClick = () => Pull(count, ev.Id) });
             }
-            var skip = Ui.Button(card, SkipAnimation ? "✓ Skip animation" : "Skip animation", () => { SkipAnimation = !SkipAnimation; Rebuild(); }, new Color(0, 0, 0, 0), 300, 44, true, 24);
-            skip.name = "SkipAnimation";
-            At((RectTransform)skip.transform, 0.5f, 0, 0, 22, 300, 44);
+            var card = PullBanner.Build(b, App, spec, KitV2.DesignWidth - 60, 860, "EventCard"); // the shared banner
+            Ui.Size(card, -1, 860, 1, 0);
         }
 
         /// <summary>
@@ -182,16 +165,6 @@ namespace RogueStars.Client.Screens
             }
         }
 
-        /// <summary>Placement outside any layout: anchor (<paramref name="ax"/>, <paramref name="ay"/>), pivot (0.5, ay), offset and size.</summary>
-        private static void At(RectTransform rt, float ax, float ay, float x, float y, float w, float h)
-        {
-            var le = rt.GetComponent<LayoutElement>();
-            if (le != null) le.ignoreLayout = true;
-            rt.anchorMin = rt.anchorMax = new Vector2(ax, ay);
-            rt.pivot = new Vector2(0.5f, ay);
-            rt.anchoredPosition = new Vector2(x, y);
-            rt.sizeDelta = new Vector2(w, h);
-        }
 
         private string OwnedLine(string id)
         {

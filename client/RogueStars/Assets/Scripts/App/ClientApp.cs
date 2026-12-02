@@ -381,58 +381,22 @@ namespace RogueStars.Client.App
             // G2: up to four currency chips relevant to the screen (icon + number), zero balances hidden, then the wallet.
             var shownIds = ChipsFor(s.State, s.Content, _builtFor);
             // the pills (owner playtest 2026-12-02): up to 6, two rows of 3, right-aligned; a tap does what the "+" did
-            if (shownIds.Count > MaxKitChips) shownIds.RemoveRange(MaxKitChips, shownIds.Count - MaxKitChips);
-            int perRow = Math.Min(3, shownIds.Count), rows = (shownIds.Count + 2) / 3;
-            float gridW = perRow * KitV2.GridPillWidth + Math.Max(0, perRow - 1) * KitV2.GridPillGap, gridH = rows * KitV2.GridPillHeight + Math.Max(0, rows - 1) * KitV2.GridPillGap;
+            if (shownIds.Count > ResourcePill.MaxInBar) shownIds.RemoveRange(ResourcePill.MaxInBar, shownIds.Count - ResourcePill.MaxInBar);
+            var gridSize = ResourcePill.GridSize(shownIds.Count);
+            float gridW = gridSize.x, gridH = gridSize.y;
             var row = Ui.Rect(bar, "Currencies");
             var rle = Ui.Size(row, gridW + 8, ClientApp.TopBarHeight, 0);
             rle.minWidth = gridW + 8;
             float gridTop = (ClientApp.TopBarHeight - gridH) / 2;
-            PillGrid(row, shownIds, gridW, gridTop);
+            ResourcePill.Grid(row, _app, shownIds, gridW, gridTop);
             var ple = Ui.Size(profile, 180, 140, 1);
             ple.minWidth = 180;
             Tick();
         }
 
-        /// <summary>Currency pills in a top bar at most (owner playtest 2026-12-02: up to 6, two rows of 3).</summary>
-        public const int MaxKitChips = 6;
-
-        /// <summary>
-        /// The currency pills on <paramref name="parent"/> (board px, top-left): rows of 3 right-aligned to <paramref name="right"/>
-        /// from <paramref name="top"/>. Each "Cell:&lt;id&gt;" holds the pill "ChipBg:&lt;id&gt;" (its amount "Chip:&lt;id&gt;", a
-        /// regen countdown "Timer:&lt;id&gt;" inside); a tap opens the stamina refill / what the currency is for.
-        /// </summary>
-        private void PillGrid(RectTransform parent, List<string> ids, float right, float top)
-        {
-            var s = _app.Session;
-            for (int i = 0; i < ids.Count; i++)
-            {
-                string id = ids[i];
-                var at = KitV2.PillAt(i, ids.Count, right, top);
-                var cell = KitV2.Place(parent, "Cell:" + id, at.x, at.y, KitV2.GridPillWidth, KitV2.GridPillHeight);
-                Action tap = id == Currencies.Stamina ? (Action)(() => StaminaModal.Show(_app.Router.Current, _app)) : () => ShowCurrency(id);
-                bool regen = s.Content.Regen(id) != null;
-                var pill = KitV2.CurrencyPill(cell, 0, 0, KitV2.GridPillWidth, KitV2.GridPillHeight, KitCurrencyIcon(id), ChipText(id), tap, "ChipBg:" + id, regen);
-                var amount = pill.Find("Amount").GetComponent<TMP_Text>();
-                amount.name = "Chip:" + id;
-                _live.Add(new KeyValuePair<TMP_Text, Func<string>>(amount, () => ChipText(id)));
-                if (regen)
-                {
-                    var chip = pill.Find("TimerChip").gameObject;
-                    var timer = chip.transform.Find("Timer").GetComponent<TMP_Text>();
-                    timer.name = "Timer:" + id;
-                    // the chip only while the countdown runs (full stamina: just the number)
-                    _live.Add(new KeyValuePair<TMP_Text, Func<string>>(timer, () => { string v = RegenTimer(id); if (chip.activeSelf != (v.Length > 0)) chip.SetActive(v.Length > 0); return v; }));
-                    chip.SetActive(RegenTimer(id).Length > 0);
-                }
-            }
-        }
-
         /// <summary>Kit top bar (board px): the profile's x, the name / power column's x inside it, the room kept before the first pill.</summary>
         public const float KitProfileX = 21, KitNameX = 176, KitNameGap = 16;
 
-        /// <summary>Width of a currency pill in the kit top bar (a regenerating one is wider: its timer sits under it).</summary>
-        public static float KitPillWidth(RogueStars.Rules.Content.ContentDb c, string currency) => c.Regen(currency) != null ? 235 : 210;
 
         /// <summary>
         /// The board's navy top bar (UI kit v2, "New · home") in a hosting screen's design rect (1080 × 237 board px): the
@@ -460,10 +424,9 @@ namespace RogueStars.Client.App
             KitV2.Text(lvBg.rectTransform, s.State != null ? s.State.Worm.Level.ToString() : "", 0, 0, lvBg.rectTransform.sizeDelta.x, lvBg.rectTransform.sizeDelta.y,
                 28, Color.white, TextAnchor.MiddleCenter, "WormLevel");
             var ids = s.State != null ? ChipsFor(s.State, s.Content, _builtFor) : new List<string>();
-            if (ids.Count > MaxKitChips) ids.RemoveRange(MaxKitChips, ids.Count - MaxKitChips);
+            if (ids.Count > ResourcePill.MaxInBar) ids.RemoveRange(ResourcePill.MaxInBar, ids.Count - ResourcePill.MaxInBar);
             // the pills (owner playtest 2026-12-02): up to 6, two rows of 3, right-aligned to 1059
-            int inRow0 = Math.Min(3, ids.Count);
-            float x = 1059 - inRow0 * KitV2.GridPillWidth - Math.Max(0, inRow0 - 1) * KitV2.GridPillGap;
+            float x = 1059 - ResourcePill.GridSize(Math.Min(3, ids.Count)).x;
             float pillsTop = ids.Count > 3 ? 30 : 76;
             // the name and the worm's power (owner, 2026-11-28: power only, no attack icon, no connection status — the mode is
             // in Settings) end KitNameGap left of the first pill at any width: the name shrinks, then ends in "…"
@@ -476,7 +439,7 @@ namespace RogueStars.Client.App
             var power = KitV2.Text(profile, s.State != null && s.Engine != null ? Fmt.Num(Power()) : "", KitNameX + 60, 91, textW - 60, 59, 53.3f, Color.white, TextAnchor.MiddleLeft, "Power");
             KitFit.On(power, 26);
             if (s.State == null) return;
-            PillGrid(host, ids, 1059, pillsTop);
+            ResourcePill.Grid(host, _app, ids, 1059, pillsTop);
             Tick();
         }
 
@@ -494,22 +457,7 @@ namespace RogueStars.Client.App
             var s = _app.Session;
             if (s.State == null) return;
             var ids = ChipsFor(s.State, s.Content, _builtFor);
-            if (ids.Count > MaxKitChips) ids.RemoveRange(MaxKitChips, ids.Count - MaxKitChips);
-            var pills = new List<KitV2.PillSpec>();
-            foreach (var cid in ids)
-            {
-                string id = cid;
-                pills.Add(new KitV2.PillSpec
-                {
-                    Id = id, Icon = KitCurrencyIcon(id), Amount = ChipText(id), Timer = s.Content.Regen(id) != null,
-                    OnPlus = id == Currencies.Stamina ? (Action)(() => StaminaModal.Show(_app.Router.Current, _app)) : () => ShowCurrency(id),
-                });
-            }
-            KitV2.ScreenBarPills(host, pills, (t, key) =>
-            {
-                if (key.StartsWith("timer:")) { string id = key.Substring(6); _live.Add(new KeyValuePair<TMP_Text, Func<string>>(t, () => RegenTimer(id))); }
-                else { string id = key; _live.Add(new KeyValuePair<TMP_Text, Func<string>>(t, () => ChipText(id))); }
-            });
+            ResourcePill.Grid(host, _app, ids, KitV2.DesignWidth - KitV2.ScreenBarMargin, 0);
             Tick();
         }
 
@@ -664,16 +612,12 @@ namespace RogueStars.Client.App
                     var rb = row.gameObject.AddComponent<Button>();
                     rb.targetGraphic = row.GetComponent<Image>();
                     rb.onClick.AddListener(() => ShowCurrency(cur));
-                    var sw = Ui.Panel(row, Color.white, "Swatch");
-                    sw.sprite = World.SummonArt.CurrencyIcon(id); sw.preserveAspect = true;
-                    Ui.Size(sw, 64, 64, 0);
+                    ResourcePill.Build(row, _app, id); // the shared pill: icon and live balance
                     var col = Ui.Column(row, 2, 0, null, "Names");
                     col.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
                     Ui.Size(col, -1, -1, 1);
                     Ui.Label(col, info.Name, Theme.FontSmall, Theme.Text);
                     Ui.Label(col, info.Use, 20, Theme.TextDim, TextAnchor.MiddleLeft, "Use");
-                    var v = Ui.Label(row, ChipText(id), Theme.FontSmall, Theme.Text, TextAnchor.MiddleRight);
-                    Ui.Size(v, 230, -1, 0);
                     var go = Ui.Label(row, "›", Theme.FontLarge, Theme.Accent, TextAnchor.MiddleCenter, "More");
                     Ui.Size(go, 30, -1, 0);
                 }
@@ -711,7 +655,10 @@ namespace RogueStars.Client.App
             buttons.Add(new ModalButton("Close", null));
             var modal = Ui.Modal(_app.ModalLayer, info.Name, b =>
             {
-                Ui.Display(b, "You have " + ChipText(id), Theme.FontLarge, Theme.CurrencyColor(id), TextAnchor.MiddleCenter, "Balance");
+                var have = Ui.Row(b, ResourcePill.Height, 0, null, 0, "Balance");
+                have.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+                have.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+                ResourcePill.Build(have, _app, id); // the shared pill: the balance (and the regen countdown)
                 Ui.Caption(b, "What it's for");
                 Ui.Label(b, info.Use, Theme.FontNormal, Theme.Text, TextAnchor.MiddleLeft, "Use");
                 if (!string.IsNullOrEmpty(info.Hint)) Ui.Label(b, info.Hint, Theme.FontSmall, Theme.Good, TextAnchor.MiddleLeft, "Hint");
@@ -761,6 +708,8 @@ namespace RogueStars.Client.App
                 string v = kv.Value();
                 if (kv.Key.text != v) kv.Key.text = v; // unchanged: no mesh rebuild
             }
+            ResourcePill.RefreshAll(_root);
+            if (_builtHost != null) ResourcePill.RefreshAll(_builtHost); // a hosting screen's top bar holds the pills
         }
     }
 }

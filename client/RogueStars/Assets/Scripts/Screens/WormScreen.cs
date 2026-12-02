@@ -84,7 +84,7 @@ namespace RogueStars.Client.Screens
             for (int i = 0; i < 3; i++)
             {
                 string c = cur[i];
-                KitV2.CurrencyPill(top, x[i], 128, w[i], KitV2.CurrencyIcon(c), Fmt.Num(State.Wallet.Get(c)), () => App.Bar.ShowCurrency(c), "Currency:" + c);
+                ResourcePill.Build(top, App, c, x[i], 128, w[i]);
             }
         }
 
