@@ -196,22 +196,40 @@ namespace RogueStars.Client.World
         /// <summary>The planet stays put (owner, 2026-12-01: the camera moves around it, the ground and tiles never move).</summary>
         private static readonly Vector3 GlobeCentre = Vector3.zero;
 
-        // the path grid's anchor on the planet: grid point _anchor lies at normal _aN with the grid's X / Y directions _aX / _aY
-        private Vector2 _anchor = new Vector2(float.NaN, 0);
-        private Vector3 _aN = Vector3.up, _aX = new Vector3(1, 0, 1).normalized, _aY = new Vector3(-1, 0, 1).normalized;
+        // ---- planetary placement (owner, 2026-12-02: "refactor the way you generate these to planetary placement") ---------
+        // The board's climb (grid X + Y, up the screen) runs around the planet's equator, its side spread (X − Y) is the
+        // latitude: every tile has one fixed spot for the whole run (no re-anchoring: the old map moved every tile whenever the
+        // worm got far, and the path broke up). A bounded board (fixed path, loop) is centred on longitude 0 and the planet is
+        // sized so the path covers at most 85% of the equator: its end never meets its start. An endless board wraps; pieces
+        // more than half a lap from the camera's spot are hidden.
 
-        /// <summary>
-        /// Keeps the anchor near the worm: the grid is laid on the sphere around it (the map is exact near its anchor), so when
-        /// the camera's spot gets far, the anchor moves there with the frame the old anchor gives that spot: the tiles stay where
-        /// they are drawn.
-        /// </summary>
-        private void Reanchor(Vector2 focus)
+        /// <summary>The climb coordinate (grid X + Y) at longitude 0.</summary>
+        private float _globeA0;
+        private string _globeBoard;
+        /// <summary>Longest share of the equator a bounded board may cover.</summary>
+        public const float GlobeRingShare = 0.85f;
+        private const float MinGlobeRadius = 16f;
+        private static readonly Vector3 EqU = Vector3.forward, EqV = Vector3.right, Pole = Vector3.Cross(Vector3.forward, Vector3.right);
+
+        /// <summary>World units per unit of climb / side coordinate (a grid step moves one of each: <see cref="GlobeCell"/> long).</summary>
+        private static float GlobeH => GlobeCell / 1.41421356f;
+
+        /// <summary>Sizes and centres the planet for a new board (once per run and level; Burrow floors get their own).</summary>
+        private void PlaceBoard(ActiveRun run)
         {
-            if (float.IsNaN(_anchor.x)) { _anchor = focus; return; }
-            if ((focus - _anchor).magnitude * GlobeCell < GlobeRadius * 0.35f) return;
-            GroundFrame(focus, out _, out var n, out var ex, out var ey);
-            _anchor = focus; _aN = n; _aX = ex; _aY = ey;
+            string key = run.RunId + "|" + run.LevelId;
+            if (key == _globeBoard) return;
+            _globeBoard = key;
+            if (run.Shape == BoardShape.Endless || run.Tiles.Count == 0) { _globeA0 = 0; GlobeRadius = MinGlobeRadius; return; }
+            double lo = double.MaxValue, hi = double.MinValue;
+            foreach (var t in run.Tiles) { double a = t.PosX + t.PosY; lo = Math.Min(lo, a); hi = Math.Max(hi, a); }
+            _globeA0 = (float)((lo + hi) / 2);
+            float length = (float)(hi - lo + 2) * GlobeH;
+            GlobeRadius = Mathf.Max(MinGlobeRadius, length / (2 * Mathf.PI * GlobeRingShare));
         }
+
+        /// <summary>Longitude (radians, unwrapped) of a grid point.</summary>
+        private float GlobeLon(Vector2 grid) => (grid.x + grid.y - _globeA0) * GlobeH / GlobeRadius;
 
         /// <summary>The surface point and normal (board-local 3D) of a flat board point.</summary>
         public void GlobePoint(Vector2 flat, out Vector3 pos, out Vector3 normal)
@@ -315,7 +333,7 @@ namespace RogueStars.Client.World
             // the camera orbits the planet over the worm's spot (the flat camera centre): GlobeView over the ground, looking
             // ahead along the path (grid +X+Y, up the screen as on the flat board)
             var focus = GridOf(_flatCentre);
-            Reanchor(focus);
+            float focusLon = GlobeLon(focus);
             GroundFrame(focus, out var spot, out var sn, out var sx, out var sy);
             var ahead = Quaternion.AngleAxis(GlobeYaw, sn) * (sx + sy).normalized; // turned by the player's drag
             float va = GlobeView * Mathf.Deg2Rad;
@@ -333,6 +351,7 @@ namespace RogueStars.Client.World
             NightSky();
             Flybys(camPos);
 
+            DropOrphanSlabs();
             var root = _content.transform;
             var camFwd = Cam.transform.localRotation * Vector3.forward;
             var camUp = Cam.transform.localRotation * Vector3.up;
@@ -352,10 +371,12 @@ namespace RogueStars.Client.World
                     if (t.localScale != f.BentScale) f.Scale = t.localScale;
                 }
                 // the piece's spot on the path grid (the flat board's iso projection undone), then on the planet
-                GroundFrame(GridOf(f.Pos), out var pos, out var n, out var ex, out var ey);
-                // the visible cap: seen when (camera - centre) · normal > radius; pieces fade out over the last band before it
+                var g = GridOf(f.Pos);
+                GroundFrame(g, out var pos, out var n, out var ex, out var ey);
+                // the visible cap: seen when (camera - centre) · normal > radius; pieces fade out over the last band before it.
+                // More than half a lap away (an endless board's far end): hidden, it would land on tiles near the worm
                 float seen = Vector3.Dot(n, camPos - GlobeCentre) - (GlobeRadius - 0.9f);
-                bool front = seen > 0;
+                bool front = seen > 0 && Mathf.Abs(GlobeLon(g) - focusLon) < Mathf.PI * 0.95f;
                 float fade = Mathf.Clamp01(seen / HorizonFade);
                 FadeSprites(t, fade);
                 f.BentPos = pos + n * 0.02f;
@@ -547,11 +568,7 @@ namespace RogueStars.Client.World
             float bq = Vector3.Dot(oc, dir), cq = oc.sqrMagnitude - R * R, disc = bq * bq - cq;
             if (disc < 0) return null;
             var hit = o + dir * (-bq - Mathf.Sqrt(disc));
-            var up = (hit - c) / R;
-            float th = Mathf.Acos(Mathf.Clamp(Vector3.Dot(up, _aN), -1, 1));
-            var tangent = up - Mathf.Cos(th) * _aN;
-            var w = tangent.sqrMagnitude > 1e-8f ? tangent.normalized * th * R : Vector3.zero;
-            var grid = _anchor + new Vector2(Vector3.Dot(w, _aX), Vector3.Dot(w, _aY)) / GlobeCell;
+            var grid = GridAt((hit - c) / R, GridOf(_flatCentre));
             return Cell(grid.x, grid.y);
         }
 
@@ -571,20 +588,42 @@ namespace RogueStars.Client.World
         }
 
         /// <summary>
-        /// The globe's ground at a path grid point: the grid lies on the planet around the camera's spot, grid +X running up-right
-        /// and +Y up-left on screen (the iso look), each step <see cref="GlobeCell"/> along the surface. Out: the surface point, its
-        /// normal and the grid's X / Y directions there.
+        /// The globe's ground at a path grid point (planetary placement): climb → longitude, side → latitude. Out: the surface
+        /// point, its normal and the grid's X / Y directions there (+X forward-right, +Y forward-left, as on the flat board).
         /// </summary>
         private void GroundFrame(Vector2 grid, out Vector3 pos, out Vector3 up, out Vector3 ex, out Vector3 ey)
         {
-            var d = (grid - _anchor) * GlobeCell;
-            var w = d.x * _aX + d.y * _aY;
-            float len = w.magnitude, th = len / GlobeRadius;
-            up = len > 1e-5f ? (Mathf.Cos(th) * _aN + Mathf.Sin(th) * (w / len)).normalized : _aN;
+            float lon = GlobeLon(grid), lat = (grid.x - grid.y) * GlobeH / GlobeRadius;
+            var q = Mathf.Cos(lon) * EqU + Mathf.Sin(lon) * EqV;
+            up = (Mathf.Cos(lat) * q + Mathf.Sin(lat) * Pole).normalized;
             pos = GlobeCentre + up * GlobeRadius;
-            // the grid's axes carried along the great circle from the anchor
-            var turn = Quaternion.FromToRotation(_aN, up);
-            ex = turn * _aX; ey = turn * _aY;
+            var east = -Mathf.Sin(lon) * EqU + Mathf.Cos(lon) * EqV;
+            var right = (-Mathf.Sin(lat) * q + Mathf.Cos(lat) * Pole).normalized;
+            ex = (east + right).normalized; ey = (east - right).normalized;
+        }
+
+        /// <summary>The grid point at a surface direction (the inverse of <see cref="GroundFrame"/>), the lap nearest <paramref name="near"/>.</summary>
+        private Vector2 GridAt(Vector3 up, Vector2 near)
+        {
+            float lat = Mathf.Asin(Mathf.Clamp(Vector3.Dot(up, Pole), -1, 1));
+            float lon = Mathf.Atan2(Vector3.Dot(up, EqV), Vector3.Dot(up, EqU));
+            float lap = 2 * Mathf.PI, ref0 = GlobeLon(near);
+            lon += lap * Mathf.Round((ref0 - lon) / lap);
+            float a = lon * GlobeRadius / GlobeH + _globeA0, b = lat * GlobeRadius / GlobeH;
+            return new Vector2((a + b) / 2, (a - b) / 2);
+        }
+
+        private readonly List<GameObject> _orphans = new List<GameObject>();
+
+        /// <summary>
+        /// Slabs whose tile is gone (the board redraws its tiles as the worm moves): destroyed. They stayed on the planet before
+        /// (0.1.707: thousands of stale slabs over a run, the path buried under copies).
+        /// </summary>
+        private void DropOrphanSlabs()
+        {
+            _orphans.Clear();
+            foreach (var kv in _slabs) if (kv.Key == null) _orphans.Add(kv.Key); // a destroyed tile (Unity's null), still a usable key
+            foreach (var tile in _orphans) { if (_slabs[tile] != null) UnityEngine.Object.Destroy(_slabs[tile]); _slabs.Remove(tile); }
         }
 
         /// <summary>The tile's slab (built once per tile): its art's top diamond on the top face, the wall strips on the sides.</summary>
@@ -1072,6 +1111,7 @@ namespace RogueStars.Client.World
 
             var biomeTiles = ArtCatalog.BoardTiles(content.RunLevel(run.LevelId)?.Biome);
             TrailLayout.Prepare(run.Tiles, run.Shape != BoardShape.Endless);
+            if (Globe) PlaceBoard(run);
             var centre = run.Tiles[Mathf.Clamp(tokenTile, 0, run.Tiles.Count - 1)];
             int cd = Depth(centre);
             var visible = new List<RunTile>();

@@ -6,6 +6,7 @@ using RogueStars.Client.App;
 using RogueStars.Client.Screens;
 using RogueStars.Client.Services;
 using RogueStars.Client.UiKit;
+using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
@@ -185,11 +186,124 @@ namespace RogueStars.Client.PlayTests
                     while (!(_app.Router.Current is RunScreen)) { if (_app.Router.Current is BattlePlaybackScreen b) { b.PlayAll(); b.Continue(); } else _app.Router.Pop(); yield return null; }
                 }
                 yield return Wait(0.6f);
+                int overl = SlabOverlaps((RunScreen)_app.Router.Current, out float close);
+                Debug.Log("[Planet] " + name + ": " + overl + " overlapping slabs, closest " + close.ToString("0.00"));
+                if (overl > 0) failures.Add(name + ": " + overl + " overlapping slabs");
                 yield return Shot("lvl_" + name + "_b");
                 while (_app.Router.Current is RunScreen) { _app.Router.Pop(); yield return null; }
                 yield return Wait(0.2f);
             }
             Assert.That(failures, Is.Empty, string.Join("\n", failures));
+        }
+
+        /// <summary>
+        /// Whole runs on the planet (owner, 2026-12-02: the boss never came at the end, the run got stuck): a fixed path and
+        /// a loop played to their end like a player (rolls, the default choice at decisions); an encounter (boss / miniboss)
+        /// must start by itself. Fails when a run does not end within the step budget or an encounter waits.
+        /// </summary>
+        [UnityTest, Timeout(1800000)]
+        public IEnumerator PlanetFullRuns()
+        {
+            SceneManager.LoadScene("Main");
+            yield return null;
+            yield return null;
+            _app = AppBootstrap.Current;
+            _dir = Path.Combine(Application.temporaryCachePath, "planet_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_dir);
+            _svc = new LocalGameService(_dir, "local_planet", "Wiggles", new ManualClock(T0), 11) { AdsDisabled = true };
+            _app.Start(_svc);
+            _shots = Environment.GetEnvironmentVariable("ROGUESTARS_SHOTS_DIR") ?? Path.Combine(_dir, "shots");
+            Directory.CreateDirectory(_shots);
+            SetupCapture();
+            yield return Wait(0.3f);
+            _svc.DevSetFlag(Features.DevUnlockAllFlag, true);
+            _svc.DevGrantStarterKit();
+            var c = _svc.Content;
+            RunScreen.Planet = true;
+            int loopN = 0;
+            for (int n = 2; n < 40 && loopN == 0; n++) if (RunBoard.LevelShape(c, c.MainLevel(n)) == BoardShape.Loop) loopN = n;
+            var failures = new System.Collections.Generic.List<string>();
+            foreach (int n in new[] { 4, loopN })
+            {
+                var level = c.MainLevel(n);
+                for (int k = 1; k <= n; k++) _svc.State.Run.Levels[c.MainLevelId(k)] = new LevelProgress { Cleared = k < n, Clears = k < n ? 1 : 0 };
+                _svc.State.Wallet.Add(Currencies.Stamina, 500);
+                _svc.State.Run.Active = null;
+                Assert.That(_svc.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Normal }).Ok, Is.True);
+                _app.Router.Push(new RunScreen());
+                yield return Wait(1f);
+                string runId = _svc.State.Run.Active.RunId;
+                int steps = 0, waits = 0, rolls = 0;
+                string end = null;
+                float deadline = Time.realtimeSinceStartup + 900f;
+                RunFx.Instant = Environment.GetEnvironmentVariable("PLANET_SLOW") == null; // the flow, not the motion (the encounters still start through the screen)
+                while (steps < 400 && Time.realtimeSinceStartup < deadline)
+                {
+                    var run = _svc.State.Run.Active;
+                    if (run == null || run.RunId != runId) { end = _svc.State.Run.LastSummary != null ? (_svc.State.Run.LastSummary.Won ? "won" : "lost") : "ended"; break; }
+                    // battles and sheets: play them out like a tap through
+                    if (_app.Router.Current is BattlePlaybackScreen b) { b.PlayAll(); b.Continue(); yield return null; continue; }
+                    if (!(_app.Router.Current is RunScreen)) { yield return Wait(0.3f); if (!(_app.Router.Current is RunScreen) && !(_app.Router.Current is BattlePlaybackScreen)) _app.Router.Pop(); continue; }
+                    var screen = (RunScreen)_app.Router.Current;
+                    if (screen.Animating || _app.Session.InFlight > 0) { yield return null; continue; }
+                    if (run.Phase == RunPhase.Encounter)
+                    {
+                        // the screen starts a boss / miniboss itself; give it a moment
+                        float until = Time.realtimeSinceStartup + 4f;
+                        while (Time.realtimeSinceStartup < until && _svc.State.Run.Active == run && run.Phase == RunPhase.Encounter && !(_app.Router.Current is BattlePlaybackScreen)) yield return null;
+                        if (_svc.State.Run.Active == run && run.Phase == RunPhase.Encounter && !(_app.Router.Current is BattlePlaybackScreen))
+                        {
+                            waits++;
+                            Debug.Log("[Planet] level " + n + ": " + run.EncounterKind + " encounter did not start by itself (roll " + run.Rolls + ")");
+                            yield return Shot("stuck_" + n + "_" + waits);
+                            _app.Session.Run(new RunEncounter());
+                        }
+                        continue;
+                    }
+                    Ui.Clear(_app.ModalLayer);
+                    steps++;
+                    if (run.Phase == RunPhase.AwaitRoll && rolls % 5 == 0)
+                    {
+                        yield return Wait(0.3f);
+                        int bad = SlabOverlaps(screen, out float gap);
+                        Debug.Log("[Planet] level " + n + " roll " + rolls + " pos " + run.Position + ": " + bad + " overlapping slabs, closest " + gap.ToString("0.00") + ", radius " + screen.World.GlobeRadius.ToString("0.0"));
+                        if (bad > 0) failures.Add("level " + n + " roll " + rolls + ": " + bad + " overlapping slabs");
+                        yield return Shot("run_" + n + "_roll" + rolls.ToString("00"));
+                    }
+                    if (run.Phase == RunPhase.AwaitRoll) { rolls++; _app.Session.Run(new RunRoll()); }
+                    else _app.Session.Run(new RunAutoStep { Farming = true });
+                    yield return null;
+                }
+                var last = _svc.State.Run.Active;
+                Debug.Log("[Planet] level " + n + " (" + RunBoard.LevelShape(c, level) + "): " + (end ?? "NOT ENDED phase " + last?.Phase + " rolls " + last?.Rolls + " pos " + last?.Position + " boss tile " + last?.BossTile) + " after " + steps + " steps, " + rolls + " rolls, " + waits + " waiting encounters");
+                yield return Shot("end_" + n);
+                if (end == null) failures.Add("level " + n + " did not end");
+                if (waits > 0) failures.Add("level " + n + ": " + waits + " encounters waited");
+                while (_app.Router.Current is RunScreen || _app.Router.Current is BattlePlaybackScreen) { _app.Router.Pop(); yield return null; }
+                Ui.Clear(_app.ModalLayer);
+                yield return Wait(0.3f);
+            }
+            RunFx.Instant = false;
+            Assert.That(failures, Is.Empty, string.Join("\n", failures));
+        }
+
+        /// <summary>Pairs of visible tile slabs closer than 60% of a grid step (the path laid over itself), with the closest gap.</summary>
+        private static int SlabOverlaps(RunScreen screen, out float closest)
+        {
+            closest = float.MaxValue;
+            var root = screen.World.Root.transform.Find("GlobeTiles");
+            if (root == null) return 0;
+            var pts = new System.Collections.Generic.List<Vector3>();
+            for (int i = 0; i < root.childCount; i++) if (root.GetChild(i).gameObject.activeSelf) pts.Add(root.GetChild(i).localPosition);
+            int bad = 0;
+            for (int i = 0; i < pts.Count; i++)
+                for (int j = i + 1; j < pts.Count; j++)
+                {
+                    float d = Vector3.Distance(pts[i], pts[j]);
+                    closest = Mathf.Min(closest, d);
+                    if (d < WorldBoard.GlobeCell * 0.6f) bad++;
+                }
+            return bad;
         }
 
         private IEnumerator Frame()
