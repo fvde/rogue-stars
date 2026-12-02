@@ -1,3 +1,4 @@
+using System.Linq;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
@@ -42,10 +43,13 @@ public class SummonEventTests
         Assert.Equal(c.MountConfig.Defs.Keys.OrderBy(k => k), mount.Rotation.OrderBy(k => k));
         foreach (var def in new[] { hero, mount })
         {
-            // Pull system: a filler tier and the Mythic tier (no Legendary / Rare hero or mount drops), Mythic a flat 1.2%.
-            Assert.Equal(new[] { Rarity.Common, Rarity.Mythic }, def.Gacha.Tiers.Select(t => t.Tier));
+            // Pull system (owner 2026-12-02): filler, the exchange currency as Rare 10 / Epic 20 / Legendary 100, the featured
+            // batch as Mythic at a flat 1.2%; ~19.5 tokens a pull on average (~800 in an F2P player's ~40 pulls)
+            Assert.Equal(new[] { Rarity.Common, Rarity.Rare, Rarity.Epic, Rarity.Legendary, Rarity.Mythic }, def.Gacha.Tiers.Select(t => t.Tier));
             Assert.All(def.Gacha.Tiers, t => Assert.NotEmpty(t.Pool));
-            Assert.Equal(1.2, def.Gacha.Tiers[1].Weight, 6);
+            Assert.Equal(1.2, def.Gacha.Tiers[4].Weight, 6);
+            double perPull = def.Gacha.Tiers.Sum(t => t.Weight / 100 * t.Pool.Where(x => x.Id == def.TokenCurrency).Sum(x => x.Amount));
+            Assert.InRange(perPull * 40, 750, 850);
             Assert.Equal(100, def.Gacha.Tiers.Sum(t => t.Weight), 6);
             Assert.Equal(100, def.Gacha.MythicPity);
             Assert.Equal(0, def.Gacha.LegendaryPity);
@@ -53,7 +57,7 @@ public class SummonEventTests
             Assert.DoesNotContain(def.Gacha.Tiers[0].Pool, x => x.Kind == RewardKinds.Hero || x.Kind == RewardKinds.HeroShards || x.Kind == RewardKinds.Mount || x.Id.StartsWith("shards_"));
             Assert.Contains(def.Gacha.Tiers[0].Pool, x => x.Id == ProgressionCurrencies.PartAwakenCores && x.Weight <= 0.05);
             // The Mythic tier is the featured batch: the Luck meter counts pulls since the last one.
-            var mythic = Assert.Single(def.Gacha.Tiers[1].Pool);
+            var mythic = Assert.Single(def.Gacha.Tiers[4].Pool);
             Assert.Equal(SummonEventsConfig.Featured, mythic.Id);
             Assert.Equal(def.Type == Hero ? RewardKinds.Hero : RewardKinds.Mount, mythic.Kind);
             Assert.Equal(6, def.Tasks.Count);
@@ -159,7 +163,10 @@ public class SummonEventTests
         Assert.Equal(10, r.Items.Count);
         Assert.Contains(r.Items, i => i.Tier >= Rarity.Epic); // 10-pull guarantee
         Assert.Equal(0, Bal(s, def.TicketCurrency));
-        Assert.Equal(10 * def.TokensPerPull, Bal(s, def.TokenCurrency));
+        // the exchange currency comes with the pool's Rare / Epic / Legendary items, nothing flat per pull (owner 2026-12-02)
+        long tokens = r.Items.Where(i => i.Kind == RewardKinds.Currency && i.Id == def.TokenCurrency).Sum(i => i.Amount);
+        Assert.Equal(tokens, Bal(s, def.TokenCurrency));
+        Assert.Equal(tokens, r.Tokens);
         Assert.Equal(10, s.Summons.Events[Hero].Pulls);
         // never Diamonds (owner, 2026-12-01): no tickets, no pull, however many Diamonds
         s.Wallet.Add(Currencies.Diamonds, 100_000);
@@ -321,11 +328,11 @@ public class SummonEventTests
     {
         var (e, s) = Unlocked();
         var def = e.Content.SummonType(Mount)!;
-        var m = def.Milestones[0];
+        var m = def.Milestones.First(x => x.Rewards[0].Id == Currencies.Fuel); // the type's own resource
         Assert.Contains("not reached", Fail(e, ref s, new SummonMilestoneClaim { EventType = Mount, Pulls = m.Pulls }, TestHelpers.T0));
         for (int i = 0; i < m.Pulls / 10; i++) Pull(e, ref s, Mount, 10, TestHelpers.T0);
         long fuel = Bal(s, Currencies.Fuel);
-        Assert.Equal(1, SummonEventSystem.ClaimableMilestones(s, e.Content, Mount, TestHelpers.T0));
+        Assert.Equal(def.Milestones.Count(x => x.Pulls <= m.Pulls), SummonEventSystem.ClaimableMilestones(s, e.Content, Mount, TestHelpers.T0));
         Ok(e, ref s, new SummonMilestoneClaim { EventType = Mount, Pulls = m.Pulls }, TestHelpers.T0);
         Assert.Equal(fuel + m.Rewards[0].Amount, Bal(s, Currencies.Fuel));
         Assert.Contains("already", Fail(e, ref s, new SummonMilestoneClaim { EventType = Mount, Pulls = m.Pulls }, TestHelpers.T0));

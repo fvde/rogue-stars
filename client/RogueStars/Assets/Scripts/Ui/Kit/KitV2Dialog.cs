@@ -361,8 +361,9 @@ namespace RogueStars.Client.UiKit
             if (claimed || locked) ti.color = new Color(0.6f, 0.6f, 0.66f, 1);
             if (icon != null)
             {
-                float pad = size * 0.17f;
-                var ic = Icon(root, KitArt.Opaque(icon), pad, pad * 0.8f, size - 2 * pad, size - 2 * pad, "Icon");
+                // always centred in the tile (owner playtest 2026-12-02), the amount over its bottom-right corner
+                float pad = size * 0.18f;
+                var ic = Icon(root, KitArt.Opaque(icon), pad, pad, size - 2 * pad, size - 2 * pad, "Icon");
                 if (claimed || locked) ic.color = new Color(1, 1, 1, 0.5f);
             }
             if (!string.IsNullOrEmpty(amount))

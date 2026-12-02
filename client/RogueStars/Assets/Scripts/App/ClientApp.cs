@@ -542,7 +542,14 @@ namespace RogueStars.Client.App
         private string _builtFor;
 
         /// <summary>The screen the bar was built for (the router's top screen type).</summary>
-        private string ScreenKey() => _app.Router?.Current?.GetType().Name ?? "";
+        private string ScreenKey()
+        {
+            var cur = _app.Router?.Current;
+            // a summon event's bar shows that event's own currencies (its pulls and exchange tokens)
+            if (cur is Screens.SummonEventScreen se) return "SummonEventScreen:" + se.Type;
+            if (cur is Screens.SummonExchangeScreen sx) return "SummonEventScreen:" + sx.Type;
+            return cur?.GetType().Name ?? "";
+        }
 
         /// <summary>
         /// The currencies a screen's bar shows, most relevant first (G2). Stamina and Diamonds are the defaults; feature
@@ -558,6 +565,8 @@ namespace RogueStars.Client.App
                 case "HeroesScreen": return new[] { Currencies.HeroXp, Currencies.HeroSigils, Currencies.Diamonds };
                 case "MountsScreen": return new[] { Currencies.Fuel, Currencies.MountBolts, Currencies.Diamonds };
                 case "SummonEventScreen": case "SummonExchangeScreen": return new[] { Currencies.HeroTickets, Currencies.MountTickets, Currencies.Diamonds };
+                case "SummonEventScreen:Hero": return new[] { Currencies.HeroTickets, Currencies.HeroSigils, Currencies.Diamonds };
+                case "SummonEventScreen:Mount": return new[] { Currencies.MountTickets, Currencies.MountBolts, Currencies.Diamonds };
                 case "LaboratoryScreen": return new[] { Currencies.Data, Currencies.Biomass, Currencies.Diamonds };
                 case "AliensScreen": case "BreedingScreen": return new[] { Currencies.AlienTokens, Currencies.Grain, Currencies.Diamonds };
                 case "ArenaScreen": return new[] { Currencies.ArenaTickets, Currencies.ArenaMedals, Currencies.Diamonds };

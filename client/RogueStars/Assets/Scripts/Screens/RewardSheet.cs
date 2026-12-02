@@ -23,8 +23,9 @@ namespace RogueStars.Client.Screens
             if (events == null) return list;
             foreach (var e in events)
             {
-                if (e.Type != "reward" && e.Type != "reward_rolled") continue;
                 string A(int i) => i < e.Args.Count ? e.Args[i] : "";
+                if (e.Type == "city_collected") { AddCurrency(list, A(1), A(2)); continue; } // the City's goods (uid, currency, amount)
+                if (e.Type != "reward" && e.Type != "reward_rolled") continue;
                 if (e.Type == "reward" && A(1) == RogueStars.Rules.Systems.RewardWildcard.Any) continue; // its rolled items follow
                 long.TryParse(A(2), out long amount);
                 int.TryParse(A(3), out int rarity);
@@ -33,6 +34,13 @@ namespace RogueStars.Client.Screens
                 else list.Add(new Reward(A(0), A(1), amount, rarity));
             }
             return list;
+        }
+
+        private static void AddCurrency(List<Reward> list, string currency, string amount)
+        {
+            if (!long.TryParse(amount, out long n) || n <= 0) return;
+            var same = list.Find(r => r.Kind == RewardKinds.Currency && r.Id == currency);
+            if (same != null) same.Amount += n; else list.Add(Reward.Cur(currency, n));
         }
 
         /// <summary>Shows the sheet for a claim's result (nothing when it granted nothing). Returns the modal or null.</summary>
@@ -57,9 +65,7 @@ namespace RogueStars.Client.Screens
                     for (int j = i; j < i + cols && j < rewards.Count; j++)
                     {
                         var r = rewards[j];
-                        var tile = RewardTiles.Tile(row, r, c, size);
-                        if (r.Kind != RewardKinds.Currency)
-                            ItemTip.Tappable(tile, () => app.ModalLayer, r.Kind, r.Id, PullReveal.ItemName(r, c), PullReveal.TierOf(r, c), () => c, () => s);
+                        RewardTiles.Tile(row, r, c, size); // tappable: its tooltip
                     }
                 }
             }, new ModalButton("Collect", null));

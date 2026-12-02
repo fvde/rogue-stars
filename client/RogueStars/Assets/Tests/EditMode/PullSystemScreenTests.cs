@@ -111,8 +111,9 @@ namespace RogueStars.Client.Tests
             UnlockAll();
             var screen = new SummonEventScreen();
             _f.App.Router.Push(screen);
-            Assert.That(FindText(screen.Root.transform, "Luck").text, Does.Contain("/100"));
-            StringAssert.Contains("1.2%", FindText(screen.Root.transform, "LuckRule").text);
+            Assert.That(screen.Root.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "LuckRow").GetComponentsInChildren<TMPro.TMP_Text>(true).First(t => t.text.Contains("Luck")).text, Does.Contain("/100"));
+            screen.Root.GetComponentsInChildren<UnityEngine.UI.Button>(true).First(b => b.name == "LuckInfo").onClick.Invoke();
+            StringAssert.Contains("1.2%", FindText(_f.App.ModalLayer, "LuckRuleText").text);
         }
 
         /// <summary>A built, staffed Shard Reactor with spare Blorp shards.</summary>

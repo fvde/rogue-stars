@@ -98,6 +98,13 @@ namespace RogueStars.Client.World
             if (r.Kind == RewardKinds.Mount) return Featured(SummonEventType.Mount, r.Id);
             if (r.Kind == RewardKinds.HeroShards) return Icon("shards");
             if (r.Kind == RewardKinds.FreePull) return Icon(FreePullIcon(r.Id));
+            // a random item ("*": the exchange's random Mythics, run drops): its kind's icon until it is rolled
+            if (r.Id == RogueStars.Rules.Systems.RewardWildcard.Any)
+            {
+                var kind = r.Kind == RewardKinds.Alien ? KitArt.Get("icon_aliens") : r.Kind == RewardKinds.Part ? KitV2.CurrencyIcon(Currencies.PartTokens)
+                    : r.Kind == RewardKinds.Blueprint ? KitV2.CurrencyIcon(Currencies.BlueprintTokens) : null;
+                if (kind != null) return kind;
+            }
             if (r.Kind == RewardKinds.Blueprint) return ArtCatalog.Building(r.Id) ?? Icon("token");
             if (r.Kind == RewardKinds.Alien && ArtCatalog.Alien(r.Id) is Sprite alien) return alien;
             if (r.Kind == RewardKinds.Part && PartArt.Icon(r.Id) is Sprite part) return part;

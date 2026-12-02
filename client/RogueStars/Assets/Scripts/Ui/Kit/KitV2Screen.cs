@@ -460,7 +460,7 @@ namespace RogueStars.Client.UiKit
                 Ui.Stretch(text.rectTransform, icon != null ? BarTextLeft(height) : 8, 0, 8, 0);
                 KitFit.On(text, 14);
             }
-            var bar = new UiBar(fill, text);
+            var bar = new UiBar(fill, text) { Holder = holder };
             bar.Set(value, label);
             return bar;
         }

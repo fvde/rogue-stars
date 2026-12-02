@@ -213,7 +213,7 @@ namespace RogueStars.Client.Screens
             var row = Ui.Row(parent, size, 10, null, 0, name);
             row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
             for (int i = 0; i < rewards.Count && i < 3; i++)
-                Kit.RewardSlot(row, SummonArt.RewardIcon(rewards[i]), "×" + Fmt.Num(rewards[i].Amount), size, state, null, "Slot:" + rewards[i].Id);
+                RewardTiles.Tile(row, rewards[i], AppBootstrap.Current?.Session?.Content, size, state).name = "Slot:" + rewards[i].Id; // a tap: its tooltip
             return row;
         }
 

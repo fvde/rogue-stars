@@ -31,61 +31,32 @@ namespace RogueStars.Client.Screens
         public SummonEventScreen(SummonEventType type) { Type = type; }
 
         public override string Title => "Summon";
+        // the Shop's look (owner playtest 2026-12-02: "it looks completely different"): the app's top bar with the event's own
+        // currencies, the bottom nav, the Shop rail's size and place, a banner card like the Portal's, the progress track under it
         public override float HeaderHeight => 0;
-        public override bool CoversResourceBar => true;
-        public override float FooterHeight => 400;
+        protected override string ActiveMainTab => "planet";
 
         private SummonEventTypeDef Def => Content.SummonType(Type);
+        private RectTransform _rail;
 
         protected override void Build(RectTransform body)
         {
             var def = Def;
             var ev = SummonEventSystem.CurrentEvent(State, Content, Type, Now);
             var prog = SummonEventSystem.Progress(State, Content, Type, Now);
-            if (Footer != null) { var fi = Footer.GetComponent<Image>(); if (fi != null) fi.color = SummonKit.Night; }
-            SummonKit.Background(Root);
-            if (def == null || ev == null)
-            {
-                SummonKit.TopBar(body, "Summon", OnBack);
-                Note(body, "Summon events start with the Heroes unlock.");
-                BuildFooter(null, null);
-                return;
-            }
-            string featuredName = SummonView.FeaturedName(Content, Type, ev.FeaturedId);
-            // the event's own name (owner, 2026-12-01: every hero has its event) and its pull currencies as the home's pills
-            var bar = SummonKit.TopBar(body, Content.SummonEventName(ev.FeaturedId, featuredName), null);
-            CurrencyPills(bar, def);
-            float stageH = Mathf.Max(1150, BodyFrame.rect.height - 112 - 18 - 48);
-            float stageW = Mathf.Max(640, BodyFrame.rect.width - 48);
-            Stage(body, def, ev, prog, stageW, stageH);
-            BuildFooter(def, ev);
+            Rail();
+            ShopRail.KeepClear(body);
+            if (def == null || ev == null) { Note(body, "Summon events start with the Heroes unlock.").name = "NoEvent"; return; }
+            Part(body, "banner", K(ev.Id, State.Wallet.Get(def.TicketCurrency), SummonEventSystem.Luck(State, Type), SkipAnimation, Owned(ev.FeaturedId)), b => Banner(b, def, ev));
+            Part(body, "progress", K(prog?.Pulls ?? 0, prog?.Claimed.Count ?? 0), b => ProgressTrack(b, def, prog));
+            var next = SummonEventSystem.NextEvent(State, Content, Type, Now);
+            if (next != null)
+                Ui.Label(body, "Next: " + Content.SummonEventName(next.FeaturedId, SummonView.FeaturedName(Content, Type, next.FeaturedId)), Theme.FontSmall, Theme.TextDim, TextAnchor.MiddleCenter, "Next");
         }
 
-        private void Stage(RectTransform body, SummonEventTypeDef def, SummonEventInfo ev, SummonEventProgress prog, float width, float height)
+        /// <summary>The Shop rail's twin (same size and place): Exchange, Packs, Pass, Tasks with their red "!".</summary>
+        private void Rail()
         {
-            var stage = Ui.RoundPanel(body, SummonKit.Night, 36, "Stage");
-            Ui.Size(stage, -1, height, 1, 0);
-            var mask = stage.gameObject.AddComponent<Mask>();
-            mask.showMaskGraphic = true;
-            var back = SummonKit.Img(stage.transform, SummonArt.Backdrop(Type), "Backdrop", false);
-            Ui.Stretch(back.rectTransform);
-            var spot = SummonKit.Img(stage.transform, SummonArt.Icon("spotlight"), "Spotlight", false);
-            SummonKit.Place(spot, new Vector2(0.5f, 1), Vector2.zero, new Vector2(820, height * 0.82f));
-
-            // the featured one, big, centre stage
-            float art = Mathf.Min(Type == SummonEventType.Hero ? 820 : 640, Mathf.Min(width - 260, height * 0.56f) + (Type == SummonEventType.Hero ? 120 : 0));
-            var featured = SummonKit.FeaturedArt(stage.transform, Type, ev.FeaturedId);
-            SummonKit.Place(featured, new Vector2(0.5f, 1), new Vector2(-90, Type == SummonEventType.Hero ? -150 : -260), new Vector2(art, art));
-            UiBob.On(featured, 10, 2.6f);
-
-            // time left + what the player owns of it
-            var time = SummonKit.Chunky(stage.transform, "", 34, Color.white, TextAnchor.MiddleLeft, "TimeLeft");
-            SummonKit.Place(time, new Vector2(0, 1), new Vector2(30, -24), new Vector2(620, 50));
-            Live(time, () => SummonView.TimeLeft(ev.EndMs, Now));
-            var owned = SummonKit.Chunky(stage.transform, SummonView.FeaturedName(Content, Type, ev.FeaturedId) + " · " + OwnedLine(ev.FeaturedId), 28, Theme.Hex(0xE8DAFF), TextAnchor.MiddleLeft, "Owned");
-            SummonKit.Place(owned, new Vector2(0, 1), new Vector2(30, -74), new Vector2(620, 44));
-
-            // the home's side rail (owner, 2026-12-01: the same look and feel): Exchange, Packs, Pass, Tasks with red "!" badges
             var entries = new List<KitV2.RailEntry>
             {
                 new KitV2.RailEntry { Name = "Side:exchange", Label = "Exchange", Icon = SummonArt.Icon("exchange"), OnClick = () => App.Router.Push(new SummonExchangeScreen(Type)) },
@@ -93,32 +64,140 @@ namespace RogueStars.Client.Screens
                 new KitV2.RailEntry { Name = "Side:pass", Label = "Pass", Icon = SummonArt.Icon("pass"), Badge = SummonView.PassBadge(State, Content, Type, Now) > 0, OnClick = () => App.Router.Push(new SummonPassScreen(Type)) },
                 new KitV2.RailEntry { Name = "Side:tasks", Label = "Tasks", Icon = SummonArt.Icon("tasks"), Badge = SummonView.TaskBadge(State, Content, Type, Now) > 0, OnClick = () => TasksSheet() },
             };
-            var railHolder = Ui.Rect(stage.transform, "SideRail");
-            railHolder.anchorMin = railHolder.anchorMax = railHolder.pivot = new Vector2(1, 1);
-            railHolder.sizeDelta = new Vector2(KitV2.RailWidth, KitV2.RailHeight(entries));
-            railHolder.anchoredPosition = new Vector2(-22, -170);
-            KitV2.SideRail(railHolder, "Rail", 0, 0, entries, null);
+            if (_rail != null) Ui.DestroyGo(_rail.gameObject);
+            var holder = Ui.Rect(BodyFrame, "SideRail");
+            holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(0, 1);
+            holder.sizeDelta = new Vector2(KitV2.RailWidth, KitV2.RailHeight(entries));
+            holder.anchoredPosition = new Vector2(12, -16);
+            KitV2.SideRail(holder, "Rail", 0, 0, entries, null);
+            holder.SetAsLastSibling();
+            _rail = holder;
+        }
 
-            // Luck gem, meter and rule
-            float luckY = 330;
-            var gem = SummonKit.Img(stage.transform, SummonArt.Icon("luck_gem"), "LuckGem");
-            SummonKit.Place(gem, new Vector2(0.5f, 0), new Vector2(0, luckY + 120), new Vector2(170, 200));
-            UiPulse.On(gem, 0.05f, 1.6f, 1);
-            var luckRow = Ui.Row(stage.transform, 64, 14, null, 0, "LuckRow");
-            SummonKit.Place(luckRow, new Vector2(0.5f, 0), new Vector2(0, luckY + 50), new Vector2(700, 64));
-            var lh = luckRow.GetComponent<HorizontalLayoutGroup>();
-            lh.childAlignment = TextAnchor.MiddleCenter; lh.childForceExpandWidth = false;
-            Ui.Button(luckRow, "?", LuckInfo, Theme.Hex(0xD8D2F0), 60, 60, true, 36).name = "LuckInfo";
+        private string Owned(string id) => OwnedLine(id);
+
+        /// <summary>The event as a Portal banner card: its name, time left and "?", the featured one on the Mythic pedestal (a tap: its tooltip), what you own of it, Luck, the pull buttons.</summary>
+        private void Banner(RectTransform b, SummonEventTypeDef def, SummonEventInfo ev)
+        {
+            const float h = 860;
+            var card = Ui.Rect(b, "EventCard");
+            Ui.Size(card, -1, h, 1, 0);
+            var frame = card.gameObject.AddComponent<Image>();
+            if (!Kit3Art.Apply(frame, Kit3Art.Get(Kit3Art.Panels + "modal_reward"))) frame.color = Theme.PanelAlt;
+            string featuredName = SummonView.FeaturedName(Content, Type, ev.FeaturedId);
+            var title = KitLabel.Label(card, Content.SummonEventName(ev.FeaturedId, featuredName), 44, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "EventName", false);
+            At(title.rectTransform, 0.5f, 1, 0, -64, 600, 58);
+            KitLabel.Fit(title, 26);
+            var ends = KitLabel.Label(card, "", 26, Theme.Cream, TextAlignmentOptions.Center, false, KitLabelStyle.Outlined, "TimeLeft", false);
+            At(ends.rectTransform, 0.5f, 1, 0, -112, 560, 34);
+            Live(ends, () => SummonView.TimeLeft(ev.EndMs, Now));
+            var help = KitV2.HelpButton(card, Info, 72);
+            help.name = "LuckInfo";
+            At((RectTransform)help.transform, 1, 1, -70, -60, 72, 72);
+
+            // the featured one on the Mythic pedestal: what it is on a tap
+            var st = KitReveal.Pedestal(card, (int)Rarity.Mythic, 330, "FeaturedStage");
+            At(st.Root, 0.5f, 0, 0, 300, 330, 400);
+            var art = SummonKit.FeaturedArt(st.Root, Type, ev.FeaturedId);
+            SummonKit.Place(art, new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(330, 330));
+            if (Application.isPlaying) UiBob.On(art, 6, 2.4f);
+            ItemTip.Tappable(art, () => App.ModalLayer, Type == SummonEventType.Hero ? RewardKinds.Hero : RewardKinds.Mount, ev.FeaturedId, featuredName, Rarity.Mythic, () => Content, () => State);
+            var owned = KitLabel.Label(card, featuredName + " · " + OwnedLine(ev.FeaturedId), 26, Theme.Hex(0xE8DAFF), TextAlignmentOptions.Center, false, KitLabelStyle.Outlined, "Owned", false);
+            At(owned.rectTransform, 0.5f, 0, 0, 262, 600, 34);
+
+            // Luck: the Mythic pity as a bar (the rule behind the "?")
             int luck = SummonEventSystem.Luck(State, Type), max = SummonEventSystem.LuckMax(Content, Type);
-            var luckText = SummonKit.Chunky(luckRow, "Luck <color=#FFD24A>" + luck + "</color>/" + max, 50, Color.white, TextAnchor.MiddleLeft, "Luck");
-            luckText.richText = true;
-            luckText.textWrappingMode = TextWrappingModes.NoWrap;
-            Ui.Size(luckText, -1, 64, 0);
-            var rule = SummonKit.Chunky(stage.transform, SummonView.LuckRule(Type), 30, Color.white, TextAnchor.MiddleCenter, "LuckRule");
-            SummonKit.Place(rule, new Vector2(0.5f, 0), new Vector2(0, luckY - 50), new Vector2(width - 60, 96));
+            var luckRow = Ui.Rect(card, "LuckRow");
+            At(luckRow, 0.5f, 0, 0, 196, 520, 52);
+            var bar = Kit.ProgressPill(luckRow, max > 0 ? (float)luck / max : 0, Theme.Gold, "Luck " + luck + "/" + max, 44);
+            Ui.Stretch(bar.Holder);
 
-            // milestone track
-            Milestones(stage.transform, def, prog, width);
+            // the pull buttons (the Portal's): "1 ×" / "10 ×" with the event's pull currency; short = disabled (never Diamonds)
+            var row = Ui.Rect(card, "PullButtons");
+            At(row, 0.5f, 0, 0, 70, 600, 112);
+            var rl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            rl.spacing = 24; rl.childAlignment = TextAnchor.MiddleCenter;
+            rl.childControlWidth = rl.childControlHeight = true; rl.childForceExpandWidth = rl.childForceExpandHeight = false;
+            foreach (int n in new[] { 1, 10 })
+            {
+                int count = n;
+                bool can = SummonView.PaysWithTickets(State, def, count);
+                PullRevealPlayer.FitButton(row, n + " ×", def.TicketCurrency, can ? Theme.Accent : Theme.Button, can, "Draw:" + n, () => Pull(count, ev.Id));
+            }
+            var skip = Ui.Button(card, SkipAnimation ? "✓ Skip animation" : "Skip animation", () => { SkipAnimation = !SkipAnimation; Rebuild(); }, new Color(0, 0, 0, 0), 300, 44, true, 24);
+            skip.name = "SkipAnimation";
+            At((RectTransform)skip.transform, 0.5f, 0, 0, 22, 300, 44);
+        }
+
+        /// <summary>
+        /// The pull progress (owner playtest 2026-12-02): this event's pulls from 10 to 300 in a strip that scrolls sideways (snapping),
+        /// each step its reward tile (a tap: its tooltip; a ready one claims) with its count; 300 = another copy of the featured one.
+        /// </summary>
+        private void ProgressTrack(RectTransform b, SummonEventTypeDef def, SummonEventProgress prog)
+        {
+            int pulls = prog?.Pulls ?? 0;
+            Kit.Ribbon(b, "Pull progress · " + pulls + " pulls").name = "ProgressRibbon";
+            const float cell = 150, gap = 10, tile = 120;
+            var view = Ui.Rect(b, "Track");
+            Ui.Size(view, -1, 210, 1, 0);
+            view.gameObject.AddComponent<RectMask2D>();
+            var strip = Ui.Rect(view, "Strip");
+            strip.anchorMin = new Vector2(0, 0); strip.anchorMax = new Vector2(0, 1); strip.pivot = new Vector2(0, 0.5f);
+            var hl = strip.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hl.spacing = gap; hl.childControlWidth = false; hl.childControlHeight = false; hl.childForceExpandWidth = false; hl.childAlignment = TextAnchor.MiddleLeft;
+            hl.padding = new RectOffset(10, 10, 0, 0);
+            strip.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var sr = view.gameObject.AddComponent<LockedScrollRect>();
+            sr.content = strip; sr.viewport = view; sr.horizontal = true; sr.vertical = false; sr.movementType = ScrollRect.MovementType.Clamped;
+            sr.SnapStep = cell + gap; sr.inertia = false;
+            int firstOpen = -1, prev = 0;
+            for (int i = 0; i < def.Milestones.Count; i++)
+            {
+                var m = def.Milestones[i];
+                var reward = SummonEventSystem.Resolve(m.Rewards[0], prog?.FeaturedId);
+                bool claimed = prog != null && prog.Claimed.Contains(SummonEventSystem.MilestoneKey(m.Pulls));
+                bool ready = SummonEventSystem.MilestoneClaimable(prog, m);
+                if (firstOpen < 0 && !claimed) firstOpen = i;
+                var col = Ui.Rect(strip, "Milestone:" + m.Pulls);
+                col.sizeDelta = new Vector2(cell, 200);
+                // the segment of the bar up to this step
+                float fill = m.Pulls <= prev ? 1 : Mathf.Clamp01((float)(pulls - prev) / (m.Pulls - prev));
+                var seg = Kit.ProgressPill(col, fill, ready || claimed ? Theme.Good : Theme.Blue, null, 16);
+                seg.Holder.anchorMin = new Vector2(0, 0); seg.Holder.anchorMax = new Vector2(1, 0); seg.Holder.pivot = new Vector2(0.5f, 0);
+                seg.Holder.sizeDelta = new Vector2(gap, 16); seg.Holder.anchoredPosition = new Vector2(0, 44);
+                prev = m.Pulls;
+                var t = RewardTiles.Tile(col, reward, Content, tile, claimed ? "claimed" : ready ? "ready" : "open");
+                t.anchorMin = t.anchorMax = new Vector2(0.5f, 1); t.pivot = new Vector2(0.5f, 1); t.anchoredPosition = new Vector2(0, -4);
+                if (ready)
+                {
+                    var btn = t.GetComponent<Button>();
+                    btn.onClick.RemoveAllListeners();
+                    int pullsAt = m.Pulls;
+                    btn.onClick.AddListener(() => Run(new SummonMilestoneClaim { EventType = Type, Pulls = pullsAt }, r => RewardSheet.Show(App, pullsAt + " pulls", r)));
+                    KitV2.Badge(t, "Ready");
+                }
+                var label = KitLabel.Label(col, m.Pulls + (m.Pulls == def.Milestones[def.Milestones.Count - 1].Pulls ? " · copy!" : ""), 24, ready ? Theme.Good : Color.white, TextAlignmentOptions.Center, false, KitLabelStyle.Outlined, "Pulls", false);
+                var lr = label.rectTransform;
+                lr.anchorMin = new Vector2(0, 0); lr.anchorMax = new Vector2(1, 0); lr.pivot = new Vector2(0.5f, 0);
+                lr.sizeDelta = new Vector2(0, 34); lr.anchoredPosition = new Vector2(0, 4);
+            }
+            // open on the next step to take
+            if (firstOpen > 0)
+            {
+                Canvas.ForceUpdateCanvases();
+                strip.anchoredPosition = new Vector2(-Mathf.Max(0, firstOpen - 1) * (cell + gap), 0);
+            }
+        }
+
+        /// <summary>Placement outside any layout: anchor (<paramref name="ax"/>, <paramref name="ay"/>), pivot (0.5, ay), offset and size.</summary>
+        private static void At(RectTransform rt, float ax, float ay, float x, float y, float w, float h)
+        {
+            var le = rt.GetComponent<LayoutElement>();
+            if (le != null) le.ignoreLayout = true;
+            rt.anchorMin = rt.anchorMax = new Vector2(ax, ay);
+            rt.pivot = new Vector2(0.5f, ay);
+            rt.anchoredPosition = new Vector2(x, y);
+            rt.sizeDelta = new Vector2(w, h);
         }
 
         private string OwnedLine(string id)
@@ -132,97 +211,8 @@ namespace RogueStars.Client.Screens
             return m == null ? "Not in your hangar yet" : "Yours · " + Fmt.Stars(m.Stars) + (m.Awaken > 0 ? " · Awakened " + m.Awaken : "");
         }
 
-        private void Milestones(Transform stage, SummonEventTypeDef def, SummonEventProgress prog, float width)
-        {
-            var row = Ui.Row(stage, 170, 0, null, 0, "Milestones");
-            SummonKit.Place(row, new Vector2(0.5f, 0), new Vector2(0, 26), new Vector2(width - 40, 170));
-            float tileSize = Mathf.Min(110, (width - 40) / Mathf.Max(1, def.Milestones.Count) - 50);
-            var hl = row.GetComponent<HorizontalLayoutGroup>();
-            hl.childAlignment = TextAnchor.MiddleCenter; hl.childForceExpandWidth = true; hl.childControlWidth = false;
-            int pulls = prog?.Pulls ?? 0;
-            for (int i = 0; i < def.Milestones.Count; i++)
-            {
-                var m = def.Milestones[i];
-                var reward = SummonEventSystem.Resolve(m.Rewards[0], prog?.FeaturedId);
-                bool claimed = prog != null && prog.Claimed.Contains(SummonEventSystem.MilestoneKey(m.Pulls));
-                bool ready = SummonEventSystem.MilestoneClaimable(prog, m);
-                var tile = SummonKit.RewardTile(row, reward, tileSize, System.Math.Min(pulls, m.Pulls) + "/" + m.Pulls, claimed, claimed ? "claimed" : null,
-                    ready ? Theme.Hex(0x7BE08A) : (Color?)null);
-                tile.name = "Milestone:" + m.Pulls;
-                if (ready)
-                {
-                    var b = tile.gameObject.AddComponent<Button>();
-                    var mm = m;
-                    b.onClick.AddListener(() => Run(new SummonMilestoneClaim { EventType = Type, Pulls = mm.Pulls }));
-                    UiPulse.On(tile, 0.06f, 1.2f, 1);
-                }
-            }
-        }
-
-        // ---- footer: skip animation, draws, back ------------------------------------------------------------------
-
-        private void BuildFooter(SummonEventTypeDef def, SummonEventInfo ev)
-        {
-            if (Footer == null) return;
-            var skip = Ui.Row(Footer, 60, 14, null, 0, "SkipRow");
-            var sh = skip.GetComponent<HorizontalLayoutGroup>();
-            sh.childAlignment = TextAnchor.MiddleCenter; sh.childForceExpandWidth = false;
-            // SM5: a framed checkbox — dark well with a light frame, a check mark when on
-            var box = Ui.Button(skip, "", () => { SkipAnimation = !SkipAnimation; Rebuild(); }, SkipAnimation ? SummonKit.Lime : SummonKit.Deep, 56, 56, true);
-            box.name = "SkipAnimation";
-            UiShapes.Outline((RectTransform)box.targetGraphic.transform, Theme.Hex(0xF4F0FF), 14, 4);
-            if (SkipAnimation) SummonKit.Place(SummonKit.Img(box.targetGraphic.transform, SummonArt.Icon("check"), "Check"), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(50, 50));
-            var st = SummonKit.Chunky(skip, "Skip Animation", 40, Color.white, TextAnchor.MiddleLeft, "SkipLabel");
-            st.textWrappingMode = TextWrappingModes.NoWrap;
-            Ui.Size(st, -1, 60, 0);
-
-            var draws = Ui.Row(Footer, 150, 30, null, 0, "Draws");
-            draws.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(60, 60, 0, 0);
-            if (def != null && ev != null)
-            {
-                DrawButton(draws, def, ev, 1);
-                DrawButton(draws, def, ev, 10);
-            }
-
-            var bottom = Ui.Row(Footer, 110, 20, null, 0, "BackRow");
-            bottom.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-            Ui.Button(bottom, "<", OnBack, SummonKit.Plum, 130, 110, true, 64).name = "BackButton";
-            if (ev != null)
-            {
-                var next = SummonEventSystem.NextEvent(State, Content, Type, Now);
-                var nt = Ui.Label(bottom, next == null ? "" : "Next: " + Content.SummonEventName(next.FeaturedId, SummonView.FeaturedName(Content, Type, next.FeaturedId)), Theme.FontSmall, Theme.Hex(0xB8A8E0), TextAnchor.MiddleRight, "Next");
-                Ui.Size(nt, -1, 110, 1);
-            }
-        }
-
-        private void DrawButton(Transform row, SummonEventTypeDef def, SummonEventInfo ev, int count)
-        {
-            // the event's pull currency only (owner, 2026-12-01: never Diamonds); short = disabled, the cost in red
-            bool can = SummonView.PaysWithTickets(State, def, count);
-            long need = count == 10 ? def.Gacha.TokenCost10 : def.Gacha.TokenCost1;
-            var b = SummonKit.ActionButton(row, count + "× Draw", SummonArt.IconOfCurrency(def.TicketCurrency), TicketCost(need, def.TicketCurrency),
-                () => Pull(count, ev.Id), SummonKit.Lime, -1, 150, can, "Draw:" + count);
-            if (!can) MarkShort(b);
-        }
-
-        /// <summary>The event's pull currencies as the home's pills: its tickets (the green "+" opens its Packs) and its exchange tokens.</summary>
-        private void CurrencyPills(RectTransform bar, SummonEventTypeDef def)
-        {
-            const float w = 230, gap = 14;
-            var holder = Ui.Rect(bar, "Pills");
-            Ui.Size(holder, 2 * w + gap, 69, 0, 0);
-            KitV2.CurrencyPill(holder, 0, 0, w, KitV2.CurrencyIcon(def.TicketCurrency), Fmt.Num(State.Wallet.Get(def.TicketCurrency)), () => PacksSheet(), "Pill:tickets");
-            KitV2.CurrencyPill(holder, w + gap, 0, w, KitV2.CurrencyIcon(def.TokenCurrency), Fmt.Num(State.Wallet.Get(def.TokenCurrency)),
-                () => App.Router.Push(new SummonExchangeScreen(Type)), "Pill:tokens");
-        }
-
         /// <summary>"1 Crest" / "10 Crests" (the event type's pull currency).</summary>
         public static string TicketCost(long n, string currency) => Fmt.Amount(n, currency);
-
-        private static void MarkShort(Button b)
-        {
-            foreach (var t in b.GetComponentsInChildren<TMP_Text>(true)) if (t.name == "Count") t.color = Theme.Bad;
-        }
 
         public void Pull(int count, string eventId)
         {
@@ -248,6 +238,7 @@ namespace RogueStars.Client.Screens
                 Title = result.Items.Count > 1 ? "Summon ×" + result.Items.Count : "Summon",
                 Name = "SummonResult",
                 Skip = SkipAnimation,
+                Chamber = true, // the Portal's pull animation (owner playtest 2026-12-02): the featured one is the Mythic
                 Accent = SummonArt.Accent(Type),
                 InfoName = "LuckAfter",
                 Info = (result.LuckTriggered ? "Luck full — guaranteed! · " : "") + "Luck " + result.Luck + "/" + result.LuckMax
@@ -260,8 +251,8 @@ namespace RogueStars.Client.Screens
                     int count = n;
                     o.Again.Add(new RevealAction
                     {
-                        Caption = "Draw ×" + n, Name = "Again:" + n,
-                        Icon = SummonArt.IconOfCurrency(def.TicketCurrency),
+                        Caption = n + " ×", Name = "Again:" + n, Plain = true,
+                        Icon = def.TicketCurrency,
                         Cost = TicketCost(count == 10 ? def.Gacha.TokenCost10 : def.Gacha.TokenCost1, def.TicketCurrency),
                         Can = SummonView.PaysWithTickets(State, def, count),
                         Face = SummonKit.Lime,
@@ -274,7 +265,8 @@ namespace RogueStars.Client.Screens
 
         // ---- luck info ------------------------------------------------------------------------------------------------
 
-        private void LuckInfo()
+        /// <summary>The "?": Luck (the pity) and its rule, the odds of every tier.</summary>
+        private void Info()
         {
             var def = Def;
             Modal("Luck", b =>

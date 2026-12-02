@@ -31,8 +31,15 @@ namespace RogueStars.Client.Screens
         /// <summary>One reward tile: icon, rarity frame, the amount ("1.2K" for currencies, "×3" for several items).</summary>
         public static RectTransform Tile(Transform parent, Reward r, ContentDb c, float size, string state = "open")
         {
+            c = c ?? ContentDb.Default;
             string amount = r.Kind == RewardKinds.Currency ? Fmt.Num(r.Amount) : r.Amount > 1 ? "×" + Fmt.Num(r.Amount) : "";
-            return KitV2.RewardSlot(parent, SummonArt.RewardIcon(r), amount, size, (int)PullReveal.TierOf(r, c), state, "Reward:" + r.Kind + ":" + r.Id);
+            var tier = PullReveal.TierOf(r, c);
+            var tile = KitV2.RewardSlot(parent, SummonArt.RewardIcon(r), amount, size, (int)tier, state, "Reward:" + r.Kind + ":" + r.Id);
+            // every reward answers a tap with its tooltip (owner playtest 2026-12-02: "if it's a reward, it should have a tooltip")
+            var app = AppBootstrap.Current;
+            string name = r.Kind == RewardKinds.Currency ? Fmt.CurrencyName(r.Id, c, r.Amount) : PullReveal.ItemName(r, c);
+            ItemTip.Tappable(tile, () => app != null ? app.ModalLayer : tile.root, r.Kind, r.Id, name, tier, () => c, () => app?.Session?.State);
+            return tile;
         }
     }
 }

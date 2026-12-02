@@ -527,12 +527,15 @@ namespace RogueStars.Client.Screens
                 if (def.Pull != null && CitySystem.ChancesReady(b) > 0) chances = true;
             }
             if (!goods && !chances) { App.Feedback.Tip("Nothing to gather yet: the City is still producing"); return; }
+            // everything gathered in one reward sheet (owner playtest 2026-12-02: otherwise it is unclear what you just got)
+            var events = new List<GameEvent>();
+            void Done() { RewardSheet.Show(App, "Gathered", RewardSheet.FromEvents(events)); }
             void Pop()
             {
-                if (!chances) return;
-                Run(new CityPop { Uid = null, All = true }, r => { if (r != null && r.Ok) CityScreen.FloatPops(App, CityScreen.PopResults(r.Payload), FeedbackFx.Centre(Root)); });
+                if (!chances) { Done(); return; }
+                Run(new CityPop { Uid = null, All = true }, r => { if (r != null && r.Ok) events.AddRange(r.Events); Done(); });
             }
-            if (goods) Run(new CityCollect(), _ => Pop());
+            if (goods) Run(new CityCollect(), r => { if (r != null && r.Ok) events.AddRange(r.Events); Pop(); });
             else Pop();
         }
 

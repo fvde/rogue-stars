@@ -451,6 +451,13 @@ namespace RogueStars.Client.Screens
             row.spacing = 24; row.childAlignment = TextAnchor.MiddleCenter;
             row.childControlWidth = row.childControlHeight = true; row.childForceExpandWidth = row.childForceExpandHeight = false;
             var modal = _modal;
+            if (!string.IsNullOrEmpty(_o.Info))
+            {
+                // the line over the buttons (a summon's Luck and the exchange currency it brought)
+                var info = SummonKit.Chunky(_root, _o.Info, 30, Color.white, TextAnchor.MiddleCenter, _o.InfoName);
+                info.richText = true;
+                SummonKit.Place(info, new Vector2(0.5f, 0), new Vector2(0, 250), new Vector2(1000, 56));
+            }
             FitButton(_end, _o.CloseCaption, null, SummonKit.Plum, true, "Close", () => modal.Close());
             foreach (var a in _o.Again)
             {

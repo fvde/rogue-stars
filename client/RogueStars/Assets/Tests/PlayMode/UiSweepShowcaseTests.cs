@@ -92,6 +92,23 @@ namespace RogueStars.Client.PlayTests
             if (tileBtn != null) { tileBtn.onClick.Invoke(); yield return Wait(0.3f); yield return Shot("11d_reward_sheet_tip"); }
             Ui.Clear(_app.ModalLayer);
             foreach (var sec in new[] { "Offers", "Diamonds", "Items" }) { ClickText(_app.Root, sec); yield return Wait(0.7f); yield return Shot("12_shop_" + sec.ToLowerInvariant()); }
+            // hero summon event: the screen, the featured hero's tooltip, the exchange, a 10× pull
+            S.Wallet.Add(Currencies.HeroTickets, 20);
+            S.Wallet.Add(Currencies.HeroSigils, 6000);
+            _app.Router.Push(new SummonEventScreen(SummonEventType.Hero));
+            yield return Wait(1.0f);
+            Ui.Clear(_app.ModalLayer);
+            yield return Shot("12d_summon_hero");
+            var summonTrack = _app.Root.GetComponentsInChildren<ScrollRect>(false).FirstOrDefault(sr => sr.name == "Track");
+            if (summonTrack != null) { summonTrack.horizontalNormalizedPosition = 1; yield return Wait(0.3f); yield return Shot("12e_summon_track_end"); }
+            var feat = _app.Root.GetComponentsInChildren<Button>(false).FirstOrDefault(b => b.transform.parent != null && b.transform.parent.name == "FeaturedStage");
+            if (feat != null) { feat.onClick.Invoke(); yield return Wait(0.3f); yield return Shot("12f_summon_hero_tip"); Ui.Clear(_app.ModalLayer); }
+            _app.Router.Push(new SummonExchangeScreen(SummonEventType.Hero));
+            yield return Wait(0.8f);
+            yield return Shot("12g_summon_exchange");
+            _app.Router.Pop();
+            yield return Wait(0.5f);
+            if (_app.Router.Current is SummonEventScreen ses) { ses.Pull(10, SummonEventSystem.CurrentEvent(S, C, SummonEventType.Hero, _svc.NowMs)?.Id); yield return Wait(6f); yield return Shot("12h_summon_pull"); Ui.Clear(_app.ModalLayer); }
             yield return OpenScreen("passes");
             yield return Shot("13_passes");
             yield return OpenScreen("quests");

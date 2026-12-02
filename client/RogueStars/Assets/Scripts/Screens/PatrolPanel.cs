@@ -26,12 +26,12 @@ namespace RogueStars.Client.Screens
                 {
                     if (info.QuickLeft <= 0) { app.Feedback.Tip("No quick patrols left today. Back tomorrow."); return; }
                     if (!s.State.Wallet.CanAfford(Currencies.Stamina, info.QuickStamina)) { app.Feedback.Tip("Not enough stamina."); return; }
-                    s.Run(new QuickPatrol(), r => { if (r.Ok) Show(app); });
+                    s.Run(new QuickPatrol(), r => { if (r.Ok) RewardSheet.Show(app, "Quick patrol", r); }); // what it brought, in the reward sheet
                 }),
                 new ModalButton(info.Pending.Count > 0 ? "Collect" : "Nothing yet", () =>
                 {
                     if (info.Pending.Count == 0) { app.Feedback.Tip("Your worm just set out. Rewards pile up by the minute."); return; }
-                    s.Run(new ClaimPatrol());
+                    s.Run(new ClaimPatrol(), r => RewardSheet.Show(app, "Patrol haul", r));
                 }, Theme.Accent),
             };
             return KitV2.Dialog(app.ModalLayer, "Portal Patrol", b => Body(b, s, info), buttons, onClose: () => { }, name: "Patrol");
@@ -62,15 +62,12 @@ namespace RogueStars.Client.Screens
 
         private static void RewardRow(RectTransform parent, List<Reward> rewards, string name)
         {
-            var row = Ui.Row(parent, 72, 22, null, 0, name);
+            // the haul as reward tiles (a tap: its tooltip)
+            var row = Ui.Row(parent, 120, 14, null, 0, name);
             row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+            row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
             if (rewards.Count == 0) { Ui.Label(row, "–", Theme.FontNormal, Theme.TextDim, TextAnchor.MiddleCenter, "None"); return; }
-            foreach (var r in rewards)
-            {
-                var cell = Ui.Row(row, 72, 6, null, 0, "Reward:" + r.Id);
-                Icon(cell, r.Id, 64);
-                Ui.Label(cell, NumFmt.Abbrev(r.Amount), Theme.FontNormal, Theme.Text, TextAnchor.MiddleLeft, "Amount");
-            }
+            foreach (var r in rewards) RewardTiles.Tile(row, r, AppBootstrap.Current?.Session?.Content, 110);
         }
 
         private static void Icon(RectTransform parent, string currency, float size)

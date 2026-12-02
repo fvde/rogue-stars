@@ -422,7 +422,7 @@ namespace RogueStars.Client.Screens
             var hl = row.GetComponent<HorizontalLayoutGroup>();
             hl.childAlignment = left ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter; hl.childForceExpandWidth = false; hl.childForceExpandHeight = false;
             for (int i = 0; i < rewards.Count && i < 4; i++)
-                Kit.RewardSlot(row, World.SummonArt.RewardIcon(rewards[i]), "×" + Fmt.Num(rewards[i].Amount), size, "open", null, "Slot:" + rewards[i].Id);
+                RewardTiles.Tile(row, rewards[i], AppBootstrap.Current?.Session?.Content, size).name = "Slot:" + rewards[i].Id; // a tap: its tooltip
         }
 
         /// <summary>

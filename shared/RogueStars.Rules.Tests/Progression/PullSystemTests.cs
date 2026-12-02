@@ -42,6 +42,12 @@ public class PullSystemTests
             }
             Assert.InRange(mythic * 100.0 / n, 1.1, 1.3);
             if (def.LegendaryPity > 0) Assert.InRange(legendary * 100.0 / n, 2.85, 3.15);
+            else if (def.Tiers.Exists(t => t.Tier == Rarity.Legendary))
+            {
+                // hero / mount events: Legendary is the 100-token pick (owner 2026-12-02), at its table rate
+                double want = def.Tiers.Single(t => t.Tier == Rarity.Legendary).Weight / def.Tiers.Sum(t => t.Weight) * 100;
+                Assert.InRange(legendary * 100.0 / n, want - 0.3, want + 0.3);
+            }
             else Assert.Equal(0, legendary);
         }
     }

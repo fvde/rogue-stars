@@ -35,7 +35,7 @@ public class SummonEventServerTests : IDisposable
         Assert.True(Ok(pull), pull.Body.ToString());
         var payload = pull.Body.GetProperty("payload");
         Assert.Single(payload.GetProperty("items").EnumerateArray());
-        Assert.Equal(def.TokensPerPull, payload.GetProperty("tokens").GetInt64());
+        long tokens = payload.GetProperty("tokens").GetInt64(); // from the pool (Rare 10, Epic 20, Legendary 100), 0 for filler
         Assert.Equal(def.Gacha.MythicPity, payload.GetProperty("luckMax").GetInt32());
 
         // Replaying the same request id does not pull again.
@@ -43,7 +43,7 @@ public class SummonEventServerTests : IDisposable
         Assert.True(again.Body.GetProperty("replayed").GetBoolean());
         Assert.Equal(1, await p.CounterAsync("summon_pulls_hero"));
         Assert.Equal(0, await p.BalanceAsync(def.TicketCurrency));
-        Assert.Equal(def.TokensPerPull, await p.BalanceAsync(def.TokenCurrency));
+        Assert.Equal(tokens, await p.BalanceAsync(def.TokenCurrency));
 
         var state = await p.StateAsync();
         var hero = state.GetProperty("summons").GetProperty("events").GetProperty("Hero");
@@ -77,7 +77,7 @@ public class SummonEventServerTests : IDisposable
         var nothing = await p.CommandAsync("SummonTaskClaimAll", new { eventType = 0 });
         Assert.False(nothing.Body.GetProperty("ok").GetBoolean());
         Assert.Equal("nothing to claim", nothing.Body.GetProperty("error").GetString());
-        var broke = await p.CommandAsync("SummonExchangeBuy", new { eventType = 0, itemId = "hero_xp" });
+        var broke = await p.CommandAsync("SummonExchangeBuy", new { eventType = 0, itemId = "hero_resource" });
         Assert.Contains("not enough", broke.Body.GetProperty("error").GetString());
         Assert.False((await p.CommandAsync("SummonExchangeBuy", new { eventType = 0, itemId = "nope" })).Body.GetProperty("ok").GetBoolean());
     }

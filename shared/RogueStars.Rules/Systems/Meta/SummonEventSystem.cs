@@ -394,8 +394,9 @@ namespace RogueStars.Rules.Systems
                 }
                 else ctx.Grant(new Reward(item.Kind, item.Id, item.Amount));
             }
-            result.Tokens = def.TokensPerPull * cmd.Count;
-            ctx.Grant(Reward.Cur(def.TokenCurrency, result.Tokens));
+            // the exchange currency came with the pool's Rare / Epic / Legendary items (owner 2026-12-02: no flat amount per pull)
+            result.Tokens = 0;
+            foreach (var item in result.Items) if (item.Kind == RewardKinds.Currency && item.Id == def.TokenCurrency) result.Tokens += item.Amount;
             prog.Pulls += cmd.Count;
             result.Luck = pity.SinceMythic;
             result.LuckMax = def.Gacha.MythicPity;
@@ -484,8 +485,21 @@ namespace RogueStars.Rules.Systems
             ProgressionUtil.Spend(s, def.TokenCurrency, item.Price);
             p.ExchangeBuys[item.Id] = ExchangeBought(p, item.Id) + 1;
             s.Count("summon_exchange_buys");
-            ctx.Grant(Resolve(item.Reward, p.FeaturedId));
+            ctx.Grant(ExchangeReward(s, ctx.Content, item, p.FeaturedId));
             return CommandResult.Success();
+        }
+
+        /// <summary>
+        /// What an exchange item gives now: the featured placeholder resolved; a general resource (<see cref="SummonExchangeItemDef.Scales"/>)
+        /// grown with the highest main level cleared (×<see cref="ContentDb.PatrolScale"/>, rounded to 5).
+        /// </summary>
+        public static Reward ExchangeReward(GameState s, ContentDb c, SummonExchangeItemDef item, string featuredId)
+        {
+            var r = Resolve(item.Reward, featuredId);
+            if (!item.Scales) return r;
+            double k = Math.Max(1, c.PatrolScale(Math.Max(1, s.Counter(Requirements.MainLevelCounter))));
+            long amount = (long)Math.Max(r.Amount, Math.Round(r.Amount * k / 5) * 5);
+            return new Reward(r.Kind, r.Id, amount, r.Rarity);
         }
 
         private static void ClaimPassDay(CommandContext ctx, SummonEventTypeDef def, SummonEventProgress p, int day, bool premium)

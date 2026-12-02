@@ -61,13 +61,13 @@ namespace RogueStars.Client.Tests
             var screen = Open(new SummonEventScreen());
             var ev = SummonEventSystem.CurrentEvent(S, C, SummonEventType.Hero, Now);
             var root = screen.Root;
-            Assert.That(FindText(root, "Title").text, Is.EqualTo(C.SummonEventName(ev.FeaturedId, SummonView.FeaturedName(C, SummonEventType.Hero, ev.FeaturedId))), "each hero event has its own name");
+            Assert.That(FindText(root, "EventName").text, Is.EqualTo(C.SummonEventName(ev.FeaturedId, SummonView.FeaturedName(C, SummonEventType.Hero, ev.FeaturedId))), "each hero event has its own name");
             StringAssert.StartsWith(SummonView.FeaturedName(C, SummonEventType.Hero, ev.FeaturedId), FindText(root, "Owned").text);
-            Assert.That(FindText(root, "Luck").text, Does.Contain("/" + SummonEventSystem.LuckMax(C, SummonEventType.Hero)));
-            Assert.That(FindText(root, "LuckRule").text, Does.Contain("Luck is kept until the next hero summon event"));
+            Assert.That(LuckText(root), Does.Contain("/" + SummonEventSystem.LuckMax(C, SummonEventType.Hero)));
+            Assert.That(InfoText(root), Does.Contain("kept until the next hero summon event"), "the pity rule lives behind the \"?\"");
             StringAssert.StartsWith("Time left", FindText(root, "TimeLeft").text);
             foreach (var side in new[] { "exchange", "packs", "pass", "tasks" }) Assert.That(Find(root, "Side:" + side), Is.Not.Null, side);
-            Assert.That(root.GetComponentsInChildren<RectTransform>(true).Any(t => t.name == "Pill:tickets"), Is.True, "the ticket pill matches the home currencies");
+            Assert.That(ResourceBar.RelevantCurrencies("SummonEventScreen:Hero"), Does.Contain(C.SummonType(SummonEventType.Hero).TicketCurrency), "the app bar shows the event's pulls");
             int milestones = root.GetComponentsInChildren<RectTransform>(true).Count(t => t.name.StartsWith("Milestone:"));
             Assert.That(milestones, Is.EqualTo(C.SummonType(SummonEventType.Hero).Milestones.Count));
             Assert.That(Find(root, "Draw:1"), Is.Not.Null);
@@ -76,8 +76,19 @@ namespace RogueStars.Client.Tests
             Assert.That(Find(root, "Tab:Mount"), Is.Null);
             var mount = Open(new SummonEventScreen(SummonEventType.Mount));
             Assert.That(mount.Type, Is.EqualTo(SummonEventType.Mount));
-            Assert.That(FindText(mount.Root, "LuckRule").text, Does.Contain("mount"));
+            Assert.That(InfoText(mount.Root), Does.Contain("mount"));
             Assert.That(HubLayout.RightRail(S, C, _f.Service.NowMs).Any(e => e.Id == "summon_mount" && e.ScreenId == "summon_mount"), Is.True);
+        }
+
+        private static string LuckText(Transform root) => root.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "LuckRow").GetComponentsInChildren<TMP_Text>(true).First(t => t.text.Contains("Luck")).text;
+
+        /// <summary>Opens the event's "?" and returns its rule text (closing it again).</summary>
+        private string InfoText(Transform root)
+        {
+            Find(root, "LuckInfo").onClick.Invoke();
+            string text = FindText(_f.App.ModalLayer, "LuckRuleText").text;
+            Ui.Clear(_f.App.ModalLayer);
+            return text;
         }
 
         [Test]
@@ -87,7 +98,7 @@ namespace RogueStars.Client.Tests
             var def = C.SummonType(SummonEventType.Hero);
             _f.Service.DevGrant(new[] { Reward.Cur(def.TicketCurrency, 10) });
             var screen = Open(new SummonEventScreen());
-            Assert.That(FindText(Find(screen.Root, "Draw:10").transform, "Count").text, Is.EqualTo("10 Crests"), "the draw shows its cost (SM2), not have/need");
+            Assert.That(FindText(Find(screen.Root, "Draw:10").transform, "Caption").text, Is.EqualTo("10 ×"), "the Portal's pull button: the count and the pull currency's icon");
             SummonEventScreen.SkipAnimation = true;
             Find(screen.Root, "Draw:10").onClick.Invoke();
             Assert.That(S.Wallet.Get(def.TicketCurrency), Is.EqualTo(0));
@@ -99,7 +110,7 @@ namespace RogueStars.Client.Tests
             // Out of tickets: the draw stays priced in tickets and cannot be pressed, Diamonds never pay.
             S.Wallet.Add(Currencies.Diamonds, 100000);
             screen.Rebuild();
-            Assert.That(FindText(Find(screen.Root, "Draw:1").transform, "Count").text, Is.EqualTo("1 Crest"));
+            Assert.That(FindText(Find(screen.Root, "Draw:1").transform, "Caption").text, Is.EqualTo("1 ×"));
             Assert.That(Find(screen.Root, "Draw:1").interactable, Is.False);
         }
 

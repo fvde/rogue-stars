@@ -11,8 +11,10 @@ namespace RogueStars.Sim
         // ---- summon events (docs/design/summon-events.md) ----------------------------------------------------------
 
         /// <summary>Exchange priorities: featured shards first, then tickets, then the rest (every item up to its event limit).</summary>
-        private static readonly string[] HeroExchangeOrder = { "hero_shards", "hero_ticket", "hero_xp" };
-        private static readonly string[] MountExchangeOrder = { "mount_shards", "mount_ticket", "mount_fuel" };
+        // shards, the event pull and the type's resource. Not the random Mythic items (5000): a whale who buys them
+        // early equips a Mythic part / builds Mythic buildings and its Parts upgrades stall for ~4 weeks (guard NoWall, 2026-12-02)
+        private static readonly string[] HeroExchangeOrder = { "hero_shards", "hero_ticket", "hero_resource" };
+        private static readonly string[] MountExchangeOrder = { "mount_shards", "mount_ticket", "mount_resource" };
 
         /// <summary>
         /// Hero / mount summon events: the daily ad ticket, task / milestone / pass claims, every ticket pulled (10s, then

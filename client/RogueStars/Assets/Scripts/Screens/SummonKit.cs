@@ -109,39 +109,23 @@ namespace RogueStars.Client.Screens
         /// <summary>A reward tile: framed icon with the amount under it (abbreviated, auto-fit — SM3), optional caption below. Returns the root.</summary>
         public static RectTransform RewardTile(Transform parent, Reward r, float size, string caption = null, bool dim = false, string state = null, Color? frame = null)
         {
+            // the one reward tile (owner playtest 2026-12-02): RewardTiles.Tile (centred icon, the amount bottom-right, a tap = its
+            // tooltip), the caption under it
             var root = Ui.Rect(parent, "Reward:" + (r?.Kind ?? "") + ":" + (r?.Id ?? ""));
             Ui.Size(root, size, size + (caption != null ? 40 : 0), 0, 0);
-            var box = Ui.RoundPanel(root, frame ?? Theme.Hex(0xF2A93C), size * 0.18f, "Frame");
-            Place(box, new Vector2(0.5f, 1), Vector2.zero, new Vector2(size, size));
-            var inner = Ui.RoundPanel(box.transform, Theme.Hex(0xC86E3A), size * 0.14f, "Inner");
-            Ui.Stretch(inner.rectTransform, 7, 7, 7, 7);
-            string amount = SummonView.Amount(r);
-            float iconBottom = amount.Length > 0 ? size * 0.3f : size * 0.12f;
-            if (r != null && r.Kind == RewardKinds.Hero)
-                Ui.Stretch(FeaturedArt(inner.transform, SummonEventType.Hero, r.Id, "Icon"), size * 0.08f, size * 0.06f, size * 0.08f, iconBottom);
-            else
+            var c = AppBootstrap.Current?.Session?.Content;
+            if (r != null)
             {
-                var icon = Img(inner.transform, SummonArt.RewardIcon(r), "Icon");
-                Ui.Stretch(icon.rectTransform, size * 0.1f, size * 0.08f, size * 0.1f, iconBottom);
-                if (r != null && r.Kind == RewardKinds.Part) PartArt.CentreIn(icon, r.Id);
+                var tile = RewardTiles.Tile(root, r, c, size, state == "claimed" ? "claimed" : state == "locked" ? "locked" : "open");
+                tile.anchorMin = tile.anchorMax = new Vector2(0.5f, 1); tile.pivot = new Vector2(0.5f, 1); tile.anchoredPosition = Vector2.zero;
+                tile.sizeDelta = new Vector2(size, size);
+                var le = tile.GetComponent<LayoutElement>(); if (le != null) le.ignoreLayout = true;
+                if (dim && state == null) foreach (var img in tile.GetComponentsInChildren<Image>()) if (img.name == "Icon") img.color = new Color(1, 1, 1, 0.5f);
             }
-            if (amount.Length > 0)
-            {
-                // the amount sits in its own strip under the icon and shrinks to fit the frame
-                var a = Chunky(box.transform, amount, Mathf.RoundToInt(size * 0.24f), Color.white, TextAnchor.MiddleCenter, "Amount");
-                a.textWrappingMode = TextWrappingModes.Normal; a.overflowMode = TextOverflowModes.Truncate;
-                a.enableAutoSizing = true; a.fontSizeMin = 10; a.fontSizeMax = Mathf.RoundToInt(size * 0.24f);
-                var art = a.rectTransform;
-                art.anchorMin = new Vector2(0, 0); art.anchorMax = new Vector2(1, 0); art.pivot = new Vector2(0.5f, 0);
-                art.offsetMin = new Vector2(size * 0.06f, 4); art.offsetMax = new Vector2(-size * 0.06f, size * 0.3f);
-            }
-            if (dim) { var d = Ui.RoundPanel(box.transform, new Color(0, 0, 0, 0.5f), size * 0.18f, "Dim"); Ui.Stretch(d.rectTransform); d.raycastTarget = false; }
-            if (state == "claimed") Place(Img(box.transform, SummonArt.Icon("check"), "Claimed"), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size * 0.7f, size * 0.7f));
-            else if (state == "locked") Place(Img(box.transform, KitV2.LockSprite(), "Locked"), new Vector2(1, 1), new Vector2(size * 0.12f, size * 0.12f), new Vector2(size * 0.4f, size * 0.4f));
             if (caption != null)
             {
-                var c = Chunky(root, caption, 26, Color.white, TextAnchor.UpperCenter, "Caption");
-                Place(c, new Vector2(0.5f, 0), Vector2.zero, new Vector2(size + 60, 40));
+                var cap = Chunky(root, caption, 26, Color.white, TextAnchor.UpperCenter, "Caption");
+                Place(cap, new Vector2(0.5f, 0), Vector2.zero, new Vector2(size + 60, 40));
             }
             return root;
         }

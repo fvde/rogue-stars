@@ -28,8 +28,52 @@ namespace RogueStars.Client.Screens
                 case RewardKinds.Alien: Alien(list, id, c, s); break;
                 case RewardKinds.Blueprint: Blueprint(list, id, c); break;
                 case RewardKinds.Part: Part(list, id, c); break;
+                case RewardKinds.Hero: case RewardKinds.HeroShards: Hero(list, id, c, kind == RewardKinds.HeroShards); break;
+                case RewardKinds.Mount: Mount(list, id, c); break;
+                case RewardKinds.Currency: Currency(list, id, c, s); break;
             }
             return list;
+        }
+
+        /// <summary>A hero (or its shards): its tagline, then its first kit steps (ability, trait) each in a panel.</summary>
+        private static void Hero(List<InfoSection> list, string id, ContentDb c, bool shards)
+        {
+            if (!c.HeroConfig.Defs.TryGetValue(id, out var def)) return;
+            if (shards) list.Add(new InfoSection("Hero shards", "Stars up " + def.Name + " (50 shards unlock a hero you do not own yet)."));
+            if (!string.IsNullOrEmpty(def.Tagline)) list.Add(new InfoSection("Hero", def.Tagline));
+            Kit(list, def.Kit);
+        }
+
+        private static void Mount(List<InfoSection> list, string id, ContentDb c)
+        {
+            if (!c.MountConfig.Defs.TryGetValue(id, out var def)) return;
+            if (!string.IsNullOrEmpty(def.Tagline)) list.Add(new InfoSection("Mount", def.Tagline));
+            Kit(list, def.Kit);
+        }
+
+        /// <summary>The kit's first steps (star 1, no awakening): one panel each, "Ability · Name".</summary>
+        private static void Kit(List<InfoSection> list, List<KitText> kit)
+        {
+            int n = 0;
+            foreach (var k in kit)
+            {
+                if (k.Star > 1 || k.Awaken > 0 || n >= 3) continue;
+                list.Add(new InfoSection((string.IsNullOrEmpty(k.Slot) ? "" : k.Slot + " · ") + k.Name, k.Text));
+                n++;
+            }
+        }
+
+        /// <summary>A currency: what it is for (the content's use line), and the shards' item.</summary>
+        private static void Currency(List<InfoSection> list, string id, ContentDb c, GameState s)
+        {
+            string use = c.CurrencyUse(id)?.Use;
+            if (string.IsNullOrEmpty(use))
+            {
+                if (id.StartsWith("shards_")) use = "Shards of " + Fmt.CurrencyName(id, c).Replace(" Shards", "") + ": collect them to unlock it and raise its stars.";
+                else use = Fmt.CurrencyName(id, c) + ".";
+            }
+            list.Add(new InfoSection("What it's for", use));
+            if (s != null) list.Add(new InfoSection("You have", Fmt.Num(s.Wallet.Get(id))));
         }
 
         private static void Alien(List<InfoSection> list, string id, ContentDb c, GameState s)
