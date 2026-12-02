@@ -110,6 +110,7 @@ namespace RogueStars.Client.Screens
             Ui.Stretch(black.rectTransform);
             var tap = black.gameObject.AddComponent<Button>();
             tap.transition = Selectable.Transition.None;
+            UiPress.Exclude(tap);
             tap.onClick.AddListener(Tap);
             _layer = Ui.Rect(_stage, "Scene");
             Ui.Stretch(_layer);

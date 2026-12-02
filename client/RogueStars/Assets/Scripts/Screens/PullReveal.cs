@@ -354,6 +354,7 @@ namespace RogueStars.Client.Screens
             // a tap anywhere skips to the end state
             var tap = root.gameObject.AddComponent<Button>();
             tap.transition = Selectable.Transition.None;
+            UiPress.Exclude(tap); // the whole overlay: never pressed like a button
             tap.onClick.AddListener(() => { if (!Finished) Skip(); });
             if (o.Chamber) BuildChamber(root);
 

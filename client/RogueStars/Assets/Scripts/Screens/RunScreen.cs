@@ -1398,6 +1398,30 @@ namespace RogueStars.Client.Screens
 
         // ---- frame: auto mode and result transition -------------------------------------------
 
+        private float _fightWait;
+
+        /// <summary>
+        /// A boss or miniboss fight that waits on an idle board starts by itself (owner 2026-12-02: reaching the boss still took a
+        /// tap on the device button). The board's own sequence starts it after the move / the camera pan; this catches every case
+        /// that sequence missed (a server sync rebuilt the screen mid-pan, a reopened screen, a command still in flight then).
+        /// </summary>
+        private void StartWaitingFight(float dt)
+        {
+            var run = State?.Run.Active;
+            // the boss always; a miniboss on a loop (it comes out of the middle by itself); a clock miniboss on a path keeps its tap
+            bool waiting = !_auto && run != null && run.Phase == RunPhase.Encounter
+                && (run.EncounterKind == "boss" || run.EncounterKind == "ambush" && run.Shape == BoardShape.Loop)
+                && !Animating && Session.InFlight == 0 && App.Router.Current == this && App.ModalLayer.childCount == 0;
+            if (!waiting) { _fightWait = 0; return; }
+            _fightWait += dt;
+            if (_fightWait < FightStartGrace) return;
+            _fightWait = 0;
+            Run(new RunEncounter());
+        }
+
+        /// <summary>Seconds an idle board waits before it starts a waiting boss / miniboss fight itself.</summary>
+        public const float FightStartGrace = 0.6f;
+
         public override void Frame(float dt)
         {
             // the screen's size changed under a built board (rotation, a late safe area, a resized window): rebuild, so the
@@ -1420,6 +1444,7 @@ namespace RogueStars.Client.Screens
                 return;
             }
             UpdateCoach();
+            StartWaitingFight(dt);
             if (!_auto) return;
             var run = State.Run.Active;
             if (run == null) { StopAuto(); return; }

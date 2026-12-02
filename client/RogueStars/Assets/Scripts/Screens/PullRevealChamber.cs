@@ -548,6 +548,7 @@ namespace RogueStars.Client.Screens
             Ui.Stretch(layer.rectTransform);
             var close = layer.gameObject.AddComponent<Button>();
             close.transition = Selectable.Transition.None;
+            UiPress.Exclude(close);
             close.onClick.AddListener(HideTip);
             _tip = layer.rectTransform;
             // what it does, panel by panel (owner playtest 2026-12-02: no rarity line, no "+50 shards")

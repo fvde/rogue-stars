@@ -174,6 +174,7 @@ namespace RogueStars.Client.UiKit
             var modal = new UiModal(dim.gameObject);
             var dimButton = dim.gameObject.AddComponent<Button>();
             dimButton.transition = Selectable.Transition.None;
+            UiPress.Exclude(dimButton);
             dimButton.onClick.AddListener(modal.Close);
             var sprite = Kit3Art.Get(Kit3Art.Shop + "purchase_dialog");
             var box = Ui.Panel(dim.transform, Color.white, "Box");

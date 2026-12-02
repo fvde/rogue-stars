@@ -77,6 +77,58 @@ namespace RogueStars.Client.PlayTests
             Debug.Log("[BossProbe] playback first 30 frames worst " + (worst * 1000).ToString("F0") + " ms");
         }
 
+        [UnityTest, Timeout(900000)]
+        public IEnumerator ByRolling()
+        {
+            SceneManager.LoadScene("Main");
+            yield return null;
+            yield return null;
+            _app = AppBootstrap.Current;
+            _dir = Path.Combine(Application.temporaryCachePath, "bossprobe2_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_dir);
+            _svc = new LocalGameService(_dir, "local_boss_probe2", "Wiggles", new ManualClock(T0), 11) { AdsDisabled = true };
+            _app.Start(_svc);
+            _shots = Path.Combine(_dir, "shots"); Directory.CreateDirectory(_shots);
+            SetupCapture();
+            yield return Wait(0.3f);
+            _svc.DevJump(10, "Active", 3);
+            _svc.Refresh(_ => { });
+            var level = _svc.Content.MainLevel(2);
+            _app.Session.Run(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Normal });
+            _app.Router.Push(new RunScreen());
+            var screen = (RunScreen)_app.Router.Current;
+            bool sawBoss = false;
+            for (int step = 0; step < 400; step++)
+            {
+                for (int w = 0; w < 900 && screen.Animating; w++) yield return null;
+                yield return null;
+                if (_app.Router.Current != screen)
+                {
+                    var lb = _svc.State.Run.Active?.LastBattle ?? _svc.State.Run.LastSummary?.LastBattle;
+                    bool bossFight = lb != null && lb.Fighters.Exists(f => f.Role == CombatRole.Boss);
+                    Debug.Log("[BossProbe2] step " + step + ": " + _app.Router.Current.GetType().Name + (bossFight ? " (BOSS, started by itself)" : ""));
+                    if (bossFight) { sawBoss = true; break; }
+                    _app.Router.Pop(); yield return Wait(0.2f); continue; // a regular fight's playback, a minigame
+                }
+                var run = _svc.State.Run.Active;
+                if (run == null) { Debug.Log("[BossProbe2] run over at step " + step); break; }
+                if (step % 10 == 0) Debug.Log("[BossProbe2] step " + step + " phase " + run.Phase + " " + run.EncounterKind + " pos " + run.Position + "/" + run.BossTile);
+                if (run.Phase == RunPhase.Encounter && run.EncounterKind == "boss")
+                {
+                    sawBoss = true;
+                    float t0 = Time.realtimeSinceStartup;
+                    while (!(_app.Router.Current is BattlePlaybackScreen) && Time.realtimeSinceStartup - t0 < 5) yield return null;
+                    Debug.Log("[BossProbe2] boss reached at step " + step + "; playback " + (_app.Router.Current is BattlePlaybackScreen ? "after " + ((Time.realtimeSinceStartup - t0) * 1000).ToString("F0") + " ms" : "NEVER (5 s): phase " + _svc.State.Run.Active?.Phase + " anim " + screen.Animating + " inflight " + _app.Session.InFlight));
+                    Assert.That(_app.Router.Current is BattlePlaybackScreen, "the boss fight starts by itself");
+                    break;
+                }
+                if (run.Phase == RunPhase.AwaitRoll) _app.Session.Run(new RunRoll());
+                else _app.Session.Run(new RunAutoStep { Farming = true, FarmShops = true });
+                Ui.Clear(_app.ModalLayer);
+            }
+            Assert.That(sawBoss, "reached the boss");
+        }
+
         private void SetupCapture()
         {
             _rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32);

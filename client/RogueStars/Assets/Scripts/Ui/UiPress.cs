@@ -19,6 +19,12 @@ namespace RogueStars.Client.UiKit
     /// </summary>
     public sealed class UiPress : MonoBehaviour
     {
+        /// <summary>Marks a tap catcher (a full-screen or invisible tap layer) that must never get the pressed look.</summary>
+        public sealed class NoPress : MonoBehaviour { }
+
+        /// <summary>Marks <paramref name="b"/> as a tap catcher (<see cref="NoPress"/>).</summary>
+        public static void Exclude(Component b) { if (b != null && b.GetComponent<NoPress>() == null) b.gameObject.AddComponent<NoPress>(); }
+
         public const float PressScale = 0.94f;
         public const float BusyAlpha = 0.6f;
 
@@ -58,6 +64,9 @@ namespace RogueStars.Client.UiKit
             if (h == null) h = ExecuteEvents.GetEventHandler<IPointerDownHandler>(hit);
             if (h == null || h.GetComponent<TMPro.TMP_InputField>() != null) return null;
             var sel = h.GetComponent<Selectable>();
+            // a tap catcher (UiPress.NoPress: the pull reveal's skip / close layer, a tooltip's close layer) is never pressed
+            // (owner 2026-12-02: holding on the pull reveal's end state shrank the whole overlay and showed the scene behind it)
+            if (h.GetComponent<NoPress>() != null) return null;
             if (sel != null) return sel.IsInteractable() ? h.transform : null;
             return h.GetComponent<HoldButton>() != null ? h.transform : null;
         }

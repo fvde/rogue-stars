@@ -190,6 +190,7 @@ namespace RogueStars.Client.Screens
             Ui.Stretch(hit.rectTransform);
             var close = hit.gameObject.AddComponent<Button>();
             close.transition = Selectable.Transition.None;
+            UiPress.Exclude(close);
             close.onClick.AddListener(() => Hide(layer));
             var box = KitV2.InfoTooltip(hit.rectTransform, name, Theme.RarityColor(tier), sections, null, 680);
             LayoutRebuilder.ForceRebuildLayoutImmediate(box);

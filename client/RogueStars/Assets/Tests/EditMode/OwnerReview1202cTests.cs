@@ -65,6 +65,15 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
+        public void ThePullRevealOverlay_IsNeverPressedLikeAButton()
+        {
+            var modal = PullReveal.Show(_f.App.ModalLayer, new System.Collections.Generic.List<RevealItem>(), new RevealOptions { Name = "PressProbe", Skip = true });
+            var root = _f.App.ModalLayer.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "Modal:PressProbe");
+            Assert.That(UiPress.Target(root.gameObject), Is.Null, "holding on the overlay does not shrink it (owner 2026-12-02)");
+            Assert.That(UiPress.Target(Ui.Button(_f.App.Root, "Go", () => { }).gameObject), Is.Not.Null, "a real button still presses");
+        }
+
+        [Test]
         public void EventPass_DayBadgesAreSquare_NoRowLabels()
         {
             _f.Service.DevSetFlag(Features.DevUnlockAllFlag, true);
