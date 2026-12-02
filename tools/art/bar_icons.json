@@ -25,5 +25,6 @@
   "icon_star_sigils": {"collection": "Summon & menu icons", "subject": "hero_sigil"},
   "icon_hangar_bolts": {"collection": "Summon & menu icons", "subject": "hangar_bolts"},
   "icon_awaken_cores": {"collection": "Summon & menu icons", "subject": "awaken_core"},
-  "icon_fuel": {"collection": "Summon & menu icons", "subject": "fuel"}
+  "icon_fuel": {"collection": "Summon & menu icons", "subject": "fuel"},
+  "_owner_delivered_2026-12-02": "icon_arena_tickets / icon_burrow_keys / icon_invasion_attempts were delivered by the owner (icon_hangar_bolts was already approved: bar-icons2) (~/AI/assets-incoming/currency_icons_owner_2026-12-02), imported by IconsImportRules (~/AI/assets-incoming/four_icons) under the bar-icon rule"
 }

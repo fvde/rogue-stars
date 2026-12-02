@@ -344,7 +344,7 @@ public class CityTests
     {
         var e = Engine();
         var s = TestHelpers.NewPlayer(e);
-        long total = (e.Content.ShardStars.TotalTo(10) - e.Content.ShardStars.UnlockShards) / e.Content.ShardStars.BatchShards;
+        long total = (ShardStarConfig.TotalTo(CitySystem.Steps(e.Content, Farm), 10) - e.Content.ShardStars.UnlockShards) / e.Content.ShardStars.BatchShards;
         GrantBlueprint(e, s, Farm, 1 + total);
         for (int star = 2; star <= 10; star++) Ok(e, ref s, new BlueprintStarUp { BlueprintId = Farm }, T0);
         Assert.Equal(10, CitySystem.Owned(s, Farm).Stars);

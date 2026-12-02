@@ -255,7 +255,7 @@ namespace RogueStars.Client.Screens
                 new SideTabs.Tab("0", "Tree", SideTabs.Icon("icon_laboratory", "skills")),
                 new SideTabs.Tab("1", "Status", SideTabs.Icon("icon_lab_status", "info")),
             };
-            _rail = SideTabs.Build(BodyFrame, Body, tabs, _mode.ToString(), id => { _mode = int.Parse(id); Refresh(); }, _rail);
+            _rail = SideTabs.Build(Root, Body, tabs, _mode.ToString(), id => { _mode = int.Parse(id); Refresh(); }, _rail);
         }
 
         /// <summary>Pans the tree to a branch's lane ("offense", "defense" …; tests and deep links).</summary>

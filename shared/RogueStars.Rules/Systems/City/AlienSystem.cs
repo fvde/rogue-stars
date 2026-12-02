@@ -31,8 +31,11 @@ namespace RogueStars.Rules.Systems
         public static OwnedAlien Owned(GameState state, string typeId) =>
             typeId != null && state.Aliens.Owned.TryGetValue(typeId, out var a) ? a : null;
 
-        /// <summary>Shards needed for the next star (the shared table, ContentDb.ShardStars), or 0 at max.</summary>
-        public static long StarCost(ContentDb content, OwnedAlien a) => a.Stars >= MaxStars ? 0 : Math.Max(0, content.ShardStars.NextCost(a.Stars));
+        /// <summary>Shards needed for the next star (the alien's rarity ladder), or 0 at max.</summary>
+        public static long StarCost(ContentDb content, OwnedAlien a) => a.Stars >= MaxStars ? 0 : Math.Max(0, content.ShardStars.NextCost(Steps(content, a.TypeId), a.Stars));
+
+        /// <summary>The alien's star ladder (by rarity, ContentDb.ShardStars.AlienCopies).</summary>
+        public static long[] Steps(ContentDb content, string typeId) => content.ShardStars.AlienSteps(content.AlienType(typeId)?.Rarity ?? Rarity.Mythic);
 
         /// <summary>Active squad: the aliens in the Launch Pod (squad order, then type id), at most SquadSlots.</summary>
         public static List<string> ActiveSquad(GameState state, ContentDb content)

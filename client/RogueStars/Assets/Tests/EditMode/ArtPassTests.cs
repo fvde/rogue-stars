@@ -131,7 +131,9 @@ namespace RogueStars.Client.Tests
             result.Items.Add(new GachaPullItem { Kind = RewardKinds.Alien, Id = "alien_blorp", Amount = 1, Tier = Rarity.Common });
             result.Items.Add(new GachaPullItem { Kind = RewardKinds.Alien, Id = "alien_zib", Amount = 1, Tier = Rarity.Common });
             var modal = signals.Reveal(result);
-            Assert.That(AllNamed(modal.Root.transform, "AlienSprite").Count, Is.EqualTo(1));
+            // the reveal's cards are the shared reward tile: its icon is the alien's art when there is some
+            Assert.That(AllNamed(modal.Root.transform, "Reward:" + RewardKinds.Alien + ":alien_blorp").Count, Is.EqualTo(1));
+            Assert.That(RogueStars.Client.World.SummonArt.RewardIcon(new Reward(RewardKinds.Alien, "alien_blorp", 1)), Is.SameAs(Fake));
         }
 
         // ---- biomes ----

@@ -449,7 +449,7 @@ namespace RogueStars.Client.Screens
                 life.Worm = new Rect(538.5f - ws * 0.3f, wy - ws / 2, ws * 0.6f, ws);
             }
             if (parts) PlanetAmbient(cy, size);
-            BuildCrashSite(cy, size * 0.33f); // the fireplace, the saucer and the Launch Pod (from the Aliens unlock)
+            // no crash site on the planet (owner playtest 2026-12-02): the camp / City is the nav tab
             var worm = Ui.Panel(_centre, Color.white, "Worm");
             worm.sprite = ArtCatalog.Hero(State?.Heroes?.Equipped) ?? HudArt.AlienCritter(HubKit.Pink); worm.preserveAspect = true; worm.raycastTarget = false;
             // a little smaller than the board's 427 (owner, 2026-11-30), standing on the same spot (its feet where they were)

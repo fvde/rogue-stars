@@ -81,7 +81,7 @@ namespace RogueStars.Rules.Systems
         public static long ExcessShards(GameState s, ContentDb c, ReactorKind kind, string id)
         {
             long have = s.Wallet.Get(ShardCurrency(kind, id));
-            return Math.Max(0, have - c.ShardStars.Remaining(StarsOf(s, kind, id)));
+            return Math.Max(0, have - c.ShardStars.Remaining(kind == ReactorKind.Alien ? AlienSystem.Steps(c, id) : CitySystem.Steps(c, id), StarsOf(s, kind, id)));
         }
 
         /// <summary>Item ids of a kind in content order (rarity, then id).</summary>

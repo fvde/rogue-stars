@@ -66,7 +66,7 @@ namespace RogueStars.Client.Tests
             Assert.That(Features.IsUnlocked(S, C, Features.BiomassFarm), Is.False);
             var hub = Hub;
             foreach (var n in new[] { "CrashSite", "CrashSite:Saucer", "CrashSite:Fire" })
-                Assert.That(Has(hub.Root, n), Is.True, n);
+                Assert.That(Has(hub.Root, n), Is.False, n + ": no crash site on the planet (owner playtest 2026-12-02)");
             Assert.That(Has(hub.Root, "PodBadge"), Is.False, "no planet-integrated pod card any more");
             Assert.That(Has(hub.Root, "CrashSite:Pod"), Is.False, "no Launch Pod on the planet (owner, 2026-11-30)");
             Assert.That(hub.Squad, Is.Null, "no aliens walking on the planet (owner, 2026-11-30)");
@@ -86,11 +86,7 @@ namespace RogueStars.Client.Tests
             var city = _f.App.Router.Current as CityScreen;
             Assert.That(city, Is.Not.Null);
             Assert.That(city.CampMode, Is.True);
-            _f.App.Router.Pop();
-            hub = Hub;
-            Btn(hub.Root, "CrashSite:Area").onClick.Invoke();
-            Assert.That(_f.App.Router.Current, Is.InstanceOf<CityScreen>());
-            Assert.That(((CityScreen)_f.App.Router.Current).CampMode, Is.True);
+
         }
 
         private static Rect WorldRect(RectTransform rt)
@@ -125,9 +121,7 @@ namespace RogueStars.Client.Tests
                 if (b.GetComponentInParent<HubCreatureTap>() != null) continue; // squad walkers' own targets
                 Assert.That(mine.Overlaps(WorldRect((RectTransform)b.transform)), Is.False, "worm tap target overlaps " + b.name);
             }
-            // the pod button still opens the City
-            Btn(hub.Root, "CrashSite:Area").onClick.Invoke();
-            Assert.That(_f.App.Router.Current, Is.InstanceOf<CityScreen>());
+
         }
 
         [Test]

@@ -61,7 +61,7 @@ namespace RogueStars.Client.Screens
                 _railShop = canSummon;
                 var tabs = new List<SideTabs.Tab> { new SideTabs.Tab("collection", "Collection", SideTabs.Icon("icon_aliens", "alien")) };
                 if (canSummon) tabs.Add(new SideTabs.Tab("shop", "Shop", SideTabs.Icon("icon_shop_portal", "portal")));
-                _rail = SideTabs.Build(BodyFrame, body, tabs, "collection", id => { if (id == "shop") App.Router.Push(new ShopScreen(GachaType.Alien)); }, _rail);
+                _rail = SideTabs.Build(Root, body, tabs, "collection", id => { if (id == "shop") App.Router.Push(new ShopScreen(GachaType.Alien)); }, _rail);
             }
             int slots = CitySystem.SquadSlots(State, Content);
             var aliens = Sorted();

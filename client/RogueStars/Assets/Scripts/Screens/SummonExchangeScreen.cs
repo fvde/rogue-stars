@@ -43,7 +43,7 @@ namespace RogueStars.Client.Screens
             foreach (var x in def.Exchange)
             {
                 var item = x;
-                var reward = SummonEventSystem.ExchangeReward(State, Content, item, ev.FeaturedId);
+                var reward = SummonEventSystem.ExchangeReward(State, Content, item, ev.FeaturedId, ev.Id);
                 int bought = SummonEventSystem.ExchangeBought(prog, item.Id);
                 bool soldOut = item.EventLimit > 0 && bought >= item.EventLimit;
                 bool afford = State.Wallet.Get(def.TokenCurrency) >= item.Price;
@@ -70,6 +70,8 @@ namespace RogueStars.Client.Screens
         private string ItemTitle(SummonExchangeItemDef item, Reward reward) =>
             reward.Kind == RewardKinds.HeroShards || (reward.Kind == RewardKinds.Currency && reward.Id.StartsWith("shards_"))
                 ? Fmt.CurrencyName(reward.Kind == RewardKinds.HeroShards ? Currencies.HeroShards(reward.Id) : reward.Id, Content)
-                : item.Name;
+                : reward.Kind == RewardKinds.Alien || reward.Kind == RewardKinds.Blueprint || reward.Kind == RewardKinds.Part
+                    ? "Mythic " + PullReveal.ItemName(reward, Content) // this event's pick, the same for every player
+                    : item.Name;
     }
 }

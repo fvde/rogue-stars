@@ -30,6 +30,10 @@ namespace RogueStars.Client.Editor
             ("shortcut_portal_map.png", "icon_portal_map", false),
             ("shortcut_gather.png", "icon_gather", false),
             ("shortcut_dark_side.png", "icon_dark_side", false),
+            // the owner's currency icons (2026-12-02 zip), bar-icon rule like the other currencies (icon_hangar_bolts: already picked, bar-icons2)
+            ("icon_arena_tickets.png", "icon_arena_tickets", true),
+            ("icon_burrow_keys.png", "icon_burrow_keys", true),
+            ("icon_invasion_attempts.png", "icon_invasion_attempts", true),
         };
 
         /// <summary>The import plan (whether the files exist is checked by the importer).</summary>

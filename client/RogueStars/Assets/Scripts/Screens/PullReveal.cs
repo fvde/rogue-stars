@@ -34,6 +34,8 @@ namespace RogueStars.Client.Screens
         public Action<RectTransform> Art;
         /// <summary>What the item is, for its tooltip (an alien's or a building's description), or empty.</summary>
         public string Info = "";
+        /// <summary>The reward itself: the card's face is then the one reward tile (RewardTiles.Tile); null = the drawn art.</summary>
+        public Reward Reward;
     }
 
     /// <summary>A button at the end of the reveal (Pull ×1 / ×10 again).</summary>
@@ -206,6 +208,7 @@ namespace RogueStars.Client.Screens
                     // a pull result is always shown (published odds); one without a use yet waits in the reward stash
                     Note = s != null && !RewardGate.HasUse(s, c, r, now) ? "kept for later" : "",
                     Info = InfoOf(r, c),
+                    Reward = r,
                 });
             }
             return list;
@@ -243,7 +246,7 @@ namespace RogueStars.Client.Screens
                 list.Add(new RevealItem
                 {
                     Kind = it.Kind, Id = it.Id, Tier = it.Tier, Featured = it.Featured, Name = SummonView.RewardName(r, c), Art = ArtFor(r),
-                    IsNew = badge == "NEW", Badge = badge == "NEW" ? "" : badge, Amount = SummonView.Amount(r),
+                    IsNew = badge == "NEW", Badge = badge == "NEW" ? "" : badge, Amount = SummonView.Amount(r), Reward = r,
                 });
             }
             return list;
@@ -260,6 +263,7 @@ namespace RogueStars.Client.Screens
                 {
                     Kind = r.Kind, Id = r.Id, Tier = TierOf(r, c), Name = ItemName(r, c), Art = ArtFor(r),
                     Amount = r.Kind == RewardKinds.Currency || r.Amount > 1 ? "×" + SummonView.Compact(r.Amount) : "",
+                    Reward = r,
                 });
             }
             return list;
@@ -436,7 +440,34 @@ namespace RogueStars.Client.Screens
             ring.sprite = UiShapes.Ring(6); ring.color = SummonKit.PlumLight; ring.raycastTarget = false;
             SummonKit.Place(ring, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(w * 0.45f, w * 0.45f));
 
-            // the front: rarity frame, art, name once, amount, badges, NEW ribbon
+            // the front: the one reward tile when the reward is known (owner playtest 2026-12-02: the same primitive wherever
+            // something is gained; a tap: its tooltip), its badge and NEW ribbon; else the drawn card
+            if (it.Reward != null)
+            {
+                var face = Ui.RoundPanel(root, new Color(0, 0, 0, 0), 24, "Front");
+                Ui.Stretch(face.rectTransform);
+                face.raycastTarget = false;
+                float side = Mathf.Min(w, h);
+                var tile = RewardTiles.Tile(face.transform, it.Reward, RogueStars.Client.App.AppBootstrap.Current?.Session?.Content, side);
+                tile.anchorMin = tile.anchorMax = tile.pivot = new Vector2(0.5f, 0.5f); tile.anchoredPosition = Vector2.zero;
+                float ks = w / PullReveal.CardW;
+                string tb = !string.IsNullOrEmpty(it.Badge) ? it.Badge : it.Featured ? "FEATURED" : "";
+                if (tb.Length > 0)
+                {
+                    var bb = Ui.RoundPanel(face.transform, it.Featured && string.IsNullOrEmpty(it.Badge) ? Theme.Hex(0x8A4CE0) : SummonKit.BadgeRed, 14, "Badge");
+                    SummonKit.Place(bb, new Vector2(0.5f, 0.5f), new Vector2(0, side / 2 + 4 * ks), new Vector2(side - 12, 30 * ks));
+                    var bt2 = SummonKit.Chunky(bb.transform, tb, (int)(18 * ks), Color.white, TextAnchor.MiddleCenter, "BadgeText");
+                    bt2.enableAutoSizing = true; bt2.fontSizeMin = 10; bt2.fontSizeMax = (int)(18 * ks);
+                    Ui.Stretch(bt2.rectTransform, 4, 0, 4, 0);
+                }
+                // the name once under the tile (the reveal is the one place it is read at a glance)
+                var nm = SummonKit.Chunky(face.transform, it.Name ?? "", (int)(21 * ks), Color.white, TextAnchor.UpperCenter, "Name");
+                SummonKit.Place(nm.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -side / 2 - 30 * ks), new Vector2(w, 48 * ks));
+                nm.enableAutoSizing = true; nm.fontSizeMin = 12; nm.fontSizeMax = (int)(21 * ks);
+                if (it.IsNew) NewRibbon(face.transform, ks);
+                face.gameObject.SetActive(false);
+                return root;
+            }
             var front = Ui.RoundPanel(root, Color.Lerp(color, SummonKit.Night, 0.3f), 24, "Front");
             Ui.Stretch(front.rectTransform);
             var look = KitRarity.Of((int)it.Tier);

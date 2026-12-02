@@ -170,7 +170,7 @@ namespace RogueStars.Client.Screens
             Session.Ads.Show(def.AdPlacementId, ad => { if (ad.Ok) Pull(type, 1, GachaPayment.Ad, bannerId, ad.Value); });
         }
 
-        /// <summary>A featured item on its tier's pedestal and aura, the art bobbing above the disc; side ones smaller, named.</summary>
+        /// <summary>A featured item on its tier's pedestal and aura, the art bobbing above the disc; side ones smaller; the tap tooltip names it.</summary>
         private void FeaturedStage(RectTransform hero, BannerFeature f, float x, float w, float bottom, string name, bool side)
         {
             var st = KitReveal.Pedestal(hero, (int)f.Tier, w, name);
@@ -183,12 +183,7 @@ namespace RogueStars.Client.Screens
             if (Application.isPlaying) UiBob.On(art.rectTransform, w * 0.02f, 2.4f);
             // tap a featured item: what it does (owner playtest 2026-12-02: "I want to know right away what I'm pulling for")
             ItemTip.Tappable(art.rectTransform, () => App.ModalLayer, f.Kind, f.Id, FeaturedName(f.Kind, f.Id), f.Tier, () => Content, () => State);
-            if (!side) return;
-            var label = KitLabel.Label(st.Root, FeaturedName(f.Kind, f.Id), 22, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "SideName", false);
-            // inside the card: up to two lines under the side pedestal (owner playtest 2026-12-02: long names ran off the card)
-            SummonKit.Place(label.rectTransform, new Vector2(0.5f, 0), new Vector2(0, -52), new Vector2(w + 20, 60));
-            label.textWrappingMode = TMPro.TextWrappingModes.Normal;
-            KitLabel.Fit(label, 14);
+            // no names on the stage (owner playtest 2026-12-02: "just remove the names, we have tooltips now")
         }
 
         /// <summary>The featured item's art: the alien, the building, the part's icon (any other reward: its icon).</summary>

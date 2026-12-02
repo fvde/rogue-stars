@@ -78,7 +78,7 @@ namespace RogueStars.Client.Screens
         protected override void Build(RectTransform body)
         {
             ShopRail.KeepClear(body);
-            _rail.Build(BodyFrame, _section, State, Content, Now, Select);
+            _rail.Build(Root, _section, State, Content, Now, Select);
             // the section's content is one part: it changes with commands (a new version), payments, ad rewards on their way
             // and the offers' clock; a refresh without any of these keeps it
             Part(body, "content", ContentKey(), BuildContent);

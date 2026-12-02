@@ -196,10 +196,10 @@ namespace RogueStars.Client.Tests
             Assert.That(FindNamed(root, "GainedSkills"), Is.Null, "no list of the run's skills (owner playtest)");
             Assert.That(Texts(root), Does.Not.Contain("Ember Strikes"));
             int tiles = 0;
-            foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (t.name == "Reward") tiles++;
+            foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith("Reward:")) tiles++;
             Assert.That(tiles, Is.EqualTo(2), "one tile per currency");
-            Assert.That(Texts(root), Does.Contain("x30"));
-            Assert.That(Texts(root), Does.Contain("x150"));
+            Assert.That(Texts(root), Does.Contain("| 30 |"), "the summed amount on the shared tile");
+            Assert.That(Texts(root), Does.Contain("| 150 |"));
             Assert.That(Texts(root), Does.Contain("Skills 2"), "the run's chips stay");
         }
 

@@ -26,18 +26,11 @@ namespace RogueStars.Client.Screens
             + "   " + (Fmt.Icon(ProgressionCurrencies.PartAwakenCores) is string aw ? State.Wallet.Get(ProgressionCurrencies.PartAwakenCores) + "/" + Content.PartsConfig.AwakenCost + " " + aw
                 : "Awaken Cores " + State.Wallet.Get(ProgressionCurrencies.PartAwakenCores) + "/" + Content.PartsConfig.AwakenCost);
 
-        private RectTransform _rail;
-        private int _railTab = -1;
+        protected override string ActiveMainTab => "worm"; // a page of the Worm tab
 
         protected override void Build(RectTransform body)
         {
-            // the tabs as the side rail (owner playtest 2026-12-02)
-            if (_rail == null || _railTab != Tab)
-            {
-                _railTab = Tab;
-                var tabs = new System.Collections.Generic.List<SideTabs.Tab> { new SideTabs.Tab("0", "Parts", SideTabs.Icon("icon_parts", "equip")), new SideTabs.Tab("1", "Runes", SideTabs.Icon("icon_runes", "skills")) };
-                _rail = SideTabs.Build(BodyFrame, body, tabs, Tab.ToString(), id => { Tab = int.Parse(id); Refresh(); }, _rail);
-            }
+            Part(body, "tabs", K(Tab), b => Ui.TabBar(b, Tabs, Tab, i => { Tab = i; Refresh(); }, 76));
             if (Tab == 1) { Runes(body); return; } // keyed parts inside (in-place updates)
             BuildInventory(body, "Parts");
         }

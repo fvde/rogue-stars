@@ -40,7 +40,7 @@ namespace RogueStars.Client.Screens
             };
             var tabs = new List<SideTabs.Tab>();
             for (int i = 0; i < Tabs.Length; i++) tabs.Add(new SideTabs.Tab(i.ToString(), Tabs[i], icons[i], dots[i]));
-            _rail = SideTabs.Build(BodyFrame, body, tabs, _tab.ToString(), id => { _tab = int.Parse(id); Rebuild(); }, _rail);
+            _rail = SideTabs.Build(Root, body, tabs, _tab.ToString(), id => { _tab = int.Parse(id); Rebuild(); }, _rail);
             // mockup 5: the tab's title on 01 banner_chapter
             KitMeta.TitleBanner(body, Kit3Art.Banners + "banner_chapter", RibbonTitles[_tab], 760, "TitleBanner", 50);
             Kit.Button(body, "Claim all completed", () => Run(new QuestClaimAll()), KitButtonColor.Positive);

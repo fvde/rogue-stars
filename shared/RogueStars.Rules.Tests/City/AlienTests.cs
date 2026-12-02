@@ -81,12 +81,32 @@ public class AlienTests
         Assert.DoesNotContain("level", e.Content.CurrencyUse(Currencies.Grain)!.Use, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Owner 2026-12-02: Mythic keeps 20 copies to 10★; lower rarities need more so each takes about as long.</summary>
+    [Fact]
+    public void ShardLadder_CopiesPerRarity_MythicUnchanged_WholeCopies()
+    {
+        var c = TestHelpers.Engine().Content.ShardStars;
+        Assert.Equal(c.StepCosts, c.AlienSteps(Rarity.Mythic));
+        Assert.Equal(c.StepCosts, c.BlueprintSteps(Rarity.Mythic));
+        var alien = new[] { 165, 110, 45, 30, 20 };
+        var bp = new[] { 730, 290, 200, 30, 20 };
+        for (int r = 0; r < 5; r++)
+        {
+            foreach (var (steps, copies) in new[] { (c.AlienSteps((Rarity)r), alien[r]), (c.BlueprintSteps((Rarity)r), bp[r]) })
+            {
+                Assert.Equal(copies * c.BatchShards, ShardStarConfig.TotalTo(steps, 10));
+                Assert.Equal(c.UnlockShards, steps[1]);
+                for (int i = 1; i <= 10; i++) Assert.True(steps[i] > 0 && steps[i] % c.BatchShards == 0, $"rarity {r} step {i} = {steps[i]}");
+            }
+        }
+    }
+
     [Fact]
     public void Stars_OneToTen_EveryStarIsItsOwnAbilityStep()
     {
         var e = TestHelpers.Engine();
         var s = TestHelpers.NewPlayer(e);
-        long total = (e.Content.ShardStars.TotalTo(10) - e.Content.ShardStars.UnlockShards) / e.Content.ShardStars.BatchShards; // 19 batches after the unlock
+        long total = (ShardStarConfig.TotalTo(AlienSystem.Steps(e.Content, "alien_frostmite"), 10) - e.Content.ShardStars.UnlockShards) / e.Content.ShardStars.BatchShards; // its rarity ladder after the unlock
         GrantAlien(e, s, "alien_frostmite", 1 + total);
         for (int star = 1; star <= 10; star++)
         {

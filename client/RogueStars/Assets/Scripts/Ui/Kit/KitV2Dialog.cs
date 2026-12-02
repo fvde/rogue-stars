@@ -344,6 +344,9 @@ namespace RogueStars.Client.UiKit
         {
             var root = Ui.Rect(parent, name);
             Ui.Size(root, size, size, 0, 0);
+            // its own size too, not only the layout's (owner playtest 2026-12-02: placed outside a layout it kept a new rect's
+            // 100 × 100 and its icon hung off the frame in the exchange and the event's ladder)
+            root.sizeDelta = new Vector2(size, size);
             bool ready = state == "ready", claimed = state == "claimed", locked = state == "locked";
             float k = size / 170f;
             if (ready)

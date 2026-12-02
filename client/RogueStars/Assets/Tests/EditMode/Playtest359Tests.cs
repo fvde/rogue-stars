@@ -120,7 +120,7 @@ namespace RogueStars.Client.Tests
             _f.App.Router.Current.Rebuild();
             var amounts = _f.App.Router.Current.Root.GetComponentsInChildren<TMP_Text>(true).Where(t => t.name == "Amount").Select(t => t.text).ToList();
             foreach (var r in RunResultScreen.Aggregate(sum.Granted).Where(r => r.Kind == RewardKinds.Currency))
-                Assert.That(amounts, Does.Contain("x" + Fmt.Num(r.Amount)), r.Id);
+                Assert.That(amounts, Does.Contain(Fmt.Num(r.Amount)), r.Id);
         }
 
         [Test]
@@ -132,7 +132,7 @@ namespace RogueStars.Client.Tests
             _f.Service.State.Run.LastSummary = sum;
             _f.App.Router.Push(new RunResultScreen());
             var root = _f.App.Router.Current.Root;
-            Assert.That(root.GetComponentsInChildren<Transform>(true).Count(t => t.name == "Reward"), Is.EqualTo(6));
+            Assert.That(root.GetComponentsInChildren<Transform>(true).Count(t => t.name.StartsWith("Reward:")), Is.EqualTo(6));
             Assert.That(FindNamed(root, "MoreRewards"), Is.Null, "every reward on the strip");
         }
     }

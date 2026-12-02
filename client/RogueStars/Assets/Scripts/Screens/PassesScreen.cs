@@ -118,7 +118,7 @@ namespace RogueStars.Client.Screens
         protected override void Build(RectTransform body)
         {
             ShopRail.KeepClear(body);
-            _rail.Build(BodyFrame, ShopRail.Passes, State, Content, Now, Select);
+            _rail.Build(Root, ShopRail.Passes, State, Content, Now, Select);
             BuildFooter();
             var gift = ShopSystem.DailyGift(Content);
             if (gift != null) Part(body, "gift", K(gift.Id, ShopSystem.CanClaimDailyGift(State, Content, Now)), DailyGiftCard);

@@ -52,6 +52,7 @@ namespace RogueStars.Client.UiKit
         {
             "icon_hp", "icon_exp", "icon_run_coin", "icon_diamond", "icon_ore", "icon_gear_cores", "icon_arena_medals", "icon_guild_marks",
             "icon_schematics", "icon_crates", "icon_star_sigils", "icon_awaken_cores", "icon_fuel", StaminaIcon, "icon_power", "icon_atk", "icon_def",
+            "icon_hangar_bolts", "icon_arena_tickets", "icon_burrow_keys", "icon_invasion_attempts",
         };
 
         /// <summary>True for a sprite of the normalised bar icon set (the kit sprite loaded by its id).</summary>

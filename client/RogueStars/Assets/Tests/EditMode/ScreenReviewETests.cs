@@ -123,7 +123,7 @@ namespace RogueStars.Client.Tests
                 for (int i = 0; i < 400 && !player.Finished; i++) player.Advance(0.05f);
                 Assert.That(player.Finished, Is.True);
                 var part = player.Cards.Single(c => c.name.StartsWith("Card:part"));
-                Assert.That(part.Find("Front").GetComponent<Image>().sprite.name, Does.StartWith("product_frame"), "the rarity's product frame");
+                Assert.That(part.Find("Front").Cast<Transform>().Any(t => t.name.StartsWith("Reward:" + RewardKinds.Part)), Is.True, "the shared reward tile");
                 Assert.That(modal.Root.transform.Find("Celebrate"), Is.Not.Null, "a Legendary: burst, stars and confetti");
                 Assert.That(modal.Root.transform.Find("TitleBanner"), Is.Not.Null);
             }

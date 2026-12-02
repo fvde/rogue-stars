@@ -557,4 +557,21 @@ public class SummonEventTests
         Assert.Equal(SummonEventSystem.Luck(s, Mount), SummonEventSystem.Luck(c, Mount));
         Assert.Equal(s.Summons.Events[Hero].Baseline.Count, c.Summons.Events[Hero].Baseline.Count);
     }
+
+    /// <summary>Owner 2026-12-02: one random Mythic alien / blueprint / part per event, the same for every participant.</summary>
+    [Fact]
+    public void Exchange_RandomMythic_IsOnePickPerEvent_SameForEveryone()
+    {
+        var c = TestHelpers.Engine().Content;
+        foreach (var kind in new[] { RewardKinds.Alien, RewardKinds.Blueprint, RewardKinds.Part })
+        {
+            var r = new Reward(kind, "*", 1, (int)Rarity.Mythic);
+            var a = SummonEventSystem.EventPick(c, r, "hero@12");
+            Assert.NotEqual("*", a.Id);
+            Assert.Equal(a.Id, SummonEventSystem.EventPick(c, r, "hero@12").Id);
+            if (kind == RewardKinds.Alien) Assert.Equal(Rarity.Mythic, c.AlienType(a.Id)!.Rarity);
+            if (kind == RewardKinds.Blueprint) Assert.Equal(Rarity.Mythic, c.Blueprint(a.Id)!.Rarity);
+            if (kind == RewardKinds.Part) { Assert.Equal((int)PartRarity.Mythic, a.Rarity); Assert.Equal(PartRarity.Mythic, c.PartsConfig.Defs[a.Id].Rarity); }
+        }
+    }
 }

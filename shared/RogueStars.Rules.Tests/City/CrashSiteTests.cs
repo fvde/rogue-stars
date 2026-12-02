@@ -95,7 +95,7 @@ public class CrashSiteTests
 
         // camp mode: the pod cannot be upgraded or starred before the City
         s.Wallet.Add(Currencies.Biomass, 100_000);
-        s.Wallet.Add(Currencies.BlueprintShards(ContentDb.LaunchPodId), 1000);
+        s.Wallet.Add(Currencies.BlueprintShards(ContentDb.LaunchPodId), 100_000);
         Assert.Equal("feature locked", Fail(e, ref s, new CityUpgrade { Uid = pod.Uid }, t + 5));
         Assert.Equal("feature locked", Fail(e, ref s, new BlueprintStarUp { BlueprintId = ContentDb.LaunchPodId }, t + 6));
         Assert.Equal("feature locked", Fail(e, ref s, new CityDig { PatchId = "patch_a" }, t + 7));
@@ -141,7 +141,7 @@ public class CrashSiteTests
         Ok(e, ref s, new CityUpgrade { Uid = pod2.Uid }, t2);
         Ok(e, ref s, new LobbyPopupShown { PopupId = "up" }, t2 + D);
         Assert.Equal(2, CitySystem.LaunchPod(s)!.Level);
-        s.Wallet.Add(Currencies.BlueprintShards(ContentDb.LaunchPodId), 1000);
+        s.Wallet.Add(Currencies.BlueprintShards(ContentDb.LaunchPodId), 100_000);
         Ok(e, ref s, new BlueprintStarUp { BlueprintId = ContentDb.LaunchPodId }, t2 + D + 1);
         Assert.Equal(2, CitySystem.Owned(s, ContentDb.LaunchPodId)!.Stars);
         Ok(e, ref s, new CityStore { Uid = pod2.Uid }, t2 + D + 2);

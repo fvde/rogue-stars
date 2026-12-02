@@ -252,7 +252,7 @@ namespace RogueStars.Client.Tests
             Assert.That(FindNamed(root, "Rolls").GetComponent<TMP_Text>().text, Is.EqualTo("30 Rolls"));
             Assert.That(FindNamed(root, "Longest").GetComponent<TMP_Text>().text, Does.Contain("34 Rolls"));
             Assert.That(FindNamed(root, "RewardStrip"), Is.Not.Null);
-            Assert.That(FindNamed(root, "Reward"), Is.Not.Null);
+            Assert.That(root.GetComponentsInChildren<Transform>(true).Any(t => t.name.StartsWith("Reward:")), Is.True, "the shared reward tile");
             Assert.That(Btn(root, "Button:Portals"), Is.Not.Null, "Continue");
             S.Run.LastSummary.Won = false;
             _f.App.Router.Pop();

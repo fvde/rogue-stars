@@ -166,10 +166,11 @@ public class ShardReactorTests
     public void ExcessShards_AreWhatIsLeftAfter10Stars()
     {
         var e = TestHelpers.Engine(); var s = Rich(e); var c = e.Content;
-        GrantAlien(e, s, "alien_blorp");               // 1★: 950 more to 10★
-        s.Wallet.Add(Currencies.AlienShards("alien_blorp"), 1000);
+        GrantAlien(e, s, "alien_blorp");               // 1★: the rest of its rarity ladder to 10★
+        long rest = c.ShardStars.Remaining(AlienSystem.Steps(c, "alien_blorp"), 1);
+        s.Wallet.Add(Currencies.AlienShards("alien_blorp"), rest + 50);
         Assert.Equal(50, ShardReactorSystem.ExcessShards(s, c, ReactorKind.Alien, "alien_blorp"));
         AlienSystem.Owned(s, "alien_blorp")!.Stars = 10;
-        Assert.Equal(1000, ShardReactorSystem.ExcessShards(s, c, ReactorKind.Alien, "alien_blorp"));
+        Assert.Equal(rest + 50, ShardReactorSystem.ExcessShards(s, c, ReactorKind.Alien, "alien_blorp"));
     }
 }

@@ -22,23 +22,40 @@ namespace RogueStars.Client.Screens
         /// <summary>Kit icon by id (the owner's set), else a kit v3 icon of that name.</summary>
         public static Sprite Icon(string kitId, string kit3 = null) => KitArt.Get(kitId) ?? (kit3 != null ? Kit3Art.Get(Kit3Art.Icons + kit3) : null);
 
-        /// <summary>Builds the rail (replacing <paramref name="old"/>) with <paramref name="active"/> raised; a tap calls <paramref name="select"/>. Returns the rail.</summary>
-        public static RectTransform Build(RectTransform frame, RectTransform body, IList<Tab> tabs, string active, Action<string> select, RectTransform old)
+        /// <summary>Builds the tabs' rail on the screen (replacing <paramref name="old"/>) with <paramref name="active"/> raised; a tap calls <paramref name="select"/>.</summary>
+        public static RectTransform Build(RectTransform screenRoot, RectTransform body, IList<Tab> tabs, string active, Action<string> select, RectTransform old)
         {
-            if (old != null) Ui.DestroyGo(old.gameObject);
             var entries = new List<KitV2.RailEntry>();
             foreach (var t in tabs)
             {
                 string id = t.Id;
                 entries.Add(new KitV2.RailEntry { Name = "SideTab:" + t.Id, Label = t.Label, Icon = t.Icon, Badge = t.Badge, Active = t.Id == active, OnClick = () => select(id) });
             }
-            var holder = Ui.Rect(frame, "SideTabs");
-            holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(0, 1);
+            return ScreenRail.Place(screenRoot, "SideTabs", entries, true, old, body);
+        }
+    }
+
+    /// <summary>
+    /// THE side rail of a screen (owner playtest 2026-12-02: "a singular UI primitive"): the kit side rail, always the same size and
+    /// the same place, <see cref="Margin"/> in from the screen's left or right edge and <see cref="Top"/> under the top bar, on the
+    /// screen's root (never inside its scroll body or a scaled design). A left rail keeps the body clear (<see cref="ShopRail.KeepClear"/>).
+    /// Every screen with a rail goes through here: the Shop, the City's menus and modes, the events, every tabbed screen.
+    /// </summary>
+    public static class ScreenRail
+    {
+        public const float Margin = 16, Top = 24;
+
+        public static RectTransform Place(RectTransform screenRoot, string name, IList<KitV2.RailEntry> entries, bool left, RectTransform old, RectTransform body = null, string railName = "Rail")
+        {
+            if (old != null) Ui.DestroyGo(old.gameObject);
+            if (entries == null || entries.Count == 0) return null;
+            var holder = Ui.Rect(screenRoot, name);
+            holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(left ? 0 : 1, 1);
             holder.sizeDelta = new Vector2(KitV2.RailWidth, KitV2.RailHeight(entries));
-            holder.anchoredPosition = new Vector2(12, -16);
-            KitV2.SideRail(holder, "Rail", 0, 0, entries, null);
+            holder.anchoredPosition = new Vector2(left ? Margin : -Margin, -Top);
+            KitV2.SideRail(holder, railName, 0, 0, entries, null);
             holder.SetAsLastSibling();
-            ShopRail.KeepClear(body);
+            if (left && body != null) ShopRail.KeepClear(body);
             return holder;
         }
     }

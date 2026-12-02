@@ -485,7 +485,7 @@ namespace RogueStars.Rules.Systems
             ProgressionUtil.Spend(s, def.TokenCurrency, item.Price);
             p.ExchangeBuys[item.Id] = ExchangeBought(p, item.Id) + 1;
             s.Count("summon_exchange_buys");
-            ctx.Grant(ExchangeReward(s, ctx.Content, item, p.FeaturedId));
+            ctx.Grant(ExchangeReward(s, ctx.Content, item, p.FeaturedId, p.EventId));
             return CommandResult.Success();
         }
 
@@ -493,13 +493,33 @@ namespace RogueStars.Rules.Systems
         /// What an exchange item gives now: the featured placeholder resolved; a general resource (<see cref="SummonExchangeItemDef.Scales"/>)
         /// grown with the highest main level cleared (×<see cref="ContentDb.PatrolScale"/>, rounded to 5).
         /// </summary>
-        public static Reward ExchangeReward(GameState s, ContentDb c, SummonExchangeItemDef item, string featuredId)
+        public static Reward ExchangeReward(GameState s, ContentDb c, SummonExchangeItemDef item, string featuredId, string eventId)
         {
             var r = Resolve(item.Reward, featuredId);
+            if (RewardWildcard.IsWildcard(r)) return EventPick(c, r, eventId);
             if (!item.Scales) return r;
             double k = Math.Max(1, c.PatrolScale(Math.Max(1, s.Counter(Requirements.MainLevelCounter))));
             long amount = (long)Math.Max(r.Amount, Math.Round(r.Amount * k / 5) * 5);
             return new Reward(r.Kind, r.Id, amount, r.Rarity);
+        }
+
+        /// <summary>
+        /// The event's random item (owner 2026-12-02: "roll a random one PER event ... available to ALL event participants"):
+        /// seeded by the event id + kind (FNV-1a), so the server and every client show and grant the same alien / blueprint / part.
+        /// </summary>
+        public static Reward EventPick(ContentDb c, Reward r, string eventId)
+        {
+            ulong h = 14695981039346656037UL;
+            foreach (char ch in (eventId ?? "") + "|" + r.Kind) { h ^= ch; h *= 1099511628211UL; }
+            var rng = Rng.FromSeed(unchecked((long)h));
+            if (r.Kind == RewardKinds.Alien) return new Reward(r.Kind, RewardWildcard.Pick(rng, c.AlienTypes, d => (int)d.Rarity, r.Rarity), r.Amount, r.Rarity);
+            if (r.Kind == RewardKinds.Blueprint) return new Reward(r.Kind, RewardWildcard.Pick(rng, c.Blueprints, d => (int)d.Rarity, r.Rarity), r.Amount, r.Rarity);
+            if (r.Kind == RewardKinds.Part)
+            {
+                int rarity = RewardWildcard.PartRarityForTier(r.Rarity);
+                return new Reward(r.Kind, RewardWildcard.Pick(rng, c.PartsConfig.Defs, d => (int)d.Rarity, Math.Min(rarity, (int)PartRarity.Mythic)), r.Amount, rarity);
+            }
+            return r;
         }
 
         private static void ClaimPassDay(CommandContext ctx, SummonEventTypeDef def, SummonEventProgress p, int day, bool premium)

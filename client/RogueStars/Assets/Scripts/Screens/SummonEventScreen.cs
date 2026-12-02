@@ -64,14 +64,7 @@ namespace RogueStars.Client.Screens
                 new KitV2.RailEntry { Name = "Side:pass", Label = "Pass", Icon = SummonArt.Icon("pass"), Badge = SummonView.PassBadge(State, Content, Type, Now) > 0, OnClick = () => App.Router.Push(new SummonPassScreen(Type)) },
                 new KitV2.RailEntry { Name = "Side:tasks", Label = "Tasks", Icon = SummonArt.Icon("tasks"), Badge = SummonView.TaskBadge(State, Content, Type, Now) > 0, OnClick = () => TasksSheet() },
             };
-            if (_rail != null) Ui.DestroyGo(_rail.gameObject);
-            var holder = Ui.Rect(BodyFrame, "SideRail");
-            holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(0, 1);
-            holder.sizeDelta = new Vector2(KitV2.RailWidth, KitV2.RailHeight(entries));
-            holder.anchoredPosition = new Vector2(12, -16);
-            KitV2.SideRail(holder, "Rail", 0, 0, entries, null);
-            holder.SetAsLastSibling();
-            _rail = holder;
+            _rail = ScreenRail.Place(Root, "SideRail", entries, true, _rail); // the one rail primitive
         }
 
         private string Owned(string id) => OwnedLine(id);

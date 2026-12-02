@@ -223,7 +223,10 @@ namespace RogueStars.Rules.Systems
         }
 
         /// <summary>Shards needed for the next star (the shared table, ContentDb.ShardStars), or 0 at max.</summary>
-        public static long StarCost(ContentDb content, OwnedBlueprint b) => b.Stars >= MaxStars ? 0 : Math.Max(0, content.ShardStars.NextCost(b.Stars));
+        public static long StarCost(ContentDb content, OwnedBlueprint b) => b.Stars >= MaxStars ? 0 : Math.Max(0, content.ShardStars.NextCost(Steps(content, b.Id), b.Stars));
+
+        /// <summary>The blueprint's star ladder (by rarity, ContentDb.ShardStars.BlueprintCopies).</summary>
+        public static long[] Steps(ContentDb content, string blueprintId) => content.ShardStars.BlueprintSteps(content.Blueprint(blueprintId)?.Rarity ?? Rarity.Mythic);
 
         // ---- boons ------------------------------------------------------------------------------------
 

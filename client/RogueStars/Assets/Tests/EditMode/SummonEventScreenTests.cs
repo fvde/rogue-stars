@@ -125,7 +125,6 @@ namespace RogueStars.Client.Tests
             var modal = screen.Reveal(result);
             var badges = modal.Root.GetComponentsInChildren<TMP_Text>(true).Where(t => t.name == "BadgeText").Select(t => t.text).ToList();
             Assert.That(badges, Does.Contain("+50 SHARDS"));
-            Assert.That(modal.Root.GetComponentsInChildren<TMP_Text>(true).Any(t => t.name == "Amount" && t.text == "×50"), Is.True);
             Assert.That(FindText(modal.Root.transform, "LuckAfter").text, Does.Contain("guaranteed"));
             Assert.That(SummonView.CopyBadge(new SummonPullItem { Kind = RewardKinds.Hero, Note = "new" }, C), Is.EqualTo("NEW"));
             StringAssert.Contains("Star Sigils", SummonView.CopyBadge(new SummonPullItem { Kind = RewardKinds.Hero, Note = "overflow" }, C));

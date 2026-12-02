@@ -305,6 +305,7 @@ namespace RogueStars.Client.UiKit
             { Currencies.BlueprintTokens, "icon_schematics" }, { Currencies.PartTokens, "icon_crates" }, { Currencies.HeroTickets, "icon_crests" },
             { Currencies.MountTickets, "icon_saddles" }, { Currencies.HeroSigils, "icon_star_sigils" }, { Currencies.MountBolts, "icon_hangar_bolts" },
             { RogueStars.Rules.Systems.ProgressionCurrencies.PartAwakenCores, "icon_awaken_cores" }, { Currencies.Fuel, "icon_fuel" },
+            { Currencies.ArenaTickets, "icon_arena_tickets" }, { Currencies.BurrowKeys, "icon_burrow_keys" }, { Currencies.InvasionAttempts, "icon_invasion_attempts" },
         };
 
         /// <summary>
@@ -340,11 +341,14 @@ namespace RogueStars.Client.UiKit
             var img = ir.gameObject.AddComponent<Image>();
             img.sprite = icon != null && !KitArt.IsBarIcon(icon) ? KitArt.Opaque(icon) : icon; img.preserveAspect = true; img.raycastTarget = false;
             float tx = h * 1.02f, tw = w - tx - h * 0.22f;
-            var t = Text(pill, amount, tx, timer ? h * 0.06f : h * 0.12f, tw, timer ? h * 0.58f : h * 0.76f, h * 0.56f, Color.white, TextAnchor.MiddleCenter, "Amount");
+            // the number always uses the whole pill (owner playtest 2026-12-02: the stamina number sat small in the top half)
+            var t = Text(pill, amount, tx, h * 0.12f, tw, h * 0.76f, h * 0.56f, Color.white, TextAnchor.MiddleCenter, "Amount");
             KitFit.On(t, 20);
             if (timer)
             {
-                var tt = Text(pill, "", tx, h * 0.62f, tw, h * 0.32f, h * 0.27f, new Color32(0xC9, 0xCF, 0xF5, 255), TextAnchor.MiddleCenter, "Timer", false);
+                // a regen countdown: a small chip on the pill's lower edge, shown only while it runs (the caller hides "TimerChip")
+                var chip = Box(pill, "timer_chip", tx + tw / 2 - 52, h * 0.74f, 104, h * 0.34f, Ink, h * 0.17f, 0, null, null, "TimerChip").rectTransform;
+                var tt = Text(chip, "", 0, 0, 104, h * 0.34f, h * 0.26f, Color.white, TextAnchor.MiddleCenter, "Timer", false);
                 KitFit.On(tt, 12);
             }
             Tap(pill, onTap);

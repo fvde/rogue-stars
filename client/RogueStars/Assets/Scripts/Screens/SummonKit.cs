@@ -113,6 +113,7 @@ namespace RogueStars.Client.Screens
             // tooltip), the caption under it
             var root = Ui.Rect(parent, "Reward:" + (r?.Kind ?? "") + ":" + (r?.Id ?? ""));
             Ui.Size(root, size, size + (caption != null ? 40 : 0), 0, 0);
+            root.sizeDelta = new Vector2(size, size + (caption != null ? 40 : 0));
             var c = AppBootstrap.Current?.Session?.Content;
             if (r != null)
             {

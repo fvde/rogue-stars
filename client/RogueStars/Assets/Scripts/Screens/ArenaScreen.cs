@@ -66,7 +66,7 @@ namespace RogueStars.Client.Screens
                 new SideTabs.Tab("1", "Ranking", SideTabs.Icon("icon_leaderboard", "leaderboard")),
                 new SideTabs.Tab("2", "Medals", SideTabs.Icon("icon_arena_medals", "shop")),
             };
-            _rail = SideTabs.Build(BodyFrame, body, tabs, _tab.ToString(), id => { _tab = int.Parse(id); Rebuild(); }, _rail);
+            _rail = SideTabs.Build(Root, body, tabs, _tab.ToString(), id => { _tab = int.Parse(id); Rebuild(); }, _rail);
             if (_tab == 2) { MedalShop(body); return; }
             if (_error != null) Ui.Label(body, Fmt.Humanize(_error), Theme.FontSmall, Theme.Bad);
             if (_tab == 0) Opponents(body); else Board(body);

@@ -285,29 +285,12 @@ namespace RogueStars.Client.Screens
         /// </summary>
         private void RewardTile(RectTransform frame, float s, float x, float y, float size, Reward r, double mult = 1, double from = 0, float delay = -1)
         {
-            var stage = KitReveal.Pedestal(frame, KitReveal.RarityOf(r), size * s, "Reward");
-            var edge = stage.Root;
-            RunScenes.At(edge, s, x, y, size, size * 1.2f);
-            var orb = Ui.Panel(stage.Slot, Color.white, "Icon");
-            orb.raycastTarget = false;
-            // R1: one icon per currency everywhere (the gem for Diamonds), the same as the top bar
-            orb.sprite = r.Kind == RewardKinds.Currency ? SummonArt.CurrencyIcon(r.Id) : r.Kind == RewardKinds.Part ? PartArt.Icon(r.Id) ?? HudArt.Icon("sword") : ScreenArt.Icon("blessing");
-            orb.color = Color.white;
-            orb.preserveAspect = true;
-            Ui.Stretch(orb.rectTransform, size * 0.06f * s, size * 0.04f * s, size * 0.06f * s, size * 0.04f * s);
-            if (r.Kind == RewardKinds.Part) PartArt.CentreIn(orb, r.Id);
-            if (Application.isPlaying) UiBob.On(orb.rectTransform, 5 * s, 2.2f);
-            var a = SliceKit.Chunky(edge, "x" + Fmt.Num(r.Amount), (int)(42 * s * Mathf.Min(1, size / 190f)), Color.white, TextAnchor.MiddleCenter, "Amount");
-            a.rectTransform.anchorMin = new Vector2(0, 0.1f); a.rectTransform.anchorMax = new Vector2(1, 0.34f);
-            a.rectTransform.offsetMin = a.rectTransform.offsetMax = Vector2.zero;
-            a.enableAutoSizing = true; a.fontSizeMax = a.fontSize; a.fontSizeMin = (int)(24 * s);
-            // the caption is only the name (R1: the amount was shown twice); #42: two lines, never below 20 px at 1080
-            string caption = r.Kind == RewardKinds.Currency ? Fmt.CurrencyName(r.Id, Content) : Fmt.Reward(new Reward(r.Kind, r.Id, 1, r.Rarity), Content);
-            var name = SliceKit.Chunky(frame, caption, (int)(26 * s), new Color(1, 1, 1, 0.9f), TextAnchor.UpperCenter, "RewardName");
-            RunScenes.At(name.rectTransform, s, x, y + size * 0.6f + 30, size + 20, 60);
-            name.textWrappingMode = TextWrappingModes.Normal; name.overflowMode = TextOverflowModes.Truncate;
-            name.enableAutoSizing = true; name.fontSizeMax = name.fontSize; name.fontSizeMin = Mathf.Max(1, (int)(20 * s));
-            name.lineSpacing = -15f;
+            // the one reward tile (owner playtest 2026-12-02: the same primitive wherever something is gained; a tap: its tooltip)
+            var edge = RewardTiles.Tile(frame, r, Content, size * s);
+            RunScenes.At(edge, s, x, y, size, size);
+            var le = edge.GetComponent<LayoutElement>(); if (le != null) le.ignoreLayout = true;
+            var at = edge.Find("Amount");
+            var a = at != null ? at.GetComponent<TMP_Text>() : Kit.Title(edge, "", Mathf.RoundToInt(size * s * 0.24f), Color.white, TextAnchor.LowerRight, "Amount");
             if (mult <= 1.0001) return;
             // the multiplier badge on the tile's corner (the shop's red sticker burst)
             var badge = Ui.Panel(edge, new Color32(0xE0, 0x4A, 0x5A, 255), "MultBadge");
@@ -322,7 +305,7 @@ namespace RogueStars.Client.Screens
             // count up from the amount before the multiplier, then the tile and the badge pop
             badge.gameObject.SetActive(false);
             double to = r.Amount;
-            a.text = "x" + Fmt.Num(from);
+            a.text = Fmt.Num(from);
             var tileRt = edge;
             var seq = UiSequence.On(edge.gameObject);
             seq.Wait(delay);
@@ -330,13 +313,13 @@ namespace RogueStars.Client.Screens
             seq.Then(0.8f, k =>
             {
                 float e = 1 - (1 - k) * (1 - k);
-                a.text = "x" + Fmt.Num(from + (to - from) * e);
+                a.text = Fmt.Num(from + (to - from) * e);
                 a.rectTransform.localScale = Vector3.one * (1 + 0.12f * Mathf.Sin(k * Mathf.PI * 6) * (1 - k));
             }, () =>
             {
-                a.text = "x" + Fmt.Num(to);
+                a.text = Fmt.Num(to);
                 a.rectTransform.localScale = Vector3.one;
-                KitReveal.Flash(stage.Slot, Kit3Art.Rewards + "upgrade_effect", 1.6f, "UpgradeFx");
+                KitReveal.Flash(edge, Kit3Art.Rewards + "upgrade_effect", 1.6f, "UpgradeFx");
                 UiTweens.Play(tileRt.gameObject, "pop", 0.3f, k => tileRt.localScale = Vector3.one * (1 + 0.18f * Mathf.Sin(k * Mathf.PI)), () => tileRt.localScale = Vector3.one);
             });
         }

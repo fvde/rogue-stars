@@ -84,14 +84,7 @@ namespace RogueStars.Client.Screens
                 entries.Add(new KitV2.RailEntry { Name = "Shop:" + sec, Label = Label(sec), Icon = Icon(sec), Badge = badge, Active = sec == active, OnClick = () => select(id) });
             }
             if (_rail != null && _key == key.ToString()) { _rail.SetAsLastSibling(); return; }
-            if (_rail != null) Ui.DestroyGo(_rail.gameObject);
-            var holder = Ui.Rect(frame, "ShopRail");
-            holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(0, 1);
-            holder.sizeDelta = new Vector2(KitV2.RailWidth, KitV2.RailHeight(entries));
-            holder.anchoredPosition = new Vector2(12, -16);
-            KitV2.SideRail(holder, "Rail", 0, 0, entries, null);
-            holder.SetAsLastSibling();
-            _rail = holder;
+            _rail = ScreenRail.Place(frame, "ShopRail", entries, true, _rail); // the one rail primitive (frame: the screen's root)
             _key = key.ToString();
         }
 

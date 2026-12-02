@@ -144,7 +144,7 @@ namespace RogueStars.Client.Tests
             var all = cards[2].GetComponentsInChildren<TMP_Text>(true).Select(t => t.text).ToList();
             Assert.That(all.Count(t => t.Contains(part.Name)), Is.EqualTo(1));
             Assert.That(all.Any(t => t.Contains("Common")), Is.False);
-            Assert.That(cards[2].Find("Front/ArtBox/PartSprite"), Is.Not.Null, "the part's icon (Art/Parts/<id>)");
+            Assert.That(cards[2].Find("Front/Reward:" + RewardKinds.Part + ":" + part.Id), Is.Not.Null, "the shared reward tile (the part's icon)");
             Assert.That(cards[2].Find("Front/ArtBox/Glyph"), Is.Null);
 
             Assert.That(modal.Root.GetComponentsInChildren<Button>(true).Any(b => b.name == "Again:1"), Is.True);
@@ -224,7 +224,7 @@ namespace RogueStars.Client.Tests
             Assert.That(RevealOpen("RunReveal"), Is.True);
             var cards = screen.Reveal.Body.Cast<Transform>().Where(t => t.name.StartsWith("Card:")).ToList();
             Assert.That(cards.Count, Is.EqualTo(2), "every reward of the run on a card");
-            Assert.That(screen.Root.GetComponentsInChildren<Transform>(true).Count(t => t.name == "Reward"), Is.EqualTo(2), "the strip stays under it");
+            Assert.That(screen.Root.GetComponentsInChildren<Transform>(true).Count(t => t.name.StartsWith("Reward:")), Is.EqualTo(2), "the strip stays under it");
             screen.Reveal.Close();
             screen.Rebuild();
             Assert.That(RevealOpen("RunReveal"), Is.False, "a rebuild does not replay it");
@@ -241,7 +241,7 @@ namespace RogueStars.Client.Tests
             _f.App.Router.Push(screen);
             Assert.That(screen.Reveal, Is.Null);
             Assert.That(_f.App.ModalLayer.GetComponentsInChildren<PullRevealPlayer>(true), Is.Empty);
-            Assert.That(screen.Root.GetComponentsInChildren<Transform>(true).Count(t => t.name == "Reward"), Is.EqualTo(2));
+            Assert.That(screen.Root.GetComponentsInChildren<Transform>(true).Count(t => t.name.StartsWith("Reward:")), Is.EqualTo(2));
         }
 
         [Test]

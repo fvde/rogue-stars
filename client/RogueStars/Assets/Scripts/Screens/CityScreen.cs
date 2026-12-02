@@ -520,11 +520,8 @@ namespace RogueStars.Client.Screens
         private void SideRail(List<KitV2.RailEntry> entries, string name, bool left)
         {
             if (entries.Count == 0) return;
-            var holder = Ui.Rect(_overlay, name);
-            holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(left ? 0 : 1, 1);
-            holder.sizeDelta = new Vector2(KitV2.RailWidth, KitV2.RailHeight(entries));
-            holder.anchoredPosition = new Vector2(left ? 16 : -16, -24); // no stats bar above them any more
-            KitV2.SideRail(holder, "Entries", 0, 0, entries, null); // not "Rail": that is the edit mode's build rail
+            // the one rail primitive; "Entries" (not "Rail": that is the edit mode's build rail)
+            ScreenRail.Place(_overlay, name, entries, left, null, null, "Entries");
         }
 
         /// <summary>A production building's store is full (the Production entry's red "!").</summary>

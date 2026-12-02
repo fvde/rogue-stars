@@ -418,9 +418,12 @@ namespace RogueStars.Client.App
                 _live.Add(new KeyValuePair<TMP_Text, Func<string>>(amount, () => ChipText(id)));
                 if (regen)
                 {
-                    var timer = pill.Find("Timer").GetComponent<TMP_Text>();
+                    var chip = pill.Find("TimerChip").gameObject;
+                    var timer = chip.transform.Find("Timer").GetComponent<TMP_Text>();
                     timer.name = "Timer:" + id;
-                    _live.Add(new KeyValuePair<TMP_Text, Func<string>>(timer, () => RegenTimer(id)));
+                    // the chip only while the countdown runs (full stamina: just the number)
+                    _live.Add(new KeyValuePair<TMP_Text, Func<string>>(timer, () => { string v = RegenTimer(id); if (chip.activeSelf != (v.Length > 0)) chip.SetActive(v.Length > 0); return v; }));
+                    chip.SetActive(RegenTimer(id).Length > 0);
                 }
             }
         }
