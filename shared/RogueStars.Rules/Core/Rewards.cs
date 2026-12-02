@@ -59,7 +59,7 @@ namespace RogueStars.Rules.Core
             if (!_granters.TryGetValue(reward.Kind, out var g)) throw new InvalidOperationException("No granter for reward kind " + reward.Kind);
             if (!RogueStars.Rules.Systems.RewardGate.Admit(ctx, reward)) return false;
             g(ctx, reward);
-            ctx.Emit("reward", reward.Kind, reward.Id, reward.Amount.ToString());
+            ctx.Emit("reward", reward.Kind, reward.Id, reward.Amount.ToString(), reward.Rarity.ToString());
             return true;
         }
 

@@ -707,7 +707,11 @@ namespace RogueStars.Rules.Systems
             if (RewardWildcard.IsWildcard(r))
             {
                 for (long i = 0; i < r.Amount; i++)
-                    GrantBlueprint(ctx, new Reward(r.Kind, RewardWildcard.Pick(ctx.Rng, ctx.Content.Blueprints, d => (int)d.Rarity, r.Rarity), 1, r.Rarity));
+                {
+                    var rolled = new Reward(r.Kind, RewardWildcard.Pick(ctx.Rng, ctx.Content.Blueprints, d => (int)d.Rarity, r.Rarity), 1, r.Rarity);
+                    GrantBlueprint(ctx, rolled);
+                    RewardWildcard.Rolled(ctx, rolled);
+                }
                 return;
             }
             var def = ctx.Content.Blueprint(r.Id);

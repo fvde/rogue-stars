@@ -45,7 +45,4 @@ namespace RogueStars.Rules.Systems
     [Serializable]
     public sealed class PassesClaimAll : GameCommand { }
 
-    /// <summary>Claim a reached step of an owned fund.</summary>
-    [Serializable]
-    public sealed class FundClaim : GameCommand { public string FundId; public int Step; }
 }

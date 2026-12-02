@@ -83,3 +83,63 @@ namespace RogueStars.Client.Screens
         private static string Cap(string t) => string.IsNullOrEmpty(t) ? t : char.ToUpperInvariant(t[0]) + t.Substring(1) + ".";
     }
 }
+
+namespace RogueStars.Client.Screens
+{
+    using System.Collections.Generic;
+    using RogueStars.Client.App;
+    using RogueStars.Client.UiKit;
+    using RogueStars.Rules.Content;
+    using RogueStars.Rules.Core;
+    using UnityEngine;
+    using UnityEngine.UI;
+
+    /// <summary>
+    /// The item tooltip anywhere (Shop banners' featured items, reward boxes, the reveal): <see cref="ItemInfo"/>'s panels in
+    /// <see cref="KitV2.InfoTooltip"/> above <paramref name="anchor"/> (below when there is no room), inside the screen; a tap
+    /// anywhere closes it.
+    /// </summary>
+    public static class ItemTip
+    {
+        public const string LayerName = "ItemTip";
+
+        public static RectTransform Show(Transform layer, RectTransform anchor, string kind, string id, string name, Rarity tier, ContentDb c, GameState s, string fallback = null)
+        {
+            Hide(layer);
+            var sections = new List<(string, string)>();
+            foreach (var sec in ItemInfo.Of(kind, id, c, s)) sections.Add((sec.Heading, sec.Body));
+            if (sections.Count == 0 && !string.IsNullOrEmpty(fallback)) sections.Add(("What it is", fallback));
+            var hit = Ui.Panel(layer, new Color(0, 0, 0, 0.001f), LayerName);
+            Ui.Stretch(hit.rectTransform);
+            var close = hit.gameObject.AddComponent<Button>();
+            close.transition = Selectable.Transition.None;
+            close.onClick.AddListener(() => Hide(layer));
+            var box = KitV2.InfoTooltip(hit.rectTransform, name, Theme.RarityColor(tier), sections, null, 680);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(box);
+            var area = hit.rectTransform.rect;
+            Vector2 at = hit.rectTransform.InverseTransformPoint(anchor.TransformPoint(anchor.rect.center));
+            float half = area.width / 2 - 350, h = box.rect.height, top = area.height / 2 - 40, bottom = -area.height / 2 + 40;
+            float above = at.y + anchor.rect.height / 2 + 16;
+            float y = above + h <= top ? above : Mathf.Max(bottom, at.y - anchor.rect.height / 2 - 16 - h); // the pivot is the box's bottom
+            box.anchoredPosition = new Vector2(Mathf.Clamp(at.x, -half, half), y);
+            return box;
+        }
+
+        public static void Hide(Transform layer)
+        {
+            var old = layer != null ? layer.Find(LayerName) : null;
+            if (old != null) Ui.DestroyGo(old.gameObject);
+        }
+
+        /// <summary>Makes <paramref name="target"/> open the item's tooltip on a tap (a transparent hit area if it has no graphic).</summary>
+        public static void Tappable(RectTransform target, System.Func<Transform> layer, string kind, string id, string name, Rarity tier, System.Func<ContentDb> c, System.Func<GameState> s)
+        {
+            var img = target.GetComponent<Graphic>();
+            if (img == null) { var i = target.gameObject.AddComponent<Image>(); i.color = new Color(1, 1, 1, 0); img = i; }
+            img.raycastTarget = true;
+            var b = target.GetComponent<Button>() ?? target.gameObject.AddComponent<Button>();
+            b.transition = Selectable.Transition.None;
+            b.onClick.AddListener(() => Show(layer(), target, kind, id, name, tier, c(), s()));
+        }
+    }
+}

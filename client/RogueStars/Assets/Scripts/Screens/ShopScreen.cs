@@ -391,10 +391,10 @@ namespace RogueStars.Client.Screens
 
             var row = Ui.Column(wide ? text : card, 8, 0, null, "Buy");
             if (block != null) Ui.Label(row, Fmt.Humanize(block), Theme.FontSmall, Theme.TextDim, TextAnchor.MiddleCenter);
-            else if (p.PriceUsdCents == 0) KitShop.PriceButton(row, KitShop.Coins, "Claim free", null, () => Run(new ShopClaimFree { ProductId = p.Id }), -1, 90, true, "ClaimFree:" + p.Id);
+            else if (p.PriceUsdCents == 0) KitShop.PriceButton(row, KitShop.Coins, "Claim free", null, () => Run(new ShopClaimFree { ProductId = p.Id }, r => RewardSheet.Show(App, OfferName(p), r)), -1, 90, true, "ClaimFree:" + p.Id);
             else PurchaseButton(row, Session, p, "", -1, 90);
             if (p.DailyRewards.Count > 0 && ShopSystem.DailyGrantActive(State, Content, p.Id, Now))
-                Kit.Button(row, "Claim daily", () => Run(new ShopClaimDaily { ProductId = p.Id }), KitButtonColor.Positive, -1, 80, ShopSystem.CanClaimDaily(State, Content, p.Id, Now));
+                Kit.Button(row, "Claim daily", () => Run(new ShopClaimDaily { ProductId = p.Id }, r => RewardSheet.Show(App, OfferName(p), r)), KitButtonColor.Positive, -1, 80, ShopSystem.CanClaimDaily(State, Content, p.Id, Now));
         }
 
         /// <summary>The ribbon tags of an offer: once (lifetime limit 1), the daily days, the time left of a flash offer.</summary>

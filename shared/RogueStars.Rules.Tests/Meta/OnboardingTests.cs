@@ -24,7 +24,7 @@ public class OnboardingTests
         (Features.Parts, 1), (Features.RunSignatures, 2), (Features.WormLevel, 3), (Features.RunMiniboss, 4), (Features.RunTwoDice, 5),
         (Features.Aliens, 6), (Features.AlienSquad, 6), (Features.AutoRoll, 7), (Features.Patrol, 8), (Features.RunCampfire, 9), (Features.SignatureIce, 9),
         (Features.RunMinigames, 14), (Features.BiomassFarm, 15),
-        (Features.Heroes, 18), (Features.SignatureLightning, 19), (Features.Mounts, 26), (Features.Runes, 28), (Features.Funds, 30),
+        (Features.Heroes, 18), (Features.SignatureLightning, 19), (Features.Mounts, 26), (Features.Runes, 28),
         (Features.Arena, 32), (Features.SignatureCounter, 34), (Features.SeasonPass, 36), (Features.Overcharged, 40),
         (Features.Guilds, 42), (Features.Invasions, 44), (Features.Burrow, 48),
         (Features.DarkSide, 53), (Features.SignatureAlien, 59), (Features.SignatureTime, 89),

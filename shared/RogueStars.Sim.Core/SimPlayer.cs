@@ -134,7 +134,7 @@ namespace RogueStars.Sim
                 case RunAutoStep or RunBurrowDescend or RunBurrowCashOut or RunRevive or RunAbandon:
                     return S.Run.Active != null ? Mode(S.Run.Active.Mode) : 0;
                 case CityCollect: return 3;
-                case LoginClaim or NewPlayerClaim or QuestClaimAll or QuestClaimChest or SeasonPassClaimAll or MailClaimAll or FundClaim
+                case LoginClaim or NewPlayerClaim or QuestClaimAll or QuestClaimChest or SeasonPassClaimAll or MailClaimAll
                     or FeatureCelebrate or TutorialAdvance or SummonTaskClaimAll or SummonMilestoneClaim or SummonPassClaimAll: return 4;
                 case ArenaFightResult or RogueStars.Rules.Systems.ArenaWeekEnd: return 5;
                 case LiveOpsApplyOutcome or InvasionRecordDamage: return 6;
@@ -285,7 +285,7 @@ namespace RogueStars.Sim
             }
             SummonPurchases(TryBuy); // event passes and crates (docs/design/summon-events.md)
             var avail = ShopSystem.AvailableProducts(S, C, Now);
-            foreach (var kind in new[] { ProductKind.StarterPack, ProductKind.Fund, ProductKind.FlashOffer, ProductKind.GiftPack, ProductKind.RollingOffer })
+            foreach (var kind in new[] { ProductKind.StarterPack, ProductKind.FlashOffer, ProductKind.GiftPack, ProductKind.RollingOffer })
                 foreach (var p in avail.Where(x => x.Kind == kind).OrderBy(x => x.PriceUsdCents).ThenBy(x => x.Id, StringComparer.Ordinal))
                 {
                     if (kind == ProductKind.GiftPack && ShopSystem.DailyGrantActive(S, C, p.Id, Now)) continue;
@@ -326,13 +326,7 @@ namespace RogueStars.Sim
             if (C.Quests.Values.Any(q => QuestSystem.CanClaim(S, C, q, Now))) Exec(new QuestClaimAll());
             foreach (var chest in C.PointChests) Exec(new QuestClaimChest { Track = chest.Track, Points = chest.Points });
             if (Unlocked(Features.SeasonPass)) Exec(new SeasonPassClaimAll());
-            foreach (var fid in S.Shop.FundsOwned.OrderBy(x => x, StringComparer.Ordinal).ToList())
-            {
-                var fund = C.Fund(fid);
-                for (int i = 0; i < fund.Steps.Count; i++)
-                    if (!S.Shop.FundClaims.Contains(fid + ":" + i) && ShopSystem.FundProgress(S, C, fund) >= fund.Steps[i].Target)
-                        Exec(new FundClaim { FundId = fid, Step = i });
-            }
+
             // Arena shop: Awaken Cores first (weekly limit); spare medals above two weeks of cores go to the other items.
             if (Unlocked(Features.Arena))
             {

@@ -5,7 +5,7 @@ using RogueStars.Rules.Systems;
 
 namespace RogueStars.Rules.Content
 {
-    public enum ProductKind { DiamondPack, StarterPack, RollingOffer, FlashOffer, GiftPack, Permanent, MonthlyPass, SeasonPass, Fund, SummonPack, SummonPass }
+    public enum ProductKind { DiamondPack, StarterPack, RollingOffer, FlashOffer, GiftPack, Permanent, MonthlyPass, SeasonPass, SummonPack, SummonPass }
 
     /// <summary>
     /// A real-money product (or a free step of a rolling chain when <see cref="PriceUsdCents"/> is 0).
@@ -41,8 +41,6 @@ namespace RogueStars.Rules.Content
         public int LimitPerOccurrence;
         /// <summary>Visibility gate (same for everyone; progress-based only).</summary>
         public RequirementSet Requires = new RequirementSet();
-        /// <summary>Funds: fund track unlocked by this product.</summary>
-        public string FundId;
         /// <summary>
         /// Summon event packs and pass (ProductKind.SummonPack / SummonPass): sold only while an event of this type runs for
         /// the player (SummonEventSystem.ProductBlockReason); the pass unlocks that event's premium track.
@@ -111,25 +109,6 @@ namespace RogueStars.Rules.Content
     }
 
     [Serializable]
-    public sealed class FundStepDef
-    {
-        public long Target;
-        public List<Reward> Rewards = new List<Reward>();
-    }
-
-    /// <summary>One-time paid reward track per system; steps unlock by progress measured by <see cref="Measure"/>.</summary>
-    [Serializable]
-    public sealed class FundDef
-    {
-        public string Id;
-        public string Name;
-        public string ProductId;
-        /// <summary>What is measured (Kind + Key; Target is ignored, steps define targets).</summary>
-        public RequirementDef Measure = new RequirementDef();
-        public List<FundStepDef> Steps = new List<FundStepDef>();
-    }
-
-    [Serializable]
     public sealed class ShopConfig
     {
         /// <summary>Allow PurchaseComplete with a fake receipt (offline/dev client). Must be false on the server.</summary>
@@ -159,7 +138,6 @@ namespace RogueStars.Rules.Content
         public readonly Dictionary<string, RollingChainDef> RollingChains = new Dictionary<string, RollingChainDef>();
         public readonly Dictionary<string, ShopItemDef> ShopItems = new Dictionary<string, ShopItemDef>();
         public readonly Dictionary<string, AdPlacementDef> AdPlacements = new Dictionary<string, AdPlacementDef>();
-        public readonly Dictionary<string, FundDef> Funds = new Dictionary<string, FundDef>();
         public readonly SeasonPassDef SeasonPass = new SeasonPassDef();
         public readonly ShopConfig Shop = new ShopConfig();
 
@@ -169,7 +147,6 @@ namespace RogueStars.Rules.Content
 
         public ShopItemDef ShopItem(string id) => id != null && ShopItems.TryGetValue(id, out var p) ? p : null;
         public AdPlacementDef AdPlacement(string id) => id != null && AdPlacements.TryGetValue(id, out var p) ? p : null;
-        public FundDef Fund(string id) => id != null && Funds.TryGetValue(id, out var p) ? p : null;
 
         partial void BuildShop()
         {
@@ -249,20 +226,6 @@ namespace RogueStars.Rules.Content
                 else { l.Free.Add(Reward.Cur(Currencies.Biomass, 500 * lvl)); l.Premium.Add(Dia(30)); l.Premium.Add(Reward.Cur(Currencies.Ore, 400 * lvl)); }
                 SeasonPass.Levels.Add(l);
             }
-
-            // Funds: one-time paid tracks per system.
-            void Fund(string id, string name, int cents, RequirementKind kind, string key, long[] targets, long diamondsPerStep)
-            {
-                var p = P("fund_" + id, name, ProductKind.Fund, cents);
-                p.Limit = 1; p.FundId = id; p.Requires = RequirementSet.All(ReqFeature(Features.Funds));
-                var f = new FundDef { Id = id, Name = name, ProductId = p.Id, Measure = new RequirementDef(kind, key, 0) };
-                foreach (var t in targets) f.Steps.Add(new FundStepDef { Target = t, Rewards = { Dia(diamondsPerStep) } });
-                Funds[id] = f;
-            }
-            Fund("worm", "Worm Fund", 999, RequirementKind.WormLevel, null, new long[] { 10, 15, 20, 25, 30, 40, 50 }, 300);
-            Fund("hero", "Hero Fund", 999, RequirementKind.Counter, "hero_stars", new long[] { 3, 6, 10, 15, 20, 30 }, 300);
-            Fund("mount", "Mount Fund", 999, RequirementKind.Counter, "mount_levels", new long[] { 5, 10, 20, 30, 40 }, 300);
-            Fund("city", "City Fund", 1999, RequirementKind.Counter, "city_building_upgrades", new long[] { 10, 25, 50, 75, 100, 150 }, 500);
 
             // Diamond shop items.
             void Item(string id, string name, string section, Cost price, Reward contents, int limit, LimitPeriod period)

@@ -1084,94 +1084,43 @@ namespace RogueStars.Client.Screens
             _popFly.Clear();
             Run(new CityPop { Uid = uid, All = all }, r =>
             {
-                if (!r.Ok) { _popping = false; return; }
-                var results = PopResults(r.Payload);
-                var modal = ShowPopReveal(results, Content);
-                LastPopReveal = modal;
+                _popping = false;
+                _popFly.Clear();
+                if (!r.Ok) return;
+                // no ceremony (owner playtest 2026-12-02): what the chances gave floats up from the building and flies to the bar
                 var from = uid != null && _world != null && _world.PinAnchor(uid).HasValue ? HolderToWorld(_world.ToOverlay(_world.PinAnchor(uid).Value, _size)) : FeedbackFx.Centre(_holder);
-                modal.Closed += () =>
-                {
-                    _popping = false;
-                    // the tokens fly to the bar (the Shop tab lives on the hub)
-                    foreach (var kv in _popFly)
-                    {
-                        var target = App.Bar.ChipOf(kv.Key) ?? App.Bar.Wallet;
-                        if (target != null) FeedbackFx.FlyTo(App.Feedback.Layer, SummonArt.CurrencyIcon(kv.Key), from, target, (int)Math.Min(6, 2 + kv.Value));
-                    }
-                    _popFly.Clear();
-                };
+                LastPopText = FloatPops(App, PopResults(r.Payload), from);
             });
         }
 
-        /// <summary>The last pop reveal (tests, showcase).</summary>
-        public UiModal LastPopReveal { get; private set; }
+        /// <summary>The last pop's float text ("+3 Alien pulls"; tests).</summary>
+        public string LastPopText { get; private set; }
+
+        /// <summary>
+        /// Pull chances popped (City buildings, the home's Gather): "+N &lt;pull currency&gt;" floats up at <paramref name="from"/>
+        /// for each currency, its icons fly to the bar. No reveal. Returns the text shown.
+        /// </summary>
+        public static string FloatPops(ClientApp app, IList<CityPopResult> results, Vector3 from)
+        {
+            var sums = new Dictionary<string, int>();
+            foreach (var p in results) sums[p.Currency] = (sums.TryGetValue(p.Currency, out var n) ? n : 0) + p.Pulls;
+            var parts = new List<string>();
+            foreach (var kv in sums)
+            {
+                parts.Add("+" + Fmt.Pay(kv.Value, kv.Key));
+                var target = app.Bar.ChipOf(kv.Key) ?? app.Bar.Wallet;
+                if (target != null) FeedbackFx.FlyTo(app.Feedback.Layer, SummonArt.CurrencyIcon(kv.Key), from, target, Math.Min(6, 2 + kv.Value));
+            }
+            string text = string.Join("   ", parts);
+            if (text.Length > 0) app.Feedback.FloatAt(from, text, Theme.Gold);
+            return text;
+        }
 
         public static List<CityPopResult> PopResults(object payload)
         {
             if (payload is List<CityPopResult> list) return list;
             if (payload is Newtonsoft.Json.Linq.JToken t) return t.ToObject<List<CityPopResult>>(RogueStars.Client.Services.ClientJson.WireSerializer) ?? new List<CityPopResult>();
             return new List<CityPopResult>();
-        }
-
-        /// <summary>
-        /// The pop as the shared pull reveal (SG1): one card per chance popped, 1 / 2 / 3 pulls with rising effects (×2 sparks as an
-        /// Epic, ×3 is held, cracks the portal and gets the banner).
-        /// </summary>
-        public static UiModal ShowPopReveal(Transform layer, IList<CityPopResult> results, ContentDb c)
-        {
-            var items = PopItems(results, c);
-            bool triple = false;
-            foreach (var r in results) if (r.Pulls >= 3) triple = true;
-            string chance = null;
-            foreach (var r in results)
-            {
-                var b = r.Uid != null && r.Uid.Contains("#") ? c.Blueprint(r.Uid.Substring(0, r.Uid.IndexOf('#'))) : null;
-                chance = b?.Pull?.ChanceName ?? chance;
-            }
-            var o = new RevealOptions
-            {
-                Title = results.Count == 1 ? chance ?? "Chance" : results.Count + " chances popped",
-                Skip = SummonEventScreen.SkipAnimation,
-                Banner = triple ? "×3!" : null,
-                BannerSub = triple ? "Three pulls in one" : null,
-                Name = "PopReveal",
-                Accent = Theme.RarityColor(Rarity.Legendary),
-            };
-            return PullReveal.Show(layer, items, o);
-        }
-
-        private UiModal ShowPopReveal(IList<CityPopResult> results, ContentDb c) => ShowPopReveal(App.ModalLayer, results, c);
-
-        public static List<RevealItem> PopItems(IList<CityPopResult> results, ContentDb c)
-        {
-            var items = new List<RevealItem>();
-            foreach (var r in results)
-            {
-                var def = r.Uid != null && r.Uid.Contains("#") ? c.Blueprint(r.Uid.Substring(0, r.Uid.IndexOf('#'))) : null;
-                string cur = r.Currency;
-                items.Add(new RevealItem
-                {
-                    Kind = "chance",
-                    Id = cur,
-                    Name = (PullWord(cur) + (r.Pulls == 1 ? " pull" : " pulls")).Trim(),
-                    Note = def?.Pull?.ChanceName ?? Fmt.CurrencyName(cur),
-                    Tier = PopTier(r.Pulls),
-                    Amount = "×" + r.Pulls,
-                    Art = box => Ui.Stretch(SummonKit.Img(box, SummonArt.CurrencyIcon(cur), "TokenArt").rectTransform),
-                });
-            }
-            return items;
-        }
-
-        /// <summary>1 pull reads as Rare, 2 as Epic (sparks), 3 as Legendary (held, crack, banner).</summary>
-        public static Rarity PopTier(int pulls) => pulls >= 3 ? Rarity.Legendary : pulls == 2 ? Rarity.Epic : Rarity.Rare;
-
-        private static string PullWord(string currency)
-        {
-            if (currency == Currencies.BlueprintTokens) return "Blueprint";
-            if (currency == Currencies.AlienTokens) return "Alien";
-            if (currency == Currencies.PartTokens) return "Part";
-            return "";
         }
 
         // ---- output sheet ----------------------------------------------------------------------------------------------------

@@ -60,19 +60,16 @@ namespace RogueStars.Client.Screens
             }
         }
 
-        /// <summary>Claims one mail; Legendary / Mythic items play the pull reveal (Q4).</summary>
+        /// <summary>Claims one mail; what it gave shows in the reward sheet (exact items).</summary>
         public void Claim(MailItem m)
         {
-            var shown = RewardGate.Usable(State, Content, m.Rewards, Now);
-            Run(new MailClaim { MailId = m.Id }, r => { if (r != null && r.Ok) { ClaimFlash("Mail:" + m.Id); Reveal(shown); } });
+            Run(new MailClaim { MailId = m.Id }, r => { if (r != null && r.Ok) { ClaimFlash("Mail:" + m.Id); RewardSheet.Show(App, m.Title ?? "Mail", r); } });
         }
 
-        /// <summary>Claims every unclaimed mail; one reveal for all of them when one holds a Legendary / Mythic item (Q4).</summary>
+        /// <summary>Claims every unclaimed mail; one reward sheet for all of them.</summary>
         public void ClaimAll()
         {
-            var shown = new List<Reward>();
-            foreach (var m in State.Mail.Inbox) if (MailSystem.HasUnclaimed(m)) shown.AddRange(RewardGate.Usable(State, Content, m.Rewards, Now));
-            Run(new MailClaimAll(), r => { if (r != null && r.Ok) Reveal(RunResultScreen.Aggregate(shown)); });
+            Run(new MailClaimAll(), r => RewardSheet.Show(App, "Mail rewards", r));
         }
 
         /// <summary>The claim moment on a (rebuilt) letter: <c>04 claim_effect</c> rises over it.</summary>
@@ -82,9 +79,6 @@ namespace RogueStars.Client.Screens
             foreach (var t in Root.GetComponentsInChildren<RectTransform>(true))
                 if (t.name == name) { KitReveal.Flash(t, Kit3Art.Rewards + "claim_effect", 0.9f, "ClaimFlash"); return; }
         }
-
-        private void Reveal(List<Reward> shown) =>
-            PullReveal.ShowIfEarned(App.ModalLayer, shown, Content, new RevealOptions { Title = "Mail rewards", Name = "MailReveal", Skip = SummonEventScreen.SkipAnimation });
 
         /// <summary>The rewards as icon tiles (usable ones; the rest waits in the reward stash).</summary>
         private void RewardIcons(Transform parent, List<Reward> rewards, bool claimed)

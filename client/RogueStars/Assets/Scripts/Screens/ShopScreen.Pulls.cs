@@ -40,7 +40,7 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>A banner card on the Portal: its width and height (board px) and the gap between cards.</summary>
-        public const float CardWidth = 660, CardHeight = 600, CardGap = 20; // the next banner peeks in: the row scrolls sideways
+        public const float CardWidth = 660, CardHeight = 600, CardGap = 20, SectionGap = 48; // the next banner peeks in: the row scrolls sideways
 
         /// <summary>
         /// The Portal (owner, 2026-12-01): one row per unlocked pull type (Parts, Aliens, Blueprints), each a sideways strip
@@ -50,9 +50,13 @@ namespace RogueStars.Client.Screens
         {
             var types = PullSections(State, Content);
             if (types.Count == 0) { Note(body, "The portal opens with your first parts: clear the first level.").name = "PortalLocked"; return; }
+            bool first = true;
             foreach (var type in types)
             {
                 if (!Content.GachaConfig.Types.TryGetValue(type, out var def)) continue;
+                // room above each header (owner playtest 2026-12-02: a header sat closer to the section before it)
+                if (!first) Ui.Size(Ui.Rect(body, "SectionGap"), -1, SectionGap, 1, 0);
+                first = false;
                 Kit.Ribbon(body, PullSectionName(type)).name = "Row:" + type;
                 var view = Ui.Rect(body, "Banners:" + type);
                 Ui.Size(view, -1, CardHeight, 1, 0);
@@ -62,8 +66,10 @@ namespace RogueStars.Client.Screens
                 var hl = strip.gameObject.AddComponent<HorizontalLayoutGroup>();
                 hl.spacing = CardGap; hl.childControlWidth = false; hl.childControlHeight = false; hl.childForceExpandWidth = false; hl.childAlignment = TextAnchor.MiddleLeft;
                 strip.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-                var sr = view.gameObject.AddComponent<ScrollRect>();
+                // sideways only when the swipe is sideways, snapping card by card; an up / down drag scrolls the page
+                var sr = view.gameObject.AddComponent<LockedScrollRect>();
                 sr.content = strip; sr.viewport = view; sr.horizontal = true; sr.vertical = false; sr.movementType = ScrollRect.MovementType.Elastic;
+                sr.SnapStep = CardWidth + CardGap; sr.inertia = false;
                 var banner = GachaSystem.ActiveBanner(Content, type, Now);
                 if (banner != null) BannerCard(strip, type, def, banner);
                 BannerCard(strip, type, def, null);
@@ -148,8 +154,8 @@ namespace RogueStars.Client.Screens
                 return new PullChoice { Caption = "FREE", Icon = "ad", Face = Theme.Hex(0xF6C94A), Can = true, Free = true, Pay = GachaPayment.Ad };
             long tokenCost = n == 1 ? def.TokenCost1 : def.TokenCost10, diaCost = n == 1 ? def.DiamondCost1 : def.DiamondCost10;
             if (State.Wallet.Get(def.TokenCurrency) >= tokenCost)
-                return new PullChoice { Caption = n + " ×", Icon = SummonArt.IconOfCurrency(def.TokenCurrency), Face = Theme.Accent, Can = true, Pay = GachaPayment.Tokens };
-            return new PullChoice { Caption = Fmt.Num(diaCost), Icon = "diamond", Face = Theme.Premium, Can = State.Wallet.Get(Currencies.Diamonds) >= diaCost, Pay = GachaPayment.Diamonds };
+                return new PullChoice { Caption = n + " ×", Icon = def.TokenCurrency, Face = Theme.Accent, Can = true, Pay = GachaPayment.Tokens };
+            return new PullChoice { Caption = Fmt.Num(diaCost), Icon = Currencies.Diamonds, Face = Theme.Premium, Can = State.Wallet.Get(Currencies.Diamonds) >= diaCost, Pay = GachaPayment.Diamonds };
         }
 
         /// <summary>"Pull:Part:10:Free" (the featured card), "…:std" on the standard pool's card.</summary>
@@ -175,6 +181,8 @@ namespace RogueStars.Client.Screens
             float a = w * 0.8f;
             SummonKit.Place(art, new Vector2(0.5f, 0), new Vector2(0, w * 0.34f), new Vector2(a, a));
             if (Application.isPlaying) UiBob.On(art.rectTransform, w * 0.02f, 2.4f);
+            // tap a featured item: what it does (owner playtest 2026-12-02: "I want to know right away what I'm pulling for")
+            ItemTip.Tappable(art.rectTransform, () => App.ModalLayer, f.Kind, f.Id, FeaturedName(f.Kind, f.Id), f.Tier, () => Content, () => State);
             if (!side) return;
             var label = KitLabel.Label(st.Root, FeaturedName(f.Kind, f.Id), 22, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "SideName", false);
             // inside the card: up to two lines under the side pedestal (owner playtest 2026-12-02: long names ran off the card)

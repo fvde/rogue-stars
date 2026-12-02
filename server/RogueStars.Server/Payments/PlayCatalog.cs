@@ -66,7 +66,6 @@ public static class PlayCatalog
         ProductKind.DiamondPack => p.Name + " (double on first purchase)",
         ProductKind.MonthlyPass => "30 days of daily Diamonds, battle speed x3 and bonuses",
         ProductKind.SeasonPass => "Premium rewards of the current season",
-        ProductKind.Fund => "Diamond rewards for reaching milestones",
         ProductKind.GiftPack => "Instant rewards plus daily gifts for " + p.DailyDays + " days",
         ProductKind.SummonPass => "Premium track of the current summon event",
         ProductKind.SummonPack => (p.SummonEvent == SummonEventType.Mount ? "Saddles" : "Crests") + " and Diamonds (" + p.DailyLimit + " per day during summon events)",

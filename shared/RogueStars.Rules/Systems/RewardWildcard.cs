@@ -18,6 +18,12 @@ namespace RogueStars.Rules.Systems
 
         public static bool IsWildcard(Reward r) => r != null && r.Id == Any;
 
+        /// <summary>
+        /// Reports what a wildcard became ("reward_rolled": kind, id, amount, rarity): the client shows the exact item it gave
+        /// (owner playtest 2026-12-02: "if I have won a rare item, show the exact one right there").
+        /// </summary>
+        public static void Rolled(CommandContext ctx, Reward r) => ctx.Emit("reward_rolled", r.Kind, r.Id, r.Amount.ToString(), r.Rarity.ToString());
+
         /// <summary>Random id among <paramref name="defs"/> whose rarity matches; falls back to the closest lower rarity.</summary>
         public static string Pick<T>(Rng rng, Dictionary<string, T> defs, Func<T, int> rarityOf, int rarity)
         {

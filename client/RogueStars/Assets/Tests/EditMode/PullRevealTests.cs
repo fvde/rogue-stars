@@ -197,6 +197,8 @@ namespace RogueStars.Client.Tests
 
         private Reward PartReward(PartRarity r) => new Reward(RewardKinds.Part, C.PartsConfig.Defs.Values.First().Id, 1, (int)r);
 
+        private bool SheetOpen() => _f.App.ModalLayer.GetComponentsInChildren<RectTransform>(true).Any(t => t.name == "RewardSheet");
+
         private bool RevealOpen(string name) => _f.App.ModalLayer.GetComponentsInChildren<PullRevealPlayer>(true).Any(p => p.name == "Modal:" + name);
 
         [Test]
@@ -243,7 +245,7 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void MailClaim_WithAMythicItem_PlaysTheReveal_OtherClaimsDoNot()
+        public void MailClaim_ShowsTheRewardSheet_WithTheExactItems()
         {
             UnlockAll();
             long now = _f.Service.NowMs;
@@ -254,14 +256,17 @@ namespace RogueStars.Client.Tests
             long dia = S.Wallet.Get(Currencies.Diamonds);
             mail.Claim(S.Mail.Inbox.First(m => m.Id == plain));
             Assert.That(S.Wallet.Get(Currencies.Diamonds), Is.EqualTo(dia + 50));
-            Assert.That(RevealOpen("MailReveal"), Is.False, "Diamonds only: the usual flyout, no reveal");
+            // every claim: the reward sheet with exactly what came (owner playtest 2026-12-02: one rewards experience)
+            Assert.That(SheetOpen(), Is.True, "Diamonds: the reward sheet");
+            Ui.Clear(_f.App.ModalLayer);
             mail.Claim(S.Mail.Inbox.First(m => m.Id == rich));
             Assert.That(S.Mail.Inbox.First(m => m.Id == rich).Claimed, Is.True);
-            Assert.That(RevealOpen("MailReveal"), Is.True, "a Mythic part: the pull reveal");
+            Assert.That(SheetOpen(), Is.True, "a Mythic part: the reward sheet");
+            Assert.That(_f.App.ModalLayer.GetComponentsInChildren<RectTransform>(true).Any(t => t.name.StartsWith("Reward:part:") && !t.name.EndsWith(":*")), Is.True, "the exact part, not a random placeholder");
         }
 
         [Test]
-        public void MailClaimAll_RevealsOnlyWhenOneMailHoldsALegendary()
+        public void MailClaimAll_OneRewardSheet()
         {
             UnlockAll();
             long now = _f.Service.NowMs;
@@ -270,11 +275,7 @@ namespace RogueStars.Client.Tests
             _f.App.Open("mail");
             var mail = (MailScreen)_f.App.Router.Current;
             mail.ClaimAll();
-            Assert.That(RevealOpen("MailReveal"), Is.False);
-            MailSystem.Push(S, C, now, "C", "", new[] { Reward.Cur(Currencies.Diamonds, 5) });
-            MailSystem.Push(S, C, now, "D", "", new[] { PartReward(PartRarity.Legendary) });
-            mail.ClaimAll();
-            Assert.That(RevealOpen("MailReveal"), Is.True);
+            Assert.That(SheetOpen(), Is.True, "claim all: one reward sheet");
         }
     }
 }

@@ -366,20 +366,30 @@ namespace RogueStars.Client.UiKit
         /// chip. Returns the rail; every entry is a button named <see cref="RailEntry.Name"/>; <paramref name="live"/> registers
         /// the timer texts (recomputed every tick).
         /// </summary>
-        public static RectTransform SideRail(Transform parent, string name, float x, float y, IList<RailEntry> entries, Action<TMP_Text, Func<string>> live)
+        public static RectTransform SideRail(Transform parent, string name, float x, float y, IList<RailEntry> entries, Action<TMP_Text, Func<string>> live, bool tiles = false)
         {
             float h = RailHeight(entries);
             var rail = Place(parent, name, x, y, RailWidth, h);
             // owner 2026-11-29 ("a sidebar with the additional highlight inside? It's too much"): one calm background, no inner
-            // highlight or double frame: a translucent navy rounded panel with a single thin rim
-            var railBg = Place(rail, "RailBg", 0, 0, RailWidth, h).gameObject.AddComponent<Image>();
-            railBg.raycastTarget = false;
-            Fallback(railBg, RailCalm, 32, 3, RailRim);
+            // highlight or double frame: a translucent navy rounded panel with a single thin rim. The home (owner 2026-12-02):
+            // no shared panel, each button on its own calm tile (tiles)
+            if (!tiles)
+            {
+                var railBg = Place(rail, "RailBg", 0, 0, RailWidth, h).gameObject.AddComponent<Image>();
+                railBg.raycastTarget = false;
+                Fallback(railBg, RailCalm, 32, 3, RailRim);
+            }
             float cy = RailPad;
             foreach (var e in entries)
             {
                 float eh = RailEntryHeight(e);
                 var hit = Place(rail, e.Name, 0, cy - 8, RailWidth, eh + 16);
+                if (tiles)
+                {
+                    var tile = Place(hit, "Tile", 6, 2, RailWidth - 12, eh + 12).gameObject.AddComponent<Image>();
+                    tile.raycastTarget = false;
+                    Fallback(tile, RailCalm, 26, 3, RailRim);
+                }
                 if (e.Active)
                 {
                     var on = Place(hit, "Active", 8, 0, RailWidth - 16, eh + 16).gameObject.AddComponent<Image>();
@@ -429,11 +439,14 @@ namespace RogueStars.Client.UiKit
             int n = entries.Count;
             float w = n * QuickPitch;
             var band = Place(parent, "QuickBand", 540 - w / 2, y, w, QuickBandHeight);
-            Box(band, "quick_band", 0, 0, w, QuickBandHeight, QuickBandFill, 37.3f, 0, null, null, "Band");
+            // no shared band (owner 2026-12-02): each shortcut on its own calm tile
             for (int i = 0; i < n; i++)
             {
                 var e = entries[i];
                 var hit = Place(band, e.Name, i * QuickPitch, 0, QuickPitch, QuickBandHeight);
+                var tile = Place(hit, "Tile", 14, 0, QuickPitch - 28, QuickBandHeight).gameObject.AddComponent<Image>();
+                tile.raycastTarget = false;
+                Fallback(tile, RailCalm, 30, 3, RailRim);
                 var (icon, label) = IconLabel(hit, e.Icon, e.Label, 4, 0, QuickPitch - 8, QuickBandHeight, 133, 31, 20, 10);
                 if (e.Locked) { LockedIcon(hit, icon); label.color = LockedLabel; }
                 else if (e.Badge) Badge(icon.rectTransform, "Badge");

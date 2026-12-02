@@ -302,7 +302,11 @@ namespace RogueStars.Client.App
         public string LastFloat { get; private set; }
 
         /// <summary>A number pops over <paramref name="anchor"/>, rises and fades (the Observatory hit, T55).</summary>
-        public void FloatNumber(RectTransform anchor, string text, Color color)
+        public void FloatNumber(RectTransform anchor, string text, Color color) =>
+            FloatAt(anchor != null ? FeedbackFx.Centre(anchor) : FeedbackFx.Centre(_layer), text, color);
+
+        /// <summary>A text pops at a world position, rises and fades (inline currency icons allowed).</summary>
+        public void FloatAt(Vector3 start, string text, Color color)
         {
             LastFloat = text;
             var t = Screens.SliceKit.Chunky(_layer, text, 64, color, TextAnchor.MiddleCenter, "FloatNumber");
@@ -310,7 +314,7 @@ namespace RogueStars.Client.App
             var rt = t.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = new Vector2(400, 90);
-            Vector3 start = anchor != null ? FeedbackFx.Centre(anchor) : FeedbackFx.Centre(_layer);
+            t.richText = true;
             rt.position = start;
             float rise = 140 * _layer.lossyScale.y;
             var go = t.gameObject;

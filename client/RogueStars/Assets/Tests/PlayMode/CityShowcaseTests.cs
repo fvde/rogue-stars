@@ -172,18 +172,9 @@ namespace RogueStars.Client.PlayTests
             yield return Wait(0.5f);
             Assert.That(Find<Button>(city.Root, "Chance:" + plan.RelayUid), Is.Not.Null);
             yield return Shot("city_15_pull_building_chances");
-            var results = new List<CityPopResult>
-            {
-                new CityPopResult { Uid = plan.RelayUid, Currency = Currencies.BlueprintTokens, Pulls = 1 },
-                new CityPopResult { Uid = plan.RelayUid, Currency = Currencies.BlueprintTokens, Pulls = 2 },
-                new CityPopResult { Uid = plan.RelayUid, Currency = Currencies.BlueprintTokens, Pulls = 3 },
-            };
-            var reveal = CityScreen.ShowPopReveal(_app.ModalLayer, results, C);
-            yield return Wait(0.5f);
-            yield return Shot("city_16_pop_reveal_charge");
-            reveal.Root.GetComponent<PullRevealPlayer>().Skip();
-            yield return Wait(1.2f);
-            yield return Shot("city_17_pop_reveal_triple");
+            city.PopChances(plan.RelayUid, true); // the pulls float up from the building (no reveal)
+            yield return Wait(0.3f);
+            yield return Shot("city_16_pop_float");
             Ui.Clear(_app.ModalLayer);
 
             // C4: the squad wanders around the worm on the hub

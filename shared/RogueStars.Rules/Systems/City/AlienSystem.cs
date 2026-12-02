@@ -241,7 +241,11 @@ namespace RogueStars.Rules.Systems
             if (RewardWildcard.IsWildcard(r))
             {
                 for (long i = 0; i < r.Amount; i++)
-                    GrantAlien(ctx, new Reward(r.Kind, RewardWildcard.Pick(ctx.Rng, ctx.Content.AlienTypes, d => (int)d.Rarity, r.Rarity), 1, r.Rarity));
+                {
+                    var rolled = new Reward(r.Kind, RewardWildcard.Pick(ctx.Rng, ctx.Content.AlienTypes, d => (int)d.Rarity, r.Rarity), 1, r.Rarity);
+                    GrantAlien(ctx, rolled);
+                    RewardWildcard.Rolled(ctx, rolled);
+                }
                 return;
             }
             var def = ctx.Content.AlienType(r.Id);

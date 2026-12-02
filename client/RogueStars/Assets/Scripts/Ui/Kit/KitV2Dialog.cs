@@ -279,14 +279,7 @@ namespace RogueStars.Client.UiKit
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = new Vector2(0.5f, below ? 1 : 0);
             rt.sizeDelta = new Vector2(width, 0);
-            var tail = Ui.Rect(rt, "Tail");
-            tail.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            tail.anchorMin = tail.anchorMax = new Vector2(0.5f, below ? 1 : 0);
-            tail.sizeDelta = new Vector2(34, 34);
-            tail.anchoredPosition = new Vector2(0, below ? 4 : -4);
-            tail.localRotation = Quaternion.Euler(0, 0, 45);
-            var ti = tail.gameObject.AddComponent<Image>();
-            ti.raycastTarget = false; UiShapes.Round(ti, 6); ti.color = Ink;
+            // no tail (owner playtest 2026-12-02: the little black diamond between tip and subject is gone)
             var img = rt.gameObject.AddComponent<Image>();
             img.raycastTarget = false;
             if (!Skin(img, "nav_tile")) Fallback(img, NavTile, 26.7f, 5.3f, Ink);

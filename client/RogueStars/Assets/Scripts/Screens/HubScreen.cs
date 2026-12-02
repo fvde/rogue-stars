@@ -16,7 +16,7 @@ namespace RogueStars.Client.Screens
     /// Home on the owner-approved board "New · home" (UI kit v2, board px scaled to the width; tools/art/kit_layouts.json
     /// screen "home"): the navy top bar (the app's <see cref="ResourceBar"/> hosted in the kit bar: avatar in its gold frame,
     /// name, power, stamina / Diamonds / Ore pills), the season bar (level hex, progress or "Completed!", chest), the
-    /// translucent side rails (left: offer, pass, live events, Growth Fund; right: quests, summon event, mail, invasions,
+    /// translucent side rails (left: pass, live events; right: quests, summon event, mail, invasions,
     /// More) with badges and timer chips, the next level's title and "Longest survived: N rolls", the worm on the home planet
     /// (art by growth stage) with the crash site and the squad, the guide card (the mascot's tip in <c>05 speech_worm</c>), the quick band
     /// (Portal Map, Gather, Dark Side; always all three, locked ones dimmed; the chapter rewards live on the portal map), the Guild edge tab, the big START (starts the next level directly, <see cref="StartNextLevel"/>)
@@ -250,13 +250,12 @@ namespace RogueStars.Client.Screens
             foreach (var entry in HubLayout.LeftRail(State, Content, Now))
             {
                 var e = entry;
-                if (e.Id == "fund") AddEvents(left, shown, false); // live events sit above the Growth Fund
                 var r = Rail(e);
                 if (e.Id == "offer") { string t = OfferTimer(); if (t.Length > 0) r.Timer = OfferTimer; }
                 else if (e.Id == "pass") r.Badge = ShopSystem.PassClaimables(State, Content, Now).Count > 0;
                 left.Add(r);
             }
-            if (!HubLayout.LeftRail(State, Content, Now).Exists(x => x.Id == "fund")) AddEvents(left, shown, false);
+            AddEvents(left, shown, false);
             foreach (var entry in HubLayout.RightRail(State, Content, Now))
             {
                 var e = entry;
@@ -324,7 +323,7 @@ namespace RogueStars.Client.Screens
         private void Rail(List<KitV2.RailEntry> entries, string name, float x, float top, float bottom)
         {
             if (entries.Count == 0) return;
-            var rail = KitV2.SideRail(_design, name, x, top, entries, (t, f) => Live(t, f));
+            var rail = KitV2.SideRail(_design, name, x, top, entries, (t, f) => Live(t, f), true);
             float h = KitV2.RailHeight(entries);
             float k = Mathf.Min(1, (bottom - top) / Mathf.Max(1, h));
             if (k < 1)
@@ -531,7 +530,7 @@ namespace RogueStars.Client.Screens
             void Pop()
             {
                 if (!chances) return;
-                Run(new CityPop { Uid = null, All = true }, r => { if (r != null && r.Ok) CityScreen.ShowPopReveal(App.ModalLayer, CityScreen.PopResults(r.Payload), Content); });
+                Run(new CityPop { Uid = null, All = true }, r => { if (r != null && r.Ok) CityScreen.FloatPops(App, CityScreen.PopResults(r.Payload), FeedbackFx.Centre(Root)); });
             }
             if (goods) Run(new CityCollect(), _ => Pop());
             else Pop();

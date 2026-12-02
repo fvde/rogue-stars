@@ -119,24 +119,20 @@ public class PassesPageTests
     }
 
     [Fact]
-    public void ClaimAll_AlsoTakesSeasonLevelsAndFundSteps()
+    public void ClaimAll_AlsoTakesSeasonLevels()
     {
         var e = Engine(devReceipts: true); var s = Player(e); long t = TestHelpers.T0;
         s.Counters[Requirements.MainLevelCounter] = 11;
-        Unlock(s, Features.SeasonPass, Features.Funds);
+        Unlock(s, Features.SeasonPass);
         s.Count("runs_completed", 10); // 200 XP → season level 2
         Buy(e, ref s, "season_pass_premium", t);
-        s.Worm.Level = 16; // worm fund steps 10 and 15 reached
-        Buy(e, ref s, "fund_worm", t);
         Ok(e, ref s, new SeasonPassClaim { Level = 1 }, t); // already taken one by hand
         var claims = ShopSystem.PassClaimables(s, e.Content, t);
         Assert.Equal(1, claims.Count(c => c.Kind == PassClaimKind.DailyGift));
         Assert.Equal(3, claims.Count(c => c.Kind == PassClaimKind.SeasonLevel)); // p1, f2, p2
-        Assert.Equal(2, claims.Count(c => c.Kind == PassClaimKind.FundStep));
         var r = Ok(e, ref s, new PassesClaimAll(), t);
-        Assert.Equal(6, (int)r.Payload!);
+        Assert.Equal(4, (int)r.Payload!);
         Assert.Contains("p:2", s.Shop.SeasonClaims);
-        Assert.Contains("worm:1", s.Shop.FundClaims);
         Assert.Empty(ShopSystem.PassClaimables(s, e.Content, t));
     }
 

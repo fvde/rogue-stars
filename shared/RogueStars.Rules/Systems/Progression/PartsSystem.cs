@@ -224,7 +224,12 @@ namespace RogueStars.Rules.Systems
                 int rarity = RewardWildcard.PartRarityForTier(r.Rarity);
                 var pool = new Dictionary<string, PartDef>();
                 foreach (var kv in ctx.Content.PartsConfig.Defs) if ((int)kv.Value.Rarity == Math.Min(rarity, (int)PartRarity.Mythic)) pool[kv.Key] = kv.Value;
-                for (long i = 0; i < r.Amount; i++) AddPart(ctx.State, ctx.Content, RewardWildcard.PickAny(ctx.Rng, pool), rarity);
+                for (long i = 0; i < r.Amount; i++)
+                {
+                    string id = RewardWildcard.PickAny(ctx.Rng, pool);
+                    AddPart(ctx.State, ctx.Content, id, rarity);
+                    RewardWildcard.Rolled(ctx, new Reward(r.Kind, id, 1, rarity));
+                }
                 return;
             }
             for (long i = 0; i < r.Amount; i++) AddPart(ctx.State, ctx.Content, r.Id, r.Rarity);
@@ -233,7 +238,11 @@ namespace RogueStars.Rules.Systems
         private static void GrantRune(CommandContext ctx, Reward r)
         {
             for (long i = 0; i < r.Amount; i++)
-                AddRune(ctx.State, ctx.Content, RewardWildcard.IsWildcard(r) ? RewardWildcard.PickAny(ctx.Rng, ctx.Content.PartsConfig.Runes) : r.Id, r.Rarity);
+            {
+                string id = RewardWildcard.IsWildcard(r) ? RewardWildcard.PickAny(ctx.Rng, ctx.Content.PartsConfig.Runes) : r.Id;
+                AddRune(ctx.State, ctx.Content, id, r.Rarity);
+                if (RewardWildcard.IsWildcard(r)) RewardWildcard.Rolled(ctx, new Reward(r.Kind, id, 1, r.Rarity));
+            }
         }
 
         // ---- shared mutation helpers ---------------------------------------------------------------

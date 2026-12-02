@@ -130,9 +130,6 @@ namespace RogueStars.Client.Screens
             bool premium = Session.IsUnlocked(Features.SeasonPass) && ShopSystem.HasPremiumSeason(State, Content, Now);
             var spp = Content.Product(Content.SeasonPass.PremiumProductId);
             Part(body, "season", VersionKey(Session.IsUnlocked(Features.SeasonPass), premium, spp == null ? "" : PaymentKey(spp.Id)), SeasonPass);
-            var fundsKey = new System.Text.StringBuilder();
-            foreach (var f in Content.Funds.Values) fundsKey.Append(PaymentKey(f.ProductId));
-            Part(body, "funds", VersionKey(fundsKey.ToString()), FundsSection);
         }
 
         /// <summary>Store state of a product the page sells (offered, payment pending).</summary>
@@ -154,7 +151,7 @@ namespace RogueStars.Client.Screens
             {
                 var row = Ui.Row(f, 96, 0, null, 0, "ClaimAllRow");
                 Ui.Spacer(row);
-                var b = Kit.Button(row, n > 0 ? "Claim all (" + n + ")" : "Claim all", () => Run(new PassesClaimAll()), n > 0 ? KitButtonColor.Positive : KitButtonColor.Secondary, 560, 96, n > 0, Theme.FontLarge);
+                var b = Kit.Button(row, n > 0 ? "Claim all (" + n + ")" : "Claim all", () => Run(new PassesClaimAll(), r => RewardSheet.Show(App, "Passes", r)), n > 0 ? KitButtonColor.Positive : KitButtonColor.Secondary, 560, 96, n > 0, Theme.FontLarge);
                 b.name = "ClaimAll";
                 Ui.Spacer(row);
             });
@@ -301,7 +298,7 @@ namespace RogueStars.Client.Screens
             if (owned && p.DailyRewards.Count > 0)
             {
                 bool can = ShopSystem.CanClaimDaily(State, Content, p.Id, Now);
-                var b = Kit.Button(action, can ? "Claim" : "Claimed", () => Run(new ShopClaimDaily { ProductId = p.Id }, r => { if (r != null && r.Ok) ClaimFlash("PassCard:" + p.Id); }), can ? KitButtonColor.Positive : KitButtonColor.Secondary, 320, 96, can);
+                var b = Kit.Button(action, can ? "Claim" : "Claimed", () => Run(new ShopClaimDaily { ProductId = p.Id }, r => { if (r != null && r.Ok) { ClaimFlash("PassCard:" + p.Id); RewardSheet.Show(App, p.Name, r); } }), can ? KitButtonColor.Positive : KitButtonColor.Secondary, 320, 96, can);
                 b.name = (can ? "Claim:" : "Claimed:") + p.Id;
                 if (block == null) ShopScreen.PurchaseButton(action, Session, p, "+" + p.DailyDays + " days ", 320, 64).name += ":extend"; // monthly pass: buying again extends
             }
@@ -376,7 +373,7 @@ namespace RogueStars.Client.Screens
             var row = Ui.Row(card, 84);
             if (!premium) { var pp = Content.Product(sp.PremiumProductId); if (pp != null) Ui.Button(row, !Session.IsOffered(pp.Id) ? "Premium: soon" : Session.PendingPayments.Contains(pp.Id) ? "Premium: PENDING" : "Premium " + Fmt.Price(pp.PriceUsdCents), () => Session.Purchase(pp.Id), Theme.Accent, -1, 84, Session.IsOffered(pp.Id) && !Session.PendingPayments.Contains(pp.Id)); }
             else Ui.Label(row, "Premium owned", Theme.FontSmall, Theme.Good);
-            Ui.Button(row, "Claim all", () => Run(new SeasonPassClaimAll()), Theme.Good, -1, 84);
+            Ui.Button(row, "Claim all", () => Run(new SeasonPassClaimAll(), r => RewardSheet.Show(App, "Season pass", r)), Theme.Good, -1, 84);
             foreach (var l in sp.Levels)
             {
                 var lv = l;
@@ -400,56 +397,8 @@ namespace RogueStars.Client.Screens
         {
             bool claimed = State.Shop.SeasonClaims.Contains((premiumTrack ? "p:" : "f:") + level);
             bool can = !claimed && level <= reached && premiumOwned;
-            Kit.Button(row, (claimed ? "done: " : "") + rewards, () => Run(new SeasonPassClaim { Level = level, Premium = premiumTrack }),
+            Kit.Button(row, (claimed ? "done: " : "") + rewards, () => Run(new SeasonPassClaim { Level = level, Premium = premiumTrack }, r => RewardSheet.Show(App, "Level " + level, r)),
                 premiumTrack ? KitButtonColor.Premium : can ? KitButtonColor.Positive : KitButtonColor.Secondary, -1, 72, can, Theme.FontSmall);
-        }
-
-        /// <summary>A fund step's art as the amounts grow: <c>diamond_capsule</c> → <c>diamond_chest</c> → <c>diamond_cargo</c> (pure).</summary>
-        public static string FundArt(int step, int steps)
-        {
-            float k = steps <= 1 ? 1 : step / (float)(steps - 1);
-            return k < 0.34f ? Kit3Art.Shop + "diamond_capsule" : k < 0.67f ? Kit3Art.Rewards + "diamond_chest" : Kit3Art.Shop + "diamond_cargo";
-        }
-
-        private void FundsSection(RectTransform body)
-        {
-            Kit.Ribbon(body, "Funds", new Color32(0x2E, 0x7A, 0x5A, 255));
-            foreach (var f in Content.Funds.Values)
-            {
-                var fund = f;
-                var card = Card(body, Theme.PanelAlt);
-                bool owned = State.Shop.FundsOwned.Contains(fund.Id);
-                long progress = ShopSystem.FundProgress(State, Content, fund);
-                var p = Content.Product(fund.ProductId);
-                var head = Ui.Row(card, 60);
-                Ui.Label(head, fund.Name + " — progress " + progress, Theme.FontNormal);
-                if (!owned && p != null)
-                {
-                    string block = ShopSystem.PurchaseBlockReason(State, Content, p, Now);
-                    if (block == null) Ui.Button(head, !Session.IsOffered(p.Id) ? "Soon" : Session.PendingPayments.Contains(p.Id) ? "PENDING" : "Buy " + Fmt.Price(p.PriceUsdCents), () => Session.Purchase(p.Id), Theme.Accent, 240, 60, Session.IsOffered(p.Id) && !Session.PendingPayments.Contains(p.Id));
-                    else Ui.Label(head, Fmt.Humanize(block), Theme.FontSmall, Theme.TextDim, TextAnchor.MiddleRight);
-                }
-                var steps = Ui.Grid(card, new Vector2(204, 196), 4, 8);
-                for (int i = 0; i < fund.Steps.Count; i++)
-                {
-                    int step = i;
-                    var s = fund.Steps[i];
-                    bool claimed = State.Shop.FundClaims.Contains(fund.Id + ":" + step);
-                    bool can = owned && !claimed && progress >= s.Target;
-                    var cell = Ui.Column(steps, 4, 0, null, "FundStep:" + step);
-                    cell.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
-                    var art = KitMeta.Piece(cell, FundArt(step, fund.Steps.Count), 96, 96, "StepArt");
-                    if (art.sprite == null) Ui.DestroyGo(art.gameObject);
-                    else
-                    {
-                        if (!owned || claimed) art.color = new Color(0.65f, 0.65f, 0.72f, 1);
-                        if (claimed) KitMeta.Check(art.transform, 44, new Vector2(1, 0), new Vector2(-6, 10));
-                        else if (!owned) KitShop.Corner(art.transform, Kit3Art.Banners + "status_locked", 40, new Vector2(1, 0), new Vector2(-6, 10), "Locked");
-                    }
-                    Kit.Button(cell, s.Target + "\n" + (claimed ? "done" : Fmt.Rewards(s.Rewards, Content, State, Now)), () => Run(new FundClaim { FundId = fund.Id, Step = step }),
-                        can ? KitButtonColor.Positive : KitButtonColor.Secondary, -1, 90, can, 22);
-                }
-            }
         }
     }
 }

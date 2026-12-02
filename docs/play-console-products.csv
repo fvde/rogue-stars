@@ -18,10 +18,6 @@ rs.perm_no_ads,non_consumable,4.99,No Ads,No Ads,perm_no_ads,Permanent
 rs.perm_daily_diamonds,non_consumable,9.99,Daily Diamonds Forever,Daily Diamonds Forever,perm_daily_diamonds,Permanent
 rs.monthly_pass,consumable,4.99,Monthly Pass,"30 days of daily Diamonds, battle speed x3 and bonuses",monthly_pass,MonthlyPass
 rs.season_pass_premium,consumable,9.99,Season Pass Premium,Premium rewards of the current season,season_pass_premium,SeasonPass
-rs.fund_hero,non_consumable,9.99,Hero Fund,Diamond rewards for reaching milestones,fund_hero,Fund
-rs.fund_mount,non_consumable,9.99,Mount Fund,Diamond rewards for reaching milestones,fund_mount,Fund
-rs.fund_worm,non_consumable,9.99,Worm Fund,Diamond rewards for reaching milestones,fund_worm,Fund
-rs.fund_city,non_consumable,19.99,City Fund,Diamond rewards for reaching milestones,fund_city,Fund
 rs.summon_pack_mount_s,consumable,1.99,Saddle Pack,Saddles and Diamonds (3 per day during summon events),summon_pack_mount_s,SummonPack
 rs.summon_pack_hero_s,consumable,2.99,Crest Pack,Crests and Diamonds (3 per day during summon events),summon_pack_hero_s,SummonPack
 rs.summon_pack_mount_m,consumable,5.99,Saddle Chest,Saddles and Diamonds (3 per day during summon events),summon_pack_mount_m,SummonPack

@@ -42,10 +42,6 @@ namespace RogueStars.Rules.Systems
         /// <summary>"f:&lt;level&gt;" / "p:&lt;level&gt;" claimed this season.</summary>
         public HashSet<string> SeasonClaims = new HashSet<string>();
 
-        // Funds
-        public HashSet<string> FundsOwned = new HashSet<string>();
-        /// <summary>"&lt;fundId&gt;:&lt;stepIndex&gt;" claimed.</summary>
-        public HashSet<string> FundClaims = new HashSet<string>();
     }
 
     [Serializable]

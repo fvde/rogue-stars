@@ -46,9 +46,6 @@ namespace RogueStars.Client.Tests
             Assert.That(r.Old, Is.EqualTo("100")); Assert.That(r.New, Is.EqualTo("112"));
             Assert.That(r.Delta, Is.EqualTo("+12")); Assert.That(r.Grows, Is.True);
             Assert.That(KitMeta.Row(null, "x", 5, 5, v => v.ToString()).Delta, Is.Empty);
-            Assert.That(PassesScreen.FundArt(0, 8), Does.EndWith("diamond_capsule"));
-            Assert.That(PassesScreen.FundArt(4, 8), Does.EndWith("diamond_chest"));
-            Assert.That(PassesScreen.FundArt(7, 8), Does.EndWith("diamond_cargo"));
         }
 
         [Test]

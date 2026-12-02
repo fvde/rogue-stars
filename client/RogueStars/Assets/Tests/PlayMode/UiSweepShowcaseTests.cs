@@ -77,13 +77,20 @@ namespace RogueStars.Client.PlayTests
             if (city != null && farm != null) { city.Select(farm.Uid); yield return Wait(0.6f); yield return Shot("07_city_card"); city.WorkerPicker(farm.Uid); yield return Wait(0.5f); yield return Shot("08_worker_picker"); Ui.Clear(_app.ModalLayer); }
             var pullB = S.City.Buildings.FirstOrDefault(b => b.Placed && C.Blueprint(b.BlueprintId)?.Pull != null);
             if (city != null && pullB != null) { city.Select(null); city.Select(pullB.Uid); yield return Wait(0.6f); yield return Shot("09_city_pull_card"); }
-            CityScreen.ShowPopReveal(_app.ModalLayer, new List<CityPopResult> { new CityPopResult { Currency = Currencies.AlienTokens, Pulls = 1, Uid = "bp_alien_beacon#1" } }, C);
-            yield return Wait(3f);
-            yield return Shot("10_city_pop_reveal");
+            if (city != null && pullB != null) { CitySystem.Building(S, pullB.Uid).Chances = 2; city.PopChances(pullB.Uid, true); yield return Wait(0.3f); yield return Shot("10_city_pop_float"); }
             Ui.Clear(_app.ModalLayer);
 
             yield return OpenScreen("shop");
             yield return Shot("11_shop_portal");
+            var featured = _app.Root.GetComponentsInChildren<Button>(false).FirstOrDefault(b => b.name == "FeaturedSprite");
+            if (featured != null) { featured.onClick.Invoke(); yield return Wait(0.4f); yield return Shot("11b_shop_banner_tip"); Ui.Clear(_app.ModalLayer); }
+            var sheetRewards = new List<Reward> { Reward.Cur(Currencies.Diamonds, 100), Reward.Cur(Currencies.PartTokens, 3), new Reward(RewardKinds.Part, C.PartsConfig.Defs.Keys.OrderBy(k => k).First(), 1, 2), new Reward(RewardKinds.Alien, C.AlienTypes.Keys.OrderBy(k => k).First(), 1) };
+            var sheet = RewardSheet.Show(_app, "Daily chest", sheetRewards);
+            yield return Wait(0.5f);
+            yield return Shot("11c_reward_sheet");
+            var tileBtn = sheet.Root.GetComponentsInChildren<Button>(false).FirstOrDefault(b => b.name.StartsWith("Reward:part"));
+            if (tileBtn != null) { tileBtn.onClick.Invoke(); yield return Wait(0.3f); yield return Shot("11d_reward_sheet_tip"); }
+            Ui.Clear(_app.ModalLayer);
             foreach (var sec in new[] { "Offers", "Diamonds", "Items" }) { ClickText(_app.Root, sec); yield return Wait(0.7f); yield return Shot("12_shop_" + sec.ToLowerInvariant()); }
             yield return OpenScreen("passes");
             yield return Shot("13_passes");

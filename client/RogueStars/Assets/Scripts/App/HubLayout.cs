@@ -111,15 +111,14 @@ namespace RogueStars.Client.App
         }
 
         /// <summary>
-        /// Left rail (board "New · home"), top to bottom: the pass, then the live events (added by the hub), then the Growth Fund
-        /// (the Passes page's funds) once Funds unlock. No Offer entry (owner, 2026-12-01): the Shop's Offers tab has them.
+        /// Left rail (board "New · home"), top to bottom: the pass, then the live events (added by the hub). No Growth Fund (funds
+        /// removed, owner 2026-12-02). No Offer entry (owner, 2026-12-01): the Shop's Offers tab has them.
         /// </summary>
         public static List<Entry> LeftRail(GameState s, ContentDb c, long now)
         {
             var list = new List<Entry>();
             // no Offer entry (owner, 2026-12-01): the offers are the Shop's Offers tab
             if (Features.IsUnlocked(s, c, Features.SeasonPass)) list.Add(new Entry("pass", "Pass", "P", "passes") { Icon = "pass" });
-            if (Features.IsUnlocked(s, c, Features.Funds) && c.Funds.Count > 0) list.Add(new Entry("fund", "Growth Fund", "$", "passes") { Icon = "fund" });
             return list;
         }
 
@@ -226,7 +225,6 @@ namespace RogueStars.Client.App
                 case Features.OreMine: return new Entry(featureId, "BUILD THE ORE MINE", null, "city");
                 case Features.Runes: return new Entry(featureId, "SEE YOUR PARTS", null, "parts");
                 case Features.Mounts: return new Entry(featureId, "SADDLE UP", null, "mounts");
-                case Features.Funds: return new Entry(featureId, "SEE THE FUNDS", null, "passes");
                 case Features.Breeding: return new Entry(featureId, "BUILD THE PEN", null, "city");
                 case Features.SeasonPass: return new Entry(featureId, "SEE THE PASS", null, "passes");
                 case Features.Arena: return new Entry(featureId, "ENTER THE ARENA", null, "arena");
@@ -253,7 +251,6 @@ namespace RogueStars.Client.App
             {
                 case Features.Parts: case Features.WormLevel: return "~";
                 case Features.BiomassFarm: case Features.GrainFarm: case Features.OreMine: return "#";
-                case Features.Funds: return "$";
                 case Features.Laboratory: return "Lab";
                 case Features.Aliens: case Features.AlienSquad: case Features.Breeding: return "@";
                 case Features.Arena: return "X";

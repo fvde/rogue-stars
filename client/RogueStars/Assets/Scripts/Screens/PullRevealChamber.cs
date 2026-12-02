@@ -480,7 +480,8 @@ namespace RogueStars.Client.Screens
             Ui.Size(t, w, ButtonH, 0, 0);
             if (icon != null)
             {
-                var img = SummonKit.Img(content, SummonArt.Icon(icon), "Icon");
+                // a currency id: its kit icon (the owner's icons, like the bar); else a summon icon id ("ad")
+                var img = SummonKit.Img(content, KitV2.CurrencyIconIds.ContainsKey(icon) ? KitV2.CurrencyIcon(icon) : SummonArt.Icon(icon), "Icon");
                 Ui.Size(img, ButtonIcon, ButtonIcon, 0);
                 w += 12 + ButtonIcon;
             }

@@ -9,7 +9,7 @@ namespace RogueStars.Rules.Systems
     /// Shop & monetization (GDD §14): one fixed catalogue for everyone (no A/B, no spend-based offers).
     /// IAP flow: PurchaseStart (client, pending record) → PurchaseComplete (server-only, after receipt validation).
     /// Also: daily entitlements (gift packs, monthly pass, Daily Diamonds), rolling/flash offers, permanent
-    /// entitlements (No Ads), season pass (free + retroactive premium), Funds, Diamond shop items, rewarded ads.
+    /// entitlements (No Ads), season pass (free + retroactive premium), Diamond shop items, rewarded ads.
     /// Events: "purchase"(productId), "ad_watched"(placementId), "season_level"(level).
     /// </summary>
     public static class ShopSystem
@@ -29,7 +29,6 @@ namespace RogueStars.Rules.Systems
             e.Register<AdWatched>(HandleAdWatched);
             e.Register<SeasonPassClaim>(HandleSeasonClaim);
             e.Register<SeasonPassClaimAll>(HandleSeasonClaimAll);
-            e.Register<FundClaim>(HandleFundClaim);
             e.Register<PassesClaimAll>(HandlePassesClaimAll);
         }
 
@@ -170,17 +169,6 @@ namespace RogueStars.Rules.Systems
                     if (premium && !s.Shop.SeasonClaims.Contains("p:" + lvl)) list.Add(new PassClaim { Kind = PassClaimKind.SeasonLevel, Step = lvl, Premium = true });
                 }
             }
-            var funds = new List<string>(s.Shop.FundsOwned);
-            funds.Sort(string.CompareOrdinal);
-            foreach (var id in funds)
-            {
-                var fund = content.Fund(id);
-                if (fund == null) continue;
-                long progress = FundProgress(s, content, fund);
-                for (int i = 0; i < fund.Steps.Count; i++)
-                    if (progress >= fund.Steps[i].Target && !s.Shop.FundClaims.Contains(fund.Id + ":" + i))
-                        list.Add(new PassClaim { Kind = PassClaimKind.FundStep, Id = fund.Id, Step = i });
-            }
             return list;
         }
 
@@ -209,10 +197,6 @@ namespace RogueStars.Rules.Systems
 
         /// <summary>Add season XP from quests/other Meta sources.</summary>
         public static void AddSeasonXp(GameState s, long xp) { if (xp > 0) s.Shop.SeasonQuestXp += xp; }
-
-        // Funds ------------------------------------------------------------------------------------
-
-        public static long FundProgress(GameState s, ContentDb content, FundDef fund) => Requirements.Current(s, content, fund.Measure);
 
         // ---- shared helpers for other systems ------------------------------------------------------
 
@@ -314,7 +298,6 @@ namespace RogueStars.Rules.Systems
             if (p.Schedule != null && p.Schedule.TryActive(ctx.NowMs, out long start, out _))
                 s.Shop.OccurrencePurchases[p.Id + "@" + start] = OccurrenceCount(s, p.Id, start) + 1;
             if (p.Kind == ProductKind.SeasonPass) s.Shop.PremiumSeason = SeasonIndex(content, ctx.NowMs);
-            if (p.FundId != null) s.Shop.FundsOwned.Add(p.FundId);
             if (p.DailyLimit > 0)
                 s.Shop.ProductDailyBuys[p.Id] = new PeriodCount { Period = today, Count = DailyPurchaseCount(s, content, p.Id, ctx.NowMs) + 1 };
             if (p.Kind == ProductKind.SummonPass) SummonEventSystem.OnPassPurchased(ctx, p);
@@ -438,27 +421,6 @@ namespace RogueStars.Rules.Systems
             return CommandResult.Success(claimed);
         }
 
-        private static CommandResult HandleFundClaim(FundClaim cmd, CommandContext ctx)
-        {
-            ClaimFundStep(ctx, cmd.FundId, cmd.Step);
-            return CommandResult.Success();
-        }
-
-        private static void ClaimFundStep(CommandContext ctx, string fundId, int stepIndex)
-        {
-            var s = ctx.State;
-            var fund = ctx.Content.Fund(fundId);
-            GameEngine.Require(fund != null, "unknown fund");
-            GameEngine.Require(s.Shop.FundsOwned.Contains(fund.Id), "fund not owned");
-            GameEngine.Require(stepIndex >= 0 && stepIndex < fund.Steps.Count, "invalid step");
-            var step = fund.Steps[stepIndex];
-            GameEngine.Require(FundProgress(s, ctx.Content, fund) >= step.Target, "step not reached");
-            string key = fund.Id + ":" + stepIndex;
-            GameEngine.Require(!s.Shop.FundClaims.Contains(key), "already claimed");
-            s.Shop.FundClaims.Add(key);
-            ctx.GrantAll(step.Rewards);
-        }
-
         private static CommandResult HandlePassesClaimAll(PassesClaimAll cmd, CommandContext ctx)
         {
             var claims = PassClaimables(ctx.State, ctx.Content, ctx.NowMs);
@@ -470,20 +432,19 @@ namespace RogueStars.Rules.Systems
                     case PassClaimKind.DailyGift: BuyItem(ctx, ctx.Content.ShopItem(c.Id), ctx.State.Shop.ItemBuys); break;
                     case PassClaimKind.Daily: ClaimDaily(ctx, ctx.Content.Product(c.Id)); break;
                     case PassClaimKind.SeasonLevel: ClaimSeasonLevel(ctx, c.Step, c.Premium); break;
-                    case PassClaimKind.FundStep: ClaimFundStep(ctx, c.Id, c.Step); break;
                 }
             }
             return CommandResult.Success(claims.Count);
         }
     }
 
-    public enum PassClaimKind { DailyGift, Daily, SeasonLevel, FundStep }
+    public enum PassClaimKind { DailyGift, Daily, SeasonLevel }
 
-    /// <summary>One claim of the Passes page's "Claim all": the daily gift item, a product's daily reward, a season level or a fund step.</summary>
+    /// <summary>One claim of the Passes page's "Claim all": the daily gift item, a product's daily reward or a season level.</summary>
     public struct PassClaim
     {
         public PassClaimKind Kind;
-        /// <summary>Item id (DailyGift), product id (Daily) or fund id (FundStep).</summary>
+        /// <summary>Item id (DailyGift) or product id (Daily).</summary>
         public string Id;
         /// <summary>Season level (1-based) or fund step index.</summary>
         public int Step;

@@ -135,16 +135,18 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void Rails_OneCalmBackground_NoKitHologram()
+        public void Rails_EachButtonOnItsOwnCalmTile()
         {
             MidGame();
             var root = Hub().Root;
             foreach (var name in new[] { "LeftColumn", "RightColumn" })
             {
                 var rail = Named<RectTransform>(root, name);
-                var bg = Named<Image>(rail, "RailBg");
-                Assert.That(Kit3Art.IsV3(bg.sprite), Is.False, name + ": no panel_hologram (inner highlight)");
-                Assert.That(bg.color, Is.EqualTo(KitV2.RailCalm));
+                // no shared panel behind the buttons (owner 2026-12-02): each button on its own calm tile
+                Assert.That(rail.GetComponentsInChildren<Image>(true).Any(i => i.name == "RailBg"), Is.False, name);
+                var tiles = rail.GetComponentsInChildren<Image>(true).Where(i => i.name == "Tile").ToList();
+                Assert.That(tiles, Is.Not.Empty, name);
+                foreach (var bg in tiles) Assert.That(bg.color, Is.EqualTo(KitV2.RailCalm));
             }
             // the rails mirror each other around 540
             var l = Named<RectTransform>(root, "LeftColumn");

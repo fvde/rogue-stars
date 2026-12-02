@@ -568,34 +568,7 @@ namespace RogueStars.Client.Tests
         // ---- pop reveal ----------------------------------------------------------------------------------------------------
 
         [Test]
-        public void PopReveal_OneCardPerChance_TripleGetsTheBanner()
-        {
-            var results = new List<CityPopResult>
-            {
-                new CityPopResult { Uid = "bp_token_relay#1", Currency = Currencies.BlueprintTokens, Pulls = 1 },
-                new CityPopResult { Uid = "bp_token_relay#1", Currency = Currencies.BlueprintTokens, Pulls = 2 },
-                new CityPopResult { Uid = "bp_token_relay#1", Currency = Currencies.BlueprintTokens, Pulls = 3 },
-            };
-            var items = CityScreen.PopItems(results, C);
-            Assert.That(items.Select(i => i.Tier), Is.EqualTo(new[] { Rarity.Rare, Rarity.Epic, Rarity.Legendary }));
-            Assert.That(items[2].Amount, Is.EqualTo("×3"));
-            Assert.That(items[2].Name, Is.EqualTo("Blueprint pulls"));
-            Assert.That(items[0].Name, Is.EqualTo("Blueprint pull"));
-            Assert.That(items[0].Note, Is.EqualTo("Research Scroll"));
-            var modal = CityScreen.ShowPopReveal(_f.App.ModalLayer, results, C);
-            var player = modal.Root.GetComponent<PullRevealPlayer>();
-            player.Finish();
-            Assert.That(player.BannerShown, Is.True);
-            Assert.That(modal.Root.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text == "×3!"), Is.True);
-            Assert.That(player.Cards.Count, Is.EqualTo(3));
-            modal.Close();
-            var single = CityScreen.ShowPopReveal(_f.App.ModalLayer, results.Take(1).ToList(), C).Root.GetComponent<PullRevealPlayer>();
-            single.Finish();
-            Assert.That(single.BannerShown, Is.False, "one pull: no banner");
-        }
-
-        [Test]
-        public void PopChances_FromTheBuilding_GrantsAndReveals()
+        public void PopChances_FromTheBuilding_GrantsAndFloats()
         {
             Grant("bp_token_relay");
             var plan = CityPlanner.Find(S, C, "bp_token_relay");
@@ -610,9 +583,9 @@ namespace RogueStars.Client.Tests
             long before = S.Wallet.Get(Currencies.BlueprintTokens);
             city.PopChances(uid, true);
             Assert.That(S.Wallet.Get(Currencies.BlueprintTokens), Is.GreaterThanOrEqualTo(before + 3));
-            Assert.That(city.LastPopReveal, Is.Not.Null);
-            Assert.That(city.LastPopReveal.Root.GetComponent<PullRevealPlayer>().Cards.Count, Is.EqualTo(3));
-            city.LastPopReveal.Close();
+            // no reveal (owner playtest 2026-12-02): the pulls float up and fly to the bar
+            Assert.That(_f.App.ModalLayer.childCount, Is.EqualTo(0));
+            Assert.That(city.LastPopText, Does.StartWith("+"));
         }
 
         // ---- feedback / hub ------------------------------------------------------------------------------------------------

@@ -58,7 +58,7 @@ namespace RogueStars.Client.Tests
             Assert.That(names, Does.Contain("PassCard:" + C.Shop.DailyGiftItemId));
             foreach (var id in new[] { "monthly_pass", "perm_no_ads", "perm_daily_diamonds" }) Assert.That(names, Does.Contain("PassCard:" + id), id);
             Assert.That(names, Does.Not.Contain("PassCard:gift_diamond_week"), "gift packs show only while they run");
-            Assert.That(names, Does.Contain("Ribbon:Season pass").And.Contain("Ribbon:Funds"));
+            Assert.That(names, Does.Contain("Ribbon:Season pass").And.Not.Contain("Ribbon:Funds")); // funds removed (owner 2026-12-02)
             Assert.That(names.Count(n => n == "Ticket"), Is.EqualTo(3));
             Assert.That(names, Does.Not.Contain("ActiveTag"), "nothing owned yet");
             // order: gift, Monthly Pass, then the Forever products by price
@@ -169,7 +169,6 @@ namespace RogueStars.Client.Tests
             var right = HubLayout.LeftRail(S, C, _f.Service.NowMs); // the pass sits on the left rail (board "New · home")
             Assert.That(right.First(e => e.Id == "pass").ScreenId, Is.EqualTo("passes"));
             Assert.That(HubLayout.UnlockAction(Features.SeasonPass).ScreenId, Is.EqualTo("passes"));
-            Assert.That(HubLayout.UnlockAction(Features.Funds).ScreenId, Is.EqualTo("passes"));
             Assert.That(HubLayout.Reachable(S, C, _f.Service.NowMs), Does.Contain("passes"));
         }
     }

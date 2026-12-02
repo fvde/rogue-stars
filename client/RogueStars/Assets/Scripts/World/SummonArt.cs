@@ -99,6 +99,7 @@ namespace RogueStars.Client.World
             if (r.Kind == RewardKinds.HeroShards) return Icon("shards");
             if (r.Kind == RewardKinds.FreePull) return Icon(FreePullIcon(r.Id));
             if (r.Kind == RewardKinds.Blueprint) return ArtCatalog.Building(r.Id) ?? Icon("token");
+            if (r.Kind == RewardKinds.Alien && ArtCatalog.Alien(r.Id) is Sprite alien) return alien;
             if (r.Kind == RewardKinds.Part && PartArt.Icon(r.Id) is Sprite part) return part;
             return r.Kind == RewardKinds.Currency ? CurrencyIcon(r.Id) : Icon(IconOfCurrency(null));
         }

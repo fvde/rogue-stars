@@ -248,7 +248,6 @@ namespace RogueStars.Rules.Content
             B(Features.OreMine, "Ore Mine", "bp_ore_mine", 20, null, "Ore powers part merges, the Replicator and upgrades.");
             F(Features.Mounts, "Mounts", 26, 50, null, "Ride into battle: mounts add stats, a shield and their own attacks. Summon events bring more mounts.");
             F(Features.Runes, "Runes", 28, 30, null, "Socket runes into parts for extra stats.");
-            F(Features.Funds, "Funds", 30, 0, null, "Growth funds pay out Diamonds as you clear main levels.");
             F(Features.Arena, "Arena", 32, 50, null, "Fight other players' worms for league points and Arena Medals.");
             B(Features.Breeding, "Breeding Pen", "bp_breeding_pen", 50, null, "Breed two aliens for a child with better genes.");
             B(Features.Forge, "Forge", ForgeId, 50, null, "The Forge is yours: feed spare parts into Metal for the Mythic ladder, replicate Mythics and forge extra slots into your best parts.");

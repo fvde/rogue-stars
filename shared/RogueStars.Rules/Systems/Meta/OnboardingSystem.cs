@@ -199,7 +199,6 @@ namespace RogueStars.Rules.Systems
         public const string GrainFarm = "grain_farm";
         public const string OreMine = "ore_mine";
         public const string SeasonPass = "season_pass";
-        public const string Funds = "funds";
         public const string Laboratory = "laboratory";
         public const string Aliens = "aliens";
         public const string AlienSquad = "alien_squad";

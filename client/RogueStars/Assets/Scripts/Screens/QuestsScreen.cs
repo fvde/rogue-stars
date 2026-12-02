@@ -156,12 +156,11 @@ namespace RogueStars.Client.Screens
         /// </summary>
         public void ClaimQuest(QuestDef q)
         {
-            var shown = RewardGate.Usable(State, Content, q.Rewards, Now);
             Run(new QuestClaim { QuestId = q.Id }, r =>
             {
                 if (r == null || !r.Ok) return;
                 ClaimFlash("Quest:" + q.Id);
-                PullReveal.ShowIfEarned(App.ModalLayer, shown, Content, new RevealOptions { Title = q.Name, Name = "QuestReveal", Skip = SummonEventScreen.SkipAnimation });
+                RewardSheet.Show(App, q.Name, r);
             });
         }
 
@@ -264,15 +263,9 @@ namespace RogueStars.Client.Screens
         /// </summary>
         public void OpenChest(PointTrack track, PointChestDef c)
         {
-            var shown = RewardGate.Usable(State, Content, c.Rewards, Now);
-            var types = QuestSystem.UnlockedTokenTypes(State, Content);
             Run(new QuestClaimChest { Track = track, Points = c.Points }, r =>
             {
-                if (!r.Ok) return;
-                var all = new System.Collections.Generic.List<Reward>(shown);
-                foreach (var t in State.Quests.LastChestTokens) all.Add(Reward.Cur(t, 1));
-                if (c.TokensEachType > 0) foreach (var t in types) all.Add(Reward.Cur(t, c.TokensEachType));
-                PullReveal.Show(App.ModalLayer, PullReveal.FromRewards(all, Content), new RevealOptions { Title = track + " chest", Skip = SummonEventScreen.SkipAnimation });
+                if (r != null && r.Ok) RewardSheet.Show(App, track + " chest", r); // exactly what it held, random tickets included
             });
         }
 
@@ -395,12 +388,11 @@ namespace RogueStars.Client.Screens
         /// <summary>Claims today's login reward: <c>claim_effect</c> on its day, the shared reveal when the rewards earn it (Q4).</summary>
         private void ClaimLogin(int day, List<Reward> rewards)
         {
-            var shown = rewards != null ? RewardGate.Usable(State, Content, rewards, Now) : new List<Reward>();
             Run(new LoginClaim(), r =>
             {
                 if (r == null || !r.Ok) return;
                 ClaimFlash("Day" + (day + 1));
-                PullReveal.ShowIfEarned(App.ModalLayer, shown, Content, new RevealOptions { Title = "Day " + (day + 1), Name = "LoginReveal", Skip = SummonEventScreen.SkipAnimation });
+                RewardSheet.Show(App, "Day " + (day + 1), r);
             });
         }
 
@@ -443,13 +435,11 @@ namespace RogueStars.Client.Screens
 
         private void ClaimNewPlayerDay(int day)
         {
-            var days = Content.Retention.NewPlayerDays;
-            var shown = RewardGate.Usable(State, Content, days[day - 1], Now);
             Run(new NewPlayerClaim { Day = day }, r =>
             {
                 if (r == null || !r.Ok) return;
                 ClaimFlash("NewPlayerDay" + day);
-                PullReveal.ShowIfEarned(App.ModalLayer, shown, Content, new RevealOptions { Title = "Day " + day, Name = "NewPlayerReveal", Skip = SummonEventScreen.SkipAnimation });
+                RewardSheet.Show(App, "Day " + day, r);
             });
         }
     }
