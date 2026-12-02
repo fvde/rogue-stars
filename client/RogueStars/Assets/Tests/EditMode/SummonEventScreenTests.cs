@@ -14,7 +14,7 @@ using UnityEngine.UI;
 
 namespace RogueStars.Client.Tests
 {
-    /// <summary>Summon event screens (hub, draw result, packs, tasks, exchange, pass) and their hub entry.</summary>
+    /// <summary>The summon event screen (its rail's pages: summon, exchange, packs, pass, tasks; the draw result) and its hub entry.</summary>
     public sealed class SummonEventScreenTests
     {
         private AppFixture _f;
@@ -66,8 +66,14 @@ namespace RogueStars.Client.Tests
             Assert.That(LuckText(root), Does.Contain("/" + SummonEventSystem.LuckMax(C, SummonEventType.Hero)));
             Assert.That(InfoText(root), Does.Contain("kept until the next hero summon event"), "the pity rule lives behind the \"?\"");
             StringAssert.StartsWith("Time left", FindText(root, "TimeLeft").text);
-            foreach (var side in new[] { "exchange", "packs", "pass", "tasks" }) Assert.That(Find(root, "Side:" + side), Is.Not.Null, side);
-            Assert.That(ResourceBar.RelevantCurrencies("SummonEventScreen:Hero"), Does.Contain(C.SummonType(SummonEventType.Hero).TicketCurrency), "the app bar shows the event's pulls");
+            foreach (var side in SummonEventScreen.Pages) Assert.That(Find(root, "Side:" + side), Is.Not.Null, side);
+            // the bar: only what is spent here (owner 2026-12-02): the event's pulls and its exchange tokens
+            Assert.That(ResourceBar.RelevantCurrencies("SummonEventScreen:Hero"), Is.EqualTo(new[] { C.SummonType(SummonEventType.Hero).TicketCurrency, C.SummonType(SummonEventType.Hero).TokenCurrency }));
+            Assert.That(ResourceBar.RelevantCurrencies("SummonEventScreen:Mount"), Is.EqualTo(new[] { C.SummonType(SummonEventType.Mount).TicketCurrency, C.SummonType(SummonEventType.Mount).TokenCurrency }));
+            Assert.That(ResourceBar.RelevantCurrencies("HubScreen"), Is.EqualTo(new[] { Currencies.Stamina, Currencies.Diamonds }));
+            // the banner is the Shop's size (it fits beside the rail)
+            var card = root.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "EventCard");
+            Assert.That(card.sizeDelta.x, Is.EqualTo(ShopScreen.CardWidth).Within(1));
             int milestones = root.GetComponentsInChildren<RectTransform>(true).Count(t => t.name.StartsWith("Milestone:"));
             Assert.That(milestones, Is.EqualTo(C.SummonType(SummonEventType.Hero).Milestones.Count));
             Assert.That(Find(root, "Draw:1"), Is.Not.Null);
@@ -138,17 +144,19 @@ namespace RogueStars.Client.Tests
             var def = C.SummonType(SummonEventType.Hero);
             _f.App.Session.ProductSet = StoreCatalog.SetInitial; // the summon products are not in the first Play set
             var screen = Open(new SummonEventScreen());
-            var sheet = screen.PacksSheet();
-            foreach (var id in def.PackProductIds) Assert.That(Find(sheet.Root.transform, "ComingSoon:" + id), Is.Not.Null, id);
-            var ad = Find(sheet.Root.transform, "Pack:" + def.AdPlacementId);
+            Find(screen.Root, "Side:packs").onClick.Invoke(); // a page in place: the rail stays
+            Assert.That(screen.Page, Is.EqualTo(SummonEventScreen.PacksPage));
+            Assert.That(_f.App.Router.Current, Is.SameAs(screen));
+            Assert.That(Find(screen.Root, "Side:summon"), Is.Not.Null);
+            foreach (var id in def.PackProductIds) Assert.That(Find(screen.Root, "ComingSoon:" + id), Is.Not.Null, id);
+            var ad = Find(screen.Root, "Pack:" + def.AdPlacementId);
             Assert.That(FindText(ad.transform, "Caption").text, Is.EqualTo("Free"));
             ad.onClick.Invoke();
             Assert.That(S.Wallet.Get(def.TicketCurrency), Is.EqualTo(1));
             // Offline with every product offered: price buttons (dev receipts).
-            Ui.Clear(_f.App.ModalLayer);
             _f.App.Session.ProductSet = StoreCatalog.SetAll;
-            sheet = screen.PacksSheet();
-            Assert.That(Find(sheet.Root.transform, "Pack:" + def.PackProductIds[0]), Is.Not.Null);
+            screen.Rebuild();
+            Assert.That(Find(screen.Root, "Pack:" + def.PackProductIds[0]), Is.Not.Null);
         }
 
         [Test]
@@ -160,11 +168,10 @@ namespace RogueStars.Client.Tests
             S.Counters["run_enemies_defeated"] = S.Counter("run_enemies_defeated") + 200; // 50 and 150 reached
             _f.Service.Refresh(_ => { });
             Assert.That(SummonView.TaskBadge(S, C, SummonEventType.Hero, Now), Is.EqualTo(2));
-            var sheet = screen.TasksSheet();
-            Find(sheet.Root.transform, "Claim:enemies").onClick.Invoke();
+            screen.Select(SummonEventScreen.TasksPage);
+            Find(screen.Root, "Claim:enemies").onClick.Invoke();
             Assert.That(S.Wallet.Get(def.TicketCurrency), Is.EqualTo(2));
-            var tasks = _f.App.ModalLayer.Find("Modal:Tasks");
-            Assert.That(Find(tasks, "Go:levels"), Is.Not.Null);
+            Assert.That(Find(screen.Root, "Go:levels"), Is.Not.Null);
             Assert.That(SummonView.GoScreen(def.Tasks.First(t => t.Id == "levels")), Is.EqualTo("portals"));
             Assert.That(SummonView.GoScreen(def.Tasks.First(t => t.Id == "alien_pulls")), Is.EqualTo("shop"));
         }
@@ -175,7 +182,7 @@ namespace RogueStars.Client.Tests
             UnlockAll();
             var def = C.SummonType(SummonEventType.Mount);
             _f.Service.DevGrant(new[] { Reward.Cur(def.TokenCurrency, 1000) });
-            var screen = Open(new SummonExchangeScreen(SummonEventType.Mount));
+            var screen = Open(new SummonEventScreen(SummonEventType.Mount, SummonEventScreen.ExchangePage));
             var item = def.Exchange.First(x => x.Id == "mount_shards");
             Assert.That(FindText(screen.Root.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "Item:" + item.Id), "Limit").text,
                 Is.EqualTo("Event limit 0/" + item.EventLimit));
@@ -191,7 +198,7 @@ namespace RogueStars.Client.Tests
             UnlockAll();
             _f.App.Session.ProductSet = StoreCatalog.SetInitial;
             var def = C.SummonType(SummonEventType.Hero);
-            var screen = Open(new SummonPassScreen(SummonEventType.Hero));
+            var screen = Open(new SummonEventScreen(SummonEventType.Hero, SummonEventScreen.PassPage));
             Assert.That(Find(screen.Root, "ComingSoon:" + def.PassProductId), Is.Not.Null);
             int days = SummonEventSystem.PassDaysUnlocked(S, C, SummonEventType.Hero, Now);
             Assert.That(days, Is.GreaterThanOrEqualTo(1));

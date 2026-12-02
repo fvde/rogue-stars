@@ -55,7 +55,7 @@ public static class TestCommands
             s.Flags.Add(RogueStars.Rules.Systems.Features.DevUnlockAllFlag);
             s.Wallet.Add(Currencies.Diamonds, 100_000);
             s.Wallet.Add(Currencies.Grain, 100_000);
-            s.Wallet.Add(Currencies.AlienShards("alien_blorp"), 5_000);
+            s.Wallet.Add(Currencies.AlienCopies("alien_blorp"), 5_000);
             ctx.Grant(new Reward(RewardKinds.Blueprint, RogueStars.Rules.Content.ContentDb.ShardReactorId, 1));
             var b = new RogueStars.Rules.Systems.CityBuilding
             {

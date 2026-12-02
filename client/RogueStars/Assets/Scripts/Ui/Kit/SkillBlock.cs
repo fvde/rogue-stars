@@ -18,7 +18,9 @@ namespace RogueStars.Client.UiKit
         {
             var card = Ui.Card(parent, active ? Theme.Hex(0x2B2847) : Theme.Hex(0x302C45), active ? Theme.Hex(0x6A4FD0) : Theme.Hex(0x45405E), 20, 16, 4, 3, name);
             var top = Ui.Row(card, 40, 8, null, 0, "SkillTop");
-            Ui.Size(Kit.Title(top, title ?? "", 28, active ? Color.white : Theme.Hex(0x8C86A8), TextAnchor.MiddleLeft, "SkillName"), -1, -1, 1);
+            var name0 = Kit.Title(top, title ?? "", 28, active ? Color.white : Theme.Hex(0x8C86A8), TextAnchor.MiddleLeft, "SkillName");
+            Ui.Size(name0, -1, -1, 1);
+            name0.enableAutoSizing = true; name0.fontSizeMin = 18; name0.fontSizeMax = 28; // a long title shrinks inside the card
             if (!string.IsNullOrEmpty(tag)) Ui.Chip(top, tag.ToUpperInvariant(), Theme.Hex(0x5B5578), Color.white, 20, 36, null, "SkillTag");
             var body = Ui.Label(card, Colour(SkillText.MarkChanged(text ?? "", compare), active), 23, active ? Theme.Hex(0xE8E4F8) : Theme.Hex(0x8C86A8), TextAnchor.MiddleLeft, "SkillText");
             body.richText = true;

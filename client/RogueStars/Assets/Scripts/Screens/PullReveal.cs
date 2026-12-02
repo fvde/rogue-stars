@@ -26,7 +26,7 @@ namespace RogueStars.Client.Screens
         /// <summary>The first copy: a "NEW" ribbon across the card's corner.</summary>
         public bool IsNew;
         public bool Featured;
-        /// <summary>A small badge at the card's top ("+50 shards", "+50 SHARDS"), or empty.</summary>
+        /// <summary>A small badge at the card's top ("+1 copy", "+50 SHARDS"), or empty.</summary>
         public string Badge = "";
         /// <summary>A small note under the name ("kept for later"), or empty.</summary>
         public string Note = "";
@@ -78,7 +78,7 @@ namespace RogueStars.Client.Screens
     }
 
     /// <summary>
-    /// The one reveal ceremony for every pull (SG1): summons, the Shop's pulls, the Shard Reactor and chests, and every reward popup.
+    /// The one reveal ceremony for every pull (SG1): summons, the Shop's pulls, the Fusion Reactor and chests, and every reward popup.
     /// Kit v3 (asset plan top 10 #2, the shared <see cref="KitReveal"/>): the title on <c>01 banner_premium</c>; charge (a
     /// <c>crate_&lt;tier&gt;</c> of the best rarity on its <c>pedestal</c> + <c>aura</c>, glowing up to the best rarity) → crack
     /// (Legendary: short; Mythic: long, with shake and flash) → the crate opens (<c>burst</c>, <c>claim_effect</c>, stars and
@@ -202,8 +202,8 @@ namespace RogueStars.Client.Screens
                 {
                     Kind = it.Kind, Id = it.Id, Tier = it.Tier, Featured = it.Featured, Name = ItemName(r, c), Art = ArtFor(r),
                     IsNew = it.Note == "new",
-                    // a blueprint / alien is a batch of 50 shards: NEW when it unlocked the item, else "+50 shards"
-                    Badge = it.Shards > 0 && it.Note != "new" ? "+" + Fmt.Num(it.Shards) + " shards" : "",
+                    // a blueprint / alien is a whole copy: NEW when it unlocked the item, else "+1 copy" (a duplicate for its stars)
+                    Badge = it.Note == "copy" ? "+" + it.Amount + (it.Amount == 1 ? " copy" : " copies") : it.Shards > 0 && it.Note != "new" ? "+" + Fmt.Num(it.Shards) + " shards" : "",
                     Amount = it.Amount > 1 ? "×" + SummonView.Compact(it.Amount) : "",
                     // a pull result is always shown (published odds); one without a use yet waits in the reward stash
                     Note = s != null && !RewardGate.HasUse(s, c, r, now) ? "kept for later" : "",

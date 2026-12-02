@@ -35,11 +35,11 @@ namespace RogueStars.Sim
                     foreach (var src in items.Where(id => (int)ShardReactorSystem.RarityOf(C, kind, id)!.Value < tr)
                                  .OrderBy(id => (int)ShardReactorSystem.RarityOf(C, kind, id)!.Value).ThenBy(id => id, StringComparer.Ordinal))
                     {
-                        long excess = ShardReactorSystem.ExcessShards(S, C, kind, src);
+                        long excess = ShardReactorSystem.ExcessCopies(S, C, kind, src);
                         var one = ShardReactorSystem.Quote(S, C, kind, src, target, 1);
-                        if (one.Error != null || excess < one.SourceShards) continue;
+                        if (one.Error != null || excess < one.SourceCopies) continue;
                         long fuelBudget = Bal(one.FuelCurrency) / 2;
-                        int units = (int)Math.Min(C.ShardReactor.MaxUnits, Math.Min(excess / one.SourceShards, one.Fuel > 0 ? fuelBudget / one.Fuel : long.MaxValue));
+                        int units = (int)Math.Min(C.ShardReactor.MaxUnits, Math.Min(excess / one.SourceCopies, one.Fuel > 0 ? fuelBudget / one.Fuel : long.MaxValue));
                         if (units < 1) continue;
                         pick = new ReactorStart { Kind = kind, SourceId = src, TargetId = target, Units = units };
                         break;

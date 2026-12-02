@@ -49,7 +49,7 @@ namespace RogueStars.Rules.Systems
     public sealed class OwnedBlueprint
     {
         public string Id;
-        /// <summary>1..10, raised with blueprint shards; shared by every copy.</summary>
+        /// <summary>1..10, raised with duplicate blueprint copies; shared by every building of it.</summary>
         public int Stars = 1;
         /// <summary>Legacy (before the City redesign): the one building's level; read once by the reset.</summary>
         public int Level;
@@ -103,7 +103,7 @@ namespace RogueStars.Rules.Systems
         public string TypeId;
         /// <summary>Removed (aliens pass): alien levels are gone; an old save's level is refunded in Grain once and reset to 1.</summary>
         public int Level = 1;
-        /// <summary>1..10, raised with alien shards: the only progression.</summary>
+        /// <summary>1..10, raised with duplicate copies: the only progression.</summary>
         public int Stars = 1;
         public AlienGenes Genes = new AlienGenes();
         /// <summary>Up to 3 trait ids.</summary>

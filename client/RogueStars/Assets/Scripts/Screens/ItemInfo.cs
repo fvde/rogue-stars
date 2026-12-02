@@ -12,7 +12,7 @@ namespace RogueStars.Client.Screens
 
     /// <summary>
     /// What an alien, blueprint or part actually does, as tooltip panels (owner playtest 2026-12-02: no rarity line, no
-    /// "+50 shards", the real benefits; an alien's combat and worker skills each get their own panel). Pure.
+    /// "+1 copy", the real benefits; an alien's combat and worker skills each get their own panel). Pure.
     /// </summary>
     public static class ItemInfo
     {
@@ -60,13 +60,14 @@ namespace RogueStars.Client.Screens
             }
         }
 
-        /// <summary>A currency: what it is for (the content's use line), and the shards' item.</summary>
+        /// <summary>A currency: what it is for (the content's use line), and the shards' / copies' item.</summary>
         private static void Currency(List<InfoSection> list, string id, ContentDb c, GameState s)
         {
             string use = c.CurrencyUse(id)?.Use;
             if (string.IsNullOrEmpty(use))
             {
                 if (id.StartsWith("shards_")) use = "Shards of " + Fmt.CurrencyName(id, c).Replace(" Shards", "") + ": collect them to unlock it and raise its stars.";
+                else if (id.StartsWith("copies_")) use = "Duplicate copies of " + Fmt.CurrencyName(id, c).Replace(" Copies", "") + ": they raise its stars.";
                 else use = Fmt.CurrencyName(id, c) + ".";
             }
             list.Add(new InfoSection("What it's for", use));
@@ -88,10 +89,10 @@ namespace RogueStars.Client.Screens
             list.Add(InfoSection.Of(p => SkillBlock.Build(p, "In battle · " + ab.Title, ab.Text + " " + acts, nx?.Text != null ? nx.Value.Text + " " + acts : null, true, Fmt.Whole(shown.Stars) + "★", "TipAbility")));
             if (a != null && s != null)
             {
-                long shards = s.Wallet.Get(Currencies.AlienShards(id)), need = AlienSystem.StarCost(c, a);
+                long copies = s.Wallet.Get(Currencies.AlienCopies(id)), need = AlienSystem.StarCost(c, a);
                 bool max = a.Stars >= AlienSystem.MaxStars;
-                list.Add(InfoSection.Of(p => ProgressionSheet.Build(p, "Stars", ProgressionSheet.Stars(a.Stars, AlienSystem.MaxStars), max ? 1 : need > 0 ? Mathf.Clamp01((float)shards / need) : 0,
-                    max ? "MAX" : shards + " / " + need + " shards", null, "TipStars", "ShardText")));
+                list.Add(InfoSection.Of(p => ProgressionSheet.Build(p, "Stars", ProgressionSheet.Stars(a.Stars, AlienSystem.MaxStars), max ? 1 : need > 0 ? Mathf.Clamp01((float)copies / need) : 0,
+                    ProgressionSheet.CopiesLabel(copies, need, max), null, "TipStars", "CopyText")));
             }
             var rows = new List<StatsRow> { StatsSheet.Row(KitMeta.Icon("energy"), "Work power", "+" + Fmt.Whole(AlienSystem.WorkPower(c, shown)) + "%", "production in the building it works in") };
             if (a != null)
@@ -130,10 +131,10 @@ namespace RogueStars.Client.Screens
             var owned = s != null ? CitySystem.Owned(s, id) : null;
             if (owned != null)
             {
-                long shards = s.Wallet.Get(Currencies.BlueprintShards(id)), need = CitySystem.StarCost(c, owned);
+                long copies = s.Wallet.Get(Currencies.BlueprintCopies(id)), need = CitySystem.StarCost(c, owned);
                 bool max = owned.Stars >= CitySystem.MaxStars;
-                list.Add(InfoSection.Of(p => ProgressionSheet.Build(p, "Blueprint stars", ProgressionSheet.Stars(owned.Stars, CitySystem.MaxStars), max ? 1 : need > 0 ? Mathf.Clamp01((float)shards / need) : 0,
-                    max ? "MAX" : shards + " / " + need + " shards", null, "TipStars", "ShardText")));
+                list.Add(InfoSection.Of(p => ProgressionSheet.Build(p, "Blueprint stars", ProgressionSheet.Stars(owned.Stars, CitySystem.MaxStars), max ? 1 : need > 0 ? Mathf.Clamp01((float)copies / need) : 0,
+                    ProgressionSheet.CopiesLabel(copies, need, max), null, "TipStars", "CopyText")));
             }
         }
 

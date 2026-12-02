@@ -138,12 +138,12 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void BreedingScreen_IsGrainsSink_WithOddsAndReleaseShards()
+        public void BreedingScreen_IsGrainsSink_WithOddsAndReleaseCopyChance()
         {
             var c = _f.Service.Content;
-            Assert.That(BreedingScreen.OddsText(c, "alien_blorp", "alien_solarch"), Is.EqualTo("50% Blorp (1 shard if released) · 50% Solarch (2 shards if released)"));
+            Assert.That(BreedingScreen.OddsText(c, "alien_blorp", "alien_solarch"), Is.EqualTo("50% Blorp (2% copy if released) · 50% Solarch (4% copy if released)"));
             var child = new PendingChild { TypeId = "alien_solarch", ParentA = "alien_blorp", ParentB = "alien_solarch" };
-            Assert.That(BreedingScreen.ReleaseText(c, child), Is.EqualTo("+2 Solarch shards and 450 Grain back"));
+            Assert.That(BreedingScreen.ReleaseText(c, child), Is.EqualTo("450 Grain back and a 4% chance of a Solarch copy"));
             _f.Service.State.Aliens.Owned["alien_blorp"] = new OwnedAlien { TypeId = "alien_blorp" };
             _f.Service.State.Aliens.Owned["alien_zib"] = new OwnedAlien { TypeId = "alien_zib" };
             _f.App.Router.Push(new BreedingScreen("alien_blorp"));

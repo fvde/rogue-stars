@@ -27,7 +27,7 @@ public class RewardGateTests
     {
         var c = ContentDb.Default;
         foreach (var id in AllCurrencyConstants()) Assert.True(c.CurrencyUse(id) != null, "no use entry for currency " + id);
-        foreach (var id in new[] { Currencies.HeroShards("hero_star_knight"), Currencies.AlienShards("alien_blorp"), Currencies.BlueprintShards("bp_ore_mine"), Currencies.MountShards("mount_scout_saucer") })
+        foreach (var id in new[] { Currencies.HeroShards("hero_star_knight"), Currencies.AlienCopies("alien_blorp"), Currencies.BlueprintCopies("bp_ore_mine"), Currencies.MountShards("mount_scout_saucer") })
             Assert.True(c.CurrencyUse(id) != null, "no use entry for " + id);
         foreach (var kind in typeof(RewardKinds).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral).Select(f => (string)f.GetRawConstantValue()!))
             if (kind != RewardKinds.Currency) Assert.True(c.ItemUse(kind) != null, "no use entry for item kind " + kind);

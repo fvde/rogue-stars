@@ -53,7 +53,7 @@ economy": no welcome-gift, per-star, batch-size or income tuning). Numbers live 
 - The Signal Mythic tier holds Mythic items only (its hero / mount ticket supply entries are gone); Epic and Legendary keep their
   ticket supplies, Common and Rare their Ore / Grain.
 
-## One star table (heroes, mounts, aliens, blueprints — every rarity)
+## One star table (heroes and mounts in shards; aliens and blueprints in copies, see "Fusion Reactor")
 
 | Step | Unlock (1★) | 2★ | 3★ | 4★ | 5★ | 6★ | 7★ | 8★ | 9★ | 10★ | Total |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -136,28 +136,31 @@ Hero XP / Fuel stay close to the old Common / Rare value per pull. No Crests / S
 The Mounts unlock gives the mount summon event and its 10 tickets only (one line removed in `ContentDb.Onboarding`; the hero
 starter was already gone). The `level-unlocks` branch owns the onboarding gates and the tutorial; nothing else changed there.
 
-## Shard Reactor (Mythic building)
+## Fusion Reactor (Mythic building; `ShardReactor` in code)
 
-Fuses spare shards into shards of a **higher rarity of the same type**, of an item the player picks: alien shards → a rarer
-alien's shards, blueprint shards → a rarer blueprint's shards (never across types, never the same or a lower rarity).
+Since 2026-12-02 aliens and blueprints have **no shards**: a pull wins a whole **copy**, the first copy unlocks the item, and
+every star costs duplicate copies (wallet `copies_alien_<id>` / `copies_bp_<id>`). Mythic: 20 copies to 10★ (1 to unlock, then
+1/1/1/2/2/2/2/3/3/3); the other rarities take about as long from their pull rates (`ShardStarConfig.AlienCopies` /
+`BlueprintCopies`). Heroes and mounts keep their shards. A released baby (breeding) has a 2 / 2 / 4 / 4 / 6 % chance of a copy
+(Common → Mythic), the old 1–3 shards of a 50-shard copy as a chance.
+
+The Reactor fuses spare copies into copies of a **higher rarity of the same type**, of an item the player picks (never across types,
+never the same or a lower rarity).
 
 | | |
 |---|---|
-| Blueprint | `bp_shard_reactor`, Mythic, Utility, 2×2, in the Blueprint Signal's Mythic pool and its own banner ("Reactor Ignition") |
-| Jobs | one job per alien working in the Reactor (the city's worker model): **1 worker slot, +1 at 3★, +1 at 6★ → up to 3 parallel jobs** |
-| Job | 1–10 units; a unit makes **10 target shards** |
-| Ratio | source shards per target shard: **×4 per rarity step** — 4 (1 step), 16 (2), 64 (3), 256 (Common → Mythic) |
-| Fuel per unit (by target rarity) | aliens: Grain 200 / 500 / 1 200 / 3 000 (Rare / Epic / Legendary / Mythic); blueprints: Ore 300 / 800 / 2 000 / 5 000 |
-| Time per unit (by target rarity) | 20 min / 45 min / 1 h 30 / 3 h; −1% per Reactor level above 1 (star scaled like other boons) |
+| Blueprint | `bp_shard_reactor` ("Fusion Reactor"), Mythic, Utility, in the Blueprint Signal's Mythic pool and its own banner |
+| Jobs | one job per alien working in the Reactor: **1 worker slot, +1 at 5★, +1 at 10★ → up to 3 parallel jobs** |
+| Job | 1–10 units; a unit makes **1 target copy** |
+| Ratio | source copies per target copy: **×4 per rarity step** — 4 (1 step), 16 (2), 64 (3), 256 (Common → Mythic) |
+| Fuel per unit (by target rarity) | aliens: Grain 250 / 750 / 2 000 / 5 000 (Uncommon / Rare / Legendary / Mythic); blueprints: Ore 1 500 / 4 000 / 10 000 / 25 000 |
+| Time per unit (by target rarity) | 1 h 40 / 3 h 45 / 7 h 30 / 15 h |
 | Timers | city timers: Diamonds / ad / daily free speed-ups apply |
-| Collect | the target's shards; a target not owned yet unlocks once it holds 50 |
-| Stars | the shared table; milestones 3★ / 6★ = worker slots; collection bonus Alien Power |
+| Collect | the target's copies; a target not owned yet unlocks with the first |
 
-Commands `ReactorStart { Kind, SourceId, TargetId, Units }` (source shards and fuel paid at the start) and
-`ReactorCollect { JobId }` (empty = every finished job). Counters `reactor_jobs_started`, `reactor_shards_in`,
-`reactor_shards_out`. Screen: City → the Reactor → "Open the Shard Reactor" (`ReactorScreen`): jobs x/y, running jobs with timer,
-speed-ups and Collect, then a new job: alien / blueprint tab, source shards (spare beyond 10★ in brackets), targets of a higher
-rarity (rarity colours, stars or "not owned"), units, and the cost / time / output before Start.
+Commands `ReactorStart { Kind, SourceId, TargetId, Units }` (source copies and fuel paid at the start) and
+`ReactorCollect { JobId }` (empty = every finished job). Counters `reactor_jobs_started`, `reactor_copies_in`,
+`reactor_copies_out`. Screen: City → the Reactor → "Open the Fusion Reactor" (`ReactorScreen`).
 
 ## Old saves (`PullSystemMigration`, once per save, `GachaState.Migrated` = 1)
 

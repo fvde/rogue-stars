@@ -264,7 +264,8 @@ namespace RogueStars.Client.Screens
             var card = Ui.Column(parent, 0, 0, CreamDeep, "Card:" + title);
             var head = Ui.Row(card, 64, 0, null, 0, "Head");
             var tt = Ui.Display(head, title, 36, Brown, TextAnchor.MiddleLeft, "Title");
-            tt.textWrappingMode = TextWrappingModes.NoWrap;
+            // long titles (a task's text) shrink, then wrap: never past the card
+            tt.textWrappingMode = TextWrappingModes.Normal; tt.enableAutoSizing = true; tt.fontSizeMin = 24; tt.fontSizeMax = 36;
             head.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(24, 24, 0, 0);
             body = Ui.Column(card, 10, 18, Theme.Hex(0xFFF7E6), "Body");
             return card;

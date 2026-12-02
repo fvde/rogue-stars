@@ -53,7 +53,7 @@ namespace RogueStars.Client.Screens
             holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(left ? 0 : 1, 1);
             holder.sizeDelta = new Vector2(KitV2.RailWidth, KitV2.RailHeight(entries));
             holder.anchoredPosition = new Vector2(left ? Margin : -Margin, -Top);
-            KitV2.SideRail(holder, railName, 0, 0, entries, null);
+            KitV2.SideRail(holder, railName, 0, 0, entries, null, true); // the home's look: each button on its own tile (owner 2026-12-02: "the same as on the home page")
             holder.SetAsLastSibling();
             if (left && body != null) ShopRail.KeepClear(body);
             return holder;

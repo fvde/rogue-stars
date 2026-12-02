@@ -327,7 +327,7 @@ public class CityTests
     // ---- blueprints ----
 
     [Fact]
-    public void BlueprintGranter_FirstCopyOwned_DupesBecomeShards()
+    public void BlueprintGranter_FirstCopyOwned_DupesAreCopies()
     {
         var e = Engine();
         var s = TestHelpers.NewPlayer(e);
@@ -335,7 +335,7 @@ public class CityTests
         Assert.Equal(1, CitySystem.Owned(s, Farm).Stars);
         GrantBlueprint(e, s, Farm, 3);
         Assert.Single(s.City.Blueprints);
-        Assert.Equal(150, s.Wallet.Get(Currencies.BlueprintShards(Farm)));
+        Assert.Equal(3, s.Wallet.Get(Currencies.BlueprintCopies(Farm)));
         Assert.Throws<RuleException>(() => GrantBlueprint(e, s, "bp_nope"));
     }
 
@@ -344,7 +344,7 @@ public class CityTests
     {
         var e = Engine();
         var s = TestHelpers.NewPlayer(e);
-        long total = (ShardStarConfig.TotalTo(CitySystem.Steps(e.Content, Farm), 10) - e.Content.ShardStars.UnlockShards) / e.Content.ShardStars.BatchShards;
+        long total = ShardStarConfig.TotalTo(CitySystem.Steps(e.Content, Farm), 10) - ShardStarConfig.UnlockCopies;
         GrantBlueprint(e, s, Farm, 1 + total);
         for (int star = 2; star <= 10; star++) Ok(e, ref s, new BlueprintStarUp { BlueprintId = Farm }, T0);
         Assert.Equal(10, CitySystem.Owned(s, Farm).Stars);
@@ -477,7 +477,7 @@ public class CityTests
         GrantAlien(e, s, Worker);
         AlienSystem.Owned(s, Worker).WorkBuildingId = gone + "#1";
         s.Wallet.Add(plates, 500);
-        s.Wallet.Add(Currencies.BlueprintShards(gone), 120);
+        s.Wallet.Add(Currencies.BlueprintCopies(gone), 120);
         s.Stash.Currencies[plates] = 20;
         s.Stash.Items.Add(new Reward(RewardKinds.Blueprint, gone, 1));
         CityLayout.Invalidate(s);
@@ -488,7 +488,7 @@ public class CityTests
         Assert.DoesNotContain(s.Timers.Active, t => t.Id == "t_gone");
         Assert.Null(AlienSystem.Owned(s, Worker).WorkBuildingId);
         Assert.False(s.Wallet.Balances.ContainsKey(plates));
-        Assert.False(s.Wallet.Balances.ContainsKey(Currencies.BlueprintShards(gone)));
+        Assert.False(s.Wallet.Balances.ContainsKey(Currencies.BlueprintCopies(gone)));
         Assert.False(s.Stash.Currencies.ContainsKey(plates));
         Assert.DoesNotContain(s.Stash.Items, r => r.Id == gone);
         Assert.Equal(10_000_000, s.Wallet.Get(Currencies.Ore)); // content currencies stay

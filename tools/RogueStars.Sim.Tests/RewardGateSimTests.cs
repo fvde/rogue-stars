@@ -40,7 +40,7 @@ public class RewardGateSimTests
         var p = new SimPlayer(TimeProfile.Active, SpendProfile.F2P, 1);
         p.PlayDay(0);
         // alien shards wait for the next star (rarity ladders, owner 2026-12-02: a Common needs many copies per star)
-        var owned = p.S.Wallet.Balances.Where(kv => kv.Value > 0 && !kv.Key.StartsWith("shards_alien_")).Select(kv => kv.Key).ToHashSet();
+        var owned = p.S.Wallet.Balances.Where(kv => kv.Value > 0 && !kv.Key.StartsWith("copies_alien_")).Select(kv => kv.Key).ToHashSet();
         // Day 1 uses (level unlocks, ~L8 for an Active player): runs (stamina), Diamonds, part levels (Ore; Gear Cores once a
         // part can pass level 10), worm levels (Biomass, Worm Level at L3); Aliens (L6) bring their Grain. Data and tokens still wait.
         // parts v2: spare standard parts are fed for Metal from day 1

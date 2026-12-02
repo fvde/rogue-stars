@@ -221,8 +221,8 @@ public static class Metrics
         // Wallet (every tracked currency) and money.
         foreach (var cur in SimPlayer.Tracked) A("bal_" + cur, s.Wallet.Get(cur));
         A("shards_hero_total", s.Wallet.Balances.Where(k => k.Key.StartsWith("shards_hero_")).Sum(k => k.Value));
-        A("shards_alien_total", s.Wallet.Balances.Where(k => k.Key.StartsWith("shards_alien_")).Sum(k => k.Value));
-        A("shards_bp_total", s.Wallet.Balances.Where(k => k.Key.StartsWith("shards_bp_")).Sum(k => k.Value));
+        A("shards_alien_total", s.Wallet.Balances.Where(k => k.Key.StartsWith("copies_alien_")).Sum(k => k.Value));
+        A("shards_bp_total", s.Wallet.Balances.Where(k => k.Key.StartsWith("copies_bp_")).Sum(k => k.Value));
         A("shards_mount_total", s.Wallet.Balances.Where(k => k.Key.StartsWith("shards_mount_")).Sum(k => k.Value));
         A("spent_usd", p.SpentCents / 100.0);
         A("minutes_per_day", p.DayIndex >= 0 ? p.MinutesPlayed / (p.DayIndex + 1) : 0);

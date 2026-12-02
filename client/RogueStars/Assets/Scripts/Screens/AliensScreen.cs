@@ -38,10 +38,6 @@ namespace RogueStars.Client.Screens
             return list;
         }
 
-        /// <summary>The collection / summon chips sit at the bottom (kit chip tabs in the footer).</summary>
-
-        private bool CanSummon => Features.IsUnlocked(State, Content, GachaSystem.FeatureFor(GachaType.Alien));
-
         /// <summary>In place: the stage, the bonus row and every collection card are keyed parts.</summary>
         protected override bool InPlace => true;
 
@@ -49,20 +45,12 @@ namespace RogueStars.Client.Screens
         public string OpenAlien { get; private set; }
         private UiModal _sheet;
 
-        private RectTransform _rail;
-        private bool _railShop;
+        /// <summary>Content width of the alien's sheet (the dialog minus its padding): the progression sheet sizes to it.</summary>
+        public const float SheetWidth = KitV2.DialogWidth - 2 * KitV2.DialogPad;
 
+        /// <summary>One pane (owner 2026-12-02): no side rail, no link to the Shop.</summary>
         protected override void Build(RectTransform body)
         {
-            // Collection / Shop as the side rail (owner playtest 2026-12-02); Shop opens the Shop's Aliens pulls
-            bool canSummon = CanSummon;
-            if (_rail == null || _railShop != canSummon)
-            {
-                _railShop = canSummon;
-                var tabs = new List<SideTabs.Tab> { new SideTabs.Tab("collection", "Collection", SideTabs.Icon("icon_aliens", "alien")) };
-                if (canSummon) tabs.Add(new SideTabs.Tab("shop", "Shop", SideTabs.Icon("icon_shop_portal", "portal")));
-                _rail = SideTabs.Build(Root, body, tabs, "collection", id => { if (id == "shop") App.Router.Push(new ShopScreen(GachaType.Alien)); }, _rail);
-            }
             int slots = CitySystem.SquadSlots(State, Content);
             var aliens = Sorted();
 
@@ -93,8 +81,8 @@ namespace RogueStars.Client.Screens
             foreach (var owned in aliens)
             {
                 var a = owned;
-                long shards = State.Wallet.Get(Currencies.AlienShards(a.TypeId));
-                Part(grid, "alien:" + a.TypeId, K(a.Stars, shards, AlienSystem.StarCost(Content, a), State.Aliens.Squad.Contains(a.TypeId)), g => CollectionCard(g, a));
+                long copies = State.Wallet.Get(Currencies.AlienCopies(a.TypeId));
+                Part(grid, "alien:" + a.TypeId, K(a.Stars, copies, AlienSystem.StarCost(Content, a), State.Aliens.Squad.Contains(a.TypeId)), g => CollectionCard(g, a));
             }
         }
 
@@ -200,33 +188,15 @@ namespace RogueStars.Client.Screens
         /// <summary>How the squad is set (here: tap a seat; the seats come from the Launch Pod in the City).</summary>
         public const string SquadWhere = "Tap a seat to choose who flies with you.";
 
-        /// <summary>
-        /// Who takes a free seat: every owned alien not in the squad, best rarity and stars first, with where it works now (joining
-        /// the squad takes it off that job: squad aliens work nowhere else).
-        /// </summary>
+        /// <summary>Who takes a free seat: the shared icon picker (<see cref="SquadPicker"/>); joining takes the alien off its City job.</summary>
         public void SeatPicker()
         {
             var pod = CitySystem.LaunchPod(State);
             if (pod == null) return;
-            Ui.Clear(App.ModalLayer);
-            Modal("Choose a squad member", b =>
-            {
-                int n = 0;
-                foreach (var a in Sorted())
-                {
-                    if (State.Aliens.Squad.Contains(a.TypeId)) continue;
-                    n++;
-                    string id = a.TypeId;
-                    var work = CitySystem.Building(State, a.WorkBuildingId);
-                    string where = work != null ? " · leaves " + (Content.Blueprint(work.BlueprintId)?.Name ?? "its job") : "";
-                    Ui.Button(b, (Content.AlienType(id)?.Name ?? id) + " " + Fmt.Stars(a.Stars) + where,
-                        () => { Ui.Clear(App.ModalLayer); Run(new AlienAssign { AlienTypeId = id, BuildingUid = pod.Uid }); }, Theme.Button, -1, 84).name = "Seat:" + id;
-                }
-                if (n == 0) Note(b, "Every alien already flies with the squad.").name = "NoneLeft";
-            }, new ModalButton("Close", null)).Root.name = "Modal:Seat";
+            SquadPicker.Show(App.ModalLayer, State, Content, id => Run(new AlienAssign { AlienTypeId = id, BuildingUid = pod.Uid }));
         }
 
-        /// <summary>A collection card: rarity colour, picture, stars, a star-up "!" when it can star up, a shard progress pill. Tap: its sub-menu.</summary>
+        /// <summary>A collection card: rarity colour, picture, stars, a star-up "!" when it can star up, a copies progress pill. Tap: its sub-menu.</summary>
         private void CollectionCard(Transform grid, OwnedAlien a)
         {
             var def = Content.AlienType(a.TypeId);
@@ -253,11 +223,11 @@ namespace RogueStars.Client.Screens
                 var mi = mark.gameObject.AddComponent<UnityEngine.UI.Image>();
                 mi.sprite = KitArt.Get("icon_launch_pod") ?? HudArt.AlienCritter(Theme.Good); mi.preserveAspect = true; mi.raycastTarget = false;
             }
-            long shards = State.Wallet.Get(Currencies.AlienShards(a.TypeId));
+            long copies = State.Wallet.Get(Currencies.AlienCopies(a.TypeId));
             long need = AlienSystem.StarCost(Content, a);
             bool max = a.Stars >= AlienSystem.MaxStars;
-            Kit.ProgressPill(c, max ? 1 : need > 0 ? Mathf.Clamp01((float)shards / need) : 0, shards >= need && !max ? Theme.Good : Theme.Blue, max ? "MAX" : shards + "/" + need, 30);
-            if (!max && shards >= need) KitV2.Badge((RectTransform)c.transform, "StarUpBadge");
+            Kit.ProgressPill(c, max ? 1 : need > 0 ? Mathf.Clamp01((float)copies / need) : 0, copies >= need && !max ? Theme.Good : Theme.Blue, max ? "MAX" : copies + "/" + need, 30);
+            if (!max && copies >= need) KitV2.Badge((RectTransform)c.transform, "StarUpBadge");
         }
 
         // ---- the alien's sub-menu ------------------------------------------------------------------
@@ -326,18 +296,18 @@ namespace RogueStars.Client.Screens
             Note(box, ActsText(AlienSystem.ActsEvery(Content, a)) + " · numbers are % of the worm's ATK / max HP").name = "Acts";
             Note(box, TraitsLine(Content, a)).name = "Traits";
 
-            long shards = State.Wallet.Get(Currencies.AlienShards(a.TypeId));
+            long copies = State.Wallet.Get(Currencies.AlienCopies(a.TypeId));
             long need = AlienSystem.StarCost(Content, a);
             bool maxed = a.Stars >= AlienSystem.MaxStars;
-            // its stars on the shared progression sheet: 1★–10★ (tier stars marked), the shards for the next star
+            // its stars on the shared progression sheet: the current star and the next (a tier star marked), the copies for it
             ProgressionSheet.Build(card, "Stars", ProgressionSheet.Stars(a.Stars, AlienSystem.MaxStars, s => AlienSystem.IsTierStar(Content, s) ? "tier" : ""),
-                maxed ? 1 : need > 0 ? Mathf.Clamp01((float)shards / need) : 0, maxed ? "MAX" : shards + " / " + need + " shards",
-                maxed ? null : "Next star: " + (a.Stars + 1) + "★ for " + need + " " + (def?.Name ?? "") + " shards (from Alien pulls and duplicates).", "StarProgress", "ShardText");
+                maxed ? 1 : need > 0 ? Mathf.Clamp01((float)copies / need) : 0, ProgressionSheet.CopiesLabel(copies, need, maxed),
+                maxed ? null : "Next star: " + (a.Stars + 1) + "★ for " + need + " more " + (def?.Name ?? "") + (need == 1 ? " copy" : " copies") + " (from Alien pulls).", "StarProgress", "CopyText", SheetWidth);
             StarUpCompare(card, a);
             var row = Ui.Row(card, 90, 10, null, 0, "Actions");
             string id = a.TypeId;
-            Kit.Button(row, a.Stars >= AlienSystem.MaxStars ? "Max ★" : "Star up\n<size=20>" + shards + "/" + need + " shards</size>",
-                () => Run(new AlienStarUp { AlienTypeId = id }, r => { if (r == null || r.Ok) ShowAlien(id, true); }), KitButtonColor.Gold, -1, 90, a.Stars < AlienSystem.MaxStars && shards >= need, 26).name = "StarUp";
+            Kit.Button(row, a.Stars >= AlienSystem.MaxStars ? "Max ★" : "Star up\n<size=20>" + copies + "/" + need + (need == 1 ? " copy" : " copies") + "</size>",
+                () => Run(new AlienStarUp { AlienTypeId = id }, r => { if (r == null || r.Ok) ShowAlien(id, true); }), KitButtonColor.Gold, -1, 90, a.Stars < AlienSystem.MaxStars && copies >= need, 26).name = "StarUp";
             // the squad (owner, 2026-12-01: squad selection lives here); joining takes the alien off its City job
             var pod = CitySystem.LaunchPod(State);
             int seats = CitySystem.SquadSlots(State, Content);

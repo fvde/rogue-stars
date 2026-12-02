@@ -180,7 +180,7 @@ namespace RogueStars.Rules.Content
                 part.Tiers.Add(pt);
 
                 // Every City blueprint and alien type is pullable in the tier of its rarity (City owns the granters); one result
-                // is one batch of ShardStars.BatchShards shards (the first unlocks the item).
+                // is one copy (the first unlocks the item).
                 var bt = new GachaTierDef { Tier = (Rarity)t, Weight = tierWeights[t] };
                 var bpIds = GachaIdsOfRarity(Blueprints, d => d.Rarity, (Rarity)t);
                 foreach (var id in bpIds) bt.Pool.Add(new GachaEntry(RewardKinds.Blueprint, id, 1, t, 1));

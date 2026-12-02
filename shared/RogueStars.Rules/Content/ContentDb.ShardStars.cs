@@ -4,10 +4,10 @@ using RogueStars.Rules.Core;
 namespace RogueStars.Rules.Content
 {
     /// <summary>
-    /// The one star system of every pulled item (docs/design/pull-system.md): heroes, mounts, aliens and blueprints of every rarity
-    /// are shard based and go to 10★ on the same table. Winning an item in a pull (a "batch") pays <see cref="BatchShards"/> of its
-    /// shards; the first batch of an item the player does not own unlocks it (the unlock costs exactly one batch). Parts keep their
-    /// own merge ladder (docs/design/parts.md).
+    /// The one star system of every pulled item (docs/design/pull-system.md), 1★ to 10★. Heroes and mounts are shard based: winning one
+    /// in a pull (a "batch") pays <see cref="BatchShards"/> of its shards, the first batch unlocks it. Aliens and blueprints have no
+    /// shards (owner 2026-12-02): a pull wins a whole copy, the first copy unlocks the item and every star costs duplicate copies
+    /// (<see cref="AlienSteps"/> / <see cref="BlueprintSteps"/>, in copies). Parts keep their own merge ladder (docs/design/parts.md).
     /// </summary>
     [Serializable]
     public sealed class ShardStarConfig
@@ -19,9 +19,9 @@ namespace RogueStars.Rules.Content
         public long[] StepCosts = { 0, 50, 50, 50, 100, 100, 100, 100, 150, 150, 150 };
 
         /// <summary>
-        /// Copies (batches) from nothing to 10★ for aliens / blueprints by rarity (Common..Mythic). Mythic stays on the base table (20);
-        /// the others are tuned so every rarity takes about as long, from the per-item pull rates (owner 2026-12-02).
-        /// The unlock stays one copy; steps 2..10 scale the base table, rounded to whole copies.
+        /// Copies from nothing to 10★ for aliens / blueprints by rarity (Common..Mythic). Mythic is the base table's 20 (1 to unlock, then
+        /// 1/1/2/2/2/2/3/3/3); the others are tuned so every rarity takes about as long, from the per-item pull rates (owner 2026-12-02).
+        /// The unlock is one copy; steps 2..10 scale the base table's shape, rounded to whole copies.
         /// </summary>
         public int[] AlienCopies = { 165, 110, 45, 30, 20 };
         public int[] BlueprintCopies = { 730, 290, 200, 30, 20 };
@@ -31,22 +31,22 @@ namespace RogueStars.Rules.Content
         public long[] AlienSteps(Rarity r) => Ladder(AlienCopies[Math.Max(0, Math.Min(AlienCopies.Length - 1, (int)r))]);
         public long[] BlueprintSteps(Rarity r) => Ladder(BlueprintCopies[Math.Max(0, Math.Min(BlueprintCopies.Length - 1, (int)r))]);
 
-        /// <summary>A step table with <paramref name="copies"/> batches to max: the base table's shape, cumulative rounding to whole batches.</summary>
+        /// <summary>A step table in copies with <paramref name="copies"/> to max: 1 to unlock, then the base table's shape, cumulative rounding.</summary>
         public long[] Ladder(int copies)
         {
             lock (_ladders)
             {
                 if (_ladders.TryGetValue(copies, out var cached)) return cached;
                 long baseRest = TotalTo(StepCosts, MaxStars) - StepCosts[1];
-                long target = (copies - 1) * BatchShards;
+                long target = copies - 1;
                 var steps = new long[StepCosts.Length];
-                steps[1] = StepCosts[1];
+                steps[1] = UnlockCopies;
                 long prevCum = 0, cumBase = 0;
                 for (int i = 2; i < StepCosts.Length; i++)
                 {
                     cumBase += StepCosts[i];
-                    long cum = (long)Math.Round((double)cumBase * target / baseRest / BatchShards, MidpointRounding.AwayFromZero) * BatchShards;
-                    steps[i] = Math.Max(BatchShards, cum - prevCum);
+                    long cum = (long)Math.Round((double)cumBase * target / baseRest, MidpointRounding.AwayFromZero);
+                    steps[i] = Math.Max(1, cum - prevCum);
                     prevCum += steps[i];
                 }
                 steps[StepCosts.Length - 1] += target - prevCum; // exact total
@@ -55,7 +55,10 @@ namespace RogueStars.Rules.Content
             }
         }
 
-        /// <summary>Shards that unlock an item (1★).</summary>
+        /// <summary>Copies that unlock an alien / blueprint (its first copy).</summary>
+        public const long UnlockCopies = 1;
+
+        /// <summary>Shards that unlock a hero / mount (1★).</summary>
         public long UnlockShards => StepCosts[1];
 
         /// <summary>Shards to go from <paramref name="stars"/> to the next star (0 = unlock), or -1 at max.</summary>

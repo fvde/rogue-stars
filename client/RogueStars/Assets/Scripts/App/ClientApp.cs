@@ -501,41 +501,44 @@ namespace RogueStars.Client.App
             var cur = _app.Router?.Current;
             // a summon event's bar shows that event's own currencies (its pulls and exchange tokens)
             if (cur is Screens.SummonEventScreen se) return "SummonEventScreen:" + se.Type;
-            if (cur is Screens.SummonExchangeScreen sx) return "SummonEventScreen:" + sx.Type;
             return cur?.GetType().Name ?? "";
         }
 
         /// <summary>
-        /// The currencies a screen's bar shows, most relevant first (G2). Stamina and Diamonds are the defaults; feature
-        /// screens show what is spent there.
+        /// The currencies a screen's bar shows (owner 2026-12-02: only what can be spent on that screen). The home shows Stamina and
+        /// Diamonds; a summon event its own pull and exchange currency; feature screens what their actions spend. A screen with
+        /// nothing to spend shows none.
         /// </summary>
         public static string[] RelevantCurrencies(string screen)
         {
             switch (screen)
             {
+                case "HubScreen": return new[] { Currencies.Stamina, Currencies.Diamonds };
                 case "WormScreen": case "PartsScreen": case "GearScreen":
-                    return new[] { Currencies.Ore, Currencies.Metal, Currencies.GearCores, RogueStars.Rules.Systems.ProgressionCurrencies.PartAwakenCores, Currencies.Diamonds };
-                case "CityScreen": return new[] { Currencies.Biomass, Currencies.Ore, Currencies.Grain, Currencies.Fuel, Currencies.Metal, Currencies.GearCores }; // what the City spends (owner, 2026-12-01: screen-specific, no Diamonds)
-                case "HeroesScreen": return new[] { Currencies.HeroXp, Currencies.HeroSigils, Currencies.Diamonds };
-                case "MountsScreen": return new[] { Currencies.Fuel, Currencies.MountBolts, Currencies.Diamonds };
-                case "SummonEventScreen": case "SummonExchangeScreen": return new[] { Currencies.HeroTickets, Currencies.MountTickets, Currencies.Diamonds };
-                case "SummonEventScreen:Hero": return new[] { Currencies.HeroTickets, Currencies.HeroSigils, Currencies.HeroXp, Currencies.Diamonds, Currencies.Stamina };
-                case "SummonEventScreen:Mount": return new[] { Currencies.MountTickets, Currencies.MountBolts, Currencies.Fuel, Currencies.Diamonds, Currencies.Stamina };
-                case "LaboratoryScreen": return new[] { Currencies.Data, Currencies.Biomass, Currencies.Diamonds };
-                case "AliensScreen": case "BreedingScreen": return new[] { Currencies.AlienTokens, Currencies.Grain, Currencies.Diamonds };
-                case "ArenaScreen": return new[] { Currencies.ArenaTickets, Currencies.ArenaMedals, Currencies.Diamonds };
-                case "ObservatoryScreen": return new[] { Currencies.InvasionAttempts, Currencies.Diamonds };
-                case "GuildScreen": return new[] { Currencies.GuildMarks, Currencies.Diamonds };
-                case "ReactorScreen": return new[] { Currencies.Fuel, Currencies.Diamonds };
-                case "ShopScreen": case "PassesScreen": return new[] { Currencies.PartTokens, Currencies.AlienTokens, Currencies.BlueprintTokens, Currencies.Diamonds, Currencies.Stamina };
-                case "HubScreen": return new[] { Currencies.Stamina, Currencies.Diamonds, Currencies.Ore, Currencies.Biomass, Currencies.Grain, Currencies.Metal };
+                    return new[] { Currencies.Ore, Currencies.Metal, Currencies.GearCores, RogueStars.Rules.Systems.ProgressionCurrencies.PartAwakenCores };
+                case "ForgeScreen": return new[] { Currencies.Metal, Currencies.Ore };
+                case "CityScreen": return new[] { Currencies.Biomass, Currencies.Ore, Currencies.Grain, Currencies.Fuel, Currencies.Metal, Currencies.GearCores }; // what the City spends (owner, 2026-12-01)
+                case "HeroesScreen": return new[] { Currencies.HeroXp };      // hero levels
+                case "MountsScreen": return new[] { Currencies.Fuel };        // mount levels
+                case "SummonEventScreen:Hero": return new[] { Currencies.HeroTickets, Currencies.HeroSigils };   // pulls, the exchange
+                case "SummonEventScreen:Mount": return new[] { Currencies.MountTickets, Currencies.MountBolts }; // saddles, hangar bolts
+                case "LaboratoryScreen": return new[] { Currencies.Data, Currencies.Biomass };
+                case "AliensScreen": return new string[0];                    // stars cost the alien's own copies
+                case "BreedingScreen": return new[] { Currencies.Grain };
+                case "ReactorScreen": return new[] { Currencies.Grain, Currencies.Ore }; // alien jobs burn Grain, blueprint jobs Ore
+                case "ArenaScreen": return new[] { Currencies.ArenaTickets, Currencies.ArenaMedals };
+                case "ObservatoryScreen": return new[] { Currencies.InvasionAttempts };
+                case "GuildScreen": return new[] { Currencies.GuildMarks };
+                case "ShopScreen": return new[] { Currencies.Diamonds, Currencies.PartTokens, Currencies.AlienTokens, Currencies.BlueprintTokens };
+                case "PassesScreen": return new[] { Currencies.Diamonds };
+                case "PortalsScreen": case "RunScreen": return new[] { Currencies.Stamina };
                 default: return new[] { Currencies.Stamina, Currencies.Diamonds };
             }
         }
 
         /// <summary>
-        /// The chips for a screen: its relevant currencies the player has a use for, at most <see cref="MaxChips"/>; zero
-        /// balances are hidden (stamina and Diamonds always show: refills and the shop's entry).
+        /// The chips for a screen: its spendable currencies (<see cref="RelevantCurrencies"/>) the player has a use for yet, at most
+        /// <see cref="MaxChips"/>. Zero balances show too: the list is the screen's own, and an empty pull currency is worth seeing.
         /// </summary>
         public static List<string> ChipsFor(GameState s, RogueStars.Rules.Content.ContentDb c, string screen)
         {
@@ -545,7 +548,6 @@ namespace RogueStars.Client.App
             {
                 if (list.Count >= MaxChips) break;
                 if (!visible.Contains(id) || list.Contains(id)) continue;
-                if (s.Wallet.Get(id) <= 0 && id != Currencies.Stamina && id != Currencies.Diamonds) continue;
                 list.Add(id);
             }
             return list;

@@ -7,7 +7,7 @@ namespace RogueStars.Rules.Systems
 {
     /// <summary>
     /// Aliens: one alien per alien type (species). Aliens pass (owner-approved review rev 4.3): an alien is a sidekick with NO stats —
-    /// its one ability works in % of the worm's ATK / max HP; stars 1–10 (shards from duplicates and breeding) are its only
+    /// its one ability works in % of the worm's ATK / max HP; stars 1–10 (duplicate copies from pulls) are its only
     /// progression (every star is its own ability step; tier stars 3/5/7/10 change the effect); traits shape its tempo or effect;
     /// genes are stored and bred but inactive ("coming soon").
     ///
@@ -31,7 +31,7 @@ namespace RogueStars.Rules.Systems
         public static OwnedAlien Owned(GameState state, string typeId) =>
             typeId != null && state.Aliens.Owned.TryGetValue(typeId, out var a) ? a : null;
 
-        /// <summary>Shards needed for the next star (the alien's rarity ladder), or 0 at max.</summary>
+        /// <summary>Duplicate copies needed for the next star (the alien's rarity ladder), or 0 at max.</summary>
         public static long StarCost(ContentDb content, OwnedAlien a) => a.Stars >= MaxStars ? 0 : Math.Max(0, content.ShardStars.NextCost(Steps(content, a.TypeId), a.Stars));
 
         /// <summary>The alien's star ladder (by rarity, ContentDb.ShardStars.AlienCopies).</summary>
@@ -236,8 +236,8 @@ namespace RogueStars.Rules.Systems
         // ---- engine hooks -----------------------------------------------------------------------
 
         /// <summary>
-        /// Alien granter (pull system, docs/design/pull-system.md): every copy is one batch of ShardStars.BatchShards shards; the
-        /// batch of a type the player does not own unlocks it (a new alien with rolled genes / traits, the batch's shards spent).
+        /// Alien granter (pull system, docs/design/pull-system.md): copies, no shards. The first copy of a type the player does not own
+        /// unlocks it (a new alien with rolled genes / traits); every other copy is a duplicate kept for star-ups.
         /// </summary>
         private static void GrantAlien(CommandContext ctx, Reward r)
         {
@@ -261,14 +261,13 @@ namespace RogueStars.Rules.Systems
             }
             if (copies > 0)
             {
-                long shards = copies * ctx.Content.ShardStars.BatchShards;
-                ctx.State.Wallet.Add(Currencies.AlienShards(def.Id), shards);
+                ctx.State.Wallet.Add(Currencies.AlienCopies(def.Id), copies);
                 ctx.State.Count("alien_duplicates", copies);
-                ctx.Emit("alien_shards", def.Id, shards.ToString());
+                ctx.Emit("alien_copies", def.Id, copies.ToString());
             }
         }
 
-        /// <summary>A new alien of a type the player does not own (its unlock batch: the shards are paid and spent at once).</summary>
+        /// <summary>A new alien of a type the player does not own (its first copy).</summary>
         private static void Unlock(CommandContext ctx, AlienTypeDef def)
         {
             ctx.State.Aliens.Owned[def.Id] = RollNew(ctx.Rng, ctx.Content, def);
@@ -277,14 +276,14 @@ namespace RogueStars.Rules.Systems
         }
 
         /// <summary>
-        /// Unlock an alien from loose shards (Shard Reactor output): when the type is not owned and its shards reach UnlockShards, they
-        /// are spent and the alien is new. True if it unlocked.
+        /// Unlock an alien from loose copies (Fusion Reactor output): when the type is not owned and a copy is held, it is spent and the
+        /// alien is new. True if it unlocked.
         /// </summary>
-        public static bool TryUnlockFromShards(CommandContext ctx, string typeId)
+        public static bool TryUnlockFromCopies(CommandContext ctx, string typeId)
         {
             var def = ctx.Content.AlienType(typeId);
             if (def == null || Owned(ctx.State, typeId) != null) return false;
-            if (!ctx.State.Wallet.TrySpend(Currencies.AlienShards(typeId), ctx.Content.ShardStars.UnlockShards)) return false;
+            if (!ctx.State.Wallet.TrySpend(Currencies.AlienCopies(typeId), ShardStarConfig.UnlockCopies)) return false;
             Unlock(ctx, def);
             return true;
         }
@@ -312,7 +311,7 @@ namespace RogueStars.Rules.Systems
             var a = Owned(ctx.State, cmd.AlienTypeId);
             GameEngine.Require(a != null, "alien not owned");
             GameEngine.Require(a.Stars < MaxStars, "max stars");
-            GameEngine.Require(ctx.State.Wallet.TrySpend(Currencies.AlienShards(a.TypeId), StarCost(ctx.Content, a)), "not enough shards");
+            GameEngine.Require(ctx.State.Wallet.TrySpend(Currencies.AlienCopies(a.TypeId), StarCost(ctx.Content, a)), "not enough copies");
             a.Stars++;
             ctx.State.Count("alien_star_ups");
             ctx.Emit("alien_star_up", a.TypeId, a.Stars.ToString());

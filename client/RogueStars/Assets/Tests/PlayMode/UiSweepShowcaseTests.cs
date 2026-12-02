@@ -103,7 +103,7 @@ namespace RogueStars.Client.PlayTests
             if (summonTrack != null) { summonTrack.horizontalNormalizedPosition = 1; yield return Wait(0.3f); yield return Shot("12e_summon_track_end"); }
             var feat = _app.Root.GetComponentsInChildren<Button>(false).FirstOrDefault(b => b.transform.parent != null && b.transform.parent.name == "FeaturedStage");
             if (feat != null) { feat.onClick.Invoke(); yield return Wait(0.3f); yield return Shot("12f_summon_hero_tip"); Ui.Clear(_app.ModalLayer); }
-            _app.Router.Push(new SummonExchangeScreen(SummonEventType.Hero));
+            _app.Router.Push(new SummonEventScreen(SummonEventType.Hero, SummonEventScreen.ExchangePage));
             yield return Wait(0.8f);
             yield return Shot("12g_summon_exchange");
             _app.Router.Pop();

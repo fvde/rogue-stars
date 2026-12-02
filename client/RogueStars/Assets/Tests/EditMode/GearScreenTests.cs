@@ -241,7 +241,7 @@ namespace RogueStars.Client.Tests
         {
             ReachLevel2();
             EquipBest();
-            _f.App.Router.Reset(new HubScreen());
+            _f.App.Router.Reset(new CityScreen()); // a screen that spends Ore (the home shows Stamina and Diamonds only)
             _f.App.Bar.Rebuild();
             var chip = Named(_f.App.Root, "ChipBg:" + Currencies.Ore);
             Assert.That(chip, Is.Not.Null, "the Ore chip is tappable");

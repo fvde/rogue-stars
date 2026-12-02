@@ -113,7 +113,7 @@ namespace RogueStars.Sim
             }
             if (Unlocked(Features.BiomassFarm)) // camp mode (levels 6-14): no star-ups
             foreach (var b in CitySystem.SortedBlueprints(S))
-                while (CitySystem.StarCost(C, b) > 0 && Bal(Currencies.BlueprintShards(b.Id)) >= CitySystem.StarCost(C, b) && Ok(new BlueprintStarUp { BlueprintId = b.Id })) { }
+                while (CitySystem.StarCost(C, b) > 0 && Bal(Currencies.BlueprintCopies(b.Id)) >= CitySystem.StarCost(C, b) && Ok(new BlueprintStarUp { BlueprintId = b.Id })) { }
             SpeedUpTimers();
 
             Breeding();
@@ -301,7 +301,7 @@ namespace RogueStars.Sim
             }
             StaffBuildings();
             foreach (var a in owned)
-                while (AlienSystem.StarCost(C, a) > 0 && Bal(Currencies.AlienShards(a.TypeId)) >= AlienSystem.StarCost(C, a) && Ok(new AlienStarUp { AlienTypeId = a.TypeId })) { }
+                while (AlienSystem.StarCost(C, a) > 0 && Bal(Currencies.AlienCopies(a.TypeId)) >= AlienSystem.StarCost(C, a) && Ok(new AlienStarUp { AlienTypeId = a.TypeId })) { }
             // (aliens pass) no alien levels: Grain goes to breeding only
         }
 

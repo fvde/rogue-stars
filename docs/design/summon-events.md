@@ -14,7 +14,7 @@
 Owner design (decided): heroes and mounts come from **temporary rotating summon events**. All numbers live in
 `ContentDb.SummonEvents` (`shared/RogueStars.Rules/Content/ContentDb.SummonEvents.cs`); the system is
 `Systems/Meta/SummonEventSystem.cs`; the client screens are `SummonEventScreen` (hub, draw result, packs, tasks),
-`SummonExchangeScreen` and `SummonPassScreen`. Tests: `Meta/SummonEventTests` (rules), `SummonEventServerTests`
+its Exchange and Pass pages (one screen, the rail switches pages in place). Tests: `Meta/SummonEventTests` (rules), `SummonEventServerTests`
 (server), `SummonEventScreenTests` (EditMode), `SummonShowcaseTests` (explicit PlayMode screenshots),
 `EconomyLongHaulTests` + the simulator guard (`tools/RogueStars.Sim.Tests`).
 

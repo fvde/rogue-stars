@@ -125,7 +125,7 @@ namespace RogueStars.Client.Tests
             var b = new CityBuilding { Uid = ContentDb.ShardReactorId + "#1", BlueprintId = ContentDb.ShardReactorId, Placed = true, Level = 1, X = 11, Y = 8 };
             S.City.Buildings.Add(b);
             if (workers > 0) AlienSystem.Owned(S, "alien_mossling").WorkBuildingId = b.Uid;
-            S.Wallet.Add(Currencies.AlienShards("alien_blorp"), 6_000);
+            S.Wallet.Add(Currencies.AlienCopies("alien_blorp"), 6_000);
             _f.Service.Refresh(_ => { });
         }
 
@@ -164,9 +164,9 @@ namespace RogueStars.Client.Tests
             Find(screen.Root.transform, "Target:alien_nebulisk").onClick.Invoke();
             var quote = screen.Root.GetComponentsInChildren<Transform>(true).First(t => t.name == "Quote");
             var lines = quote.GetComponentsInChildren<TMP_Text>(true).Select(t => t.text).ToList();
-            Assert.That(lines.Any(t => t.Contains("2560") || t.Contains("2,560")), Is.True, string.Join(" | ", lines));
+            Assert.That(lines.Any(t => t.Contains("256 Blorp copies")), Is.True, string.Join(" | ", lines));
             Assert.That(lines.Any(t => t.Contains("Grain")), Is.True);
-            Assert.That(lines.Any(t => t.Contains("10 Nebulisk shards")), Is.True);
+            Assert.That(lines.Any(t => t.Contains("1 Nebulisk copy")), Is.True);
             long grain = S.Wallet.Get(Currencies.Grain);
             Find(screen.Root.transform, "Start").onClick.Invoke();
             Assert.That(S.Reactor.Jobs.Count, Is.EqualTo(1));
@@ -181,7 +181,7 @@ namespace RogueStars.Client.Tests
             screen.Rebuild();
             job = screen.Root.GetComponentsInChildren<Transform>(true).First(t => t.name.StartsWith("Job:"));
             Find(job, "Collect").onClick.Invoke();
-            Assert.That(S.Wallet.Get(Currencies.AlienShards("alien_nebulisk")), Is.EqualTo(10));
+            Assert.That(AlienSystem.Owned(S, "alien_nebulisk"), Is.Not.Null, "the one copy unlocked it");
             Assert.That(S.Reactor.Jobs, Is.Empty);
         }
 

@@ -113,8 +113,8 @@ namespace RogueStars.Rules.Content
             Cur(Currencies.InvasionAttempts, "Invasion battles", LiveOps.InvasionAttemptsPerDay, F(Features.Invasions));
             Cur(Currencies.GuildMarks, "Guild shop", -1, F(Features.Guilds));
             Cur(Currencies.HeroShards("*"), "Hero unlock and stars", -1, F(Features.Heroes));
-            Cur(Currencies.AlienShards("*"), "Alien stars", -1, F(Features.Aliens));
-            Cur(Currencies.BlueprintShards("*"), "Building stars", -1, F(Features.BiomassFarm));
+            Cur(Currencies.AlienCopies("*"), "Alien stars", -1, F(Features.Aliens));
+            Cur(Currencies.BlueprintCopies("*"), "Building stars", -1, F(Features.BiomassFarm));
             Cur(Currencies.MountShards("*"), "Mount unlock and stars", -1, F(Features.Mounts));
 
             Item(RewardKinds.Part, "Worm parts", -1, F(Features.Parts));

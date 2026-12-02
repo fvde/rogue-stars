@@ -6,14 +6,14 @@ namespace RogueStars.Rules.Core
 {
     public sealed partial class GameState
     {
-        /// <summary>Shard Reactor jobs (City workstream, ShardReactorSystem).</summary>
+        /// <summary>Fusion Reactor jobs (City workstream, ShardReactorSystem).</summary>
         public ShardReactorState Reactor = new ShardReactorState();
     }
 }
 
 namespace RogueStars.Rules.Systems
 {
-    /// <summary>What a Shard Reactor job converts: alien shards or blueprint shards (always into the same kind).</summary>
+    /// <summary>What a Fusion Reactor job fuses: alien copies or blueprint copies (always into the same kind).</summary>
     public enum ReactorKind { Alien = 0, Blueprint = 1 }
 
     [Serializable]
@@ -24,11 +24,11 @@ namespace RogueStars.Rules.Systems
         public string SourceId;
         public string TargetId;
         public int Units;
-        /// <summary>Source shards and fuel paid at the start, target shards paid at the collect.</summary>
-        public long SourceShards;
+        /// <summary>Source copies and fuel paid at the start, target copies paid at the collect.</summary>
+        public long SourceCopies;
         public string FuelCurrency;
         public long Fuel;
-        public long OutputShards;
+        public long OutputCopies;
         public string TimerId;
         public long StartMs;
     }
@@ -46,10 +46,10 @@ namespace RogueStars.Rules.Systems
     {
         /// <summary>Null when the job is possible in principle; otherwise why not (wrong kind, not a higher rarity, …).</summary>
         public string Error;
-        public long SourceShards;
+        public long SourceCopies;
         public string FuelCurrency;
         public long Fuel;
-        public long OutputShards;
+        public long OutputCopies;
         public long DurationMs;
     }
 }

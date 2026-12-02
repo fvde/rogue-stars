@@ -160,29 +160,28 @@ public class PullSystemTests
         Assert.Equal(10, C.MountConfig.MaxStars);
         Assert.Equal(10, AlienSystem.MaxStars);
         Assert.Equal(10, CitySystem.MaxStars);
+        // aliens / blueprints: copies (Mythic: 1 to unlock, then 1/1/2/2/2/2/3/3/3 = 20)
         var o = new OwnedAlien { Stars = 3 }; var b = new OwnedBlueprint { Stars = 7 };
-        Assert.Equal(100, AlienSystem.StarCost(C, o));
-        Assert.Equal(150, CitySystem.StarCost(C, b));
+        Assert.Equal(2, AlienSystem.StarCost(C, o));
+        Assert.Equal(3, CitySystem.StarCost(C, b));
         Assert.Equal(1000 - 150, t.Remaining(3));
     }
 
     [Fact]
-    public void EveryItemWinPays50_PullsNeverPaySmallShardAmounts()
+    public void EveryAlienOrBlueprintWinIsOneWholeCopy_NoShards()
     {
         var e = Engine(cloner: false); var s = Player(e);
         SetBalance(s, Currencies.Diamonds, 100_000_000);
         foreach (var type in new[] { GachaType.Alien, GachaType.Blueprint })
             for (int i = 0; i < 40; i++)
             {
-                var before = s.Wallet.Balances.Where(kv => kv.Key.StartsWith("shards_")).ToDictionary(kv => kv.Key, kv => kv.Value);
                 var r = (GachaPullResult)Ok(e, ref s, new GachaPull { PullType = type, Count = 10, Payment = GachaPayment.Diamonds }).Payload;
                 foreach (var it in r.Items.Where(x => x.Kind == RewardKinds.Alien || x.Kind == RewardKinds.Blueprint))
                 {
-                    Assert.Equal(50, it.Shards);
-                    Assert.Contains(it.Note, new[] { "new", "shards" });
+                    Assert.Equal((1L, 0L), (it.Amount, it.Shards));
+                    Assert.Contains(it.Note, new[] { "new", "copy" });
                 }
-                foreach (var kv in s.Wallet.Balances.Where(kv => kv.Key.StartsWith("shards_")))
-                    Assert.Equal(0, (kv.Value - before.GetValueOrDefault(kv.Key)) % 50);
+                Assert.DoesNotContain(s.Wallet.Balances.Keys, k => k.StartsWith("shards_alien_") || k.StartsWith("shards_bp_"));
             }
         // Events: the Mythic is the featured batch; the filler never pays hero / mount shards.
         foreach (var ev in C.SummonEvents.Types.Values)
@@ -202,10 +201,10 @@ public class PullSystemTests
         Assert.Equal(30, s.Wallet.Get(Currencies.HeroShards("hero_chef")));
         Grant(e, s, new Reward(RewardKinds.Alien, "alien_nebulisk", 2));
         Assert.Equal(1, AlienSystem.Owned(s, "alien_nebulisk")!.Stars);
-        Assert.Equal(50, s.Wallet.Get(Currencies.AlienShards("alien_nebulisk")));
+        Assert.Equal(1, s.Wallet.Get(Currencies.AlienCopies("alien_nebulisk"))); // the second copy is a duplicate
         Grant(e, s, new Reward(RewardKinds.Blueprint, "bp_shard_reactor", 1));
         Assert.Equal(1, CitySystem.Owned(s, "bp_shard_reactor")!.Stars);
-        Assert.Equal(0, s.Wallet.Get(Currencies.BlueprintShards("bp_shard_reactor")));
+        Assert.Equal(0, s.Wallet.Get(Currencies.BlueprintCopies("bp_shard_reactor")));
     }
 
     [Fact]
@@ -228,10 +227,6 @@ public class PullSystemTests
         Assert.Equal(138, PullSystemMigration.ConvertShards(PullSystemMigration.LegacyHeroSteps, n, 3, 160));
         // not owned, 40 old hero shards (the old unlock) → the new unlock 50
         Assert.Equal(50, PullSystemMigration.ConvertShards(PullSystemMigration.LegacyHeroSteps, n, 0, 40));
-        // alien 1★ with 1 old shard: half of the old 1→2 (2) → half of the new (50)
-        Assert.Equal(25, PullSystemMigration.ConvertShards(PullSystemMigration.LegacyAlienSteps, n, 1, 1));
-        // blueprint at 10★ with 10 spare old shards: the last ratio (150 / 36), rounded up
-        Assert.Equal(42, PullSystemMigration.ConvertShards(PullSystemMigration.LegacyBlueprintSteps, n, 10, 10));
         // mount 5★ (old 5★ → A1 costs 100) with 100 → the whole 5★→6★ step (100)
         Assert.Equal(100, PullSystemMigration.ConvertShards(PullSystemMigration.LegacyMountSteps, n, 5, 100));
         Assert.Equal(0, PullSystemMigration.ConvertShards(PullSystemMigration.LegacyMountSteps, n, 5, 0));
@@ -247,7 +242,7 @@ public class PullSystemTests
         s.Mounts.Owned["mount_magma_barge"] = new MountEntry { Stars = 5, Awaken = 2, Level = 30 };
         s.Wallet.Add(Currencies.MountShards("mount_magma_barge"), 100); // half of the old A2→A3 (200)
         s.Aliens.Owned["alien_blorp"] = new OwnedAlien { TypeId = "alien_blorp", Stars = 2 };
-        s.Wallet.Add(Currencies.AlienShards("alien_blorp"), 2);         // half of the old 2★→3★ (4)
+        s.Wallet.Add(Currencies.AlienCopies("alien_blorp"), 2);         // copies (no shards since 2026-12-02): left as they are
         s.City.Blueprints["bp_ore_mine"] = new OwnedBlueprint { Id = "bp_ore_mine", Stars = 10 };
         s.Gacha.For(GachaType.Part).SinceMythic = 37;
         s.Gacha.For(GachaType.Part).SinceLegendary = 22;
@@ -262,7 +257,7 @@ public class PullSystemTests
         Assert.Equal((7, 0, 30), (s.Mounts.Owned["mount_magma_barge"].Stars, s.Mounts.Owned["mount_magma_barge"].Awaken, s.Mounts.Owned["mount_magma_barge"].Level));
         Assert.Equal(75, s.Wallet.Get(Currencies.MountShards("mount_magma_barge"))); // half of the new 7★→8★ (150)
         Assert.Equal(2, s.Aliens.Owned["alien_blorp"].Stars);
-        Assert.Equal(25, s.Wallet.Get(Currencies.AlienShards("alien_blorp")));       // half of the new 2★→3★ (50)
+        Assert.Equal(2, s.Wallet.Get(Currencies.AlienCopies("alien_blorp")));
         Assert.Equal(10, s.City.Blueprints["bp_ore_mine"].Stars);
         Assert.Equal((37, 22), (s.Gacha.Pity[GachaType.Part].SinceMythic, s.Gacha.Pity[GachaType.Part].SinceLegendary));
         Assert.Equal(99, s.Summons.Luck[SummonEventType.Hero].SinceMythic); // capped: the next pull is the guaranteed one

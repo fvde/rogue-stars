@@ -79,7 +79,7 @@ namespace RogueStars.Client.World
             if (currency == Currencies.PartTokens) return "crate";
             if (currency == Currencies.BlueprintTokens) return "schematic";
             if (currency == Currencies.BurrowKeys) return "burrow_keys";
-            if (currency.StartsWith("shards_")) return "shards";
+            if (currency.StartsWith("shards_") || currency.StartsWith("copies_")) return "shards";
             return "token";
         }
 

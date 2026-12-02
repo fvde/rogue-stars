@@ -89,22 +89,22 @@ namespace RogueStars.Client.PlayTests
             Ui.Clear(_app.ModalLayer);
             SummonEventScreen.SkipAnimation = false;
 
-            hub.PacksSheet();
+            hub.Select(SummonEventScreen.PacksPage);
             yield return Wait(0.5f);
             yield return Shot("summon_04_packs");
             Ui.Clear(_app.ModalLayer);
 
-            hub.TasksSheet();
+            hub.Select(SummonEventScreen.TasksPage);
             yield return Wait(0.5f);
             yield return Shot("summon_06_tasks");
             Ui.Clear(_app.ModalLayer);
 
-            _app.Router.Push(new SummonExchangeScreen(SummonEventType.Hero));
+            _app.Router.Push(new SummonEventScreen(SummonEventType.Hero, SummonEventScreen.ExchangePage));
             yield return Wait(0.5f);
             yield return Shot("summon_03_exchange");
             _app.Router.Pop();
 
-            _app.Router.Push(new SummonPassScreen(SummonEventType.Hero));
+            _app.Router.Push(new SummonEventScreen(SummonEventType.Hero, SummonEventScreen.PassPage));
             yield return Wait(0.5f);
             yield return Shot("summon_05_pass");
             _app.Router.Pop();

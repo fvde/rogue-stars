@@ -42,7 +42,7 @@ namespace RogueStars.Rules.Systems
     [Serializable] public sealed class CityPop : GameCommand { public string Uid; public bool All; }
 
 
-    /// <summary>Spend blueprint shards to raise stars (1..10; shared by every copy).</summary>
+    /// <summary>Spend duplicate blueprint copies to raise stars (1..10; shared by every building of it).</summary>
     [Serializable] public sealed class BlueprintStarUp : GameCommand { public string BlueprintId; }
 
     // ---- Timers -------------------------------------------------------------------------------
@@ -75,6 +75,6 @@ namespace RogueStars.Rules.Systems
 
     public enum BreedKeep { Replace = 0, Discard = 1 }
 
-    /// <summary>Resolve a pending child: replace the current alien of that type, or discard it for shards/Grain.</summary>
+    /// <summary>Resolve a pending child: replace the current alien of that type, or discard it for a Grain refund.</summary>
     [Serializable] public sealed class BreedResolve : GameCommand { public string ChildId; public BreedKeep Keep; }
 }

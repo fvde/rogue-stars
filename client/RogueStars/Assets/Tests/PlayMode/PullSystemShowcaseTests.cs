@@ -109,8 +109,8 @@ namespace RogueStars.Client.PlayTests
             s.City.Buildings.Add(b);
             AlienSystem.Owned(s, "alien_mossling").WorkBuildingId = b.Uid;
             AlienSystem.Owned(s, "alien_pebblehorn").WorkBuildingId = b.Uid;
-            s.Wallet.Add(Currencies.AlienShards("alien_blorp"), 6_000);
-            s.Wallet.Add(Currencies.BlueprintShards("bp_ore_mine"), 1_200);
+            s.Wallet.Add(Currencies.AlienCopies("alien_blorp"), 6_000);
+            s.Wallet.Add(Currencies.BlueprintCopies("bp_ore_mine"), 1_200);
             _svc.Refresh(_ => { });
             var reactor = new ReactorScreen();
             _app.Router.Push(reactor);

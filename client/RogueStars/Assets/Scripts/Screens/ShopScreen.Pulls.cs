@@ -20,7 +20,7 @@ namespace RogueStars.Client.Screens
     /// all the technical stuff in a ?"): each section is the featured banner on kit v3 art with the featured items on their
     /// rarity pedestals, then the pull buttons; the visible fixed pity ("Mythic x/100", "Legendary x/40"), the 10-pull rule,
     /// the featured share and the published odds sit in the banner's "?" dialog (<see cref="PullInfo"/>). Reveal: blueprints /
-    /// aliens NEW or +50 shards.
+    /// aliens NEW or +1 copy.
     /// </summary>
     public sealed partial class ShopScreen
     {
@@ -275,7 +275,7 @@ namespace RogueStars.Client.Screens
                     Ui.Label(b, "<b>" + tier.Tier + " " + Fmt.Odds(tier.Percent) + (tier.FeaturedPercent > 0 ? " · " + Fmt.Whole(tier.FeaturedPercent) + "% featured" : "") + "</b>  "
                         + string.Join(", ", items), 22, Theme.RarityColor(tier.Tier), TextAnchor.MiddleLeft, "Odds:" + tier.Tier).richText = true;
                 }
-                if (odds.BatchShards > 0 && type != GachaType.Part) Note(b, "A blueprint or alien is " + odds.BatchShards + " shards: the first unlocks it.");
+                if (type != GachaType.Part) Note(b, "Every blueprint or alien is a whole copy: the first unlocks it, duplicates raise its stars.");
             }, null, KitV2.DialogWidth, null, "PullInfo");
         }
     }

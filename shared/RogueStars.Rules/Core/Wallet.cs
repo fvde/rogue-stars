@@ -35,8 +35,9 @@ namespace RogueStars.Rules.Core
         public const string MountBolts = "mount_bolts";
 
         public static string HeroShards(string heroId) => "shards_hero_" + heroId;
-        public static string AlienShards(string alienTypeId) => "shards_alien_" + alienTypeId;
-        public static string BlueprintShards(string blueprintId) => "shards_bp_" + blueprintId;
+        /// <summary>Duplicate copies of an alien / blueprint (no shards: a copy is the unit, star-ups spend copies).</summary>
+        public static string AlienCopies(string alienTypeId) => "copies_alien_" + alienTypeId;
+        public static string BlueprintCopies(string blueprintId) => "copies_bp_" + blueprintId;
         public static string MountShards(string mountId) => "shards_mount_" + mountId;
     }
 

@@ -407,7 +407,7 @@ namespace RogueStars.Rules.Content
                 "Charts the stars: more XP in runs.",
                 Skill(PlacementKind.Cliffside, 20, 20, "+20% run XP on the land edge."));
             obs.Boons.Add(new BuildingBoon { Kind = BoonKind.RunXpPct, Base = 10, Placement = true });
-            BuildShardReactor(); // Mythic: excess shards → shards of a rarer item of the same type (ContentDb.Reactor.cs)
+            BuildShardReactor(); // Mythic: spare copies → a copy of a rarer item of the same type (ContentDb.Reactor.cs)
 
             // ---- boons (6) ----
             var well = CityDef("bp_stamina_well", "Stamina Well", Rarity.Rare, BuildingCategory.Boon, BuildingCostType.Biomass,

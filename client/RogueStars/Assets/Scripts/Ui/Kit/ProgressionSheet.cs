@@ -15,13 +15,14 @@ namespace RogueStars.Client.UiKit
 
     /// <summary>
     /// THE progression sheet (owner 2026-12-02: one shared component): a framed panel with the step track (a part's Mythic ladder;
-    /// an alien's or a blueprint's 1★–10★), the bar of the current climb (a part's item level, the shards for the next star) and a
-    /// line on what the next step takes. Steps done are red, the current one gold, the rest dark.
+    /// an alien's or a blueprint's current star and the next), the bar of the current climb (a part's item level, the copies for the
+    /// next star) and a line on what the next step takes. Steps done are red, the current one gold, the rest dark. A short track (up to
+    /// 3 steps) is centred with arrows between; the nodes always fit the panel (never wider than its content width).
     /// </summary>
     public static class ProgressionSheet
     {
         public static RectTransform Build(Transform parent, string title, IList<ProgressionStep> steps, float barFill, string barLabel, string next,
-            string name = "Progression", string barName = "LevelText")
+            string name = "Progression", string barName = "LevelText", float width = 860)
         {
             var card = Ui.Column(parent, 8, 0, Theme.Panel, name);
             var lg = card.GetComponent<VerticalLayoutGroup>();
@@ -33,13 +34,24 @@ namespace RogueStars.Client.UiKit
             {
                 bool extras = false;
                 foreach (var s in steps) if (!string.IsNullOrEmpty(s.Extra)) extras = true;
-                float node = Mathf.Min(84, 860f / steps.Count - 8);
-                var row = Ui.Row(card, node + (extras ? 64 : 40), 6, null, 0, "Steps");
-                foreach (var s in steps)
+                bool shortTrack = steps.Count <= 3;
+                // the content width: the panel minus the frame's insets (46 each side); a long track shares it, a short one is centred
+                float inner = Mathf.Max(200, width - 92);
+                float node = shortTrack ? 84 : Mathf.Min(84, inner / steps.Count - 6);
+                var row = Ui.Row(card, node + (extras ? 64 : 40), shortTrack ? 18 : 6, null, 0, "Steps");
+                var rlg = row.GetComponent<HorizontalLayoutGroup>();
+                if (shortTrack) { rlg.childAlignment = TextAnchor.UpperCenter; rlg.childForceExpandWidth = false; }
+                for (int i = 0; i < steps.Count; i++)
                 {
+                    var s = steps[i];
+                    if (shortTrack && i > 0)
+                    {
+                        var arrow = Kit.Title(row, "›", 48, Theme.Hex(0xB8B0D8), TextAnchor.MiddleCenter, "Arrow");
+                        Ui.Size(arrow.rectTransform, 30, node, 0);
+                    }
                     var col = Ui.Column(row, 2, 0, null, s.Name ?? "Step:" + s.Label);
                     col.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
-                    Ui.Size(col, -1, node + (extras ? 64 : 40), 1);
+                    Ui.Size(col, shortTrack ? node + 40 : -1, node + (extras ? 64 : 40), shortTrack ? 0 : 1);
                     var n = Ui.Rect(col, "Node");
                     Ui.Size(n, node, node, 0, 0);
                     var ni = n.gameObject.AddComponent<Image>();
@@ -66,13 +78,19 @@ namespace RogueStars.Client.UiKit
             return card;
         }
 
-        /// <summary>The 1★–10★ track of a star-levelled item (an alien, a blueprint): done up to <paramref name="stars"/>, the next one lit.</summary>
+        /// <summary>
+        /// A star-levelled item's track (an alien, a blueprint): its current star and the next one (owner 2026-12-02: the whole 1★–10★
+        /// row broke the panels; only the current state matters). At max only the current star.
+        /// </summary>
         public static List<ProgressionStep> Stars(int stars, int max, System.Func<int, string> extra = null)
         {
-            var list = new List<ProgressionStep>();
-            for (int s = 1; s <= max; s++)
-                list.Add(new ProgressionStep { Label = s + "★", Done = s < stars, Now = s == stars, Extra = extra?.Invoke(s), Name = "Star:" + s });
+            int cur = Mathf.Clamp(stars, 1, max);
+            var list = new List<ProgressionStep> { new ProgressionStep { Label = cur + "★", Now = true, Sub = cur >= max ? "max" : "now", Extra = extra?.Invoke(cur), Name = "Star:" + cur } };
+            if (cur < max) list.Add(new ProgressionStep { Label = (cur + 1) + "★", Sub = "next", Extra = extra?.Invoke(cur + 1), Name = "Star:" + (cur + 1) });
             return list;
         }
+
+        /// <summary>The copies line of a star-levelled item: "3 / 5 copies" (whole copies; no shards), "MAX" at max.</summary>
+        public static string CopiesLabel(long have, long need, bool max) => max ? "MAX" : have + " / " + need + (need == 1 ? " copy" : " copies");
     }
 }

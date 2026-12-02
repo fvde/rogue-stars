@@ -33,7 +33,9 @@ public class ProgressionGuardTests
     // slower (see progression-report.md "Parts v2").
     [InlineData(7, 18, 36)]
     [InlineData(30, 32, 55)]
-    [InlineData(60, 40, 75)]
+    // 75 -> 80 (copies instead of shards, 2026-12-02): a released baby's copy is now a chance roll, which shifts seed 1's later
+    // rolls. Day-60 main level, seeds 1-6, before / after: 65/66/64/60/65/72 -> 76/66/64/60/65/72 (median 65 both): luck.
+    [InlineData(60, 40, 80)]
     public void ActiveF2p_MainLevel_WithinBand(int day, int min, int max) =>
         Assert.InRange(At(F2p.Value, day, "main_level"), min, max);
 

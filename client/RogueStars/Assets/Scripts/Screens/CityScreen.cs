@@ -737,6 +737,14 @@ namespace RogueStars.Client.Screens
             }
         }
 
+        /// <summary>A boon's name without its value ("Alien damage", "Stamina regen"): the label of an upgrade row.</summary>
+        public static string BoonName(BoonKind kind)
+        {
+            string line = BoonLine(kind, 0);
+            int cut = line.LastIndexOf(' ');
+            return cut > 0 ? line.Substring(0, cut) : line;
+        }
+
         /// <summary>The upgrade's cost type in words: Biomass, Ore or both.</summary>
         public static string CostTypeName(BuildingCostType t) => t == BuildingCostType.Biomass ? "Biomass" : t == BuildingCostType.Ore ? "Ore" : "Biomass + Ore";
 
@@ -768,13 +776,13 @@ namespace RogueStars.Client.Screens
             if (!CampMode)
             {
                 Ui.Label(card, "Lv " + b.Level + "/" + CitySystem.MaxLevel(Content) + "   " + def.Category, Theme.FontSmall, Theme.Gold, TextAnchor.MiddleLeft, "LevelLine");
-                // the blueprint's stars on the shared progression sheet: 1★–10★, the shards for the next star
-                long bshards = State.Wallet.Get(Currencies.BlueprintShards(def.Id));
+                // the blueprint's stars on the shared progression sheet: the current star and the next, the copies for it
+                long bcopies = State.Wallet.Get(Currencies.BlueprintCopies(def.Id));
                 var bowned = CitySystem.Owned(State, def.Id);
                 long bneed = bowned != null ? CitySystem.StarCost(Content, bowned) : 0;
                 bool bmax = stars >= CitySystem.MaxStars;
-                ProgressionSheet.Build(card, "Blueprint stars", ProgressionSheet.Stars(stars, CitySystem.MaxStars), bmax ? 1 : bneed > 0 ? Mathf.Clamp01((float)bshards / bneed) : 0,
-                    bmax ? "MAX" : bshards + " / " + bneed + " shards", null, "StarProgress", "ShardText");
+                ProgressionSheet.Build(card, "Blueprint stars", ProgressionSheet.Stars(stars, CitySystem.MaxStars), bmax ? 1 : bneed > 0 ? Mathf.Clamp01((float)bcopies / bneed) : 0,
+                    ProgressionSheet.CopiesLabel(bcopies, bneed, bmax), null, "StarProgress", "CopyText", w - 72);
             }
 
             if (CampMode) CampSeats(card, b, def);
@@ -928,13 +936,13 @@ namespace RogueStars.Client.Screens
             Ui.Button(arow, "Move", () => { EnterEdit(); StartMove(b.Uid); }, Theme.Button, -1, 72, true, 26).name = "Move";
             bool cancel = b.Level == 0;
             Ui.Button(arow, cancel ? "Cancel" : "Store", () => Apply(new CityStore { Uid = b.Uid }), Theme.Bad, -1, 72, cancel || b.TimerId == null, 26).name = "Store";
-            long shards = State.Wallet.Get(Currencies.BlueprintShards(def.Id));
+            long copies = State.Wallet.Get(Currencies.BlueprintCopies(def.Id));
             var owned = CitySystem.Owned(State, def.Id);
             long need = CitySystem.StarCost(Content, owned);
             if (owned.Stars < CitySystem.MaxStars)
-                Ui.Button(arow, "★ " + shards + "/" + need, () => Run(new BlueprintStarUp { BlueprintId = def.Id }), Theme.Warn, -1, 72, shards >= need, 24).name = "StarUp";
+                Ui.Button(arow, "★ " + copies + "/" + need, () => Run(new BlueprintStarUp { BlueprintId = def.Id }), Theme.Warn, -1, 72, copies >= need, 24).name = "StarUp";
             if (def.Id == ContentDb.ShardReactorId)
-                Ui.Button(card, "Open the Shard Reactor", () => App.Router.Push(new ReactorScreen()), Theme.Purple, -1, 72, CitySystem.IsActive(State, Content, b), 26).name = "OpenReactor";
+                Ui.Button(card, "Open the Fusion Reactor", () => App.Router.Push(new ReactorScreen()), Theme.Purple, -1, 72, CitySystem.IsActive(State, Content, b), 26).name = "OpenReactor";
             if (def.Id == ContentDb.ForgeId) // feeding and the Replicator: open from the moment the blueprint is owned (owner, 2026-12-01)
                 Ui.Button(card, "Open the Forge", () => App.Open("forge"), Theme.Purple, -1, 72, true, 26).name = "OpenForge";
             if (def.Id == ContentDb.LaboratoryId)
@@ -986,7 +994,8 @@ namespace RogueStars.Client.Screens
             {
                 var kind = def.Boons[i].Kind;
                 if (kind == BoonKind.SquadSlots || Math.Abs(boons1[i] - boons0[i]) < 1e-9) continue;
-                var r = StatsSheet.Row(KitMeta.Icon("upgrade"), Fmt.Humanize(kind.ToString()), boons0[i], boons1[i], v => Fmt.OneDecimal(v));
+                bool pct = kind.ToString().EndsWith("Pct");
+                var r = StatsSheet.Row(KitMeta.Icon("upgrade"), BoonName(kind), boons0[i], boons1[i], v => pct ? Fmt.Pct(Math.Round(v, 1)) : Fmt.OneDecimal(v));
                 rows.Add(r);
             }
             rows.RemoveAll(r => string.IsNullOrEmpty(r.Gain));
@@ -1372,7 +1381,7 @@ namespace RogueStars.Client.Screens
                 else if (i < open)
                 {
                     string buid = b.Uid;
-                    var eb = Ui.Button(row, "+", () => WorkerPicker(buid), new Color(0.3f, 0.26f, 0.5f, 1), 110, 110, true, 44);
+                    var eb = Ui.Button(row, "+", () => SquadPicker.Show(App.ModalLayer, State, Content, id => Run(new AlienAssign { AlienTypeId = id, BuildingUid = buid })), new Color(0.3f, 0.26f, 0.5f, 1), 110, 110, true, 44);
                     eb.name = "Seat:empty";
                     if (Application.isPlaying) UiPulse.On(eb.GetComponentInChildren<Image>(), 0.06f, 1.2f, 0.6f);
                 }

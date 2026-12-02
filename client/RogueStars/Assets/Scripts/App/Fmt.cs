@@ -73,8 +73,8 @@ namespace RogueStars.Client.App
             if (Names.TryGetValue(id, out var n)) return n;
             if (content != null)
             {
-                if (id.StartsWith("shards_bp_")) return (content.Blueprint(id.Substring(10))?.Name ?? id.Substring(10)) + " Shards";
-                if (id.StartsWith("shards_alien_")) return (content.AlienType(id.Substring(13))?.Name ?? id.Substring(13)) + " Shards";
+                if (id.StartsWith("copies_bp_")) return (content.Blueprint(id.Substring(10))?.Name ?? id.Substring(10)) + " Copies";
+                if (id.StartsWith("copies_alien_")) return (content.AlienType(id.Substring(13))?.Name ?? id.Substring(13)) + " Copies";
                 if (id.StartsWith("shards_hero_")) return (content.HeroConfig.Defs.TryGetValue(id.Substring(12), out var h) ? h.Name : id.Substring(12)) + " Shards";
                 if (id.StartsWith("shards_mount_")) return (content.MountConfig.Defs.TryGetValue(id.Substring(13), out var m) ? m.Name : id.Substring(13)) + " Shards";
             }

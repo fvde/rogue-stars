@@ -222,7 +222,7 @@ namespace RogueStars.Rules.Systems
             return (long)Math.Ceiling(ms / BuildSpeed(state, nowMs));
         }
 
-        /// <summary>Shards needed for the next star (the shared table, ContentDb.ShardStars), or 0 at max.</summary>
+        /// <summary>Duplicate copies needed for the next star (the blueprint's rarity ladder), or 0 at max.</summary>
         public static long StarCost(ContentDb content, OwnedBlueprint b) => b.Stars >= MaxStars ? 0 : Math.Max(0, content.ShardStars.NextCost(Steps(content, b.Id), b.Stars));
 
         /// <summary>The blueprint's star ladder (by rarity, ContentDb.ShardStars.BlueprintCopies).</summary>
@@ -517,7 +517,7 @@ namespace RogueStars.Rules.Systems
 
         /// <summary>
         /// Blueprints removed from the content (pre-release, no migration; e.g. the Plate Foundry): an old save's owned blueprint,
-        /// its shards and stashed copies, its buildings (placed or stored: the tiles free up) with their timers and workers, and a production
+        /// its duplicate and stashed copies, its buildings (placed or stored: the tiles free up) with their timers and workers, and a production
         /// priority on a currency no building makes any more are dropped. Idempotent and time-independent (safe in a settle).
         /// </summary>
         public static void DropRemovedBlueprints(CommandContext ctx)
@@ -536,18 +536,18 @@ namespace RogueStars.Rules.Systems
                 CityLayout.Invalidate(s);
             }
             s.Stash.Items.RemoveAll(r => r.Kind == RewardKinds.Blueprint && r.Id != "*" && c.Blueprint(r.Id) == null);
-            string shardPrefix = Currencies.BlueprintShards("");
-            List<string> shards = null;
+            string copyPrefix = Currencies.BlueprintCopies("");
+            List<string> copies = null;
             foreach (var k in s.Wallet.Balances.Keys)
-                if (k.StartsWith(shardPrefix, StringComparison.Ordinal) && c.Blueprint(k.Substring(shardPrefix.Length)) == null)
-                    (shards ??= new List<string>()).Add(k);
-            if (shards != null) foreach (var k in shards) s.Wallet.Balances.Remove(k);
+                if (k.StartsWith(copyPrefix, StringComparison.Ordinal) && c.Blueprint(k.Substring(copyPrefix.Length)) == null)
+                    (copies ??= new List<string>()).Add(k);
+            if (copies != null) foreach (var k in copies) s.Wallet.Balances.Remove(k);
         }
 
         /// <summary>
         /// The City redesign reset (pre-release, no layout migration): layouts reset, every built building goes to storage with its
         /// level (capped at 10) and stars kept, land goes back to the start, plus one free dig per old area unlocked beyond the first.
-        /// Removed blueprints are dropped (their shards stay in the wallet); the Housing Pod becomes the Launch Pod.
+        /// Removed blueprints are dropped (their copies stay in the wallet); the Housing Pod becomes the Launch Pod.
         /// </summary>
         public static void Reset(CommandContext ctx)
         {
@@ -702,8 +702,8 @@ namespace RogueStars.Rules.Systems
         }
 
         /// <summary>
-        /// Blueprint granter (pull system, docs/design/pull-system.md): every copy is one batch of ShardStars.BatchShards shards; the
-        /// batch of a blueprint the player does not own unlocks it (1★, the batch's shards spent at once).
+        /// Blueprint granter (pull system, docs/design/pull-system.md): copies, no shards. The first copy of a blueprint the player does
+        /// not own unlocks it (1★); every other copy is a duplicate kept for star-ups.
         /// </summary>
         private static void GrantBlueprint(CommandContext ctx, Reward r)
         {
@@ -727,10 +727,9 @@ namespace RogueStars.Rules.Systems
             }
             if (copies > 0)
             {
-                long shards = copies * ctx.Content.ShardStars.BatchShards;
-                ctx.State.Wallet.Add(Currencies.BlueprintShards(def.Id), shards);
+                ctx.State.Wallet.Add(Currencies.BlueprintCopies(def.Id), copies);
                 ctx.State.Count("blueprint_duplicates", copies);
-                ctx.Emit("blueprint_shards", def.Id, shards.ToString());
+                ctx.Emit("blueprint_copies", def.Id, copies.ToString());
             }
         }
 
@@ -742,14 +741,14 @@ namespace RogueStars.Rules.Systems
         }
 
         /// <summary>
-        /// Unlock a blueprint from loose shards (Shard Reactor output): when it is not owned and its shards reach UnlockShards, they
-        /// are spent and the blueprint is owned at 1★. True if it unlocked.
+        /// Unlock a blueprint from loose copies (Fusion Reactor output): when it is not owned and a copy is held, it is spent and the
+        /// blueprint is owned at 1★. True if it unlocked.
         /// </summary>
-        public static bool TryUnlockFromShards(CommandContext ctx, string blueprintId)
+        public static bool TryUnlockFromCopies(CommandContext ctx, string blueprintId)
         {
             var def = ctx.Content.Blueprint(blueprintId);
             if (def == null || Owned(ctx.State, blueprintId) != null) return false;
-            if (!ctx.State.Wallet.TrySpend(Currencies.BlueprintShards(blueprintId), ctx.Content.ShardStars.UnlockShards)) return false;
+            if (!ctx.State.Wallet.TrySpend(Currencies.BlueprintCopies(blueprintId), ShardStarConfig.UnlockCopies)) return false;
             Unlock(ctx, def);
             return true;
         }
@@ -963,7 +962,7 @@ namespace RogueStars.Rules.Systems
             GameEngine.Require(b != null, "blueprint not owned");
             GameEngine.Require(b.Stars < MaxStars, "max stars");
             long cost = StarCost(ctx.Content, b);
-            GameEngine.Require(ctx.State.Wallet.TrySpend(Currencies.BlueprintShards(b.Id), cost), "not enough shards");
+            GameEngine.Require(ctx.State.Wallet.TrySpend(Currencies.BlueprintCopies(b.Id), cost), "not enough copies");
             b.Stars++;
             CityLayout.Invalidate(ctx.State);
             ctx.State.Count("blueprint_star_ups");

@@ -185,6 +185,12 @@ namespace RogueStars.Client.App
         /// <summary>Scroll the body so <paramref name="target"/> is centred once this build is laid out (instead of keeping the old position).</summary>
         protected void ScrollToAfterBuild(RectTransform target) => _scrollTarget = target;
 
+        /// <summary>Scroll the body to its top (a page switched in place).</summary>
+        protected void ScrollToTop()
+        {
+            if (_scroll != null) _scroll.verticalNormalizedPosition = 1;
+        }
+
         /// <summary>Scroll the body now so <paramref name="target"/> is centred (follow a moving object, e.g. the run's worm).</summary>
         protected void CenterOn(RectTransform target)
         {

@@ -83,7 +83,7 @@ public static class Inventory
     private static string Bucket(string currency)
     {
         if (currency.StartsWith("stash: ", StringComparison.Ordinal)) return "stash: " + Bucket(currency.Substring(7));
-        foreach (var prefix in new[] { "shards_hero_", "shards_alien_", "shards_bp_", "shards_mount_" })
+        foreach (var prefix in new[] { "shards_hero_", "copies_alien_", "copies_bp_", "shards_mount_" })
             if (currency.StartsWith(prefix, StringComparison.Ordinal)) return prefix + "*";
         return currency;
     }

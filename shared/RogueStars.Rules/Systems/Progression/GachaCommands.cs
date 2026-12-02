@@ -37,8 +37,9 @@ namespace RogueStars.Rules.Systems
         public Rarity Tier;
         /// <summary>True when this is the banner's featured item.</summary>
         public bool Featured;
-        /// <summary>Blueprint / alien results: the batch's shards and what it did ("new" = unlocked the item, "shards").</summary>
+        /// <summary>Hero / mount batches (summon events): the shards paid. Blueprint / alien results are copies (no shards).</summary>
         public long Shards;
+        /// <summary>What the result did: "new" (unlocked the item), "copy" (a blueprint / alien duplicate), "shards", "overflow".</summary>
         public string Note = "";
     }
 
@@ -87,8 +88,6 @@ namespace RogueStars.Rules.Systems
         /// <summary>The fixed pity: the MythicPity-th pull without a Mythic is a Mythic; LegendaryPity likewise (0 = none).</summary>
         public int MythicPity;
         public int LegendaryPity;
-        /// <summary>Shards one won blueprint / alien pays.</summary>
-        public long BatchShards;
     }
 
     [Serializable]

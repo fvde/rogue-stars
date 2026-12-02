@@ -102,7 +102,7 @@ namespace RogueStars.Client.PlayTests
                 a.Traits = new List<string>(traits);
                 _svc.State.Aliens.Owned[id] = a;
             }
-            _svc.State.Wallet.Add(Currencies.AlienShards("alien_pebblehorn"), 12);
+            _svc.State.Wallet.Add(Currencies.AlienCopies("alien_pebblehorn"), 12);
             _svc.State.Aliens.Squad = new List<string> { "alien_shiverpup", "alien_frostmite" };
             _svc.Refresh(_ => { });
             _app.Open("aliens");

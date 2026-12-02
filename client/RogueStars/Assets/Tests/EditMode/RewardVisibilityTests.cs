@@ -92,7 +92,9 @@ namespace RogueStars.Client.Tests
             ClearLevel1(); // Parts unlock: Ore arrives with it; Biomass from the run waits in the stash
             _f.App.Bar.Rebuild();
             var chips = _f.Canvas.GetComponentsInChildren<TMP_Text>(true).Where(t => t.name.StartsWith("Chip:")).Select(t => t.name.Substring(5)).ToList();
-            Assert.That(chips, Does.Contain(Currencies.Ore).And.Not.Contain(Currencies.Biomass).And.Not.Contain(Currencies.Grain));
+            Assert.That(chips, Is.EquivalentTo(new[] { Currencies.Stamina, Currencies.Diamonds }), "the home: Stamina and Diamonds only (owner 2026-12-02)");
+            // a screen shows only what it spends, and only currencies with a use yet
+            Assert.That(ResourceBar.ChipsFor(S, C, "WormScreen"), Does.Contain(Currencies.Ore).And.Not.Contain(Currencies.Biomass).And.Not.Contain(Currencies.Grain));
             _f.App.Bar.ShowDetails();
             var rows = _f.App.ModalLayer.GetComponentsInChildren<RectTransform>(true).Where(t => t.name.StartsWith("Currency:")).Select(t => t.name.Substring(9)).ToList();
             Assert.That(rows, Is.EqualTo(HubLayout.VisibleCurrencies(S, C)));

@@ -10,7 +10,7 @@ namespace RogueStars.Rules.Systems
     /// 1- and 10-pulls (the visible 10-pull rule: at least one Epic+); flat published rarity rates; the fixed, visible pity
     /// per pull type ("Mythic x / 100", "Legendary x / 40", shared across banners, carried over; no soft or hidden pity —
     /// docs/design/pull-system.md); themed rotating mythic banners with a featured rate-up. A blueprint / alien result is one
-    /// batch of ShardStars.BatchShards shards (the first unlocks the item). Results use ctx.Rng and are granted through ctx.Grant.
+    /// copy (the first unlocks the item, the rest are duplicates for star-ups). Results use ctx.Rng and are granted through ctx.Grant.
     /// </summary>
     public static class GachaSystem
     {
@@ -92,7 +92,7 @@ namespace RogueStars.Rules.Systems
             var odds = new GachaOdds
             {
                 Type = type, BannerId = banner != null ? banner.Id : "", TenPullGuarantee = def.TenPullGuarantee, TenPullMinTier = def.TenPullMinTier,
-                MythicPity = def.MythicPity, LegendaryPity = def.LegendaryPity, BatchShards = c.ShardStars.BatchShards,
+                MythicPity = def.MythicPity, LegendaryPity = def.LegendaryPity,
             };
             double total = 0;
             foreach (var t in def.Tiers) total += Math.Max(0, t.Weight);
@@ -190,15 +190,14 @@ namespace RogueStars.Rules.Systems
                 var item = PickItem(tier, banner, ctx.Rng);
                 result.Items.Add(item);
             }
-            // Grant after rolling so a granter can never influence later rolls of the same command. A blueprint / alien is one
-            // batch of shards: its note says whether it unlocked the item ("new") or paid shards ("shards").
+            // Grant after rolling so a granter can never influence later rolls of the same command. A blueprint / alien is a copy:
+            // its note says whether it unlocked the item ("new") or is a duplicate ("copy").
             foreach (var item in result.Items)
             {
                 if (item.Kind == RewardKinds.Blueprint || item.Kind == RewardKinds.Alien)
                 {
                     bool owned = item.Kind == RewardKinds.Blueprint ? CitySystem.Owned(s, item.Id) != null : AlienSystem.Owned(s, item.Id) != null;
-                    item.Note = owned ? "shards" : "new";
-                    item.Shards = item.Amount * c.ShardStars.BatchShards;
+                    item.Note = owned ? "copy" : "new";
                 }
                 ctx.Grant(new Reward(item.Kind, item.Id, item.Amount, item.Rarity));
             }

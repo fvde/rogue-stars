@@ -37,7 +37,7 @@ public class AlienTests
     }
 
     [Fact]
-    public void Granter_NewTypeRollsAlien_DupesBecomeShards_OnePerType()
+    public void Granter_NewTypeRollsAlien_DupesAreCopies_OnePerType()
     {
         var e = TestHelpers.Engine();
         var s = TestHelpers.NewPlayer(e);
@@ -54,7 +54,7 @@ public class AlienTests
         GrantAlien(e, s, "alien_emberkit");
         Assert.Single(s.Aliens.Owned);
         Assert.Equal(genes.Atk, AlienSystem.Owned(s, "alien_emberkit").Genes.Atk); // existing alien untouched
-        Assert.Equal(150, s.Wallet.Get(Currencies.AlienShards("alien_emberkit"))); // a copy is a batch of 50 shards
+        Assert.Equal(3, s.Wallet.Get(Currencies.AlienCopies("alien_emberkit"))); // whole copies, no shards
         Assert.Equal(1, s.Counter("aliens_obtained"));
         Assert.Equal(3, s.Counter("alien_duplicates"));
         Assert.Throws<RuleException>(() => GrantAlien(e, s, "alien_nope"));
@@ -83,20 +83,21 @@ public class AlienTests
 
     /// <summary>Owner 2026-12-02: Mythic keeps 20 copies to 10★; lower rarities need more so each takes about as long.</summary>
     [Fact]
-    public void ShardLadder_CopiesPerRarity_MythicUnchanged_WholeCopies()
+    public void CopyLadder_PerRarity_Mythic20_OneToUnlock()
     {
         var c = TestHelpers.Engine().Content.ShardStars;
-        Assert.Equal(c.StepCosts, c.AlienSteps(Rarity.Mythic));
-        Assert.Equal(c.StepCosts, c.BlueprintSteps(Rarity.Mythic));
+        var mythic = new long[] { 0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3 }; // the base table in copies: 20
+        Assert.Equal(mythic, c.AlienSteps(Rarity.Mythic));
+        Assert.Equal(mythic, c.BlueprintSteps(Rarity.Mythic));
         var alien = new[] { 165, 110, 45, 30, 20 };
         var bp = new[] { 730, 290, 200, 30, 20 };
         for (int r = 0; r < 5; r++)
         {
             foreach (var (steps, copies) in new[] { (c.AlienSteps((Rarity)r), alien[r]), (c.BlueprintSteps((Rarity)r), bp[r]) })
             {
-                Assert.Equal(copies * c.BatchShards, ShardStarConfig.TotalTo(steps, 10));
-                Assert.Equal(c.UnlockShards, steps[1]);
-                for (int i = 1; i <= 10; i++) Assert.True(steps[i] > 0 && steps[i] % c.BatchShards == 0, $"rarity {r} step {i} = {steps[i]}");
+                Assert.Equal(copies, ShardStarConfig.TotalTo(steps, 10));
+                Assert.Equal(ShardStarConfig.UnlockCopies, steps[1]);
+                for (int i = 1; i <= 10; i++) Assert.True(steps[i] > 0, $"rarity {r} step {i} = {steps[i]}");
             }
         }
     }
@@ -106,7 +107,7 @@ public class AlienTests
     {
         var e = TestHelpers.Engine();
         var s = TestHelpers.NewPlayer(e);
-        long total = (ShardStarConfig.TotalTo(AlienSystem.Steps(e.Content, "alien_frostmite"), 10) - e.Content.ShardStars.UnlockShards) / e.Content.ShardStars.BatchShards; // its rarity ladder after the unlock
+        long total = ShardStarConfig.TotalTo(AlienSystem.Steps(e.Content, "alien_frostmite"), 10) - ShardStarConfig.UnlockCopies; // its rarity ladder after the unlock
         GrantAlien(e, s, "alien_frostmite", 1 + total);
         for (int star = 1; star <= 10; star++)
         {
@@ -116,7 +117,7 @@ public class AlienTests
             Assert.Equal(new[] { "ask_frostmite_" + star }, AlienSystem.SkillIds(e.Content, a));
             Assert.Equal(star is 1 or 3 or 5 or 7 or 10, AlienSystem.IsTierStar(e.Content, star));
         }
-        Assert.Equal(0, s.Wallet.Get(Currencies.AlienShards("alien_frostmite")));
+        Assert.Equal(0, s.Wallet.Get(Currencies.AlienCopies("alien_frostmite")));
         Assert.Equal("max stars", Fail(e, ref s, new AlienStarUp { AlienTypeId = "alien_frostmite" }, T0));
         Assert.Equal("ask_frostmite_9", e.Content.Skill("ask_frostmite_10").UpgradesFrom);
         Assert.Equal(9, s.Counter("alien_star_ups"));

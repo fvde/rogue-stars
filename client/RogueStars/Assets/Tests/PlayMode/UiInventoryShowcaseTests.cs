@@ -109,8 +109,8 @@ namespace RogueStars.Client.PlayTests
             {
                 foreach (var (screen, shot) in new (Func<UiScreen>, string)[]
                 {
-                    (() => new SummonPassScreen(), "inv_x_summon_pass"),
-                    (() => new SummonExchangeScreen(), "inv_x_summon_exchange"),
+                    (() => new SummonEventScreen(SummonEventType.Hero, SummonEventScreen.PassPage), "inv_x_summon_pass"),
+                    (() => new SummonEventScreen(SummonEventType.Hero, SummonEventScreen.ExchangePage), "inv_x_summon_exchange"),
                     (() => new ReactorScreen(), "inv_x_reactor"),
                 })
                 {

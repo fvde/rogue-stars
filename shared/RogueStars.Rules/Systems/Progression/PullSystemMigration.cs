@@ -26,10 +26,6 @@ namespace RogueStars.Rules.Systems
         public static readonly long[] LegacyHeroSteps = { 0, 40, 30, 60, 100, 160, 250, 380, 550, 800, 1100 };
         /// <summary>Mounts: unlock 30, stars 2–5, then the five awakening levels as stars 6–10.</summary>
         public static readonly long[] LegacyMountSteps = { 0, 30, 20, 50, 100, 180, 100, 150, 200, 260, 330 };
-        /// <summary>Aliens: one copy (1 shard) unlocked, then the old star costs 2 … 60.</summary>
-        public static readonly long[] LegacyAlienSteps = { 0, 1, 2, 4, 6, 10, 15, 22, 30, 42, 60 };
-        /// <summary>Blueprints: one copy unlocked, then the old star costs 1 … 36.</summary>
-        public static readonly long[] LegacyBlueprintSteps = { 0, 1, 1, 2, 3, 5, 8, 12, 18, 26, 36 };
 
         public static void Register(GameEngine e)
         {
@@ -83,16 +79,7 @@ namespace RogueStars.Rules.Systems
                 }
                 Convert(s, Currencies.MountShards(id), LegacyMountSteps, steps, m != null ? m.Stars : 0);
             }
-            foreach (var id in Sorted(c.AlienTypes.Keys))
-            {
-                var a = AlienSystem.Owned(s, id);
-                Convert(s, Currencies.AlienShards(id), LegacyAlienSteps, steps, a != null ? a.Stars : 0);
-            }
-            foreach (var id in Sorted(c.Blueprints.Keys))
-            {
-                var b = CitySystem.Owned(s, id);
-                Convert(s, Currencies.BlueprintShards(id), LegacyBlueprintSteps, steps, b != null ? b.Stars : 0);
-            }
+            // aliens / blueprints: copies since 2026-12-02 (no shards, nothing to convert; pre-release saves are not migrated)
 
             foreach (var kv in s.Gacha.Pity) Cap(kv.Value, c.GachaConfig.Types.TryGetValue(kv.Key, out var d) ? d : null);
             foreach (var kv in s.Summons.Luck) Cap(kv.Value, c.SummonType(kv.Key)?.Gacha);
