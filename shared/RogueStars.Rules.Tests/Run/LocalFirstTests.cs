@@ -21,6 +21,24 @@ public class LocalFirstTests
         return dir?.FullName ?? throw new InvalidOperationException("repo root not found");
     }
 
+    /// <summary>
+    /// Outcome kinds go over the wire and into saves as numbers: a removed kind must keep its slot (owner playtest 2026-12-02:
+    /// dropping Shards shifted the rest; an older server's loot line read as "Boss wakes 820% sooner", its Starglint coins as
+    /// "+4 coins on every coin gain, forever").
+    /// </summary>
+    [Fact]
+    public void OutcomeKind_NumbersNeverMove()
+    {
+        Assert.Equal(0, (int)OutcomeKind.Coins);
+        Assert.Equal(6, (int)OutcomeKind.LevelUp);
+        Assert.Equal(8, (int)OutcomeKind.AccountLoot);
+        Assert.Equal(9, (int)OutcomeKind.Awakening);
+        Assert.Equal(14, (int)OutcomeKind.Nothing);
+        Assert.Equal(20, (int)OutcomeKind.CoinBonus);
+        Assert.Equal(21, (int)OutcomeKind.QuestBoon);
+        Assert.Equal(23, (int)OutcomeKind.EnemiesStronger);
+    }
+
     private static GameState PlayedState(out GameEngine e)
     {
         e = RunTestKit.Engine();

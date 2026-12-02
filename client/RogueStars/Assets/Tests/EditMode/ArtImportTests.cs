@@ -592,7 +592,7 @@ namespace RogueStars.Client.Tests
             var names = root.GetComponentsInChildren<Transform>(true).Select(t => t.name).ToList();
             Assert.That(names, Does.Not.Contain("Feature:chapter_rewards").And.Not.Contain("Feature:challenges"));
             Assert.That(Image(Named(root, "Tab:shop"), "Icon").sprite, Is.SameAs(KitArt.Get("icon_shop")).And.Not.Null, "the Shop tab shows the owner's shop stall icon (2026-12-01)");
-            Assert.That(Image(Named(root, "Side:pass"), "Icon").sprite, Is.SameAs(ArtCatalog.HubIcon("pass")));
+            Assert.That(Image(Named(root, "Side:pass"), "Icon").sprite, Is.SameAs(KitArt.Get("icon_pass")).And.Not.Null, "the owner's pass icon (2026-12-01)");
             Assert.That(Named(root, "PlayButton"), Is.Not.Null, "the board's START (no rocket on the approved board)");
             // the hub's worm on the planet is the body, not the icon
             Assert.That(Image(root, "Worm").sprite, Is.SameAs(ArtCatalog.Hero()));
