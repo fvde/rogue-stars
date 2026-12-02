@@ -139,7 +139,7 @@ namespace RogueStars.Client.Tests
             _f.App.Router.Push(screen);
             var root = screen.Root;
             Assert.That(root.GetComponentsInChildren<RectTransform>(true).Any(r => r.name == "AlienDetail"), Is.False, "no inline detail");
-            Assert.That(root.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text == AliensScreen.SquadWhere), Is.True, "says where the squad is set");
+            Assert.That(root.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text.StartsWith(AliensScreen.SquadWhere)), Is.True, "says where the squad is set");
 
             // the squad alien on its rarity pedestal with its aura lit
             var seat = root.GetComponentsInChildren<RectTransform>(true).First(r => r.name == "Seat:0");

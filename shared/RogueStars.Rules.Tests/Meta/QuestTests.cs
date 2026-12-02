@@ -54,7 +54,7 @@ public class QuestTests
         Fail(e, ref s, new QuestClaimChest { Track = PointTrack.Daily, Points = 40 }, t);
         Ok(e, ref s, new QuestClaimAll(), t);
         Assert.True(s.Quests.DailyPoints >= 40);
-        Ok(e, ref s, new QuestClaimChest { Track = PointTrack.Daily, Points = 40 }, t);
+        Assert.Contains("Daily:40", s.Quests.ChestsClaimed); // claim all takes the reached chests too (owner 2026-12-02)
         Fail(e, ref s, new QuestClaimChest { Track = PointTrack.Daily, Points = 40 }, t);
         Fail(e, ref s, new QuestClaimChest { Track = PointTrack.Daily, Points = 33 }, t);
         e.Settle(s, Day0 + D);

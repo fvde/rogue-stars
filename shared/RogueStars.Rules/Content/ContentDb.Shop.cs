@@ -78,6 +78,17 @@ namespace RogueStars.Rules.Content
         /// highest main level beaten (<see cref="ContentDb.PatrolRates"/>), rounded to 2 significant digits; the listed amount is ignored.
         /// </summary>
         public double ScaleHours;
+        /// <summary>
+        /// &gt; 0: the price is a resource rolled per limit period (the same for everyone) (owner 2026-12-02: pull currencies cost resources, not
+        /// Diamonds): one of <see cref="ShopConfig.CostResources"/> the player has a use for, this many hours of its base rate at the
+        /// player's main level (<see cref="ContentDb.PatrolScale"/>), 2 significant digits. The listed price is ignored.
+        /// </summary>
+        public double CostHours;
+        /// <summary>
+        /// A wildcard content ("any Mythic alien") resolved once per limit period, the same item for every player (seeded by the period:
+        /// the Arena's weekly Mythics, rolled at the start of the week).
+        /// </summary>
+        public bool WeeklyPick;
         public RequirementSet Requires = new RequirementSet();
     }
 
@@ -121,6 +132,18 @@ namespace RogueStars.Rules.Content
         public string DevReceiptPrefix = "dev:";
         public string NoAdsFlag = "ent_no_ads";
         /// <summary>
+        /// The resources a rolled price can be (<see cref="ShopItemDef.CostHours"/>) and their base rate per hour, scaled like the
+        /// Patrol by the main level: Biomass and Ore as the Patrol, Grain, Metal and Gear Cores at their own rates.
+        /// </summary>
+        public List<KeyValuePair<string, double>> CostResources = new List<KeyValuePair<string, double>>
+        {
+            new KeyValuePair<string, double>(Currencies.Biomass, 60),
+            new KeyValuePair<string, double>(Currencies.Ore, 20),
+            new KeyValuePair<string, double>(Currencies.Grain, 30),
+            new KeyValuePair<string, double>(Currencies.Metal, 4),
+            new KeyValuePair<string, double>(Currencies.GearCores, 1),
+        };
+        /// <summary>
         /// Global "ads disabled" mode: every player is treated as owning the No Ads entitlement (every placement completes
         /// instantly, daily caps still apply). Set per deployment by the host (server <c>Ads:Mode=disabled</c>, client
         /// PlatformConfig / the server's session flag), never by content; default off.
@@ -149,6 +172,8 @@ namespace RogueStars.Rules.Content
         public ProductDef Product(string id) => id != null && Products.TryGetValue(id, out var p) ? p : null;
         /// <summary>Section of the PvP (Arena Medal) shop items.</summary>
         public const string ArenaShopSection = "arena";
+        /// <summary>The Arena shop's Awaken Core in medals (2-3 weeks of active PvP); the weekly Mythics cost a sixth of it.</summary>
+        public const long ArenaCorePrice = 600;
 
         public ShopItemDef ShopItem(string id) => id != null && ShopItems.TryGetValue(id, out var p) ? p : null;
         public AdPlacementDef AdPlacement(string id) => id != null && AdPlacements.TryGetValue(id, out var p) ? p : null;
@@ -241,18 +266,21 @@ namespace RogueStars.Rules.Content
                 ShopItems[id] = it;
             }
             Item("daily_free_gift", "Daily Free Gift", "daily", null, Dia(10), 1, LimitPeriod.Daily);
-            Item("daily_part_tokens", "Crates ×3", "daily", new Cost(Currencies.Diamonds, 120), Reward.Cur(Currencies.PartTokens, 3), 3, LimitPeriod.Daily);
-            Item("daily_blueprint_tokens", "Schematics ×3", "daily", new Cost(Currencies.Diamonds, 150), Reward.Cur(Currencies.BlueprintTokens, 3), 3, LimitPeriod.Daily);
-            Item("daily_alien_tokens", "Signals ×3", "daily", new Cost(Currencies.Diamonds, 150), Reward.Cur(Currencies.AlienTokens, 3), 3, LimitPeriod.Daily);
+            // the pull currencies cost a random resource per day / week (owner 2026-12-02), high: premium rewards
+            Item("daily_part_tokens", "Crates ×3", "daily", null, Reward.Cur(Currencies.PartTokens, 3), 3, LimitPeriod.Daily);
+            Item("daily_blueprint_tokens", "Schematics ×3", "daily", null, Reward.Cur(Currencies.BlueprintTokens, 3), 3, LimitPeriod.Daily);
+            Item("daily_alien_tokens", "Signals ×3", "daily", null, Reward.Cur(Currencies.AlienTokens, 3), 3, LimitPeriod.Daily);
+            foreach (var id in new[] { "daily_part_tokens", "daily_blueprint_tokens", "daily_alien_tokens" }) ShopItems[id].CostHours = 24;
             Item("daily_fuel", "Fuel ×500", "daily", new Cost(Currencies.Diamonds, 50), Reward.Cur(Currencies.Fuel, 500), 5, LimitPeriod.Daily);
             // Biomass and Ore for Diamonds, scaled to the player (owner 2026-12-02): 4 hours of the Patrol's rate at the player's level
             Item("daily_biomass", "Biomass", "daily", new Cost(Currencies.Diamonds, 50), Reward.Cur(Currencies.Biomass, 1), 5, LimitPeriod.Daily);
             ShopItems["daily_biomass"].ScaleHours = 4;
             Item("daily_ore", "Ore", "daily", new Cost(Currencies.Diamonds, 50), Reward.Cur(Currencies.Ore, 1), 5, LimitPeriod.Daily);
             ShopItems["daily_ore"].ScaleHours = 4;
-            Item("tokens_part_10", "Crates ×10", "tokens", new Cost(Currencies.Diamonds, 1350), Reward.Cur(Currencies.PartTokens, 10), 5, LimitPeriod.Weekly);
-            Item("tokens_blueprint_10", "Schematics ×10", "tokens", new Cost(Currencies.Diamonds, 1500), Reward.Cur(Currencies.BlueprintTokens, 10), 5, LimitPeriod.Weekly);
-            Item("tokens_alien_10", "Signals ×10", "tokens", new Cost(Currencies.Diamonds, 1500), Reward.Cur(Currencies.AlienTokens, 10), 5, LimitPeriod.Weekly);
+            Item("tokens_part_10", "Crates ×10", "tokens", null, Reward.Cur(Currencies.PartTokens, 10), 5, LimitPeriod.Weekly);
+            Item("tokens_blueprint_10", "Schematics ×10", "tokens", null, Reward.Cur(Currencies.BlueprintTokens, 10), 5, LimitPeriod.Weekly);
+            Item("tokens_alien_10", "Signals ×10", "tokens", null, Reward.Cur(Currencies.AlienTokens, 10), 5, LimitPeriod.Weekly);
+            foreach (var id in new[] { "tokens_part_10", "tokens_blueprint_10", "tokens_alien_10" }) ShopItems[id].CostHours = 80;
             // Arena shop (Arena Medals, ShopBuyItem; needs the Arena). Awaken Cores are the endgame purchase (weekly limit);
             // the rest keeps medals useful once the limit is reached.
             void ArenaItem(string id, string name, long medals, Reward contents, int limit)
@@ -260,9 +288,18 @@ namespace RogueStars.Rules.Content
                 Item(id, name, ArenaShopSection, new Cost(Currencies.ArenaMedals, medals), contents, limit, LimitPeriod.Weekly);
                 ShopItems[id].Requires = RequirementSet.All(ReqFeature(Features.Arena));
             }
-            ArenaItem("arena_awaken_core", "Awaken Core", 200, Reward.Cur(ProgressionCurrencies.PartAwakenCores, 1), 2);
-            ArenaItem("arena_part_tokens", "Crates ×2", 60, Reward.Cur(Currencies.PartTokens, 2), 3);
-            ArenaItem("arena_data", "Data ×300", 50, Reward.Cur(Currencies.Data, 300), 3);
+            // owner 2026-12-02: an Awaken Core is 2-3 weeks of active PvP (about 3 medals a fight, ~8 fights a day, plus the weekly
+            // placement: ~250 a week) = 600, once a week; three Mythics rolled per arena week (the same for everyone) at a sixth of
+            // that (100), once each; the pull currencies, Diamonds and Gear Cores fill the rest.
+            ArenaItem("arena_awaken_core", "Awaken Core", ArenaCorePrice, Reward.Cur(ProgressionCurrencies.PartAwakenCores, 1), 1);
+            ArenaItem("arena_mythic_alien", "Mythic alien", ArenaCorePrice / 6, new Reward(RewardKinds.Alien, RewardWildcard.Any, 1, (int)Rarity.Mythic), 1);
+            ArenaItem("arena_mythic_blueprint", "Mythic blueprint", ArenaCorePrice / 6, new Reward(RewardKinds.Blueprint, RewardWildcard.Any, 1, (int)Rarity.Mythic), 1);
+            ArenaItem("arena_mythic_part", "Mythic part", ArenaCorePrice / 6, new Reward(RewardKinds.Part, RewardWildcard.Any, 1, (int)Rarity.Mythic), 1);
+            foreach (var id in new[] { "arena_mythic_alien", "arena_mythic_blueprint", "arena_mythic_part" }) ShopItems[id].WeeklyPick = true;
+            ArenaItem("arena_part_tokens", "Crates ×2", 50, Reward.Cur(Currencies.PartTokens, 2), 3);
+            ArenaItem("arena_alien_tokens", "Signals ×2", 50, Reward.Cur(Currencies.AlienTokens, 2), 3);
+            ArenaItem("arena_blueprint_tokens", "Schematics ×2", 50, Reward.Cur(Currencies.BlueprintTokens, 2), 3);
+            ArenaItem("arena_diamonds", "Diamonds ×50", 60, Reward.Cur(Currencies.Diamonds, 50), 3);
             ArenaItem("arena_gear_cores", "Gear Cores ×150", 40, Reward.Cur(Currencies.GearCores, 150), 5);
             // Guild shop (guild_marks; bought through GuildShopBuy).
             Item("guild_ore", "Ore ×5000", "guild", new Cost(Currencies.GuildMarks, 100), Reward.Cur(Currencies.Ore, 5000), 5, LimitPeriod.Weekly);

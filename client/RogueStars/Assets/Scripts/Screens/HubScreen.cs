@@ -511,7 +511,7 @@ namespace RogueStars.Client.Screens
             // Portal Patrol (owner, 2026-11-30): idle rewards for clearing portals; the Dark Side shortcut is gone for now
             Quick(list, "patrol", "Patrol", KitArt.Get("icon_portal_patrol") ?? ScreenArt.HubIcon("patrol"), Features.Patrol, null,
                 () => PatrolPanel.Show(App));
-            // red "!" (owner, 2026-12-01): Gather when a City store is full, Patrol when a patrol can go or its haul is full
+            // red "!" (owner 2026-12-02): Gather when any City store holds 20% of its room, Patrol at 20% of its haul (or a patrol can go)
             list[1].Badge = !list[1].Locked && CityStoreFull();
             list[2].Badge = !list[2].Locked && PatrolWaiting();
             return list;
@@ -544,16 +544,19 @@ namespace RogueStars.Client.Screens
             else Pop();
         }
 
-        /// <summary>A City building's store is full (goods or pull chances): collecting is waiting.</summary>
+        /// <summary>The share of a store at which Gather / Patrol show their red "!".</summary>
+        public const double GatherBadgeShare = 0.2;
+
+        /// <summary>A City building's store holds <see cref="GatherBadgeShare"/> of its room (goods or pull chances, at least 1): worth gathering.</summary>
         private bool CityStoreFull()
         {
             foreach (var b in State.City.Buildings)
             {
                 var def = Content.Blueprint(b.BlueprintId);
                 if (def == null || !b.Placed || !CitySystem.IsBuilt(b)) continue;
-                if (def.Pull != null) { if (CitySystem.ChancesReady(b) >= CitySystem.ChanceStorage(Content, def, b.Level)) return true; }
+                if (def.Pull != null) { if (CitySystem.ChancesReady(b) >= System.Math.Max(1, CitySystem.ChanceStorage(Content, def, b.Level) * GatherBadgeShare)) return true; }
                 else if (def.ProduceCurrency != null && RewardGate.CurrencyHasUse(State, Content, def.ProduceCurrency, Now)
-                         && b.Stored >= CitySystem.StorageCap(State, Content, b) - 1e-6) return true;
+                         && b.Stored >= 1 && b.Stored >= CitySystem.StorageCap(State, Content, b) * GatherBadgeShare) return true;
             }
             return false;
         }
@@ -563,7 +566,7 @@ namespace RogueStars.Client.Screens
         {
             var info = PatrolSystem.Info(State, Content, Now);
             bool quick = info.QuickLeft > 0 && State.Wallet.CanAfford(Currencies.Stamina, info.QuickStamina);
-            return info.Unlocked && (quick || info.ElapsedMs >= info.CapMs);
+            return info.Unlocked && (quick || info.ElapsedMs >= info.CapMs * GatherBadgeShare);
         }
 
         private void Quick(List<KitV2.QuickEntry> list, string id, string label, Sprite icon, string feature, string screen, System.Action open = null)

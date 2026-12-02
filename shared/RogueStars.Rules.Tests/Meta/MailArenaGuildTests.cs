@@ -127,7 +127,7 @@ public class ArenaTests
         Assert.Equal(LeagueOutcome.Promote, r.Payload);
         Assert.Equal(1, s.Arena.League);
         Assert.Equal(dia + 200, Bal(s, Currencies.Diamonds));
-        Assert.Equal(medals + 120, Bal(s, Currencies.ArenaMedals)); // weekly rank medals (league 0, rank 1)
+        Assert.Equal(medals + 150, Bal(s, Currencies.ArenaMedals)); // weekly rank medals (league 0, rank 1: owner 2026-12-02 bands)
         Assert.Equal(e.Content.Arena.StartPoints, s.Arena.Points);
         Fail(e, ref s, new ArenaWeekEnd { Rank = 151, GroupSize = 151 }, t);
         Ok(e, ref s, new ArenaWeekEnd { Rank = 150, GroupSize = 150 }, t);

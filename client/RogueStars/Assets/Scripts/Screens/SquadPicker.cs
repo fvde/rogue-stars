@@ -53,10 +53,9 @@ namespace RogueStars.Client.Screens
                     string id = a.TypeId;
                     var tier = (int)(c.AlienType(id)?.Rarity ?? Rarity.Common);
                     var tile = KitV2.RewardSlot(grid, ArtCatalog.Alien(id) ?? HudArt.AlienCritter(AliensScreen.FallbackColor(id)), a.Stars + "★", TileSize, tier, "open", "Pick:" + id);
-                    var btn = tile.GetComponent<Button>() ?? tile.gameObject.AddComponent<Button>();
-                    if (btn.targetGraphic == null) btn.targetGraphic = tile.GetComponentInChildren<Graphic>();
-                    btn.onClick.RemoveAllListeners();
-                    btn.onClick.AddListener(() => { Ui.Clear(layer); pick(id); });
+                    // the slot's images take no raycasts: the kit's tap puts a hit area on the whole tile (a tap did nothing before)
+                    if (tile.TryGetComponent<Button>(out var old)) { old.onClick.RemoveAllListeners(); old.onClick.AddListener(() => { Ui.Clear(layer); pick(id); }); var g = old.targetGraphic; if (g != null) g.raycastTarget = true; }
+                    else KitV2.Tap(tile, () => { Ui.Clear(layer); pick(id); });
                 }
             }, new ModalButton("Close", null));
             modal.Root.name = "Modal:Seat";

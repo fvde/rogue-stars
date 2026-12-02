@@ -146,10 +146,10 @@ namespace RogueStars.Client.Tests
             {
                 f.App.Open("settings");
                 var root = f.App.Router.Current.Root;
-                Assert.That(root.GetComponentsInChildren<RSToggleState>(true).Any(t => t.name == "Toggle:Online"), Is.True);
-                foreach (var n in new[] { "Button:Save & reconnect", "DevReset", "DevJump", "DevUnlockAll" })
+                Assert.That(root.GetComponentsInChildren<RSToggleState>(true).Any(t => t.name == "Toggle:Online"), Is.False, "no online switch (owner 2026-12-02)");
+                foreach (var n in new[] { "Button:Save", "DevReset", "DevJump", "DevUnlockAll" })
                     Assert.That(root.GetComponentsInChildren<RSButtonState>(true).Any(b => b.name == n), Is.True, n);
-                Assert.That(root.GetComponentsInChildren<TMP_InputField>(true).Length, Is.EqualTo(2));
+                Assert.That(root.GetComponentsInChildren<TMP_InputField>(true).Length, Is.EqualTo(1), "the display name only (no server field)");
                 Assert.That(root.GetComponentsInChildren<TMP_Text>(true).Any(t => t.name == "Section" && t.text == "Developer"), Is.True);
             }
         }

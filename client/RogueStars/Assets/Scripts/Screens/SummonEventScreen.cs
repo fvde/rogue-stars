@@ -334,10 +334,7 @@ namespace RogueStars.Client.Screens
         private void Exchange(RectTransform body, SummonEventTypeDef def, SummonEventInfo ev, SummonEventProgress prog)
         {
             PageTitle(body, "Exchange");
-            Note(body, Fmt.CurrencyName(def.TokenCurrency, Content) + " come with Rare (10), Epic (20) and Legendary (100) pulls and are kept between events. Limits reset with every event.").name = "TokenRule";
-            float cell = Mathf.Floor((Mathf.Max(600, BodyFrame.rect.width - ShopRail.Inset - 48) - 2 * 16) / 3); // three across beside the rail
-            var grid = Ui.Grid(body, new Vector2(cell, 420), 3, 16);
-            grid.name = "ExchangeGrid";
+            var grid = ExchangeCard.Grid(body, _contentW, out float cell); // the shared exchange card (the Arena's medal shop uses it too)
             foreach (var x in def.Exchange)
             {
                 var item = x;
@@ -345,24 +342,8 @@ namespace RogueStars.Client.Screens
                 int bought = SummonEventSystem.ExchangeBought(prog, item.Id);
                 bool soldOut = item.EventLimit > 0 && bought >= item.EventLimit;
                 bool afford = State.Wallet.Get(def.TokenCurrency) >= item.Price;
-                var card = Ui.Rect(grid, "Item:" + item.Id);
-                var frame = card.gameObject.AddComponent<Image>();
-                if (!Kit3Art.Apply(frame, Kit3Art.Get(Kit3Art.Panels + "modal_reward"))) frame.color = Theme.PanelAlt;
-                var title = KitLabel.Label(card, ExchangeTitle(item, reward), 28, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Name", false);
-                SummonKit.Place(title.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -44), new Vector2(cell - 56, 56)); // under the frame's top ornament
-                title.textWrappingMode = TextWrappingModes.Normal;
-                KitLabel.Fit(title, 18);
-                var tile = RewardTiles.Tile(card, reward, Content, 150, soldOut ? "claimed" : "open");
-                tile.anchorMin = tile.anchorMax = new Vector2(0.5f, 1); tile.pivot = new Vector2(0.5f, 1); tile.anchoredPosition = new Vector2(0, -104);
-                var limit = Ui.Label(card, SummonView.LimitText(prog, item), 24, Theme.Cream, TextAnchor.MiddleCenter, "Limit");
-                SummonKit.Place(limit, new Vector2(0.5f, 1), new Vector2(0, -262), new Vector2(cell - 20, 34));
-                var row = Ui.Rect(card, "BuyRow");
-                SummonKit.Place(row, new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(cell - 30, 100));
-                var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-                hl.childAlignment = TextAnchor.MiddleCenter; hl.childControlWidth = hl.childControlHeight = true; hl.childForceExpandWidth = hl.childForceExpandHeight = false;
-                // the price short ("5K") and its text shrinking when the card is narrower than the button (owner 2026-12-02)
-                PullRevealPlayer.FitButton(row, soldOut ? "Sold out" : SummonView.Compact(item.Price), soldOut ? null : def.TokenCurrency, afford && !soldOut ? Theme.Accent : Theme.Button, !soldOut && afford, "Buy:" + item.Id,
-                    () => Run(new SummonExchangeBuy { EventType = Type, ItemId = item.Id }, r => RewardSheet.Show(App, item.Name, r)), cell - 40);
+                ExchangeCard.Build(grid, cell, ExchangeTitle(item, reward), reward, Content, SummonView.LimitText(prog, item), soldOut, item.Price, def.TokenCurrency, afford,
+                    "Item:" + item.Id, () => Run(new SummonExchangeBuy { EventType = Type, ItemId = item.Id }, r => RewardSheet.Show(App, item.Name, r)));
             }
         }
 
@@ -376,158 +357,147 @@ namespace RogueStars.Client.Screens
 
         // ---- packs --------------------------------------------------------------------------------------------------
 
-        /// <summary>The packs page: the daily ad ticket and the event's packs, each with its daily limit.</summary>
+        /// <summary>
+        /// The packs page (the library's pieces, owner 2026-12-02): one card per pack (the daily ad one first) with its reward tiles, its
+        /// daily limit and the shop's price button (the ad icon with the views left for the free one).
+        /// </summary>
         private void Packs(RectTransform body, SummonEventTypeDef def, SummonEventInfo ev)
         {
             PageTitle(body, "Event Packs");
             var t = Ui.Label(body, "", Theme.FontSmall, Theme.TextDim, TextAnchor.MiddleCenter, "TimeLeft");
             Live(t, () => SummonView.TimeLeft(ev.EndMs, Now));
-            // the daily ad ticket (instant while ads are disabled or with No Ads)
             var ad = Content.AdPlacement(def.AdPlacementId);
             if (ad != null)
             {
-                SummonKit.CreamCard(body, ad.Name, out var b);
                 int left = ShopSystem.AdViewsLeft(State, Content, ad.Id, Now);
-                PackRow(b, ad.Rewards, "Daily limit " + (ad.DailyCap - left) + "/" + ad.DailyCap, row =>
+                PackCard(body, ad.Name, ad.Rewards, "Daily limit " + (ad.DailyCap - left) + "/" + ad.DailyCap, row =>
                 {
                     if (Session.IsAdPending(ad.Id)) { ShopScreen.AdPending(row); return; } // T51
-                    var btn = SummonKit.ActionButton(row, Session.NoAds ? "Free" : "", Session.NoAds ? null : "ad", null,
-                        () => Session.WatchAd(ad.Id, _ => Rebuild()), Theme.Hex(0xF2C23C), 240, 96, left > 0, "Pack:" + ad.Id);
-                    if (left > 0) Kit.NotifyDot(btn.transform, count: left); // the views left on its badge
+                    var btn = PullRevealPlayer.FitButton(row, Session.NoAds ? "Claim" : "", Session.NoAds ? null : "ad", Theme.Good, left > 0, "Pack:" + ad.Id,
+                        () => Session.WatchAd(ad.Id, _ => Rebuild()), RightColumn);
+                    if (left > 0) Kit.NotifyDot(btn.transform, count: left);
                 });
             }
             foreach (var id in def.PackProductIds)
             {
                 var p = Content.Product(id);
                 if (p == null) continue;
-                SummonKit.CreamCard(body, p.Name, out var b);
                 string block = ShopSystem.PurchaseBlockReason(State, Content, p, Now);
-                PackRow(b, p.Contents, "Daily limit " + ShopSystem.DailyPurchaseCount(State, Content, p.Id, Now) + "/" + p.DailyLimit, row =>
+                PackCard(body, p.Name, p.Contents, "Daily limit " + ShopSystem.DailyPurchaseCount(State, Content, p.Id, Now) + "/" + p.DailyLimit, row =>
                 {
-                    if (!Session.IsOffered(p.Id)) Ui.Button(row, "Soon", null, Theme.Button, 240, 96, false, 30).name = "ComingSoon:" + p.Id;
-                    else if (Session.PendingPayments.Contains(p.Id)) Ui.Button(row, "PENDING", null, Theme.Button, 240, 96, false, 30).name = "Pending:" + p.Id; // T52
-                    else SummonKit.ActionButton(row, Fmt.Price(p.PriceUsdCents), null, null, () => Session.Purchase(p.Id, _ => Rebuild()), SummonKit.Lime, 240, 96, block == null, "Pack:" + p.Id);
+                    if (!Session.IsOffered(p.Id)) KitShop.PriceButton(row, KitShop.Coins, "Soon", null, null, RightColumn, 90, false, "ComingSoon:" + p.Id);
+                    else if (Session.PendingPayments.Contains(p.Id)) KitShop.PriceButton(row, KitShop.Coins, "Pending", null, null, RightColumn, 90, false, "Pending:" + p.Id); // T52
+                    else KitShop.PriceButton(row, KitShop.Diamonds, Fmt.Price(p.PriceUsdCents), null, () => Session.Purchase(p.Id, _ => Rebuild()), RightColumn, 90, block == null, "Pack:" + p.Id);
                 });
             }
         }
 
-        private void PackRow(RectTransform body, List<Reward> rewards, string limit, System.Action<RectTransform> button)
+        /// <summary>Width of a card's right column (its button) on the event pages.</summary>
+        private const float RightColumn = 230;
+
+        /// <summary>A pack: the library card, its title, its reward tiles, and on the right its limit over its button.</summary>
+        private void PackCard(RectTransform body, string title, List<Reward> rewards, string limit, System.Action<RectTransform> button)
         {
-            var row = Ui.Row(body, 150, 14, null, 0, "PackRow");
+            var card = Kit.Card(body, KitTone.Raised, 24, 8, "Card:" + title);
+            var head = KitLabel.Label(card, title, 34, Color.white, TMPro.TextAlignmentOptions.MidlineLeft, true, KitLabelStyle.Outlined, "Title", false);
+            head.textWrappingMode = TMPro.TextWrappingModes.Normal;
+            var row = Ui.Row(card, 140, 14, null, 0, "PackRow");
             row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-            foreach (var r in rewards) SummonKit.RewardTile(row, r, 120);
+            row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+            foreach (var r in rewards) RewardTiles.Tile(row, r, Content, 120);
             Ui.Size(Ui.Rect(row, "Spacer"), -1, 10, 1);
-            var col = Ui.Column(row, 4, 0, null, "Buy");
-            Ui.Size(col, 260, 150, 0);
-            Ui.Label(col, limit, 24, SummonKit.Brown, TextAnchor.MiddleCenter, "Limit");
+            var col = Ui.Column(row, 6, 0, null, "Buy");
+            col.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+            Ui.Size(col, RightColumn, 140, 0);
+            Ui.Label(col, limit, 22, Theme.TextDim, TextAnchor.MiddleCenter, "Limit");
             button(col);
         }
 
         // ---- pass ---------------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// The pass page: one row per event day, a free and a premium reward each; a day unlocks at every reset of the event. The premium
-        /// track is a real-money product ("Soon" while purchases are off); Claim all takes every unlocked reward.
+        /// The pass page (the library's pieces): one card per event day with its free and its premium rewards as reward tiles (a tap on
+        /// a reachable one claims it); Claim all and the premium button on top. A day unlocks at every reset of the event.
         /// </summary>
         private void Pass(RectTransform body, SummonEventTypeDef def, SummonEventInfo ev, SummonEventProgress prog)
         {
             PageTitle(body, def.Name + " Pass");
             var count = Ui.Label(body, "", Theme.FontSmall, Theme.TextDim, TextAnchor.MiddleCenter, "Countdown");
             Live(count, () => { string n = SummonView.NextPassDay(State, Content, Type, Now); return n.Length > 0 ? n : SummonView.TimeLeft(ev.EndMs, Now); });
-            var actions = Ui.Row(body, 100, 16, null, 0, "PassActions");
+            var actions = Ui.Row(body, 96, 16, null, 0, "PassActions");
             bool any = SummonEventSystem.ClaimablePassDays(State, Content, Type, Now) > 0;
-            SummonKit.ActionButton(actions, "Claim all", null, null, () => Run(new SummonPassClaimAll { EventType = Type }), SummonKit.Lime, -1, 96, any, "ClaimAll");
+            var all = Kit.Button(actions, "Claim all", () => Run(new SummonPassClaimAll { EventType = Type }), KitButtonColor.Positive, -1, 90, any);
+            all.name = "ClaimAll";
+            if (any) KitV2.Badge((RectTransform)all.transform, "Todo");
             if (prog != null && !prog.PassPremium)
             {
                 var p = Content.Product(def.PassProductId);
                 if (p != null)
                 {
-                    if (!Session.IsOffered(p.Id)) Ui.Button(actions, "Premium: soon", null, Theme.Button, -1, 96, false, 30).name = "ComingSoon:" + p.Id;
-                    else if (Session.PendingPayments.Contains(p.Id)) Ui.Button(actions, "Premium: PENDING", null, Theme.Button, -1, 96, false, 30).name = "Pending:" + p.Id; // T52
-                    else SummonKit.ActionButton(actions, "Premium " + Fmt.Price(p.PriceUsdCents), null, null, () => Session.Purchase(p.Id), Theme.Hex(0xF2C23C), -1, 96,
+                    if (!Session.IsOffered(p.Id)) KitShop.PriceButton(actions, KitShop.Coins, "Premium: soon", null, null, -1, 90, false, "ComingSoon:" + p.Id);
+                    else if (Session.PendingPayments.Contains(p.Id)) KitShop.PriceButton(actions, KitShop.Coins, "Pending", null, null, -1, 90, false, "Pending:" + p.Id); // T52
+                    else KitShop.PriceButton(actions, KitShop.Diamonds, "Premium " + Fmt.Price(p.PriceUsdCents), null, () => Session.Purchase(p.Id), -1, 90,
                         ShopSystem.PurchaseBlockReason(State, Content, p, Now) == null, "BuyPremium");
                 }
             }
-            var cols = Ui.Row(body, 90, 0, null, 0, "Tracks");
-            PassHead(cols, "Free", Theme.Hex(0xBCD8FF), Theme.Hex(0x5A2848));
-            Ui.Size(Ui.Rect(cols, "DayHead"), 90, 90, 0);
-            PassHead(cols, "Premium", Theme.Hex(0xFFD24A), Theme.Hex(0xC8862C));
             int unlocked = SummonEventSystem.PassDaysUnlocked(State, Content, Type, Now);
             bool premium = prog != null && prog.PassPremium;
             foreach (var d in def.Pass)
             {
                 var day = d;
-                var row = Ui.Row(body, 180, 0, null, 0, "Day:" + day.Day);
-                PassTrack(row, day, false, unlocked, prog, Theme.Hex(0x5A2848));
-                var mid = Ui.Rect(row, "DayBadge");
-                Ui.Size(mid, 90, 180, 0);
-                var badge = Ui.Panel(mid, day.Day <= unlocked ? Theme.Hex(0xF2A93C) : Theme.Hex(0x7A5A3C), "Badge");
-                badge.sprite = UiShapes.Circle;
-                SummonKit.Place(badge, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(78, 78));
-                var bt = SummonKit.Chunky(badge.transform, day.Day.ToString(), 40, Color.white, TextAnchor.MiddleCenter, "Number");
+                bool open = day.Day <= unlocked;
+                var card = Kit.Card(body, open ? KitTone.Raised : KitTone.Well, 20, 8, "Day:" + day.Day);
+                var row = Ui.Row(card, 150, 14, null, 0, "DayRow");
+                row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+                row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+                var badge = KitMeta.Hex(row, null, 96, null, "DayBadge");
+                var bt = Kit.Title(badge, day.Day.ToString(), 40, Color.white, TextAnchor.MiddleCenter, "Number");
                 Ui.Stretch(bt.rectTransform);
-                PassTrack(row, day, true, unlocked, prog, Theme.Hex(0xC8862C), premium);
+                PassTrack(row, day, false, unlocked, prog, true, "Free");
+                Ui.Size(Ui.Rect(row, "Gap"), 24, 10, 0);
+                PassTrack(row, day, true, unlocked, prog, premium, "Premium");
             }
         }
 
-        private static void PassHead(Transform cols, string text, Color face, Color bg)
+        /// <summary>One side of a pass day: its label (Free / Premium) over its reward tiles; a tap on a reachable tile claims it.</summary>
+        private void PassTrack(RectTransform row, SummonPassDayDef day, bool premiumTrack, int unlocked, SummonEventProgress prog, bool owned, string label)
         {
-            var cell = Ui.Panel(cols, bg, "Head:" + text);
-            Ui.Size(cell, -1, 90, 1);
-            var pill = Ui.RoundPanel(cell.transform, face, 26, "Pill");
-            SummonKit.Place(pill, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(240, 70));
-            var t = SummonKit.Chunky(pill.transform, text, 36, Color.white, TextAnchor.MiddleCenter, "Label");
-            Ui.Stretch(t.rectTransform);
-        }
-
-        private void PassTrack(Transform row, SummonPassDayDef day, bool premiumTrack, int unlocked, SummonEventProgress prog, Color bg, bool premiumOwned = true)
-        {
-            var cell = Ui.Panel(row, bg, (premiumTrack ? "Premium:" : "Free:") + day.Day);
-            Ui.Size(cell, -1, 180, 1);
-            var tiles = Ui.Row(cell.transform, 130, 10, null, 0, "Tiles");
-            Ui.Stretch(tiles, 10, 25, 10, 25);
-            var hl = tiles.GetComponent<HorizontalLayoutGroup>();
-            hl.childAlignment = TextAnchor.MiddleCenter; hl.childForceExpandWidth = false;
+            var col = Ui.Column(row, 4, 0, null, (premiumTrack ? "Premium:" : "Free:") + day.Day);
+            Ui.Size(col, -1, 150, 1);
+            Ui.Label(col, label, 22, premiumTrack ? Theme.Gold : Theme.TextDim, TextAnchor.MiddleLeft, "Label");
+            var tiles = Ui.Row(col, 110, 10, null, 0, "Tiles");
+            tiles.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+            tiles.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
             bool claimed = prog != null && prog.Claimed.Contains(SummonEventSystem.PassKey(day.Day, premiumTrack));
-            bool open = day.Day <= unlocked && premiumOwned;
-            bool claimable = open && !claimed;
+            bool open = day.Day <= unlocked && owned;
             foreach (var r in premiumTrack ? day.Premium : day.Free)
             {
-                var tile = SummonKit.RewardTile(tiles, SummonEventSystem.Resolve(r, prog?.FeaturedId), 120, null, claimed || !open, claimed ? "claimed" : open ? null : "locked");
-                if (claimable)
-                {
-                    var b = tile.gameObject.AddComponent<Button>();
-                    int dd = day.Day;
-                    b.onClick.AddListener(() => Run(new SummonPassClaim { EventType = Type, Day = dd, Premium = premiumTrack }));
-                    UiPulse.On(tile, 0.05f, 1.2f, 1);
-                }
+                var tile = RewardTiles.Tile(tiles, SummonEventSystem.Resolve(r, prog?.FeaturedId), Content, 104, claimed ? "claimed" : open ? "ready" : "locked");
+                if (!open || claimed) continue;
+                int dd = day.Day;
+                if (tile.TryGetComponent<Button>(out var b)) { b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => Run(new SummonPassClaim { EventType = Type, Day = dd, Premium = premiumTrack })); }
+                KitV2.Badge(tile, "Ready");
             }
         }
 
         // ---- tasks --------------------------------------------------------------------------------------------------
 
-        /// <summary>The tasks page: the event's tasks with progress, reward and Claim / Go; Claim all.</summary>
+        /// <summary>The tasks page: the event's tasks as the daily quests' rows (<see cref="QuestRow"/>): the reward tile, the task over its bar, Claim / GO; Claim all.</summary>
         private void Tasks(RectTransform body, SummonEventTypeDef def)
         {
             PageTitle(body, "Tasks");
-            Ui.Button(body, "Claim all", () => Run(new SummonTaskClaimAll { EventType = Type }), SummonKit.Lime, -1, 96,
-                SummonEventSystem.ClaimableTasks(State, Content, Type, Now) > 0, 34).name = "ClaimAll";
+            var all = Kit.Button(body, "Claim all completed", () => Run(new SummonTaskClaimAll { EventType = Type }), KitButtonColor.Positive, -1, Theme.ButtonHeight,
+                SummonEventSystem.ClaimableTasks(State, Content, Type, Now) > 0);
+            all.name = "ClaimAll";
             foreach (var st in SummonEventSystem.Tasks(State, Content, Type, Now))
             {
                 var s = st;
                 var line = def.Tasks.Find(l => l.Id == s.LineId);
-                SummonKit.CreamCard(body, s.Text, out var b);
-                Ui.Bar(b, s.Target > 0 ? (float)System.Math.Min(s.Progress, s.Target) / s.Target : 1, SummonKit.Lime,
-                    Fmt.Num(System.Math.Min(s.Progress, s.Target)) + "/" + Fmt.Num(s.Target), 44);
-                var row = Ui.Row(b, 130, 14, null, 0, "TaskRow");
-                row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-                SummonKit.RewardTile(row, s.Reward, 112);
-                Ui.Size(Ui.Rect(row, "Spacer"), -1, 10, 1);
-                if (s.Done) Ui.Label(row, "Done", Theme.FontNormal, SummonKit.Brown, TextAnchor.MiddleRight, "Done");
-                else if (s.Claimable)
-                    SummonKit.ActionButton(row, "CLAIM", null, null, () => Run(new SummonTaskClaim { EventType = Type, LineId = s.LineId }), SummonKit.Lime, 220, 96, true, "Claim:" + s.LineId);
-                else
-                    SummonKit.ActionButton(row, "GO", null, null, () => App.Open(SummonView.GoScreen(line)), Theme.Hex(0xF2C23C), 220, 96, true, "Go:" + s.LineId);
+                QuestRow.Build(body, "Task:" + s.LineId, left => RewardTiles.Tile(left, s.Reward, Content, 112, s.Done ? "claimed" : "open"),
+                    s.Text, s.Progress, s.Target, null, s.Done, s.Claimable,
+                    s.Claimable ? "Claim" : "GO",
+                    () => { if (s.Claimable) Run(new SummonTaskClaim { EventType = Type, LineId = s.LineId }); else App.Open(SummonView.GoScreen(line)); },
+                    true, (s.Claimable ? "Claim:" : "Go:") + s.LineId);
             }
         }
     }

@@ -60,17 +60,7 @@ namespace RogueStars.Client.Screens
             squadKey.Append(State.Aliens.Squad.Count).Append('|').Append(SquadHint(Content, State.Aliens.Squad));
             Part(body, "stage", squadKey.ToString(), b => Stage(b, slots));
 
-            // the bonus row: what the collection gives (squad seats, aliens owned, their work power)
-            double work = 0;
-            foreach (var o in aliens) work += AlienSystem.WorkPower(Content, o);
-            var bonus = new List<StatsRow>
-            {
-                StatsSheet.Row(KitMeta.Icon("upgrade"), "Squad seats", State.Aliens.Squad.Count + "/" + Math.Max(0, slots), name: "Stat:Squad"),
-                StatsSheet.Row(KitMeta.Icon("alien"), "Owned", aliens.Count + "/" + Content.AlienTypes.Count, name: "Stat:Owned"),
-                StatsSheet.Row(KitMeta.Icon("energy"), "Work power", "+" + Fmt.Whole(work) + "%", name: "Stat:Work"),
-            };
-            Part(body, "bonus", K(bonus[0].Value, bonus[1].Value, bonus[2].Value), b => StatsSheet.Build(b, "Collection", bonus, name: "BonusBar")); // the shared stats sheet
-
+            // no collection stats panel (owner 2026-12-02: the seats show on the stage, locked ones with where they come from)
             if (aliens.Count == 0) { Part(body, "empty", "", b => Note(b, "No aliens yet. Pull them in the Shop (Aliens) or find them in events.")); return; }
             Part(body, "ribbon", "", b => Kit.Ribbon(b, "Collection", new Color32(0x2E, 0x7A, 0x5A, 255), 76));
             var grid = Part(body, "grid", "", b =>
@@ -130,12 +120,12 @@ namespace RogueStars.Client.Screens
             KitShop.Anchor(title.rectTransform, 0, 1, 1, 1);
             title.rectTransform.offsetMin = new Vector2(30, -92); title.rectTransform.offsetMax = new Vector2(-30, -42);
             KitFit.On(title, 20);
-            var where = Ui.Label(stage.transform, SquadWhere, 22, Theme.Cream, TextAnchor.UpperCenter, "SquadWhere");
+            var where = Ui.Label(stage.transform, slots < Content.CityTuning.MaxSquadSlots ? SquadWhere + " More seats unlock with the Launch Pod's stars." : SquadWhere, 22, Theme.Cream, TextAnchor.UpperCenter, "SquadWhere");
             KitShop.Anchor(where.rectTransform, 0, 1, 1, 1);
             where.rectTransform.offsetMin = new Vector2(30, -126); where.rectTransform.offsetMax = new Vector2(-30, -92);
 
             var squad = AlienSystem.ActiveSquad(State, Content);
-            int shown = Math.Max(1, Math.Min(3, Math.Max(squad.Count, Math.Min(3, slots)))); // no seats yet: one dark pedestal
+            int shown = Math.Max(1, Content.CityTuning.MaxSquadSlots); // every seat: the open ones and the locked ones
             float[] xs = { 0.2f, 0.5f, 0.8f };
             float[] ys = { 92, 112, 92 };
             for (int i = 0; i < shown; i++)
@@ -170,10 +160,21 @@ namespace RogueStars.Client.Screens
                     if (st.Aura != null) st.Aura.gameObject.SetActive(false);
                     if (st.Pedestal != null) st.Pedestal.color = new Color(0.45f, 0.45f, 0.55f, 0.55f);
                     bool open = i < slots && CitySystem.LaunchPod(State) != null;
-                    var empty = Kit.Title(seat, open ? "+\nChoose" : "Empty\nseat", 28, new Color(1, 1, 1, open ? 0.85f : 0.55f), TextAnchor.MiddleCenter, "EmptySeat");
-                    empty.rectTransform.anchorMin = empty.rectTransform.anchorMax = new Vector2(0.5f, 0.45f);
-                    empty.rectTransform.sizeDelta = new Vector2(220, 120); empty.rectTransform.anchoredPosition = Vector2.zero;
-                    if (open) KitV2.Tap(seat, SeatPicker);
+                    if (open)
+                    {
+                        var empty = Kit.Title(seat, "+\nChoose", 28, new Color(1, 1, 1, 0.85f), TextAnchor.MiddleCenter, "EmptySeat");
+                        empty.rectTransform.anchorMin = empty.rectTransform.anchorMax = new Vector2(0.5f, 0.45f);
+                        empty.rectTransform.sizeDelta = new Vector2(220, 120); empty.rectTransform.anchoredPosition = Vector2.zero;
+                        KitV2.Tap(seat, SeatPicker);
+                    }
+                    else
+                    {
+                        // a locked seat: the lock (more seats come with the Launch Pod's stars)
+                        var lockImg = Ui.Panel(seat, Color.white, "LockedSeat");
+                        lockImg.sprite = KitV2.LockSprite(); lockImg.preserveAspect = true; lockImg.raycastTarget = false;
+                        lockImg.rectTransform.anchorMin = lockImg.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                        lockImg.rectTransform.sizeDelta = new Vector2(84, 96); lockImg.rectTransform.anchoredPosition = Vector2.zero;
+                    }
                 }
             }
             string hint = SquadHint(Content, State.Aliens.Squad);
@@ -290,11 +291,11 @@ namespace RogueStars.Client.Screens
             // the shared skill block: the numbers the next star changes in colour
             var ab = Ability(Content, a);
             var nx = NextStar(Content, a);
-            SkillBlock.Build(card, ab.Title, ab.Text, nx?.Text, true, Fmt.Whole(a.Stars) + "★", "Ability");
-            if (nx != null) SkillBlock.Build(card, nx.Value.Title, nx.Value.Text, ab.Text, false, null, "NextStar");
-            var box = Kit.Card(card, KitTone.Raised, 34, 8, "AbilityBox"); // room inside the frame's rim (the text touched it)
-            Note(box, ActsText(AlienSystem.ActsEvery(Content, a)) + " · numbers are % of the worm's ATK / max HP").name = "Acts";
-            Note(box, TraitsLine(Content, a)).name = "Traits";
+            string acts = " " + Cap(ActsText(AlienSystem.ActsEvery(Content, a))) + ".";
+            SkillBlock.Build(card, ab.Title, ab.Text + acts, nx?.Text != null ? nx.Value.Text + acts : null, true, Fmt.Whole(a.Stars) + "★", "Ability");
+            if (nx != null) SkillBlock.Build(card, nx.Value.Title, nx.Value.Text + acts, ab.Text + acts, false, null, "NextStar");
+            // its bred traits, each as its own block like the skills (owner 2026-12-02)
+            Traits(card, a);
 
             long copies = State.Wallet.Get(Currencies.AlienCopies(a.TypeId));
             long need = AlienSystem.StarCost(Content, a);
@@ -332,6 +333,25 @@ namespace RogueStars.Client.Screens
                 StatsSheet.Row(KitMeta.Icon("alien"), "Work power", AlienSystem.WorkPower(Content, a), AlienSystem.WorkPower(Content, next), v => Fmt.Whole(v) + "%"),
             };
             StatsSheet.Build(parent, "Star up", rows, Fmt.Whole(a.Stars) + "★", Fmt.Whole(next.Stars) + "★", "StarCompare");
+        }
+
+        private static string Cap(string t) => string.IsNullOrEmpty(t) ? t : char.ToUpperInvariant(t[0]) + t.Substring(1);
+
+        /// <summary>
+        /// The alien's bred traits (owner 2026-12-02: "a specific section, similar to skills"): a "Traits" heading and one skill block per
+        /// trait (its name, its tag: Bred / Work / Battle, what it does); "No traits yet" when it has none.
+        /// </summary>
+        private void Traits(Transform card, OwnedAlien a)
+        {
+            var head = KitLabel.Label(card, "Traits", 32, Theme.Hex(0xFFE14D), TMPro.TextAlignmentOptions.MidlineLeft, true, KitLabelStyle.Outlined, "TraitsTitle", false);
+            Ui.Size(head, -1, 48, 1, 0);
+            if (a.Traits.Count == 0) { SkillBlock.Build(card, "No traits yet", "Traits come with breeding.", null, false, null, "Trait:none"); return; }
+            foreach (var t in a.Traits)
+            {
+                var tr = Content.AlienTrait(t);
+                if (tr == null) continue;
+                SkillBlock.Build(card, tr.Name, TraitText(tr), null, true, tr.Kind == AlienTraitKind.Work ? "Work" : "Battle", "Trait:" + t);
+            }
         }
 
         /// <summary>"Squad 2/3"; without housing slots (or fewer slots than members): "Squad 2 · build housing for slots" (AL1).</summary>

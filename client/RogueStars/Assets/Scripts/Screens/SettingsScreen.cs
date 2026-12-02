@@ -33,30 +33,17 @@ namespace RogueStars.Client.Screens
         {
             var s = App.Settings;
             var card = Card(body);
-            Sec(card, "Mode");
-            KV(card, "Current", ModeLine(Session.IsOnline, App.ConnectionStatus), Session.IsOnline ? Theme.Good : Theme.Warn).name = "ModeLine";
-            // the switch: on = online (modular: the track + round knob; else the kit v3 toggle art)
-            if (UseModular) RSControls.Toggle(card, "Play online", s.Online, on => App.SwitchMode(on), "Toggle:Online");
-            else KitV2.Toggle(card, "Play online", s.Online, on => App.SwitchMode(on), "Toggle:Online");
-
-            Sec(card, "Server");
-            var url = Field(card, s.ServerUrl, "http://host:8080");
+            // no online switch, server field or run auto mode section (owner 2026-12-02)
             var firebase = (Session.Service as RemoteGameService)?.Auth as FirebaseAuthProvider;
-            if (firebase == null) Nt(card, "Dev auth device id: " + s.DeviceId + "  (server player id dev_" + s.DeviceId + ")");
-            else AccountSection(card, firebase);
+            if (firebase != null) AccountSection(card, firebase);
             Sec(card, "Display name");
             var name = Field(card, CurrentName(State?.DisplayName, s.DisplayName), "Worm");
-            Btn(card, "Save & reconnect", () =>
+            Btn(card, "Save", () =>
             {
-                s.ServerUrl = url().Trim();
                 s.DisplayName = string.IsNullOrWhiteSpace(name()) ? "Worm" : name().Trim();
                 s.Save();
                 App.Start();
             }, Theme.Accent);
-
-            var runCard = Card(body);
-            Sec(runCard, "Run auto mode");
-            Nt(runCard, "Hold the dice to keep rolling. Auto only rolls: every fight, chest, event, shop and choice waits for your tap, then rolling goes on. Tap anywhere to stop.");
 
             if (AnimSettings.Enabled) // animation is deferred (AnimSettings.Enabled = false): no control
             {

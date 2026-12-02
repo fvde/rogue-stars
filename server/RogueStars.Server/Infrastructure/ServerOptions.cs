@@ -168,6 +168,11 @@ public sealed class ArenaOptions
     public int PromoteTop { get; set; } = 15;
     public int DemoteBottom { get; set; } = 15;
     /// <summary>
+    /// Bots that fill a weekly group with fewer members (owner 2026-12-02: "a few bots to battle for testing"): copies of the joining
+    /// player's loadout at 80-120% strength. They rank like members but never get mail or a league move.
+    /// </summary>
+    public int Bots { get; set; } = 6;
+    /// <summary>
     /// Optional override of the weekly rank-reward ladder (amounts scale by (1 + 0.5 * league)). Empty (default): the rules'
     /// league ladder from content (Diamonds, Arena Tickets, Arena Medals).
     /// </summary>

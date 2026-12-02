@@ -135,10 +135,54 @@ public sealed class ArenaService(IDocStore docs, PlayerService players, ServerHo
         return entry!;
     }
 
+    /// <summary>Bot member ids start with this (never a player id).</summary>
+    public const string BotPrefix = "bot_";
+    public static bool IsBot(string playerId) => playerId != null && playerId.StartsWith(BotPrefix, StringComparison.Ordinal);
+    private static readonly string[] BotNames = { "Grubbington", "Squirmy Sue", "Count Wriggle", "Noodle Nova", "Sir Slithers", "Dr. Burrow", "Loopy Lou", "Captain Coil" };
+
+    /// <summary>
+    /// Fills the group with bots up to <see cref="ArenaOptions.Bots"/> opponents: each a copy of the player's loadout at 80-120%
+    /// strength with its own snapshot, starting points around the week's start.
+    /// </summary>
+    private async Task EnsureBotsAsync(string groupId, string playerId, CombatLoadout loadout, CancellationToken ct)
+    {
+        if (O.Bots <= 0) return;
+        var group = (await docs.GetAsync<ArenaGroup>(Collections.ArenaGroups, groupId, ct))?.Value;
+        if (group == null || group.Members.Count - 1 >= O.Bots) return;
+        var rng = Rng.FromSeed(groupId.GetHashCode() ^ playerId.GetHashCode());
+        var added = new List<ArenaMember>();
+        for (int i = 0; group.Members.Count - 1 + added.Count < O.Bots && i < BotNames.Length; i++)
+        {
+            string id = BotPrefix + groupId + "_" + i;
+            if (group.HasMember(id)) continue;
+            double k = 0.8 + 0.4 * rng.NextDouble();
+            var bot = JsonSerializer.Deserialize<CombatLoadout>(JsonSerializer.Serialize(loadout, StateJson.Options), StateJson.Options)!;
+            bot.PlayerId = id;
+            bot.DisplayName = BotNames[i];
+            foreach (var key in bot.WormStats.Flat.Keys.ToList()) bot.WormStats.Flat[key] *= k;
+            bot.Power = (long)Math.Round(loadout.Power * k);
+            await docs.MutateAsync<ArenaSnapshot>(Collections.ArenaSnapshots, id, _ => new ArenaSnapshot { PlayerId = id, Loadout = bot, UpdatedMs = clock.NowMs }, ct);
+            added.Add(new ArenaMember
+            {
+                PlayerId = id, DisplayName = BotNames[i], Power = bot.Power, JoinedMs = clock.NowMs,
+                Points = engine.Content.Arena.StartPoints + rng.Range(-60, 61),
+            });
+        }
+        if (added.Count == 0) return;
+        await docs.MutateAsync<ArenaGroup>(Collections.ArenaGroups, groupId, g =>
+        {
+            if (g == null) return null;
+            foreach (var m in added) if (!g.HasMember(m.PlayerId)) g.Members.Add(m);
+            return g;
+        }, ct);
+        log.LogInformation("Arena: {Count} bots joined {GroupId}", added.Count, groupId);
+    }
+
     public async Task<object> FightAsync(string playerId, FightRequest req, CancellationToken ct)
     {
         var loadout = await UploadSnapshotAsync(playerId, ct);
         var entry = await EnsureEntryAsync(playerId, loadout, ct);
+        await EnsureBotsAsync(entry.GroupId!, playerId, loadout, ct);
         var group = (await docs.GetAsync<ArenaGroup>(Collections.ArenaGroups, entry.GroupId!, ct))?.Value
                     ?? throw ApiException.Conflict("group_missing");
         var me = group.Member(playerId) ?? throw ApiException.Conflict("group_missing");
@@ -238,7 +282,14 @@ public sealed class ArenaService(IDocStore docs, PlayerService players, ServerHo
     public async Task<object> OpponentsAsync(string playerId, CancellationToken ct)
     {
         var entry = await CurrentEntryAsync(playerId, ct);
+        if (entry == null && O.Bots > 0)
+        {
+            // joining the week on a look at the opponents (with bots, there is always someone to fight)
+            var loadout = await UploadSnapshotAsync(playerId, ct);
+            entry = await EnsureEntryAsync(playerId, loadout, ct);
+        }
         if (entry == null) return new { ok = true, joined = false, opponents = Array.Empty<object>() };
+        if (O.Bots > 0) await EnsureBotsAsync(entry.GroupId!, playerId, (await SnapshotAsync(playerId, ct))?.Loadout ?? await players.LoadoutAsync(playerId, ct), ct);
         var group = (await docs.GetAsync<ArenaGroup>(Collections.ArenaGroups, entry.GroupId!, ct))?.Value;
         var me = group?.Member(playerId);
         if (group == null || me == null) return new { ok = true, joined = false, opponents = Array.Empty<object>() };
@@ -296,6 +347,7 @@ public sealed class ArenaService(IDocStore docs, PlayerService players, ServerHo
                 {
                     int rank = i + 1;
                     var member = ranked[i];
+                    if (IsBot(member.PlayerId)) continue; // bots rank but get no mail and no league move
                     playersCount++;
                     var rewards = WeeklyRewards(league, rank);
                     if (rewards.Count > 0)

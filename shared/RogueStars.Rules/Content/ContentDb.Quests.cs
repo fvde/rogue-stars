@@ -91,7 +91,7 @@ namespace RogueStars.Rules.Content
             // Daily and weekly quests pay no reward of their own, only points: the bar's chests are the reward (owner, 2026-11-26).
             // Daily (reset 00:00 UTC). Early set (no feature, from level 1): login, runs, battles, skills, stamina = exactly 100 points, so
             // every daily chest is reachable without ads, the shop or the arena; the later quests are extra points.
-            Q("d_login", "Log in", QuestKind.Daily, "login_days", 1, 10, 10, null);
+            Q("d_login", "Log in", QuestKind.Daily, Systems.QuestSystem.ActiveDaysCounter, 1, 10, 10, null);
             Q("d_runs", "Complete 3 runs", QuestKind.Daily, "runs_completed", 3, 25, 20, null);
             Q("d_battles", "Win 10 battles", QuestKind.Daily, "run_battles_won", 10, 20, 10, null);
             // Replaces "Do 1 Part pull" (a pull costs tokens or Diamonds, a new player may have none): picking skills costs nothing, and a

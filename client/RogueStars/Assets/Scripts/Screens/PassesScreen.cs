@@ -258,10 +258,9 @@ namespace RogueStars.Client.Screens
             Ui.Size(left, -1, -1, 1);
             if (p.Contents.Count > 0)
             {
-                var bonus = Ui.Row(left, 120, 8, null, 0, "Bonus");
-                bonus.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
-                bonus.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
-                Kit.Ribbon(bonus, "On purchase", Theme.Shade(tint, 0.55f), 76);
+                // "On purchase" as the label over its tiles, like "Every day" (owner 2026-12-02: the ribbon button was broken)
+                var bonus = Ui.Column(left, 4, 0, null, "Bonus");
+                Ui.Label(bonus, "On purchase", Theme.FontSmall, Color.Lerp(tint, Color.white, 0.55f), TextAnchor.MiddleLeft, "BonusLabel");
                 RewardSlots(bonus, p.Contents, 112, "open", "BonusSlots");
             }
             var perks = Kit.Card(left, KitTone.Well, 16, 6, "Perks");

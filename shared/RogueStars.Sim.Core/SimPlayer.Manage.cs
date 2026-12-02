@@ -445,22 +445,21 @@ namespace RogueStars.Sim
         private void Gacha()
         {
             if (Hoarding) return;
-            // Diamond shop: daily token packs are the cheapest tokens (40–50 Diamonds per pull).
-            foreach (var id in new[] { "daily_alien_tokens", "daily_part_tokens", "daily_blueprint_tokens" })
+            // Shop pull currency packs: priced in a rolled resource (ShopSystem.Price); bought while the bot keeps 6× the price
+            // (daily) / 10× (weekly) of that resource for its own upgrades (a premium buy from spare resources).
+            foreach (var (id, keep) in new[] { ("daily_alien_tokens", 6), ("daily_part_tokens", 6), ("daily_blueprint_tokens", 6),
+                                               ("tokens_alien_10", 10), ("tokens_part_10", 10), ("tokens_blueprint_10", 10) })
             {
                 var item = C.ShopItem(id);
                 if (item == null) continue;
                 GachaType t = id.Contains("alien") ? GachaType.Alien : id.Contains("part") ? GachaType.Part : GachaType.Blueprint;
                 if (!Unlocked(GachaSystem.FeatureFor(t))) continue;
-                while (Spendable(item.Price[0].Amount + (Spend.IsSpender ? 0 : 400)) && Ok(new ShopBuyItem { ItemId = id })) { }
-            }
-            if (Spend.MonthlyBudgetCents > 0)
-                foreach (var id in new[] { "tokens_alien_10", "tokens_part_10", "tokens_blueprint_10" })
+                for (int guard = 0; guard < 10; guard++)
                 {
-                    GachaType t = id.Contains("alien") ? GachaType.Alien : id.Contains("part") ? GachaType.Part : GachaType.Blueprint;
-                    if (!Unlocked(GachaSystem.FeatureFor(t)) || C.ShopItem(id) == null) continue;
-                    while (Spendable(C.ShopItem(id).Price[0].Amount + 3000) && Ok(new ShopBuyItem { ItemId = id })) { }
+                    var price = ShopSystem.Price(S, C, item, Now);
+                    if (price.Count == 0 || Bal(price[0].Currency) < price[0].Amount * keep || !Ok(new ShopBuyItem { ItemId = id })) break;
                 }
+            }
 
             foreach (var t in PullTypes)
             {

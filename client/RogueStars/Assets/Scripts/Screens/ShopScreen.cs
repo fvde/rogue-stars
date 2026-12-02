@@ -139,19 +139,30 @@ namespace RogueStars.Client.Screens
         public const float WideCardWidth = 1080 - ShopRail.Inset - 40;
         public const float OfferCardWidth = 450, PackCardWidth = 244, PackCardHeight = 440; // three packs fit beside the Shop rail (owner playtest 2026-12-02: the third was cut)
 
-        /// <summary>Offers two to a row (equal heights); a lone offer takes the full width.</summary>
+        /// <summary>
+        /// Several offers side by side on a strip that scrolls sideways (owner 2026-12-02: the two-to-a-row grid ran off the edge and
+        /// could not be scrolled), smoothly, no snapping; a lone offer takes the full width.
+        /// </summary>
         private void ProductGrid(RectTransform body, List<ProductDef> list)
         {
             if (list.Count == 1) { ProductCard(body, list[0], true); return; }
-            for (int i = 0; i < list.Count; i += 2)
-            {
-                var row = Ui.Row(body, 0, 14, null, 0, "OfferRow");
-                row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = true;
-                ProductCard(row, list[i], false);
-                if (i + 1 < list.Count) ProductCard(row, list[i + 1], false);
-                else Ui.Size(Ui.Spacer(row), OfferCardWidth, -1, 1);
-            }
+            var view = Ui.Rect(body, "OfferStrip");
+            Ui.Size(view, -1, OfferStripHeight, 1, 0);
+            view.gameObject.AddComponent<RectMask2D>();
+            var strip = Ui.Rect(view, "Strip");
+            strip.anchorMin = new Vector2(0, 0); strip.anchorMax = new Vector2(0, 1); strip.pivot = new Vector2(0, 0.5f);
+            var hl = strip.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hl.spacing = 14; hl.childAlignment = TextAnchor.UpperLeft;
+            hl.childControlWidth = true; hl.childControlHeight = true; hl.childForceExpandWidth = false; hl.childForceExpandHeight = true;
+            strip.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var sr = view.gameObject.AddComponent<LockedScrollRect>();
+            sr.content = strip; sr.viewport = view; sr.horizontal = true; sr.vertical = false;
+            sr.movementType = ScrollRect.MovementType.Elastic; sr.inertia = true; sr.decelerationRate = 0.135f;
+            foreach (var p in list) ProductCard(strip, p, false);
         }
+
+        /// <summary>Height of a strip of offers (the tallest card fits).</summary>
+        public const float OfferStripHeight = 720;
 
         // ---- Diamonds tab (mockup 2) ---------------------------------------------------------------------------------------
 
@@ -370,7 +381,7 @@ namespace RogueStars.Client.Screens
                 Ui.Size(col, -1, -1, 1);
                 text = col;
             }
-            OfferTags(text, p, wide);
+            OfferTags(card, p, k);
             if (!wide)
             {
                 var art = KitShop.Piece(card, KeyArt(p), "PackArt");
@@ -397,23 +408,36 @@ namespace RogueStars.Client.Screens
                 Kit.Button(row, "Claim daily", () => Run(new ShopClaimDaily { ProductId = p.Id }, r => RewardSheet.Show(App, OfferName(p), r)), KitButtonColor.Positive, -1, 80, ShopSystem.CanClaimDaily(State, Content, p.Id, Now));
         }
 
-        /// <summary>The ribbon tags of an offer: once (lifetime limit 1), the daily days, the time left of a flash offer.</summary>
-        private void OfferTags(Transform parent, ProductDef p, bool wide)
+        /// <summary>
+        /// An offer's tags (owner 2026-12-02: "much larger to be readable", top-left): readable chips in the card's top-left corner, under
+        /// its frame's rim: once (lifetime limit 1), the daily days, the time left of a timed offer.
+        /// </summary>
+        private void OfferTags(RectTransform card, ProductDef p, float k)
         {
-            var row = Ui.Row(parent, 62, 6, null, 0, "Tags");
-            var hl = row.GetComponent<HorizontalLayoutGroup>();
-            hl.childAlignment = wide ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter; hl.childForceExpandWidth = false;
+            var row = Ui.Rect(card, "Tags");
+            row.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            row.anchorMin = row.anchorMax = row.pivot = new Vector2(0, 1);
+            row.anchoredPosition = new Vector2(40 * k, -40 * k);
+            row.sizeDelta = new Vector2(400, TagHeight);
+            var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hl.spacing = 8; hl.childAlignment = TextAnchor.MiddleLeft;
+            hl.childControlWidth = hl.childControlHeight = true; hl.childForceExpandWidth = hl.childForceExpandHeight = false;
             int n = 0;
-            if (p.Limit == 1) { KitShop.Tag(row, "purple", "Once", 140, 62); n++; }
-            if (p.DailyDays > 0) { KitShop.Tag(row, "blue", p.DailyDays + " days", 160, 62); n++; }
+            if (p.Limit == 1) { Ui.Chip(row, "Once", Theme.Purple, Color.white, TagFont, TagHeight, KitV2.Ink, "Tag:Once"); n++; }
+            if (p.DailyDays > 0) { Ui.Chip(row, p.DailyDays + " days", Theme.Blue, Color.white, TagFont, TagHeight, KitV2.Ink, "Tag:Days"); n++; }
             if (p.Schedule != null && p.Schedule.TryActive(Now, out _, out long end))
             {
-                var t = KitShop.Tag(row, "amber", "", 250, 62, "Tag:Ends");
-                Live(t.Find("Face/Text").GetComponent<TMPro.TMP_Text>(), () => Fmt.Duration(end - Now) + " left");
+                var t = Ui.Chip(row, Fmt.Duration(end - Now) + " left", Theme.Hex(0xE08A1E), Color.white, TagFont, TagHeight, KitV2.Ink, "Tag:Ends");
+                var label = t.GetComponentInChildren<TMPro.TMP_Text>();
+                if (label != null) Live(label, () => Fmt.Duration(end - Now) + " left");
                 n++;
             }
             if (n == 0) Ui.DestroyGo(row.gameObject);
         }
+
+        /// <summary>An offer tag's height and text size (readable on a phone).</summary>
+        public const float TagHeight = 56;
+        public const int TagFont = 30;
 
         /// <summary>The contents of an offer as reward slots (icon + amount).</summary>
         private static void Slots(Transform parent, List<Reward> rewards, float size, bool left)
@@ -491,6 +515,7 @@ namespace RogueStars.Client.Screens
         /// <summary>The frame rung of an item by its Diamond-equivalent price: under 100 gray, 200 green, 1 000 blue, 1 500 purple, else gold.</summary>
         public static int ItemRung(ShopItemDef it)
         {
+            if (it.CostHours > 0) return it.CostHours >= 80 ? 3 : 1; // a rolled resource price: the pack's size sets the frame
             long price = it.Price.Count > 0 ? it.Price[0].Amount : 0;
             return price < 100 ? 0 : price < 200 ? 1 : price < 1000 ? 2 : price < 1500 ? 3 : 4;
         }
@@ -526,13 +551,14 @@ namespace RogueStars.Client.Screens
                 KitShop.Anchor(left.rectTransform, 0.08f, 0.29f, 0.92f, 0.4f);
                 KitLabel.Fit(left, 18);
             }
-            bool can = State.Wallet.CanAfford(it.Price) && (it.Limit <= 0 || bought < it.Limit);
+            var price = ShopSystem.Price(State, Content, it, Now); // a rolled resource for the pull currency packs
+            bool can = State.Wallet.CanAfford(price) && (it.Limit <= 0 || bought < it.Limit);
             Button b;
-            if (it.Price.Count == 0) b = KitShop.PriceButton(card, KitShop.Coins, "Free", null, () => Run(new ShopBuyItem { ItemId = it.Id }), -1, 84, can, "Buy:" + it.Id);
+            if (price.Count == 0) b = KitShop.PriceButton(card, KitShop.Coins, "Free", null, () => Run(new ShopBuyItem { ItemId = it.Id }), -1, 84, can, "Buy:" + it.Id);
             else
             {
-                var c = it.Price[0];
-                b = KitShop.PriceButton(card, c.Currency == Currencies.Diamonds ? KitShop.Diamonds : KitShop.Coins, Fmt.Whole(c.Amount), KitV2.CurrencyIcon(c.Currency),
+                var c = price[0];
+                b = KitShop.PriceButton(card, c.Currency == Currencies.Diamonds ? KitShop.Diamonds : KitShop.Coins, Fmt.Num(c.Amount), KitV2.CurrencyIcon(c.Currency),
                     () => Run(new ShopBuyItem { ItemId = it.Id }), -1, 84, can, "Buy:" + it.Id);
             }
             KitShop.Anchor((RectTransform)b.transform, 0.1f, 0.08f, 0.9f, 0.26f);

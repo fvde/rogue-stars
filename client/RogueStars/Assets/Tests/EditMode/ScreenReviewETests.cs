@@ -149,7 +149,7 @@ namespace RogueStars.Client.Tests
             S.Flags.Add(Features.DevUnlockAllFlag);
             _f.App.Open("arena");
             var root = _f.App.Router.Current.Root;
-            Assert.That(Named(root, "LeagueRank").Single().GetComponent<Image>().sprite, Is.Not.Null);
+            Assert.That(Named(root, "LeagueInfo"), Has.Count.EqualTo(1), "the league's numbers on the shared stats sheet");
             Assert.That(Named(root, "LeagueBanner"), Has.Count.EqualTo(1));
             _f.App.Root.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "SideTab:1").GetComponent<Button>().onClick.Invoke(); // the Ranking side tab
             root = _f.App.Router.Current.Root;

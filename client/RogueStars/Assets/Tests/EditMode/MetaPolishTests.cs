@@ -115,7 +115,7 @@ namespace RogueStars.Client.Tests
             Assert.That(names.Count(n => n.StartsWith("Chest:")), Is.GreaterThan(0));
             Assert.That(root.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text.EndsWith(" chest")), Is.False, "no \"20 chest\" text tiles");
             var claim = root.GetComponentsInChildren<Button>(true).FirstOrDefault(b => b.name.StartsWith("Claim:") && !b.interactable);
-            if (claim != null) Assert.That(claim.transform.parent.GetComponentsInChildren<TMP_Text>(true).Any(t => t.name == "DisabledReason"), Is.True);
+            if (claim != null) Assert.That(claim.transform.parent.GetComponentsInChildren<TMP_Text>(true).Any(t => t.name == "DisabledReason"), Is.False, "no \"x to go\": the bar says it");
         }
 
         [Test]

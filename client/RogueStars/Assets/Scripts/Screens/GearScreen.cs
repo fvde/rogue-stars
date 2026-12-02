@@ -946,11 +946,10 @@ namespace RogueStars.Client.Screens
                     var icon = stat != null ? Kit3Art.Get(KitMeta.StatIcon(stat.Stat)) : null;
                     var slot = KitV2.RewardSlot(g, icon, value, tile, rune.Rarity, "open", "Rune:" + rune.Uid);
                     Ui.Stretch(slot);
-                    if (rune.Locked) Mark(Ui.Chip(slot, "LOCK", Theme.Warn, Color.white, 18, 30, null, "LockMark"), 1);
-                    if (!string.IsNullOrEmpty(rune.SocketedIn)) Mark(Ui.Chip(slot, "IN PART", KitV2.Navy, Color.white, 18, 30, null, "SocketedMark"), 0);
-                    var b = slot.gameObject.AddComponent<Button>();
-                    b.transition = Selectable.Transition.None;
-                    b.onClick.AddListener(() => RuneSheet(rune.Uid));
+                    // small corner marks (owner 2026-12-02: the "IN PART" chip covered the icon): the lock top-right, "in a part" top-left
+                    if (rune.Locked) CornerMark(slot, KitV2.LockSprite(), new Vector2(1, 1), "LockMark");
+                    if (!string.IsNullOrEmpty(rune.SocketedIn)) CornerMark(slot, Kit3Art.Get(Kit3Art.Icons + "equip"), new Vector2(0, 1), "SocketedMark");
+                    KitV2.Tap(slot, () => RuneSheet(rune.Uid)); // the slot's art takes no taps: the kit's hit area (a tap did nothing)
                 });
                 KitV2.At(cell, GridX + (i % GridColumns) * GridStepX + (PartTileView.GridTile - tile) / 2, GridY + (i / GridColumns) * GridStepY + 10, tile, tile);
             }
@@ -958,14 +957,21 @@ namespace RogueStars.Client.Screens
                 Part(design, "runes:empty", "", d => KitV2.Text(d, "No runes yet. Runes come from loot and the Shop.", 80, 220, 920, 160, 38, Theme.Hex(0xD8C8B0), TextAnchor.MiddleCenter, "EmptyNote", false));
         }
 
-        /// <summary>A small mark on a rune tile: on its top edge (<paramref name="top"/> 1) or its bottom edge (0).</summary>
-        private static void Mark(Component chip, int top)
+        /// <summary>A small icon mark in a corner of a rune tile (the lock, "in a part").</summary>
+        private static void CornerMark(RectTransform slot, Sprite sprite, Vector2 corner, string name)
         {
-            var rt = (RectTransform)chip.transform;
-            var le = chip.GetComponent<LayoutElement>(); if (le != null) le.ignoreLayout = true;
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, top);
-            rt.anchoredPosition = new Vector2(0, top == 1 ? -4 : 4);
+            if (sprite == null) return;
+            var img = Ui.Panel(slot, Color.white, name);
+            img.sprite = sprite; img.preserveAspect = true; img.raycastTarget = false;
+            var rt = img.rectTransform;
+            rt.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            rt.anchorMin = rt.anchorMax = rt.pivot = corner;
+            rt.sizeDelta = new Vector2(52, 52);
+            rt.anchoredPosition = new Vector2(corner.x > 0.5f ? -8 : 8, -8);
         }
+
+        /// <summary>The name of the part a rune sits in.</summary>
+        private string SocketedName(string partUid) => State.Parts.Items.TryGetValue(partUid, out var p) ? PartsSystem.DisplayName(Content, p) : "a part";
 
         /// <summary>Merges every full group of three (one RuneMerge each, in order).</summary>
         public void MergeAllRunes()
@@ -991,6 +997,10 @@ namespace RogueStars.Client.Screens
             KitSheet("Modal:Rune", (b, modal) =>
             {
                 Kit.Title(b, RuneShort(rune), 46, Color.white, TextAnchor.MiddleCenter, "RuneName");
+                // what it does (owner 2026-12-02: "no idea what they do"): the stat it adds to the worm while socketed in a part
+                var stat = PartsSystem.RuneStat(Content, rune);
+                string where = string.IsNullOrEmpty(rune.SocketedIn) ? "Socket it into a part: while it sits there, the worm gets this." : "Socketed in " + SocketedName(rune.SocketedIn) + ": the worm gets this.";
+                SkillBlock.Build(b, "Rune", (stat != null ? SkillText.Stat(stat) : "") + " for the worm. " + where, null, true, ((Rarity)rune.Rarity).ToString(), "RuneEffect");
                 SheetLabel(b, (Rarity)rune.Rarity + " rune" + (string.IsNullOrEmpty(rune.SocketedIn) ? "" : " · socketed in a part"), 28, SheetDim, "RuneInfo", TextAnchor.MiddleCenter);
                 SheetLabel(b, "Three identical runes of the same rarity merge into one of the next rarity.", 24, SheetDim, "RuneHint", TextAnchor.MiddleCenter);
                 var row = Ui.Row(b, 104, 16, null, 0, "Buttons");

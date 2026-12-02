@@ -92,6 +92,7 @@ namespace RogueStars.Rules.Systems
             {
                 q.DailyIndex = day;
                 ResetPeriod(s, content, QuestKind.Daily, q.DailyBaseline);
+                s.Count(ActiveDaysCounter); // being in the game today is the "Log in" quest (owner 2026-12-02: it stayed 0/1 until the calendar claim)
                 q.DailyPoints = 0;
                 q.ChestsClaimed.RemoveWhere(k => k.StartsWith(PointTrack.Daily + ":", StringComparison.Ordinal));
             }
@@ -154,14 +155,30 @@ namespace RogueStars.Rules.Systems
             return CommandResult.Success();
         }
 
+        /// <summary>The counter of days the player was in the game (one per day, at the day's reset): the daily "Log in" quest.</summary>
+        public const string ActiveDaysCounter = "days_active";
+
+        /// <summary>Claims every completed quest, then every point chest those points reach (owner 2026-12-02: "claim all" skipped the chests).</summary>
         private static CommandResult HandleClaimAll(QuestClaimAll cmd, CommandContext ctx)
         {
+            var s = ctx.State;
             var ready = new List<QuestDef>();
-            foreach (var def in ctx.Content.Quests.Values) if (CanClaim(ctx.State, ctx.Content, def, ctx.NowMs)) ready.Add(def);
-            GameEngine.Require(ready.Count > 0, "nothing to claim");
+            foreach (var def in ctx.Content.Quests.Values) if (CanClaim(s, ctx.Content, def, ctx.NowMs)) ready.Add(def);
             ready.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
             foreach (var def in ready) Claim(ctx, def);
-            return CommandResult.Success(ready.Count);
+            int chests = 0;
+            foreach (var c in ctx.Content.PointChests)
+            {
+                long points = c.Track == PointTrack.Daily ? s.Quests.DailyPoints : s.Quests.WeeklyPoints;
+                string key = c.Track + ":" + c.Points;
+                if (points < c.Points || s.Quests.ChestsClaimed.Contains(key)) continue;
+                s.Quests.ChestsClaimed.Add(key);
+                ctx.GrantAll(c.Rewards);
+                GrantChestTokens(ctx, c);
+                chests++;
+            }
+            GameEngine.Require(ready.Count + chests > 0, "nothing to claim");
+            return CommandResult.Success(ready.Count + chests);
         }
 
         private static CommandResult HandleChest(QuestClaimChest cmd, CommandContext ctx)

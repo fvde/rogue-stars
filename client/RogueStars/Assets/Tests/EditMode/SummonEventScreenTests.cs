@@ -151,7 +151,7 @@ namespace RogueStars.Client.Tests
             Assert.That(Find(screen.Root, "Side:summon"), Is.Not.Null);
             foreach (var id in def.PackProductIds) Assert.That(Find(screen.Root, "ComingSoon:" + id), Is.Not.Null, id);
             var ad = Find(screen.Root, "Pack:" + def.AdPlacementId);
-            Assert.That(FindText(ad.transform, "Caption").text, Is.EqualTo("Free"));
+            Assert.That(FindText(ad.transform, "Caption").text, Is.EqualTo(_f.App.Session.NoAds ? "Claim" : ""), "the ad icon only (or Claim without ads)");
             ad.onClick.Invoke();
             Assert.That(S.Wallet.Get(def.TicketCurrency), Is.EqualTo(1));
             // Offline with every product offered: price buttons (dev receipts).

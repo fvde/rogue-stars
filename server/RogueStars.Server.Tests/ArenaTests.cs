@@ -6,9 +6,36 @@ namespace RogueStars.Server.Tests;
 
 public class ArenaTests : IDisposable
 {
-    private readonly TestApp _app = new();
+    private readonly TestApp _app = NoBots();
+
+    /// <summary>The arena's own tests run without bots (they check real groups); <see cref="Bots_FillAnEmptyGroup_AndNeverGetMail"/> turns them on.</summary>
+    private static TestApp NoBots()
+    {
+        var app = new TestApp();
+        app.Settings["RogueStars:Arena:Bots"] = "0";
+        return app;
+    }
 
     public void Dispose() => _app.Dispose();
+
+    [Fact]
+    public async Task Bots_FillAnEmptyGroup_AndNeverGetMail()
+    {
+        using var app = new TestApp();
+        app.Settings["RogueStars:Arena:Bots"] = "6";
+        var a = await app.PlayerAsync("a", "Alpha");
+        var (status, opp) = await a.GetAsync("/v1/arena/opponents");
+        Assert.Equal(200, status);
+        Assert.True(opp.GetProperty("joined").GetBoolean());
+        var list = opp.GetProperty("opponents").EnumerateArray().ToList();
+        Assert.NotEmpty(list);
+        Assert.All(list, o => Assert.StartsWith(ArenaService.BotPrefix, o.GetProperty("playerId").GetString()));
+        var (fs, fight) = await a.PostAsync("/v1/arena/fight");
+        Assert.Equal(200, fs);
+        Assert.StartsWith(ArenaService.BotPrefix, fight.GetProperty("opponent").GetProperty("playerId").GetString());
+        var (_, board) = await a.GetAsync("/v1/arena/leaderboard");
+        Assert.Equal(7, board.GetProperty("entries").GetArrayLength()); // the player and six bots
+    }
 
     [Fact]
     public async Task Groups_HoldAtMost150_ThenOpenANewGroup()

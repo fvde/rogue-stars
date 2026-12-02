@@ -141,7 +141,7 @@ namespace RogueStars.Rules.Systems
         {
             var item = DailyGift(content);
             return item != null && Requirements.IsMet(s, content, item.Requires, nowMs)
-                && (item.Limit <= 0 || ItemBought(s, content, item, nowMs) < item.Limit) && s.Wallet.CanAfford(item.Price);
+                && (item.Limit <= 0 || ItemBought(s, content, item, nowMs) < item.Limit) && s.Wallet.CanAfford(Price(s, content, item, nowMs));
         }
 
         // Passes page --------------------------------------------------------------------------------
@@ -230,20 +230,29 @@ namespace RogueStars.Rules.Systems
             long period = ItemPeriod(ctx.Content, item, ctx.NowMs);
             int bought = counts.TryGetValue(item.Id, out var pc) && pc.Period == period ? pc.Count : 0;
             GameEngine.Require(item.Limit <= 0 || bought < item.Limit, "item limit reached");
-            GameEngine.Require(s.Wallet.CanAfford(item.Price), "not enough currency");
-            s.Wallet.TrySpend(item.Price);
+            var price = Price(s, ctx.Content, item, ctx.NowMs);
+            GameEngine.Require(s.Wallet.CanAfford(price), "not enough currency");
+            s.Wallet.TrySpend(price);
             counts[item.Id] = new PeriodCount { Period = period, Count = bought + 1 };
-            foreach (var c in item.Price) if (c.Currency == Currencies.Diamonds) s.Count("diamonds_spent", c.Amount);
+            foreach (var c in price) if (c.Currency == Currencies.Diamonds) s.Count("diamonds_spent", c.Amount);
             s.Count("shop_items_bought");
-            ctx.GrantAll(Contents(s, ctx.Content, item));
+            ctx.GrantAll(Contents(s, ctx.Content, item, ctx.NowMs));
         }
 
         /// <summary>
         /// What an item gives this player: its listed contents, or for a scaled item (<see cref="ShopItemDef.ScaleHours"/>) each
         /// currency as that many hours of the Patrol's rate at the highest main level beaten, 2 significant digits (at least 1).
         /// </summary>
-        public static List<Reward> Contents(GameState s, ContentDb c, ShopItemDef item)
+        public static List<Reward> Contents(GameState s, ContentDb c, ShopItemDef item, long nowMs = 0)
         {
+            if (item.WeeklyPick)
+            {
+                // the period's pick, the same for everyone (the summon events' seeded pick, keyed by the item and its period)
+                var picked = new List<Reward>();
+                foreach (var r in item.Contents)
+                    picked.Add(RewardWildcard.IsWildcard(r) ? SummonEventSystem.EventPick(c, r, item.Id + ":" + ItemPeriod(c, item, nowMs)) : r);
+                return picked;
+            }
             if (item.ScaleHours <= 0) return item.Contents;
             var rates = c.PatrolRates(Math.Max(1, s.Counter(Requirements.MainLevelCounter)));
             var list = new List<Reward>();
@@ -254,6 +263,25 @@ namespace RogueStars.Rules.Systems
                 list.Add(Reward.Cur(r.Id, Math.Max(1, TwoDigits(rate * item.ScaleHours))));
             }
             return list;
+        }
+
+        /// <summary>
+        /// What an item costs this player now: its listed price, or for a rolled one (<see cref="ShopItemDef.CostHours"/>) a resource
+        /// picked per item and limit period (the same for everyone) among <see cref="ShopConfig.CostResources"/> the player has a use for, that many
+        /// hours of its base rate at the main level, 2 significant digits. The same all period long; a new roll the next period.
+        /// </summary>
+        public static List<Cost> Price(GameState s, ContentDb c, ShopItemDef item, long nowMs)
+        {
+            if (item.CostHours <= 0) return item.Price;
+            var pool = new List<KeyValuePair<string, double>>();
+            foreach (var kv in c.Shop.CostResources) if (RewardGate.CurrencyHasUse(s, c, kv.Key, nowMs)) pool.Add(kv);
+            if (pool.Count == 0) pool.Add(c.Shop.CostResources[0]);
+            long period = ItemPeriod(c, item, nowMs);
+            uint h = 2166136261;
+            foreach (char ch in item.Id + "|" + period) { h ^= ch; h *= 16777619; } // the same roll for everyone this period
+            var pick = pool[(int)(h % (uint)pool.Count)];
+            double scale = c.PatrolScale(Math.Max(1, s.Counter(Requirements.MainLevelCounter)));
+            return new List<Cost> { new Cost(pick.Key, Math.Max(1, TwoDigits(pick.Value * scale * item.CostHours))) };
         }
 
         /// <summary>A round amount: 2 significant digits (1 234 → 1 200, 56 789 → 57 000).</summary>

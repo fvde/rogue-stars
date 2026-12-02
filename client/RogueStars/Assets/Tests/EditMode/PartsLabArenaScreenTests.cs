@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using NUnit.Framework;
 using RogueStars.Client.App;
@@ -501,7 +502,7 @@ namespace RogueStars.Client.Tests
             Assert.That(ArenaScreen.BoughtThisPeriod(S, C, item, _f.Service.NowMs), Is.EqualTo(item.Limit));
             var sold = FindButton(screen.Root, "Buy:arena_awaken_core");
             Assert.That(sold.interactable, Is.False, "weekly limit reached");
-            Assert.That(sold.GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Sold out"));
+            Assert.That(sold.GetComponentsInChildren<TMP_Text>().Any(t => t.text == "Sold out"), Is.True);
         }
 
         [Test]

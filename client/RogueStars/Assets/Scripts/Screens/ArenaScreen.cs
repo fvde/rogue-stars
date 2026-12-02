@@ -26,6 +26,8 @@ namespace RogueStars.Client.Screens
         private bool _fighting;
 
         public override string Title => "Arena";
+        /// <summary>No text header: the league banner names the page.</summary>
+        public override float HeaderHeight => 0;
         /// <summary>The board nav along the bottom (shared by every main tab).</summary>
 
         public override void OnShow() => Load();
@@ -42,22 +44,14 @@ namespace RogueStars.Client.Screens
             var a = State.Arena;
             var leagues = Content.Arena.Leagues;
             string league = a.League >= 0 && a.League < leagues.Count ? leagues[a.League].Name : "League " + a.League;
-            KitMeta.TitleBanner(body, KitRun.Boss, league, 900, "LeagueBanner", 50);
-            var outer = Card(body, Theme.Header);
-            KitMeta.Skin(outer, Kit3Art.Panels + "frame_plain", new Vector4(40, 34, 40, 34));
-            var top = Ui.Row(outer, 210, 18, null, 0, "LeagueRow");
-            top.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().childForceExpandWidth = false;
-            var rank = KitMeta.Piece(top, KitMeta.LeagueRank(a.League), 176, 206, "LeagueRank");
-            if (rank.sprite == null) Ui.DestroyGo(rank.gameObject);
-            var card = Ui.Column(top, 0, 0, null, "LeagueInfo");
-            Ui.Size(card, -1, -1, 1);
-            Ui.Label(card, league, Theme.FontLarge, Theme.Warn);
-            KeyValue(card, "Points", a.Points + " (best " + a.BestPoints + ")");
-            KeyValue(card, "This week", a.WeekWins + " W / " + a.WeekLosses + " L");
-            KeyValue(card, "Tickets", State.Wallet.Get(Currencies.ArenaTickets).ToString());
-            KeyValue(outer, "Arena Medals", Fmt.Num(State.Wallet.Get(Currencies.ArenaMedals)) + "  (+" + Content.Arena.MedalsPerWin + " win / +" + Content.Arena.MedalsPerLoss + " loss, weekly rank bonus)",
-                Theme.CurrencyColor(Currencies.ArenaMedals));
-            if (Debug.isDebugBuild && !Session.IsOnline) Note(outer, "Offline: fighting local bots (power comparison placeholder).").name = "DevHint"; // G7: dev builds only
+            KitMeta.TitleBanner(body, KitRun.Boss, league, Mathf.Min(900, ContentWidth(body)), "LeagueBanner", 50);
+            // the league's numbers on the shared stats sheet (owner 2026-12-02: the old card overlapped and ran out of its frame)
+            var stats = new List<StatsRow>
+            {
+                StatsSheet.Row(KitMeta.Icon("trophy"), "Points", a.Points + "", "best " + a.BestPoints, "Stat:Points"),
+                StatsSheet.Row(KitMeta.Icon("attack"), "This week", a.WeekWins + " W / " + a.WeekLosses + " L", null, "Stat:Week"),
+            };
+            StatsSheet.Build(body, league, stats, name: "LeagueInfo", valueWidth: 260);
 
             // the tabs as the side rail (owner playtest 2026-12-02)
             var tabs = new List<SideTabs.Tab>
@@ -69,7 +63,7 @@ namespace RogueStars.Client.Screens
             _rail = SideTabs.Build(Root, body, tabs, _tab.ToString(), id => { _tab = int.Parse(id); Rebuild(); }, _rail);
             if (_tab == 2) { MedalShop(body); return; }
             if (_error != null) Ui.Label(body, Fmt.Humanize(_error), Theme.FontSmall, Theme.Bad);
-            if (_tab == 0) Opponents(body); else Board(body);
+            if (_tab == 0) Opponents(body); else { Board(body); WeeklyRewards(body); }
             Ui.Button(body, "Refresh", Load);
         }
 
@@ -131,33 +125,68 @@ namespace RogueStars.Client.Screens
             return s.Shop.ItemBuys.TryGetValue(item.Id, out var pc) && pc.Period == period ? pc.Count : 0;
         }
 
-        /// <summary>Arena shop: Arena Medals for Awaken Cores (weekly limit), part tokens, Data and Gear Cores.</summary>
+        /// <summary>
+        /// Arena shop (owner 2026-12-02: the summon exchanges' structure): the shared exchange cards, three to a row: the Awaken Core,
+        /// this week's three Mythics (the same for everyone, rolled at the week's start), the pull currencies, Diamonds, Gear Cores.
+        /// </summary>
         private void MedalShop(RectTransform body)
         {
             long week = MetaTime.WeekIndex(Content, Now);
-            var reset = Ui.Label(body, "", Theme.FontSmall, Theme.TextDim);
-            Live(reset, () => "Medals " + Fmt.Num(State.Wallet.Get(Currencies.ArenaMedals)) + " · limits reset in " + Fmt.Duration(MetaTime.WeekStartMs(Content, week + 1) - Now));
+            var reset = Ui.Label(body, "", Theme.FontSmall, Theme.TextDim, TextAnchor.MiddleCenter, "Reset");
+            Live(reset, () => "New offers and limits in " + Fmt.Duration(MetaTime.WeekStartMs(Content, week + 1) - Now));
             var items = new List<ShopItemDef>();
             foreach (var it in Content.ShopItems.Values) if (it.Section == ContentDb.ArenaShopSection) items.Add(it);
-            bool IsCore(ShopItemDef d) => d.Contents.Exists(r => r.Id == ProgressionCurrencies.PartAwakenCores);
-            items.Sort((x, y) => IsCore(x) != IsCore(y) ? (IsCore(x) ? -1 : 1) : string.CompareOrdinal(x.Id, y.Id));
-            if (items.Count == 0) Note(body, "No arena shop items.");
+            int Order(ShopItemDef d) => d.Contents.Exists(r => r.Id == ProgressionCurrencies.PartAwakenCores) ? 0 : d.WeeklyPick ? 1 : 2;
+            items.Sort((x, y) => Order(x) != Order(y) ? Order(x).CompareTo(Order(y)) : string.CompareOrdinal(x.Id, y.Id));
             items.RemoveAll(d => d.Contents.Count > 0 && !RewardGate.AnyUsable(State, Content, d.Contents, Now)); // e.g. Awaken Cores before a Mythic part
+            if (items.Count == 0) { Note(body, "No arena shop items."); return; }
+            var grid = ExchangeCard.Grid(body, ContentWidth(body), out float cell);
             foreach (var item in items)
             {
                 var it = item;
                 int bought = BoughtThisPeriod(State, Content, it, Now);
                 bool soldOut = it.Limit > 0 && bought >= it.Limit;
-                bool core = IsCore(it);
-                var row = Ui.Row(body, 110, 10, core ? Color.Lerp(Theme.Warn, Theme.Panel, 0.7f) : Theme.Panel, 12);
-                row.name = "ArenaItem:" + it.Id;
-                string limit = it.Limit > 0 ? bought + "/" + it.Limit + " this " + (it.Period == LimitPeriod.Weekly ? "week" : it.Period == LimitPeriod.Daily ? "day" : "account") : "no limit";
-                Ui.Label(row, it.Name + "\n<size=22>" + Fmt.Rewards(it.Contents, Content, State, Now) + " · " + limit + (core ? " · the endgame part awakening currency" : "") + "</size>", Theme.FontSmall, core ? Theme.Warn : Theme.Text);
-                bool ok = !soldOut && State.Wallet.CanAfford(it.Price) && Requirements.IsMet(State, Content, it.Requires, Now);
-                var coin = KitMeta.Piece(row, Kit3Art.Banners + "medal_purple", 64, 64, "MedalCoin");
-                if (coin.sprite == null) Ui.DestroyGo(coin.gameObject);
-                Ui.Button(row, soldOut ? "Sold out" : Fmt.Costs(it.Price, Content), () => Run(new ShopBuyItem { ItemId = it.Id }), Theme.CurrencyColor(Currencies.ArenaMedals), 300, 86, ok, Theme.FontSmall).name = "Buy:" + it.Id;
+                var reward = ShopSystem.Contents(State, Content, it, Now)[0];
+                var price = ShopSystem.Price(State, Content, it, Now)[0];
+                string title = it.WeeklyPick ? "Mythic " + PullReveal.ItemName(reward, Content) : it.Name;
+                string limit = it.Limit > 0 ? "Weekly limit " + bought + "/" + it.Limit : "";
+                bool can = State.Wallet.CanAfford(price.Currency, price.Amount) && Requirements.IsMet(State, Content, it.Requires, Now);
+                ExchangeCard.Build(grid, cell, title, reward, Content, limit, soldOut, price.Amount, price.Currency, can, "ArenaItem:" + it.Id,
+                    () => Run(new ShopBuyItem { ItemId = it.Id }, r => RewardSheet.Show(App, title, r)));
             }
+        }
+
+        /// <summary>
+        /// The weekly rank rewards of the player's league (owner 2026-12-02: "explain weekly rewards somewhere"): one row per rank band
+        /// (1, 2-3, 4-10, 11-20, 21-50, 51-100, 101-150) with its rewards as tiles; they arrive by mail when the week ends.
+        /// </summary>
+        private void WeeklyRewards(RectTransform body)
+        {
+            var leagues = Content.Arena.Leagues;
+            if (leagues.Count == 0) return;
+            var l = leagues[Mathf.Clamp(State.Arena.League, 0, leagues.Count - 1)];
+            Kit.Ribbon(body, "Weekly rewards").name = "WeeklyRewards";
+            Note(body, "By your rank in your group when the week ends; they arrive by mail.");
+            int from = 1;
+            foreach (var rr in l.RankRewards)
+            {
+                var card = Kit.Card(body, KitTone.Raised, 16, 6, "Band:" + rr.MaxRank);
+                var row = Ui.Row(card, 110, 14, null, 0, "BandRow");
+                row.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+                row.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().childForceExpandWidth = false;
+                var band = Kit.Title(row, from == rr.MaxRank ? "#" + from : "#" + from + "–" + rr.MaxRank, 34, Theme.Gold, TextAnchor.MiddleLeft, "Band");
+                Ui.Size(band, 170, 110, 0);
+                RewardTiles.Row(row, rr.Rewards, Content, State, Now, 96, "BandRewards");
+                from = rr.MaxRank + 1;
+            }
+        }
+
+        /// <summary>The page's content width beside the rail.</summary>
+        private float ContentWidth(RectTransform body)
+        {
+            var vl = body.GetComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            float pads = vl != null ? vl.padding.left + vl.padding.right : ShopRail.Inset + 24;
+            return Mathf.Max(560, BodyFrame.rect.width - pads);
         }
 
         private void Board(RectTransform body)

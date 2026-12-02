@@ -70,7 +70,7 @@ namespace RogueStars.Client.Screens
                 // sideways only when the swipe is sideways, snapping card by card; an up / down drag scrolls the page
                 var sr = view.gameObject.AddComponent<LockedScrollRect>();
                 sr.content = strip; sr.viewport = view; sr.horizontal = true; sr.vertical = false; sr.movementType = ScrollRect.MovementType.Elastic;
-                sr.SnapStep = CardWidth + CardGap; sr.inertia = false;
+                sr.inertia = true; sr.decelerationRate = 0.135f; // smooth, no snapping to a banner (owner 2026-12-02: "too blocking")
                 var banner = GachaSystem.ActiveBanner(Content, type, Now);
                 if (banner != null) BannerCard(strip, type, def, banner);
                 BannerCard(strip, type, def, null);

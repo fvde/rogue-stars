@@ -233,12 +233,19 @@ public class ShopTests
         Ok(e, ref s, new ShopBuyItem { ItemId = "daily_free_gift" }, t);
         Fail(e, ref s, new ShopBuyItem { ItemId = "daily_free_gift" }, t);
         Ok(e, ref s, new ShopBuyItem { ItemId = "daily_free_gift" }, Day0 + D);
-        s.Wallet.Add(Currencies.Diamonds, 1000);
-        long dia = Bal(s, Currencies.Diamonds);
+        // the pull currency packs cost a resource rolled per player and day (owner 2026-12-02), never Diamonds
+        var item = e.Content.ShopItem("daily_part_tokens")!;
+        var price = ShopSystem.Price(s, e.Content, item, Day0 + D);
+        Assert.Single(price);
+        Assert.NotEqual(Currencies.Diamonds, price[0].Currency);
+        Assert.Contains(e.Content.Shop.CostResources, kv => kv.Key == price[0].Currency);
+        Assert.Equal(price[0].Amount, ShopSystem.Price(s, e.Content, item, Day0 + D + 1000)[0].Amount); // the same all day
+        s.Wallet.Add(price[0].Currency, price[0].Amount * 3);
+        long have = Bal(s, price[0].Currency);
         long tokens = Bal(s, Currencies.PartTokens);
         for (int i = 0; i < 3; i++) Ok(e, ref s, new ShopBuyItem { ItemId = "daily_part_tokens" }, Day0 + D);
         Assert.Equal("item limit reached", Fail(e, ref s, new ShopBuyItem { ItemId = "daily_part_tokens" }, Day0 + D));
-        Assert.Equal(dia - 360, Bal(s, Currencies.Diamonds));
+        Assert.True(Bal(s, price[0].Currency) <= have - price[0].Amount * 3 + 1000, "paid in the rolled resource"); // (production may add a little)
         Assert.Equal(tokens + 9, Bal(s, Currencies.PartTokens));
         Fail(e, ref s, new ShopBuyItem { ItemId = "guild_ore" }, t);
     }

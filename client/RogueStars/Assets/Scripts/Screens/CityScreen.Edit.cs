@@ -489,7 +489,7 @@ namespace RogueStars.Client.Screens
             HintBeforeDone(hint);
             var done = Ui.Button(top.transform, "Done", ExitEdit, Theme.Hex(0xF6C94A), 190, 84, true, 34);
             done.name = "EditDone";
-            SummonKit.Place((RectTransform)done.transform, new Vector2(1, 0.5f), new Vector2(-124, 0), new Vector2(190, 84)); // left of the "?"
+            SummonKit.Place((RectTransform)done.transform, new Vector2(1, 0.5f), new Vector2(-20, 0), new Vector2(190, 84)); // right-aligned (owner 2026-12-02)
 
             // the bottom toolbar
             var bar = Ui.Rect(_overlay, "EditTools");
@@ -585,10 +585,13 @@ namespace RogueStars.Client.Screens
             }
         }
 
+        /// <summary>Height of a build rail card: picture 104, name 48, the line under it.</summary>
+        public const float RailCardHeight = 206;
+
         private void RailCard(Transform parent, ScrollRect scroll, string name, BlueprintDef def, string bp, string uid, string title, string sub, string count, bool enabled, bool active)
         {
             var card = Ui.RoundPanel(parent, active ? Theme.Hex(0x5A44B0) : enabled ? new Color(0.98f, 0.94f, 0.84f, 1) : new Color(0.45f, 0.42f, 0.5f, 1), 22, name);
-            Ui.Size(card, -1, 226);
+            Ui.Size(card, -1, RailCardHeight); // compact: the name right under the picture (owner 2026-12-02: a big gap between them)
             if (def != null) UiShapes.Outline(card.rectTransform, Theme.RarityColor(def.Rarity), 22, 5);
             var art = SummonKit.Img(card.transform, def != null ? CityArt.Building(def) : CityArt.Tile(), "Art");
             SummonKit.Place(art, new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(120, 104));
@@ -597,11 +600,11 @@ namespace RogueStars.Client.Screens
             var tt = Ui.Label(card.transform, title, 22, dark, TextAnchor.MiddleCenter, "Title");
             tt.fontStyle = FontStyles.Bold;
             tt.textWrappingMode = TextWrappingModes.Normal;
-            SummonKit.Place(tt, new Vector2(0.5f, 0), new Vector2(0, 52), new Vector2(190, 54));
+            SummonKit.Place(tt, new Vector2(0.5f, 1), new Vector2(0, -116), new Vector2(190, 48));
             string foot = def != null ? def.Width + "×" + def.Height + " · " : "";
             var st = Ui.Label(card.transform, foot + sub, 17, active ? Color.white : new Color(0.35f, 0.28f, 0.36f), TextAnchor.MiddleCenter, "Sub");
             st.textWrappingMode = TextWrappingModes.Normal;
-            SummonKit.Place(st, new Vector2(0.5f, 0), new Vector2(0, 6), new Vector2(194, 46));
+            SummonKit.Place(st, new Vector2(0.5f, 1), new Vector2(0, -162), new Vector2(194, 40));
             if (count != null)
             {
                 var chip = Ui.RoundPanel(card.transform, new Color(0.12f, 0.08f, 0.2f, 0.9f), 14, "Count");

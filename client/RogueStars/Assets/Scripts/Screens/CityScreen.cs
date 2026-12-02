@@ -310,6 +310,13 @@ namespace RogueStars.Client.Screens
                 var p = _pins[i];
                 if (p.Rt == null) continue;
                 var at = _world.ToOverlay(p.World, _size) + p.Offset;
+                // worker mode (owner 2026-12-02): only the slots of buildings in view; off-screen ones hide instead of sticking to the edge
+                if (p.Rt.name.StartsWith("WorkerSlots:", StringComparison.Ordinal))
+                {
+                    bool inView = at.x >= 0 && at.x <= _size.x && at.y <= 0 && at.y >= -_size.y;
+                    if (p.Rt.gameObject.activeSelf != inView) p.Rt.gameObject.SetActive(inView);
+                    if (!inView) continue;
+                }
                 float hw = p.Rt.rect.width * p.Rt.pivot.x;
                 at.x = Mathf.Clamp(at.x, hw + 8, Mathf.Max(hw + 8, right - (p.Rt.rect.width - hw)));
                 _pinAt[i] = at;
@@ -1214,7 +1221,7 @@ namespace RogueStars.Client.Screens
         {
             var r = hint.rectTransform;
             r.anchorMin = new Vector2(0, 0.5f); r.anchorMax = new Vector2(1, 0.5f); r.pivot = new Vector2(0, 0.5f);
-            r.offsetMin = new Vector2(28, -47); r.offsetMax = new Vector2(-(124 + 95 + 16), -13);
+            r.offsetMin = new Vector2(28, -47); r.offsetMax = new Vector2(-(20 + 190 + 16), -13);
             hint.textWrappingMode = TextWrappingModes.NoWrap; hint.enableAutoSizing = true; hint.fontSizeMin = 15; hint.fontSizeMax = 22;
         }
 
@@ -1232,7 +1239,7 @@ namespace RogueStars.Client.Screens
             HintBeforeDone(hint);
             var done = Ui.Button(top.transform, "Done", CloseWorkers, Theme.Hex(0xF6C94A), 190, 84, true, 34);
             done.name = "WorkersDone";
-            SummonKit.Place((RectTransform)done.transform, new Vector2(1, 0.5f), new Vector2(-124, 0), new Vector2(190, 84));
+            SummonKit.Place((RectTransform)done.transform, new Vector2(1, 0.5f), new Vector2(-20, 0), new Vector2(190, 84)); // right-aligned
         }
 
         /// <summary>Buildings with worker slots in worker mode (the Launch Pod's seats are the squad: the Aliens screen).</summary>
