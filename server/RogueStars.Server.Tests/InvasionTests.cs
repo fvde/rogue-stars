@@ -100,7 +100,7 @@ public class InvasionTests : IDisposable
             Assert.Equal(key, inv.GetProperty("id").GetString());
             Assert.Equal(occ, inv.GetProperty("occurrenceId").GetString());
             Assert.Equal("gloop_tide", inv.GetProperty("typeId").GetString());
-            Assert.Equal("Gloop Tide", inv.GetProperty("name").GetString());
+            Assert.Equal("Kraken Tide", inv.GetProperty("name").GetString()); // the Kraken Sovereign invades (2026-12-02)
             Assert.True(inv.GetProperty("scheduled").GetBoolean());
         }
         var job = (await PlayerClient.Read(await _app.JobClient().PostAsync("/internal/jobs/invasion-start", null))).GetProperty("result");
