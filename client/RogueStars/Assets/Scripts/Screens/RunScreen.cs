@@ -837,6 +837,8 @@ namespace RogueStars.Client.Screens
 
         /// <summary>View width now (world units).</summary>
         public float CameraWidth => float.IsNaN(_camWidth) ? DefaultViewWidth(_holderSize) : _camWidth;
+        /// <summary>The board's on-screen size (holder px; the gestures' coordinate space).</summary>
+        public Vector2 HolderSize => _holderSize;
         /// <summary>The player has moved or zoomed the view (it stays until the next roll / move).</summary>
         public bool CameraManual => _camManual;
         /// <summary>The view is easing back to the follow framing.</summary>
@@ -867,6 +869,12 @@ namespace RogueStars.Client.Screens
 
         /// <summary>A board-local world point in the overlay (top-left anchored).</summary>
         private Vector2 Overlay(Vector2 local) => _world != null ? _world.ToOverlay(local, _holderSize) : Vector2.zero;
+
+        // ---- experiment (exp/planet-board): the board on a planet ----------------------------------------------------------
+
+        /// <summary>The board as a curved world (WorldBoard.Curved): the pieces stand on a small planet; pins follow them.</summary>
+        public static bool Planet = true;
+
 
         /// <summary>
         /// One camera frame: the player's view stays put; a return eases (smoothstep, <see cref="ReturnSeconds"/>) from where
@@ -924,6 +932,26 @@ namespace RogueStars.Client.Screens
             if (_world == null || float.IsNaN(_cam.x) || _holderSize.x <= 0) return;
             float baseW = DefaultViewWidth(_holderSize), width = CameraWidth;
             float newW = Mathf.Clamp(width / Mathf.Max(0.01f, zoom), baseW * MinZoom, baseW * MaxZoom);
+            if (_world.Globe)
+            {
+                // the globe (experiment, owner 2026-12-01): a drag moves the camera around the planet at its fixed angle, as the
+                // worm's moves do (the planet and the tiles stay; the board point under the finger stays under it), a pinch moves
+                // the camera closer / further. The flat view's clamp does not apply; it may roam ~20 tiles from the worm.
+                var ga = _world.GlobeFlatAt(new Vector2(from.x, -from.y), _holderSize);
+                var gb = _world.GlobeFlatAt(new Vector2(to.x, -to.y), _holderSize);
+                Vector2 moved;
+                if (ga.HasValue && gb.HasValue) moved = _cam + (ga.Value - gb.Value);
+                else moved = _cam + new Vector2(from.x - to.x, -(from.y - to.y)) / (_holderSize.x / width); // on the sky: the flat scale
+                var home = CameraTarget();
+                var off = moved - home;
+                float roam = 20 * Iso.StepX * 2 * WorldBoard.Pitch;
+                _cam = off.magnitude > roam ? home + off.normalized * roam : moved;
+                _world.OrbitGlobe(0, 0, zoom);
+                _camManual = true;
+                _camReturn = -1;
+                ApplyCamera();
+                return;
+            }
             var anchor = WorldAt(from, _cam, width);
             float perUnit = _holderSize.x / newW;
             var centre = anchor - new Vector2((to.x - _holderSize.x / 2) / perUnit, -(to.y - _holderSize.y / 2) / perUnit);
@@ -1053,6 +1081,7 @@ namespace RogueStars.Client.Screens
             float scale = canvas != null && canvas.rootCanvas != null ? canvas.rootCanvas.scaleFactor : 1;
             if (scale <= 0) scale = 1;
             var rt = _world.EnsureTarget(Mathf.RoundToInt(frameW * scale), Mathf.RoundToInt(frameH * scale));
+            _world.Globe = Planet; // experiment: the board on a real 3D globe (WorldBoard.GlobePass)
             var view = Ui.Rect(holder, "BoardView");
             Ui.Stretch(view);
             var raw = view.gameObject.AddComponent<RawImage>();

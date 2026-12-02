@@ -36,6 +36,14 @@ namespace RogueStars.Client.World
         private void OnDestroy() => OnGone?.Invoke();
     }
 
+    /// <summary>Runs the board's curved-world pass after every other update, right before the board camera draws.</summary>
+    [DefaultExecutionOrder(10000)]
+    public sealed class CurvedWorldDriver : MonoBehaviour
+    {
+        public WorldBoard Board;
+        private void LateUpdate() => Board?.ApplyCurve();
+    }
+
     /// <summary>What one tile of the world board is drawn with (landing tints its top and clears its marker).</summary>
     public sealed class TileView
     {
@@ -47,6 +55,9 @@ namespace RogueStars.Client.World
         public Color Accent;
         public Vector2 TopCentre;
         public string MarkerId;
+        /// <summary>The globe (experiment): the tile's art, its turn on the ground (degrees) and size (grid units).</summary>
+        public Sprite Art;
+        public float Turn, Size = 1;
 
         /// <summary>The landed look: the top takes the kind's colour, a beaten fight's marker is gone.</summary>
         public void ApplyLanded(bool cleared)
@@ -114,12 +125,689 @@ namespace RogueStars.Client.World
         public int ScatterCount { get; private set; }
         public bool Disposed { get; private set; }
 
+        // ---- experiment (exp/planet-board): a curved world ------------------------------------------------------------------
+
+        /// <summary>
+        /// The board as a small planet (owner, 2026-12-01: "a curved world, where the board pieces stand on"): every piece keeps
+        /// its flat spot (set by the board code) and is drawn where that spot lies on a sphere under the camera: the arc length
+        /// from the planet's top becomes the distance on the screen (r = R sin(s / R)), pieces lean outward with the curve and
+        /// shrink a little towards the horizon, never squashed; past the horizon they are hidden. The planet's disc (lit from
+        /// the top-left, an atmosphere rim) is drawn behind them, space around it.
+        /// </summary>
+        public bool Curved;
+        /// <summary>Planet radius and centre in units of the view's half height (centre below the middle: the horizon arcs at the top).</summary>
+        public float PlanetRadius = 1.1f;
+        public Vector2 PlanetCentre = new Vector2(0, -0.3f);
+        public static readonly Color SpaceColour = new Color32(0x05, 0x05, 0x10, 255);
+
+        private struct Flat { public Vector3 Pos, BentPos, Scale, BentScale; public Quaternion Rot, BentRot; }
+        private readonly Dictionary<Transform, Flat> _flat = new Dictionary<Transform, Flat>();
+        private SpriteRenderer _planet;
+
+        /// <summary>The planet's centre and radius (board-local world units) for the camera now.</summary>
+        private void Planet(out Vector2 centre, out float radius)
+        {
+            float hh = ViewHeight / 2;
+            centre = CameraCentre + PlanetCentre * hh;
+            radius = PlanetRadius * hh;
+        }
+
+        /// <summary>
+        /// Where a flat board point is drawn on the planet, how much a piece standing there leans (degrees, + = left) and its
+        /// scale; false past the horizon.
+        /// </summary>
+        public bool Bend(Vector2 flat, out Vector2 bent, out float lean, out float scale)
+        {
+            Planet(out var c, out float R);
+            var d = flat - c;
+            float s = d.magnitude;
+            bent = flat; lean = 0; scale = 1;
+            if (s < 1e-5f) return true;
+            float ang = s / R;
+            if (ang >= Mathf.PI / 2 * 0.97f) return false;
+            var dir = d / s;
+            bent = c + dir * (R * Mathf.Sin(ang));
+            // a piece stands along the planet's normal: it leans sideways with the horizontal curve, shrinks with distance
+            lean = -Mathf.Asin(Mathf.Clamp(Mathf.Sin(ang) * dir.x, -1, 1)) * Mathf.Rad2Deg * 0.85f;
+            scale = 0.6f + 0.4f * Mathf.Cos(ang);
+            return true;
+        }
+
+        // ---- experiment: a real 3D globe ---------------------------------------------------------------------------------
+
+        /// <summary>
+        /// The board on a real 3D globe (owner, 2026-12-01: "do it" after the 2D curve): a lit sphere mesh seen by a perspective
+        /// camera from above and in front; every piece (the flat 2D sprites) stands on the sphere's surface at the point its flat
+        /// spot maps to (longitude / latitude from the camera's flat centre), upright along the surface normal and facing the
+        /// camera. As the camera follows the worm the mapping moves, so the globe turns under it. Pieces on the far side are
+        /// hidden; pins and tap targets are projected through the 3D camera.
+        /// </summary>
+        public bool Globe;
+        /// <summary>Globe radius (world units), how far above the globe's front the worm's spot sits, the camera's pitch.</summary>
+        public float GlobeRadius = 16f, GlobeTilt = 18f, GlobePitch = 36f, GlobeDistance = 24f, GlobeZoom = 1.3f;
+        private GameObject _globe;
+        private Light _sun;
+        /// <summary>The ground pass (globe, tile slabs, sun) on its own layer and camera, drawn before the standing sprites.</summary>
+        public const int GroundLayer = 27;
+        private Camera _groundCam;
+
+        private Vector3 GlobeBase => new Vector3(0, Mathf.Sin(GlobeTilt * Mathf.Deg2Rad), -Mathf.Cos(GlobeTilt * Mathf.Deg2Rad));
+        private Vector3 GlobeUp => new Vector3(0, Mathf.Cos(GlobeTilt * Mathf.Deg2Rad), Mathf.Sin(GlobeTilt * Mathf.Deg2Rad));
+        /// <summary>The planet stays put (owner, 2026-12-01: the camera moves around it, the ground and tiles never move).</summary>
+        private static readonly Vector3 GlobeCentre = Vector3.zero;
+
+        // ---- planetary placement (owner, 2026-12-02: "refactor the way you generate these to planetary placement") ---------
+        // The board's climb (grid X + Y, up the screen) runs around the planet's equator, its side spread (X − Y) is the
+        // latitude: every tile has one fixed spot for the whole run (no re-anchoring: the old map moved every tile whenever the
+        // worm got far, and the path broke up). A bounded board (fixed path, loop) is centred on longitude 0 and the planet is
+        // sized so the path covers at most 85% of the equator: its end never meets its start. An endless board wraps; pieces
+        // more than half a lap from the camera's spot are hidden.
+
+        /// <summary>The climb coordinate (grid X + Y) at longitude 0.</summary>
+        private float _globeA0;
+        private string _globeBoard;
+        /// <summary>Longest share of the equator a bounded board may cover.</summary>
+        public const float GlobeRingShare = 0.85f;
+        private const float MinGlobeRadius = 16f;
+        private static readonly Vector3 EqU = Vector3.forward, EqV = Vector3.right, Pole = Vector3.Cross(Vector3.forward, Vector3.right);
+
+        /// <summary>World units per unit of climb / side coordinate (a grid step moves one of each: <see cref="GlobeCell"/> long).</summary>
+        private static float GlobeH => GlobeCell / 1.41421356f;
+
+        /// <summary>Sizes and centres the planet for a new board (once per run and level; Burrow floors get their own).</summary>
+        private void PlaceBoard(ActiveRun run)
+        {
+            string key = run.RunId + "|" + run.LevelId;
+            if (key == _globeBoard) return;
+            _globeBoard = key;
+            if (run.Shape == BoardShape.Endless || run.Tiles.Count == 0) { _globeA0 = 0; GlobeRadius = MinGlobeRadius; return; }
+            double lo = double.MaxValue, hi = double.MinValue;
+            foreach (var t in run.Tiles) { double a = t.PosX + t.PosY; lo = Math.Min(lo, a); hi = Math.Max(hi, a); }
+            _globeA0 = (float)((lo + hi) / 2);
+            float length = (float)(hi - lo + 2) * GlobeH;
+            GlobeRadius = Mathf.Max(MinGlobeRadius, length / (2 * Mathf.PI * GlobeRingShare));
+        }
+
+        /// <summary>Longitude (radians, unwrapped) of a grid point.</summary>
+        private float GlobeLon(Vector2 grid) => (grid.x + grid.y - _globeA0) * GlobeH / GlobeRadius;
+
+        /// <summary>The surface point and normal (board-local 3D) of a flat board point.</summary>
+        public void GlobePoint(Vector2 flat, out Vector3 pos, out Vector3 normal)
+        {
+            float R = GlobeRadius;
+            float u = (flat.x - _flatCentre.x) / R, v = (flat.y - _flatCentre.y) / R;
+            normal = (Mathf.Cos(v) * (Mathf.Cos(u) * GlobeBase + Mathf.Sin(u) * Vector3.right) + Mathf.Sin(v) * GlobeUp).normalized;
+            pos = GlobeCentre + normal * R;
+        }
+
+        /// <summary>The camera's angle over the ground at the worm's spot (owner, 2026-12-01: 60°).</summary>
+        public float GlobeView = 60f;
+        /// <summary>The camera's turn around the worm's spot (degrees; drag sideways).</summary>
+        public float GlobeYaw;
+        /// <summary>The camera distance the lens is sized for: pinching changes <see cref="GlobeDistance"/> and the view gets closer / further.</summary>
+        public const float GlobeLensDistance = 24f;
+        public const float MinGlobeView = 25, MaxGlobeView = 85, MinGlobeDistance = 12, MaxGlobeDistance = 45;
+
+        /// <summary>
+        /// The player's gestures on the globe (owner, 2026-12-01): a drag orbits the camera around the worm's spot (sideways turns
+        /// it, up / down tilts the viewing angle), the spot itself stays; a pinch moves the camera closer to or further from the planet.
+        /// </summary>
+        public void OrbitGlobe(float yawDegrees, float viewDegrees, float zoom)
+        {
+            GlobeYaw = Mathf.Repeat(GlobeYaw + yawDegrees + 180, 360) - 180;
+            GlobeView = Mathf.Clamp(GlobeView + viewDegrees, MinGlobeView, MaxGlobeView);
+            GlobeDistance = Mathf.Clamp(GlobeDistance / Mathf.Max(0.01f, zoom), MinGlobeDistance, MaxGlobeDistance);
+        }
+
+        private Vector3 GlobeCameraPos
+        {
+            get
+            {
+                var spot = new Vector3(_flatCentre.x, _flatCentre.y, 0);
+                float a = GlobeView * Mathf.Deg2Rad;
+                // behind the worm and up: 45° between the camera's line and the ground (and the ground's normal)
+                var dir = (Mathf.Sin(a) * GlobeBase - Mathf.Cos(a) * GlobeUp).normalized;
+                return spot + dir * GlobeDistance;
+            }
+        }
+
+        /// <summary>The perspective lens: the worm's spot shows about as much board as the flat view's height.</summary>
+        private void GlobeLens()
+        {
+            Cam.orthographic = false;
+            float halfH = Width * GlobeZoom / Mathf.Max(0.01f, Cam.aspect) / 2;
+            Cam.fieldOfView = 2 * Mathf.Atan(halfH / GlobeLensDistance) * Mathf.Rad2Deg; // a fixed lens: the distance is the zoom
+            Cam.nearClipPlane = 0.3f;
+            Cam.farClipPlane = 300;
+            if (_vignette != null) _vignette.gameObject.SetActive(false);
+        }
+
+        private Vector2 GlobeOverlay(Vector2 local, Vector2 overlaySize)
+        {
+            GroundFrame(GridOf(local), out var pos, out _, out _, out _);
+            var vp = Cam.WorldToViewportPoint(Root.transform.TransformPoint(pos));
+            return new Vector2(vp.x * overlaySize.x, -(1 - vp.y) * overlaySize.y);
+        }
+
+        private void GlobePass()
+        {
+            if (_globe == null)
+            {
+                _globe = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                _globe.name = "Globe";
+                _globe.layer = GroundLayer;
+                var col = _globe.GetComponent<Collider>(); if (col != null) UnityEngine.Object.Destroy(col);
+                _globe.transform.SetParent(Root.transform, false);
+                var mat = new Material(PlanetShader()) { mainTexture = PlanetTexture(), color = Color.white };
+                mat.SetFloat("_Cutoff", 0f);
+                mat.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Back);
+                _globe.GetComponent<MeshRenderer>().sharedMaterial = mat;
+                var sunGo = new GameObject("GlobeSun") { layer = GroundLayer };
+                sunGo.transform.SetParent(Root.transform, false);
+                _sun = sunGo.AddComponent<Light>();
+                _sun.type = LightType.Directional;
+                _sun.intensity = 1.25f;
+                _sun.color = new Color(1f, 0.96f, 0.9f);
+                _sun.cullingMask = 1 << GroundLayer;
+                // the ground camera draws the globe and the slabs first; the board camera then draws the standing sprites over
+                // them (colour kept, depth cleared): pieces stand on the tiles like on the flat board, never sunk into them
+                var gcGo = new GameObject("GlobeGroundCamera") { layer = GroundLayer };
+                gcGo.transform.SetParent(Root.transform, false);
+                _groundCam = gcGo.AddComponent<Camera>();
+                _groundCam.cullingMask = 1 << GroundLayer;
+                _groundCam.clearFlags = CameraClearFlags.SolidColor;
+                _groundCam.backgroundColor = SpaceColour;
+                _groundCam.depth = Cam.depth - 1;
+                _groundCam.allowHDR = false; _groundCam.allowMSAA = false;
+                _groundCam.enabled = Cam.enabled;
+                Cam.clearFlags = CameraClearFlags.Depth;
+                sunGo.transform.localRotation = Quaternion.Euler(40, 35, 0);
+                GlobeLens();
+            }
+            Cam.backgroundColor = SpaceColour;
+            Shader.SetGlobalVector("_RsSunDir", -(_sun.transform.rotation * Vector3.forward));
+            // the sphere sits a little under the pieces' feet (the tile blocks hang below their spot): its surface never clips them
+            float ground = GlobeRadius - 0.37f; // just under the tile slabs (0.35 deep)
+            _globe.transform.localPosition = GlobeCentre;
+            _globe.transform.localScale = Vector3.one * ground * 2;
+            // the camera orbits the planet over the worm's spot (the flat camera centre): GlobeView over the ground, looking
+            // ahead along the path (grid +X+Y, up the screen as on the flat board)
+            var focus = GridOf(_flatCentre);
+            float focusLon = GlobeLon(focus);
+            GroundFrame(focus, out var spot, out var sn, out var sx, out var sy);
+            var ahead = Quaternion.AngleAxis(GlobeYaw, sn) * (sx + sy).normalized; // turned by the player's drag
+            float va = GlobeView * Mathf.Deg2Rad;
+            var camPos = spot + (Mathf.Sin(va) * sn - Mathf.Cos(va) * ahead).normalized * GlobeDistance;
+            var look = spot + ahead * 1.6f;
+            Cam.transform.localPosition = camPos;
+            Cam.transform.localRotation = Quaternion.LookRotation(look - camPos, sn);
+            _groundCam.targetTexture = Cam.targetTexture;
+            _groundCam.transform.localPosition = camPos;
+            _groundCam.transform.localRotation = Cam.transform.localRotation;
+            _groundCam.orthographic = false;
+            _groundCam.fieldOfView = Cam.fieldOfView;
+            _groundCam.aspect = Cam.aspect;
+            _groundCam.nearClipPlane = Cam.nearClipPlane; _groundCam.farClipPlane = Cam.farClipPlane;
+            NightSky();
+            Flybys(camPos);
+
+            DropOrphanSlabs();
+            var root = _content.transform;
+            var camFwd = Cam.transform.localRotation * Vector3.forward;
+            var camUp = Cam.transform.localRotation * Vector3.up;
+            var tiles = new Dictionary<GameObject, TileView>();
+            foreach (var tv in _tiles.Values) if (tv.Go != null) tiles[tv.Go] = tv;
+            for (int i = 0; i < root.childCount; i++)
+            {
+                var t = root.GetChild(i);
+                if (t.name == "IslandMask") { t.gameObject.SetActive(false); continue; }
+                // what the board code set since the last pass is the piece's flat state, property by property (a moved piece keeps
+                // its flat turn and size: taking the whole transform would feed this pass's own lean back in and tumble it)
+                if (!_flat.TryGetValue(t, out var f)) f = new Flat { Pos = t.localPosition, Rot = t.localRotation, Scale = t.localScale };
+                else
+                {
+                    if (t.localPosition != f.BentPos) f.Pos = t.localPosition;
+                    if (t.localRotation != f.BentRot) f.Rot = t.localRotation;
+                    if (t.localScale != f.BentScale) f.Scale = t.localScale;
+                }
+                // the piece's spot on the path grid (the flat board's iso projection undone), then on the planet
+                var g = GridOf(f.Pos);
+                GroundFrame(g, out var pos, out var n, out var ex, out var ey);
+                // the visible cap: seen when (camera - centre) · normal > radius; pieces fade out over the last band before it.
+                // More than half a lap away (an endless board's far end): hidden, it would land on tiles near the worm
+                float seen = Vector3.Dot(n, camPos - GlobeCentre) - (GlobeRadius - 0.9f);
+                bool front = seen > 0 && Mathf.Abs(GlobeLon(g) - focusLon) < Mathf.PI * 0.95f;
+                float fade = Mathf.Clamp01(seen / HorizonFade);
+                FadeSprites(t, fade);
+                f.BentPos = pos + n * 0.02f;
+                // standing pieces face the camera like any sprite and lean with the surface (at most 35°): never upside down
+                var pn = Vector3.ProjectOnPlane(n, camFwd);
+                float lean = pn.sqrMagnitude > 1e-6f ? Mathf.Clamp(Vector3.SignedAngle(camUp, pn, camFwd), -35, 35) : 0;
+                f.BentRot = Quaternion.LookRotation(camFwd, Quaternion.AngleAxis(lean, camFwd) * camUp) * f.Rot;
+                f.BentScale = front ? f.Scale : Vector3.zero;
+                t.localPosition = f.BentPos;
+                t.localRotation = f.BentRot;
+                t.localScale = f.BentScale;
+                _flat[t] = f;
+                // a tile: its 2D block and plates give way to a real slab lying on the ground (and its plate on top)
+                if (tiles.TryGetValue(t.gameObject, out var view) && view.Art != null)
+                {
+                    if (view.Base != null) view.Base.enabled = false;
+                    if (view.BaseMesh != null) view.BaseMesh.enabled = false;
+                    if (view.Top != null) view.Top.enabled = false;
+                    var hl = t.Find("BranchPath"); if (hl != null) hl.gameObject.SetActive(false);
+                    var slab = Slab(view);
+                    slab.SetActive(front);
+                    FadeSlab(slab, fade);
+                    slab.transform.localPosition = pos;
+                    slab.transform.localRotation = Quaternion.LookRotation(ey, n) * Quaternion.Euler(0, -view.Turn, 0);
+                }
+            }
+        }
+
+        // ---- the globe's surroundings: horizon fade, the planet's texture and roll, the night sky, flybys -------------------
+
+        /// <summary>The band (world units of "how visible") over which pieces fade out towards the far horizon.</summary>
+        public const float HorizonFade = 2.6f;
+        private readonly Dictionary<SpriteRenderer, Vector2> _alpha = new Dictionary<SpriteRenderer, Vector2>(); // base alpha, alpha set
+        private readonly MaterialPropertyBlock _mpb = new MaterialPropertyBlock();
+        private static readonly Color HorizonTint = new Color(0.32f, 0.3f, 0.42f);
+
+        private void FadeSprites(Transform t, float fade)
+        {
+            foreach (var sr in t.GetComponentsInChildren<SpriteRenderer>(true))
+            {
+                var c = sr.color;
+                if (!_alpha.TryGetValue(sr, out var a) || !Mathf.Approximately(c.a, a.y)) a.x = c.a; // the board code set it: its base
+                a.y = a.x * fade;
+                c.a = a.y;
+                sr.color = c;
+                _alpha[sr] = a;
+            }
+        }
+
+        private void FadeSlab(GameObject slab, float fade)
+        {
+            var mr = slab.GetComponent<MeshRenderer>();
+            mr.GetPropertyBlock(_mpb);
+            _mpb.SetColor("_Color", Color.Lerp(HorizonTint, Color.white, fade)); // the far slabs sink into the ground's colour
+            mr.SetPropertyBlock(_mpb);
+        }
+
+        private static Texture2D _planetTex;
+
+        /// <summary>A rudimentary planet surface (equirectangular, seamless around): dusky rock, darker plains, craters with lit rims.</summary>
+        private static Texture2D PlanetTexture()
+        {
+            if (_planetTex != null) return _planetTex;
+            const int W = 512, H = 256;
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
+            var px = new Color[W * H];
+            var rock = new Color(0.36f, 0.33f, 0.46f); var plain = new Color(0.24f, 0.22f, 0.34f); var dust = new Color(0.46f, 0.42f, 0.55f);
+            var rng = new System.Random(7);
+            var craters = new List<Vector4>();
+            for (int i = 0; i < 70; i++) craters.Add(new Vector4((float)rng.NextDouble(), 0.15f + 0.7f * (float)rng.NextDouble(), 0.012f + 0.05f * (float)Math.Pow(rng.NextDouble(), 2), 0));
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float u = (float)x / W, v = (float)y / H;
+                    // seamless noise: sample on a circle in u
+                    float cu = Mathf.Cos(u * 2 * Mathf.PI), su = Mathf.Sin(u * 2 * Mathf.PI);
+                    float n = Mathf.PerlinNoise(3 + cu * 1.6f, 5 + su * 1.6f + v * 4) * 0.6f + Mathf.PerlinNoise(11 + cu * 5, 2 + su * 5 + v * 11) * 0.4f;
+                    var c = Color.Lerp(plain, rock, Mathf.SmoothStep(0.3f, 0.65f, n));
+                    c = Color.Lerp(c, dust, Mathf.Max(0, Mathf.PerlinNoise(cu * 9 + 40, su * 9 + v * 20) - 0.62f) * 1.6f);
+                    foreach (var cr in craters)
+                    {
+                        float du = Mathf.Abs(u - cr.x); du = Mathf.Min(du, 1 - du);
+                        float dd = Mathf.Sqrt(du * du * 4 + (v - cr.y) * (v - cr.y)) / cr.z;
+                        if (dd < 1) c = Color.Lerp(c, plain * 0.8f, 0.55f * (1 - dd * dd));
+                        else if (dd < 1.25f) c = Color.Lerp(c, dust * 1.1f, 0.5f * (1 - (dd - 1) / 0.25f));
+                    }
+                    c.a = 1;
+                    px[y * W + x] = c;
+                }
+            tex.SetPixels(px);
+            tex.Apply(true);
+            return _planetTex = tex;
+        }
+
+        private SpriteRenderer _sky;
+
+        /// <summary>The home's night sky far behind the globe, filling the ground camera's view.</summary>
+        private void NightSky()
+        {
+            if (_sky == null)
+            {
+                var sprite = RogueStars.Client.UiKit.ArtCatalog.HubSceneArt("sky_night");
+                if (sprite == null) return;
+                var go = new GameObject("NightSky") { layer = GroundLayer };
+                go.transform.SetParent(_groundCam.transform, false);
+                _sky = go.AddComponent<SpriteRenderer>();
+                _sky.sprite = sprite;
+                _sky.sortingOrder = -32000;
+            }
+            const float far = 250;
+            float h = 2 * far * Mathf.Tan(_groundCam.fieldOfView * Mathf.Deg2Rad / 2), w = h * _groundCam.aspect;
+            var b = _sky.sprite.bounds.size;
+            float k = Mathf.Max(w / b.x, h / b.y);
+            _sky.transform.localPosition = new Vector3(0, 0, far);
+            _sky.transform.localRotation = Quaternion.identity;
+            _sky.transform.localScale = new Vector3(k, k, 1);
+        }
+
+        private sealed class Flyby { public SpriteRenderer Sr; public Vector3 From, To; public float T, Dur; public bool Meteor; }
+        /// <summary>Where the art's nose points (world, y up; as the home's space life: ships left and a little down, the meteor's rock down-left).</summary>
+        private static readonly Vector2 ShipNose = new Vector2(-1, -0.25f), MeteorNose = new Vector2(-1, -0.8f);
+        private readonly List<Flyby> _flybys = new List<Flyby>();
+        private float _nextFlyby = 3;
+        private static readonly string[] FlybyShips = { "ship_shuttle", "ship_courier", "ship_scout_ship", "ship_cargo_ship", "ship_alt_fighter", "ship_alt_interceptor", "ship_fighter" };
+
+        /// <summary>Now and then a meteor or a ship crosses the foreground (in front of the board, near the camera).</summary>
+        private void Flybys(Vector3 camPos)
+        {
+            float dt = Mathf.Min(0.1f, Time.deltaTime);
+            _nextFlyby -= dt;
+            if (_nextFlyby <= 0)
+            {
+                _nextFlyby = UnityEngine.Random.Range(4f, 9f);
+                bool meteor = UnityEngine.Random.value < 0.55f;
+                var sprite = RogueStars.Client.UiKit.ArtCatalog.HubSpace(meteor ? "orbit_incoming_meteor" : FlybyShips[UnityEngine.Random.Range(0, FlybyShips.Length)]);
+                if (sprite != null)
+                {
+                    var go = new GameObject(meteor ? "Meteor" : "Ship") { layer = Layer };
+                    go.transform.SetParent(Cam.transform, false);
+                    var sr = go.AddComponent<SpriteRenderer>();
+                    sr.sprite = sprite;
+                    sr.sortingOrder = 32600;
+                    const float depth = 7;
+                    float hh = depth * Mathf.Tan(Cam.fieldOfView * Mathf.Deg2Rad / 2), hw = hh * Cam.aspect;
+                    float size = (meteor ? 0.55f : 0.7f) * hw;
+                    float k = size / Mathf.Max(sprite.bounds.size.x, sprite.bounds.size.y);
+                    go.transform.localScale = new Vector3(k, k, 1);
+                    bool ltr = UnityEngine.Random.value < 0.5f;
+                    float y0 = UnityEngine.Random.Range(-0.2f, 0.7f) * hh;
+                    var from = new Vector3((ltr ? -1 : 1) * (hw + size), y0, depth);
+                    var to = new Vector3((ltr ? 1 : -1) * (hw + size), meteor ? y0 - hh * 0.9f : y0 + UnityEngine.Random.Range(-0.2f, 0.2f) * hh, depth);
+                    _flybys.Add(new Flyby { Sr = sr, From = from, To = to, Meteor = meteor, Dur = meteor ? UnityEngine.Random.Range(1.1f, 1.6f) : UnityEngine.Random.Range(2.4f, 3.4f) });
+                }
+            }
+            for (int i = _flybys.Count - 1; i >= 0; i--)
+            {
+                var f = _flybys[i];
+                if (f.Sr == null) { _flybys.RemoveAt(i); continue; }
+                f.T += dt / f.Dur;
+                if (f.T >= 1) { Destroy(f.Sr.gameObject); _flybys.RemoveAt(i); continue; }
+                var p = Vector3.Lerp(f.From, f.To, f.T);
+                float bob = f.Meteor ? 0 : Mathf.Sin(f.T * Mathf.PI * 3) * 0.08f; // a ship bobs a little
+                p.y += bob;
+                f.Sr.transform.localPosition = p;
+                // the art's nose along the flight: a meteor turns fully, a ship flips to face its way and tilts at most 25°
+                Vector2 vel = (Vector2)(f.To - f.From) + new Vector2(0, f.Meteor ? 0 : Mathf.Cos(f.T * Mathf.PI * 3) * 0.08f * Mathf.PI * 3);
+                bool right = vel.x > 0;
+                var nose = f.Meteor ? MeteorNose : ShipNose;
+                if (!f.Meteor && right) nose.x = -nose.x;
+                f.Sr.flipX = !f.Meteor && right;
+                float turn = Vector2.SignedAngle(nose, vel);
+                if (!f.Meteor) turn = Mathf.Clamp(turn, -25, 25);
+                f.Sr.transform.localRotation = Quaternion.Euler(0, 0, turn);
+            }
+        }
+
+        /// <summary>
+        /// The flat board point under an overlay pixel on the globe (the gestures: drag and pinch hold the point under the
+        /// finger): the camera ray hits the sphere, the surface point goes back along the great circle onto the path grid.
+        /// Null when the ray misses the planet.
+        /// </summary>
+        public Vector2? GlobeFlatAt(Vector2 overlayPx, Vector2 overlaySize)
+        {
+            if (!Globe || overlaySize.x <= 0 || overlaySize.y <= 0) return null;
+            var ray = Cam.ViewportPointToRay(new Vector3(overlayPx.x / overlaySize.x, 1 + overlayPx.y / overlaySize.y, 0));
+            var o = Root.transform.InverseTransformPoint(ray.origin); var dir = Root.transform.InverseTransformDirection(ray.direction).normalized;
+            var c = GlobeCentre; float R = GlobeRadius;
+            var oc = o - c;
+            float bq = Vector3.Dot(oc, dir), cq = oc.sqrMagnitude - R * R, disc = bq * bq - cq;
+            if (disc < 0) return null;
+            var hit = o + dir * (-bq - Mathf.Sqrt(disc));
+            var grid = GridAt((hit - c) / R, GridOf(_flatCentre));
+            return Cell(grid.x, grid.y);
+        }
+
+        // ---- the globe's ground: the path grid on the sphere ---------------------------------------------------------------
+
+        /// <summary>Length of one path grid step on the globe (world units).</summary>
+        public const float GlobeCell = 1.35f;
+        private readonly Dictionary<GameObject, GameObject> _slabs = new Dictionary<GameObject, GameObject>();
+        private Transform _slabRoot;
+
+        /// <summary>A flat board point back on the path grid (Cell's iso projection undone; heights read as ground).</summary>
+        private static Vector2 GridOf(Vector2 flat)
+        {
+            var p = flat / Pitch;
+            float a = p.x / Iso.StepX, b = p.y / Iso.StepY;
+            return new Vector2((a + b) / 2, (b - a) / 2);
+        }
+
+        /// <summary>
+        /// The globe's ground at a path grid point (planetary placement): climb → longitude, side → latitude. Out: the surface
+        /// point, its normal and the grid's X / Y directions there (+X forward-right, +Y forward-left, as on the flat board).
+        /// </summary>
+        private void GroundFrame(Vector2 grid, out Vector3 pos, out Vector3 up, out Vector3 ex, out Vector3 ey)
+        {
+            float lon = GlobeLon(grid), lat = (grid.x - grid.y) * GlobeH / GlobeRadius;
+            var q = Mathf.Cos(lon) * EqU + Mathf.Sin(lon) * EqV;
+            up = (Mathf.Cos(lat) * q + Mathf.Sin(lat) * Pole).normalized;
+            pos = GlobeCentre + up * GlobeRadius;
+            var east = -Mathf.Sin(lon) * EqU + Mathf.Cos(lon) * EqV;
+            var right = (-Mathf.Sin(lat) * q + Mathf.Cos(lat) * Pole).normalized;
+            ex = (east + right).normalized; ey = (east - right).normalized;
+        }
+
+        /// <summary>The grid point at a surface direction (the inverse of <see cref="GroundFrame"/>), the lap nearest <paramref name="near"/>.</summary>
+        private Vector2 GridAt(Vector3 up, Vector2 near)
+        {
+            float lat = Mathf.Asin(Mathf.Clamp(Vector3.Dot(up, Pole), -1, 1));
+            float lon = Mathf.Atan2(Vector3.Dot(up, EqV), Vector3.Dot(up, EqU));
+            float lap = 2 * Mathf.PI, ref0 = GlobeLon(near);
+            lon += lap * Mathf.Round((ref0 - lon) / lap);
+            float a = lon * GlobeRadius / GlobeH + _globeA0, b = lat * GlobeRadius / GlobeH;
+            return new Vector2((a + b) / 2, (a - b) / 2);
+        }
+
+        private readonly List<GameObject> _orphans = new List<GameObject>();
+
+        /// <summary>
+        /// Slabs whose tile is gone (the board redraws its tiles as the worm moves): destroyed. They stayed on the planet before
+        /// (0.1.707: thousands of stale slabs over a run, the path buried under copies).
+        /// </summary>
+        private void DropOrphanSlabs()
+        {
+            _orphans.Clear();
+            foreach (var kv in _slabs) if (kv.Key == null) _orphans.Add(kv.Key); // a destroyed tile (Unity's null), still a usable key
+            foreach (var tile in _orphans) { if (_slabs[tile] != null) UnityEngine.Object.Destroy(_slabs[tile]); _slabs.Remove(tile); }
+        }
+
+        /// <summary>The tile's slab (built once per tile): its art's top diamond on the top face, the wall strips on the sides.</summary>
+        private GameObject Slab(TileView view)
+        {
+            if (_slabs.TryGetValue(view.Go, out var go) && go != null) return go;
+            if (_slabRoot == null) { var r = new GameObject("GlobeTiles") { layer = GroundLayer }; r.transform.SetParent(Root.transform, false); _slabRoot = r.transform; }
+            go = new GameObject("Slab:" + view.Id) { layer = GroundLayer };
+            go.transform.SetParent(_slabRoot, false);
+            go.AddComponent<MeshFilter>().sharedMesh = SlabMesh(view.Art, view.Size * GlobeCell);
+            go.AddComponent<MeshRenderer>().sharedMaterial = SlabMaterial(view.Art.texture);
+            _slabs[view.Go] = go;
+            return go;
+        }
+
+        private static readonly Dictionary<Texture, Material> SlabMats = new Dictionary<Texture, Material>();
+        private static readonly Dictionary<(Sprite, float), Mesh> SlabMeshes = new Dictionary<(Sprite, float), Mesh>();
+
+        private static Shader _planetShader;
+
+        /// <summary>
+        /// The planet's own shader (Resources/Planet/PlanetSurface): player builds strip built-in shaders nothing references, so
+        /// Shader.Find("Standard") came back null on the phone and the globe never drew (0.1.706).
+        /// </summary>
+        public static Shader PlanetShader()
+        {
+            if (_planetShader == null) _planetShader = Resources.Load<Shader>("Planet/PlanetSurface");
+            if (_planetShader == null) throw new InvalidOperationException("Resources/Planet/PlanetSurface shader missing");
+            return _planetShader;
+        }
+
+        private static Material SlabMaterial(Texture tex)
+        {
+            if (SlabMats.TryGetValue(tex, out var m) && m != null) return m;
+            m = new Material(PlanetShader()) { mainTexture = tex };
+            m.SetFloat("_Cutoff", 0.4f);
+            m.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Off);
+            SlabMats[tex] = m;
+            return m;
+        }
+
+        /// <summary>
+        /// A square slab of <paramref name="side"/> (local x = grid X, z = grid Y, y up; top at 0, 0.35 deep): the top face takes
+        /// the sprite's top diamond (as TrailLayout.TileMesh maps it), the sides the sprite's left / right wall strips. Double-sided.
+        /// </summary>
+        private static Mesh SlabMesh(Sprite sprite, float side)
+        {
+            if (SlabMeshes.TryGetValue((sprite, side), out var mesh) && mesh != null) return mesh;
+            var tex = sprite.texture; var rc = sprite.textureRect;
+            float w = rc.width, h = rc.height, faceH = w / 1.55f, wallPx = Mathf.Max(0, h - faceH);
+            Vector2 UV(float px, float py) => new Vector2((rc.x + px) / tex.width, (rc.y + py) / tex.height);
+            var tT = UV(w / 2, h); var tL = UV(0, h - faceH / 2); var tR = UV(w, h - faceH / 2); var tB = UV(w / 2, h - faceH);
+            var dL = UV(0, h - faceH / 2 - wallPx); var dR = UV(w, h - faceH / 2 - wallPx); var dB = UV(w / 2, h - faceH - wallPx);
+            float s = side / 2, depth = 0.35f;
+            // B (−,−) nearest the camera, R (+,−), T (+,+), L (−,+): the diamond's corners of the same names
+            var B = new Vector3(-s, 0, -s); var R = new Vector3(s, 0, -s); var T = new Vector3(s, 0, s); var L = new Vector3(-s, 0, s);
+            var down = new Vector3(0, -depth, 0);
+            var verts = new List<Vector3>(); var uvs = new List<Vector2>(); var tris = new List<int>();
+            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud)
+            {
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    int o = verts.Count;
+                    verts.Add(a); verts.Add(b); verts.Add(c); verts.Add(d);
+                    uvs.Add(ua); uvs.Add(ub); uvs.Add(uc); uvs.Add(ud);
+                    if (pass == 0) { tris.Add(o); tris.Add(o + 1); tris.Add(o + 2); tris.Add(o); tris.Add(o + 2); tris.Add(o + 3); }
+                    else { tris.Add(o); tris.Add(o + 2); tris.Add(o + 1); tris.Add(o); tris.Add(o + 3); tris.Add(o + 2); }
+                }
+            }
+            Quad(B, L, T, R, tB, tL, tT, tR); // top
+            Quad(L, B, B + down, L + down, tL, tB, dB, dL); // front-left wall
+            Quad(B, R, R + down, B + down, tB, tR, dR, dB); // front-right wall
+            Quad(R, T, T + down, R + down, tB, tR, dR, dB); // back walls: the same strips
+            Quad(T, L, L + down, T + down, tL, tB, dB, dL);
+            mesh = new Mesh { name = "Slab" };
+            mesh.SetVertices(verts); mesh.SetUVs(0, uvs); mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            SlabMeshes[(sprite, side)] = mesh;
+            return mesh;
+        }
+
+        /// <summary>The curved-world pass (CurvedWorldDriver, every frame after the board code moved its pieces).</summary>
+        public void ApplyCurve()
+        {
+            if (Disposed) return;
+            if (Globe && _content != null) { GlobePass(); return; }
+            if (!Curved || _content == null) { if (_planet != null) _planet.gameObject.SetActive(false); return; }
+            var root = _content.transform;
+            for (int i = 0; i < root.childCount; i++)
+            {
+                var t = root.GetChild(i);
+                if (t.name == "IslandMask") { t.gameObject.SetActive(false); continue; } // the flat island's backdrop has no place on a planet
+                // the board code moved it since the last pass (or it is new): that is its flat state now
+                // what the board code set since the last pass is the piece's flat state, property by property (a moved piece keeps
+                // its flat turn and size: taking the whole transform would feed this pass's own lean back in and tumble it)
+                if (!_flat.TryGetValue(t, out var f)) f = new Flat { Pos = t.localPosition, Rot = t.localRotation, Scale = t.localScale };
+                else
+                {
+                    if (t.localPosition != f.BentPos) f.Pos = t.localPosition;
+                    if (t.localRotation != f.BentRot) f.Rot = t.localRotation;
+                    if (t.localScale != f.BentScale) f.Scale = t.localScale;
+                }
+                bool shown = Bend(f.Pos, out var bent, out float lean, out float k);
+                f.BentPos = new Vector3(bent.x, bent.y, f.Pos.z);
+                f.BentRot = f.Rot * Quaternion.Euler(0, 0, lean);
+                f.BentScale = shown ? f.Scale * k : Vector3.zero;
+                t.localPosition = f.BentPos;
+                t.localRotation = f.BentRot;
+                t.localScale = f.BentScale;
+                _flat[t] = f;
+            }
+            if (_flat.Count > root.childCount * 2) { var dead = new List<Transform>(); foreach (var kv in _flat) if (kv.Key == null) dead.Add(kv.Key); foreach (var x in dead) _flat.Remove(x); }
+            PlanetDisc();
+        }
+
+        /// <summary>The planet's disc behind every piece, sized and placed for the camera now.</summary>
+        private void PlanetDisc()
+        {
+            if (_planet == null)
+            {
+                var go = new GameObject("Planet") { layer = Layer };
+                go.transform.SetParent(Root.transform, false);
+                _planet = go.AddComponent<SpriteRenderer>();
+                _planet.sprite = PlanetSprite();
+                _planet.sortingOrder = -32000;
+                Cam.backgroundColor = SpaceColour;
+            }
+            _planet.gameObject.SetActive(true);
+            Cam.backgroundColor = SpaceColour; // the board build sets its own background: space wins on a planet
+            Planet(out var c, out float R);
+            // the sprite is the disc plus its glow: the disc spans DiscFraction of the sprite's width
+            float size = _planet.sprite.bounds.size.x;
+            float k = 2 * R / (size * DiscFraction);
+            _planet.transform.localPosition = new Vector3(c.x, c.y, 40);
+            _planet.transform.localScale = new Vector3(k, k, 1);
+        }
+
+        private const float DiscFraction = 0.86f;
+        private static Sprite _planetSprite;
+
+        /// <summary>A lit planet disc (the clean board's navy, lighter top-left, darker limb) inside a soft cyan atmosphere glow.</summary>
+        private static Sprite PlanetSprite()
+        {
+            if (_planetSprite != null) return _planetSprite;
+            const int n = 512;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[n * n];
+            var baseCol = new Color(0.13f, 0.16f, 0.27f);
+            var light = new Vector3(-0.45f, 0.55f, 0.7f).normalized;
+            var rim = new Color(0.45f, 0.85f, 1f);
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float u = (x + 0.5f) / n * 2 - 1, v = (y + 0.5f) / n * 2 - 1;
+                    float r = Mathf.Sqrt(u * u + v * v) / DiscFraction;
+                    Color c;
+                    if (r < 1)
+                    {
+                        var nrm = new Vector3(u / DiscFraction, v / DiscFraction, Mathf.Sqrt(Mathf.Max(0, 1 - r * r)));
+                        float lit = Mathf.Max(0, Vector3.Dot(nrm, light));
+                        c = baseCol * (0.55f + 0.75f * lit) * Mathf.Lerp(1, 0.6f, Mathf.Pow(r, 6));
+                        c = Color.Lerp(c, rim, Mathf.SmoothStep(0, 1, (r - 0.965f) / 0.035f) * 0.7f);
+                        c.a = 1;
+                    }
+                    else
+                    {
+                        float g = Mathf.Exp(-(r - 1) * 16);
+                        c = new Color(rim.r, rim.g, rim.b, g * 0.75f);
+                    }
+                    px[y * n + x] = c;
+                }
+            tex.SetPixels32(px);
+            tex.Apply();
+            _planetSprite = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100);
+            return _planetSprite;
+        }
+
         public WorldBoard(string name = "WorldBoard")
         {
             int n = _instances++;
             _origin = new Vector3(5000 + (n % 8) * 3000, -5000, 0);
             Root = new GameObject(name) { layer = Layer };
             Root.transform.position = _origin;
+            Root.AddComponent<CurvedWorldDriver>().Board = this;
             var camGo = new GameObject("BoardCamera") { layer = Layer };
             camGo.transform.SetParent(Root.transform, false);
             camGo.transform.localPosition = new Vector3(0, 0, -50);
@@ -154,7 +842,7 @@ namespace RogueStars.Client.World
             h = Mathf.Max(64, Mathf.RoundToInt(h * fit));
             if (Target == null || Target.width != w || Target.height != h)
             {
-                if (Target != null) { Cam.targetTexture = null; Target.Release(); UnityEngine.Object.DestroyImmediate(Target); }
+                if (Target != null) { Cam.targetTexture = null; if (_groundCam != null) _groundCam.targetTexture = null; Target.Release(); UnityEngine.Object.DestroyImmediate(Target); }
                 Target = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { name = "BoardRT", antiAliasing = 1 };
                 Target.Create();
                 Cam.targetTexture = Target;
@@ -166,6 +854,7 @@ namespace RogueStars.Client.World
 
         private void ApplyWidth()
         {
+            if (Globe) { GlobeLens(); return; }
             Cam.orthographicSize = Width / Cam.aspect / 2;
             if (_vignette != null && _vignette.sprite != null)
             {
@@ -178,7 +867,13 @@ namespace RogueStars.Client.World
         public float ViewHeight => Cam.orthographicSize * 2;
 
         /// <summary>Moves the camera (board-local world position of the view centre).</summary>
-        public void SetCamera(Vector2 centre) => Cam.transform.localPosition = new Vector3(centre.x, centre.y, -50);
+        public void SetCamera(Vector2 centre)
+        {
+            _flatCentre = centre;
+            if (!Globe) Cam.transform.localPosition = new Vector3(centre.x, centre.y, -50); // the globe places its own camera
+        }
+
+        private Vector2 _flatCentre;
 
         /// <summary>Moves the camera and sets the view's width in world units (zoom).</summary>
         public void SetView(Vector2 centre, float width)
@@ -189,7 +884,7 @@ namespace RogueStars.Client.World
             Width = width;
             ApplyWidth();
         }
-        public Vector2 CameraCentre => Cam.transform.localPosition;
+        public Vector2 CameraCentre => _flatCentre;
 
         /// <summary>
         /// A board-local world point in an overlay rect anchored like the board (top-left origin, y down — the uGUI pins,
@@ -197,6 +892,8 @@ namespace RogueStars.Client.World
         /// </summary>
         public Vector2 ToOverlay(Vector2 local, Vector2 overlaySize)
         {
+            if (Globe) return GlobeOverlay(local, overlaySize);
+            if (Curved) Bend(local, out local, out _, out _); // pins and tap targets sit where the piece is drawn
             var c = CameraCentre;
             float hw = Width / 2, hh = ViewHeight / 2;
             float vx = (local.x - c.x + hw) / Width, vy = (local.y - c.y + hh) / ViewHeight;
@@ -208,6 +905,7 @@ namespace RogueStars.Client.World
             if (Disposed) return;
             Disposed = true;
             if (Cam != null) Cam.targetTexture = null;
+            if (_groundCam != null) _groundCam.targetTexture = null;
             if (Target != null) { Target.Release(); UnityEngine.Object.DestroyImmediate(Target); Target = null; }
             if (Root != null) Destroy(Root);
         }
@@ -413,6 +1111,7 @@ namespace RogueStars.Client.World
 
             var biomeTiles = ArtCatalog.BoardTiles(content.RunLevel(run.LevelId)?.Biome);
             TrailLayout.Prepare(run.Tiles, run.Shape != BoardShape.Endless);
+            if (Globe) PlaceBoard(run);
             var centre = run.Tiles[Mathf.Clamp(tokenTile, 0, run.Tiles.Count - 1)];
             int cd = Depth(centre);
             var visible = new List<RunTile>();
@@ -524,6 +1223,9 @@ namespace RogueStars.Client.World
                     // the owner's biome tile blocks (2026-11-30): a random one per cell, each a free-standing block (no plinth);
                     // the tile kind shows as an inset face (plain stone tiles show the art alone)
                     var tile = biomeTiles[(int)(Hash(seed, cell.x, cell.y, 11) * biomeTiles.Count) % biomeTiles.Count];
+                    view.Art = tile;
+                    view.Size = GridTileScale;
+                    if (t.Look == 1) view.Turn = TrailLayout.Angle(t);
                     if (t.Look == 1 && TrailLayout.TryPos(t, out var gp))
                     {
                         // turned along the curve, drawn in the curve's painter order

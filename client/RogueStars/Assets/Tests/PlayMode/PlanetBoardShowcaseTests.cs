@@ -1,0 +1,363 @@
+using System;
+using System.Collections;
+using System.IO;
+using NUnit.Framework;
+using RogueStars.Client.App;
+using RogueStars.Client.Screens;
+using RogueStars.Client.Services;
+using RogueStars.Client.UiKit;
+using RogueStars.Client.World;
+using RogueStars.Rules.Content;
+using RogueStars.Rules.Core;
+using RogueStars.Rules.Systems;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace RogueStars.Client.PlayTests
+{
+    /// <summary>
+    /// Experiment (exp/planet-board): the run board wrapped onto a planet. A flat still for comparison, then frames while the
+    /// worm walks a few rolls and while the view is panned (the planet turns with the camera). Writes frame_NNN.png to
+    /// $ROGUESTARS_SHOTS_DIR; run with -testFilter PlanetBoardShowcaseTests (needs graphics).
+    /// </summary>
+    [Explicit("renders the planet board frames; run with -testFilter PlanetBoardShowcaseTests")]
+    public sealed class PlanetBoardShowcaseTests
+    {
+        private const int W = 540, H = 1200;
+        private const long T0 = 1_772_452_800_000L;
+        private ClientApp _app;
+        private LocalGameService _svc;
+        private string _dir, _shots;
+        private Camera _cam;
+        private RenderTexture _rt;
+        private Texture2D _tex;
+        private int _frame;
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator PlanetBoard()
+        {
+            SceneManager.LoadScene("Main");
+            yield return null;
+            yield return null;
+            _app = AppBootstrap.Current;
+            _dir = Path.Combine(Application.temporaryCachePath, "planet_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_dir);
+            _svc = new LocalGameService(_dir, "local_planet", "Wiggles", new ManualClock(T0), 11) { AdsDisabled = true };
+            _app.Start(_svc);
+            _shots = Environment.GetEnvironmentVariable("ROGUESTARS_SHOTS_DIR") ?? Path.Combine(_dir, "shots");
+            Directory.CreateDirectory(_shots);
+            SetupCapture();
+            yield return Wait(0.3f);
+            _svc.DevSetFlag(Features.DevUnlockAllFlag, true);
+            var level = _svc.Content.MainLevel(1);
+            Assert.That(_svc.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Normal }).Ok, Is.True);
+
+            // the flat board for comparison
+            RunScreen.Planet = false;
+            _app.Router.Push(new RunScreen());
+            yield return Wait(1.2f);
+            yield return Shot("flat");
+            _app.Router.Pop();
+            yield return Wait(0.2f);
+
+            RunScreen.Planet = true;
+            _app.Router.Push(new RunScreen());
+            var screen = (RunScreen)_app.Router.Current;
+            yield return Wait(1.2f);
+            yield return Shot("planet");
+            for (int i = 0; i < 6; i++) yield return Frame();
+
+            // gestures (owner, 2026-12-01): a drag moves the camera around the planet at its fixed angle (the point under the
+            // finger follows it), a pinch moves it closer / further
+            var hs = screen.HolderSize;
+            var mid = hs / 2;
+            foreach (var step in new[] { new Vector2(-25, 0), new Vector2(25, 0), new Vector2(25, 0), new Vector2(-25, 0), new Vector2(0, 25), new Vector2(0, -25), new Vector2(0, -25), new Vector2(0, 25) })
+            {
+                for (int i = 0; i < 12; i++) { screen.MoveView(mid, mid + step, 1); yield return Frame(); }
+                Debug.Log("[Planet] drag " + step + " cam " + screen.CameraCentre);
+            }
+            for (int i = 0; i < 14; i++) { screen.MoveView(mid, mid, 1.04f); yield return Frame(); }
+            Debug.Log("[Planet] pinch in: distance " + screen.World.GlobeDistance);
+            for (int i = 0; i < 28; i++) { screen.MoveView(mid, mid, 1 / 1.04f); yield return Frame(); }
+            Debug.Log("[Planet] pinch out: distance " + screen.World.GlobeDistance);
+            for (int i = 0; i < 14; i++) { screen.MoveView(mid, mid, 1.04f); yield return Frame(); }
+
+            // the worm walks: the planet turns under it
+            for (int roll = 0; roll < 4; roll++)
+            {
+                var run = _svc.State.Run.Active;
+                if (run == null || run.Phase != RunPhase.AwaitRoll) break;
+                _app.Session.Run(new RunRoll());
+                float end = Time.realtimeSinceStartup + 3.2f;
+                while (Time.realtimeSinceStartup < end)
+                {
+                    yield return Frame();
+                    if (_app.Router.Current is BattlePlaybackScreen b) { b.PlayAll(); b.Continue(); }
+                    Ui.Clear(_app.ModalLayer);
+                }
+                while (!(_app.Router.Current is RunScreen)) { if (_app.Router.Current is BattlePlaybackScreen b) { b.PlayAll(); b.Continue(); } else _app.Router.Pop(); yield return null; }
+                screen = (RunScreen)_app.Router.Current;
+            }
+
+            // a pan sideways and back: the camera moves, the planet turns
+            var holder = new Vector2(540, 1200);
+
+            Debug.Log("[Planet] frames " + _frame);
+        }
+
+        /// <summary>
+        /// Every kind of board on the planet (owner, 2026-12-01: 0.1.706 was flat on the phone): fixed and loop main levels,
+        /// one level per biome, the owner's level 4, Overcharged, the Burrow, the Dark Side (endless). Each one: a still after
+        /// it opens, two rolls, a still; fails on any exception and when the globe's ground camera or sphere is missing.
+        /// </summary>
+        [UnityTest, Timeout(1200000)]
+        public IEnumerator PlanetLevels()
+        {
+            SceneManager.LoadScene("Main");
+            yield return null;
+            yield return null;
+            _app = AppBootstrap.Current;
+            _dir = Path.Combine(Application.temporaryCachePath, "planet_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_dir);
+            _svc = new LocalGameService(_dir, "local_planet", "Wiggles", new ManualClock(T0), 11) { AdsDisabled = true };
+            _app.Start(_svc);
+            _shots = Environment.GetEnvironmentVariable("ROGUESTARS_SHOTS_DIR") ?? Path.Combine(_dir, "shots");
+            Directory.CreateDirectory(_shots);
+            SetupCapture();
+            yield return Wait(0.3f);
+            _svc.DevSetFlag(Features.DevUnlockAllFlag, true);
+            var c = _svc.Content;
+            RunScreen.Planet = true;
+
+            var cases = new System.Collections.Generic.List<(string name, string levelId, RunMode mode)>();
+            cases.Add(("main1_tutorial", c.MainLevelId(1), RunMode.Normal));
+            cases.Add(("main4", c.MainLevelId(4), RunMode.Normal));
+            bool loop = false, fixd = false; string biome = null; int biomes = 0;
+            for (int n = 2; n <= 400 && (biomes < 8 || !loop || !fixd); n++)
+            {
+                var l = c.MainLevel(n);
+                if (l == null) break;
+                var shape = RunBoard.LevelShape(c, l);
+                if (shape == BoardShape.Loop && !loop) { loop = true; cases.Add(("main" + n + "_loop", l.Id, RunMode.Normal)); continue; }
+                if (shape == BoardShape.Fixed && !fixd && n > 4) { fixd = true; cases.Add(("main" + n + "_fixed", l.Id, RunMode.Normal)); continue; }
+                if (l.Biome != biome && biomes < 8) { biome = l.Biome; biomes++; cases.Add(("main" + n + "_" + l.Biome, l.Id, RunMode.Normal)); }
+            }
+            cases.Add(("overcharged2", c.MainLevelId(2), RunMode.Overcharged));
+            cases.Add(("burrow", c.PortalLevel(c.Portal("the_burrow"), 1)?.Id, RunMode.Burrow));
+            cases.Add(("darkside1", c.DarkSideLevel(1)?.Id, RunMode.DarkSide));
+
+            var failures = new System.Collections.Generic.List<string>();
+            foreach (var (name, levelId, mode) in cases)
+            {
+                var level = c.RunLevel(levelId);
+                if (level == null) { failures.Add(name + ": no level"); continue; }
+                // everything before it cleared, entry paid
+                if (level.Number > 1)
+                    for (int k = 1; k <= level.Number; k++)
+                        _svc.State.Run.Levels[c.MainLevelId(k)] = new LevelProgress { Cleared = k < level.Number || mode == RunMode.Overcharged, OverchargedCleared = k < level.Number, Clears = 1 };
+                _svc.State.Wallet.Add(Currencies.Stamina, 500);
+                _svc.State.Wallet.Add(Currencies.BurrowKeys, 5);
+                _svc.State.Run.Active = null;
+                var start = _svc.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = mode });
+                if (!start.Ok) { failures.Add(name + ": start refused " + start.Error); continue; }
+                var run = _svc.State.Run.Active;
+                if (run.Phase == RunPhase.Signature && run.StartSignatures.Count > 0) _app.Session.Run(new RunPickSignature { SignatureId = run.StartSignatures[0] });
+                _app.Router.Push(new RunScreen());
+                yield return Wait(1.2f);
+                var screen = (RunScreen)_app.Router.Current;
+                var root = screen.World.Root.transform;
+                bool globe = root.Find("Globe") != null, ground = root.Find("GlobeGroundCamera") != null, slabs = root.Find("GlobeTiles") != null;
+                Debug.Log("[Planet] " + name + " level " + level.Id + " shape " + run.Shape + " biome " + level.Biome + " globe " + globe + " ground " + ground + " slabs " + slabs);
+                if (!globe || !ground || !slabs) failures.Add(name + ": globe " + globe + " ground " + ground + " slabs " + slabs);
+                yield return Shot("lvl_" + name + "_a");
+                for (int roll = 0; roll < 2; roll++)
+                {
+                    run = _svc.State.Run.Active;
+                    if (run == null || run.Phase != RunPhase.AwaitRoll) break;
+                    _app.Session.Run(new RunRoll());
+                    float end = Time.realtimeSinceStartup + 3f;
+                    while (Time.realtimeSinceStartup < end)
+                    {
+                        yield return null;
+                        if (_app.Router.Current is BattlePlaybackScreen b) { b.PlayAll(); b.Continue(); }
+                        Ui.Clear(_app.ModalLayer);
+                    }
+                    while (!(_app.Router.Current is RunScreen)) { if (_app.Router.Current is BattlePlaybackScreen b) { b.PlayAll(); b.Continue(); } else _app.Router.Pop(); yield return null; }
+                }
+                yield return Wait(0.6f);
+                int overl = SlabOverlaps((RunScreen)_app.Router.Current, out float close);
+                Debug.Log("[Planet] " + name + ": " + overl + " overlapping slabs, closest " + close.ToString("0.00"));
+                if (overl > 0) failures.Add(name + ": " + overl + " overlapping slabs");
+                yield return Shot("lvl_" + name + "_b");
+                while (_app.Router.Current is RunScreen) { _app.Router.Pop(); yield return null; }
+                yield return Wait(0.2f);
+            }
+            Assert.That(failures, Is.Empty, string.Join("\n", failures));
+        }
+
+        /// <summary>
+        /// Whole runs on the planet (owner, 2026-12-02: the boss never came at the end, the run got stuck): a fixed path and
+        /// a loop played to their end like a player (rolls, the default choice at decisions); an encounter (boss / miniboss)
+        /// must start by itself. Fails when a run does not end within the step budget or an encounter waits.
+        /// </summary>
+        [UnityTest, Timeout(1800000)]
+        public IEnumerator PlanetFullRuns()
+        {
+            SceneManager.LoadScene("Main");
+            yield return null;
+            yield return null;
+            _app = AppBootstrap.Current;
+            _dir = Path.Combine(Application.temporaryCachePath, "planet_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_dir);
+            _svc = new LocalGameService(_dir, "local_planet", "Wiggles", new ManualClock(T0), 11) { AdsDisabled = true };
+            _app.Start(_svc);
+            _shots = Environment.GetEnvironmentVariable("ROGUESTARS_SHOTS_DIR") ?? Path.Combine(_dir, "shots");
+            Directory.CreateDirectory(_shots);
+            SetupCapture();
+            yield return Wait(0.3f);
+            _svc.DevSetFlag(Features.DevUnlockAllFlag, true);
+            _svc.DevGrantStarterKit();
+            var c = _svc.Content;
+            RunScreen.Planet = true;
+            int loopN = 0;
+            for (int n = 2; n < 40 && loopN == 0; n++) if (RunBoard.LevelShape(c, c.MainLevel(n)) == BoardShape.Loop) loopN = n;
+            var failures = new System.Collections.Generic.List<string>();
+            foreach (int n in new[] { 4, loopN })
+            {
+                var level = c.MainLevel(n);
+                for (int k = 1; k <= n; k++) _svc.State.Run.Levels[c.MainLevelId(k)] = new LevelProgress { Cleared = k < n, Clears = k < n ? 1 : 0 };
+                _svc.State.Wallet.Add(Currencies.Stamina, 500);
+                _svc.State.Run.Active = null;
+                Assert.That(_svc.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Normal }).Ok, Is.True);
+                _app.Router.Push(new RunScreen());
+                yield return Wait(1f);
+                string runId = _svc.State.Run.Active.RunId;
+                int steps = 0, waits = 0, rolls = 0;
+                string end = null;
+                float deadline = Time.realtimeSinceStartup + 900f;
+                RunFx.Instant = Environment.GetEnvironmentVariable("PLANET_SLOW") == null; // the flow, not the motion (the encounters still start through the screen)
+                while (steps < 400 && Time.realtimeSinceStartup < deadline)
+                {
+                    var run = _svc.State.Run.Active;
+                    if (run == null || run.RunId != runId) { end = _svc.State.Run.LastSummary != null ? (_svc.State.Run.LastSummary.Won ? "won" : "lost") : "ended"; break; }
+                    // battles and sheets: play them out like a tap through
+                    if (_app.Router.Current is BattlePlaybackScreen b) { b.PlayAll(); b.Continue(); yield return null; continue; }
+                    if (!(_app.Router.Current is RunScreen)) { yield return Wait(0.3f); if (!(_app.Router.Current is RunScreen) && !(_app.Router.Current is BattlePlaybackScreen)) _app.Router.Pop(); continue; }
+                    var screen = (RunScreen)_app.Router.Current;
+                    if (screen.Animating || _app.Session.InFlight > 0) { yield return null; continue; }
+                    if (run.Phase == RunPhase.Encounter)
+                    {
+                        // the screen starts a boss / miniboss itself; give it a moment
+                        float until = Time.realtimeSinceStartup + 4f;
+                        while (Time.realtimeSinceStartup < until && _svc.State.Run.Active == run && run.Phase == RunPhase.Encounter && !(_app.Router.Current is BattlePlaybackScreen)) yield return null;
+                        if (_svc.State.Run.Active == run && run.Phase == RunPhase.Encounter && !(_app.Router.Current is BattlePlaybackScreen))
+                        {
+                            waits++;
+                            Debug.Log("[Planet] level " + n + ": " + run.EncounterKind + " encounter did not start by itself (roll " + run.Rolls + ")");
+                            yield return Shot("stuck_" + n + "_" + waits);
+                            _app.Session.Run(new RunEncounter());
+                        }
+                        continue;
+                    }
+                    Ui.Clear(_app.ModalLayer);
+                    steps++;
+                    if (run.Phase == RunPhase.AwaitRoll && rolls % 5 == 0)
+                    {
+                        yield return Wait(0.3f);
+                        int bad = SlabOverlaps(screen, out float gap);
+                        Debug.Log("[Planet] level " + n + " roll " + rolls + " pos " + run.Position + ": " + bad + " overlapping slabs, closest " + gap.ToString("0.00") + ", radius " + screen.World.GlobeRadius.ToString("0.0"));
+                        if (bad > 0) failures.Add("level " + n + " roll " + rolls + ": " + bad + " overlapping slabs");
+                        yield return Shot("run_" + n + "_roll" + rolls.ToString("00"));
+                    }
+                    if (run.Phase == RunPhase.AwaitRoll) { rolls++; _app.Session.Run(new RunRoll()); }
+                    else _app.Session.Run(new RunAutoStep { Farming = true });
+                    yield return null;
+                }
+                var last = _svc.State.Run.Active;
+                Debug.Log("[Planet] level " + n + " (" + RunBoard.LevelShape(c, level) + "): " + (end ?? "NOT ENDED phase " + last?.Phase + " rolls " + last?.Rolls + " pos " + last?.Position + " boss tile " + last?.BossTile) + " after " + steps + " steps, " + rolls + " rolls, " + waits + " waiting encounters");
+                yield return Shot("end_" + n);
+                if (end == null) failures.Add("level " + n + " did not end");
+                if (waits > 0) failures.Add("level " + n + ": " + waits + " encounters waited");
+                while (_app.Router.Current is RunScreen || _app.Router.Current is BattlePlaybackScreen) { _app.Router.Pop(); yield return null; }
+                Ui.Clear(_app.ModalLayer);
+                yield return Wait(0.3f);
+            }
+            RunFx.Instant = false;
+            Assert.That(failures, Is.Empty, string.Join("\n", failures));
+        }
+
+        /// <summary>Pairs of visible tile slabs closer than 60% of a grid step (the path laid over itself), with the closest gap.</summary>
+        private static int SlabOverlaps(RunScreen screen, out float closest)
+        {
+            closest = float.MaxValue;
+            var root = screen.World.Root.transform.Find("GlobeTiles");
+            if (root == null) return 0;
+            var pts = new System.Collections.Generic.List<Vector3>();
+            for (int i = 0; i < root.childCount; i++) if (root.GetChild(i).gameObject.activeSelf) pts.Add(root.GetChild(i).localPosition);
+            int bad = 0;
+            for (int i = 0; i < pts.Count; i++)
+                for (int j = i + 1; j < pts.Count; j++)
+                {
+                    float d = Vector3.Distance(pts[i], pts[j]);
+                    closest = Mathf.Min(closest, d);
+                    if (d < WorldBoard.GlobeCell * 0.6f) bad++;
+                }
+            return bad;
+        }
+
+        private IEnumerator Frame()
+        {
+            yield return Shot("frame_" + (_frame++).ToString("000"));
+        }
+
+        private void SetupCapture()
+        {
+            _rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32);
+            var go = new GameObject("PlanetCamera");
+            _cam = go.AddComponent<Camera>();
+            _cam.targetTexture = _rt;
+            _cam.clearFlags = CameraClearFlags.SolidColor;
+            _cam.backgroundColor = Color.black;
+            _cam.orthographic = true;
+            var canvas = _app.Root.GetComponentInParent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = _cam;
+            canvas.planeDistance = 1;
+            _cam.nearClipPlane = 0.1f;
+            _cam.farClipPlane = 10;
+            var fitter = _app.Root.GetComponent<SafeAreaFitter>();
+            if (fitter != null) fitter.enabled = false;
+            Ui.Stretch(_app.Root);
+            _tex = new Texture2D(W, H, TextureFormat.RGB24, false);
+        }
+
+        private IEnumerator Shot(string name)
+        {
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            _cam.Render();
+            var prev = RenderTexture.active;
+            RenderTexture.active = _rt;
+            _tex.ReadPixels(new Rect(0, 0, W, H), 0, 0);
+            _tex.Apply();
+            RenderTexture.active = prev;
+            File.WriteAllBytes(Path.Combine(_shots, name + ".png"), _tex.EncodeToPNG());
+        }
+
+        private static IEnumerator Wait(float seconds)
+        {
+            float end = Time.realtimeSinceStartup + seconds;
+            while (Time.realtimeSinceStartup < end) yield return null;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            RunScreen.Planet = true;
+            if (_cam != null) UnityEngine.Object.Destroy(_cam.gameObject);
+            if (_rt != null) _rt.Release();
+            try { if (_dir != null) Directory.Delete(_dir, true); } catch (IOException) { }
+        }
+    }
+}
