@@ -150,7 +150,7 @@ namespace RogueStars.Client.Screens
 
         private static Button SheetButton(Transform parent, string label, string sub, Color color, Action onClick, bool interactable, float width, string name, float height = 104)
         {
-            var b = Ui.Button(parent, label + (sub != null ? "\n<size=22>" + sub + "</size>" : ""), onClick, color, width, height, interactable, 30);
+            var b = Ui.Button(parent, label + (sub != null ? "\n<size=22>" + sub + "</size>" : ""), onClick, color, width, height, interactable, height < 70 ? 24 : 30);
             b.name = name;
             return b;
         }
@@ -238,7 +238,7 @@ namespace RogueStars.Client.Screens
             var band = Ui.Card(b, Color.white, KitV2.Ink, 32, 20, 0, 5, "SheetHeader");
             var g = band.gameObject.AddComponent<KitGradient>();
             g.Set(Color.Lerp(colors.top, KitV2.Navy, 0.35f), Color.Lerp(colors.bottom, KitV2.Navy, 0.55f));
-            var row = Ui.Row(band, 230, 22, null, 0, "HeaderRow");
+            var row = Ui.Row(band, 300, 22, null, 0, "HeaderRow");
             row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.UpperLeft;
             var d = PartTileView.From(State, Content, p, Locks, false);
             TileIn(row, d, 170, null, "SheetTile");
@@ -259,6 +259,7 @@ namespace RogueStars.Client.Screens
             if (p.Locked || Locks.Contains(p.Uid)) Ui.Chip(chips, "LOCKED", Theme.Hex(0x5B5578), Color.white, 20, 38, null, "LockedChip");
             var bar = Ui.Bar(col, cap > 0 ? p.Level / (float)cap : 1, Theme.Hex(0xFFC23D), "Lv " + p.Level + " / " + cap, 40);
             if (bar.Label != null) bar.Label.name = "LevelText";
+            HeaderTools(col, p, Locks.Contains(p.Uid) || p.Locked);
             if (def.IsMythic && !string.IsNullOrEmpty(def.Identity)) SheetLabel(band, def.Identity, 22, Theme.Hex(0xF3E6C8), "Identity");
         }
 
@@ -293,71 +294,51 @@ namespace RogueStars.Client.Screens
                     + (step.Others > 0 ? " + " + step.Others + " other " + PartsSystem.Def(Content, p).Kind + " Mythics" : "") + ", " + Fmt.Pay(step.Metal, Currencies.Metal) + ", " + Fmt.Pay(step.Ore, Currencies.Ore) + ".", 22, SheetDim, "LadderNext");
         }
 
+        /// <summary>
+        /// The part's stats in one table (owner playtest 2026-12-02: "unify stats and next level, they show the same; remove the
+        /// stats at max level"): each stat now and at the next level, the gain in green; at the cap only "now".
+        /// </summary>
         private void StatsSection(Transform b, PartItem p, int cap)
         {
             var sec = SheetSection(b, null, "Stats");
             var now = PartsSystem.PartStats(State, Content, p);
-            var capItem = PartPlanner.CloneItem(p);
-            capItem.Level = cap;
-            var atCap = PartsSystem.PartStats(State, Content, capItem);
-            LevelUpCompare(sec, p, now, cap);
+            bool more = p.Level < cap;
+            StatBlock next = null;
+            if (more)
+            {
+                var nextItem = PartPlanner.CloneItem(p);
+                nextItem.Level = p.Level + 1;
+                next = PartsSystem.PartStats(State, Content, nextItem);
+            }
             var head = Ui.Row(sec, 44, 8, null, 0, "StatsHead");
             Ui.Size(Kit.Title(head, "Stats", 30, Theme.Hex(0xFFE14D), TextAnchor.MiddleLeft, "SectionTitle"), 330, -1, 0);
-            Ui.Size(SheetLabel(head, "Now · Lv " + p.Level, 24, SheetDim, "NowHead"), -1, -1, 1);
-            Ui.Size(SheetLabel(head, "At cap · Lv " + cap, 24, SheetDim, "CapHead"), -1, -1, 1);
-            var keys = new List<StatId>(now.Flat.Keys);
-            foreach (var k in atCap.Flat.Keys) if (!keys.Contains(k)) keys.Add(k);
-            foreach (var k in keys)
+            Ui.Size(SheetLabel(head, "Lv " + p.Level, 24, SheetDim, "NowHead"), -1, -1, 1);
+            if (more) Ui.Size(SheetLabel(head, "Next · Lv " + (p.Level + 1), 24, SheetDim, "NextHead"), -1, -1, 1);
+            foreach (var kv in now.Flat)
             {
-                now.Flat.TryGetValue(k, out double a); atCap.Flat.TryGetValue(k, out double c);
-                StatLine(sec, Fmt.StatName(k), WormScreen.StatText(k, a), WormScreen.StatText(k, c), c > a + 1e-9);
+                double n = 0; if (next != null) next.Flat.TryGetValue(kv.Key, out n);
+                StatLine(sec, KitMeta.StatIcon(kv.Key), Fmt.StatName(kv.Key), WormScreen.StatText(kv.Key, kv.Value), more ? WormScreen.StatText(kv.Key, n) : null, more ? n - kv.Value : 0, v => WormScreen.StatText(kv.Key, v));
             }
-            var pkeys = new List<StatId>(now.Percent.Keys);
-            foreach (var k in atCap.Percent.Keys) if (!pkeys.Contains(k)) pkeys.Add(k);
-            foreach (var k in pkeys)
+            foreach (var kv in now.Percent)
             {
-                now.Percent.TryGetValue(k, out double a); atCap.Percent.TryGetValue(k, out double c);
-                StatLine(sec, Fmt.StatName(k) + " %", "+" + Fmt.Pct(a), "+" + Fmt.Pct(c), c > a + 1e-9);
+                double n = 0; if (next != null) next.Percent.TryGetValue(kv.Key, out n);
+                StatLine(sec, KitMeta.StatIcon(kv.Key), Fmt.StatName(kv.Key) + " %", "+" + Fmt.Pct(kv.Value), more ? "+" + Fmt.Pct(n) : null, more ? n - kv.Value : 0, v => Fmt.Pct(v));
             }
         }
 
-        /// <summary>
-        /// The level-up preview (asset plan top 10 #9): the kit's before → after panel (<see cref="KitMeta.Compare"/>) of every stat
-        /// the next level changes, old → new with the gain in green. Nothing at the cap.
-        /// </summary>
-        private void LevelUpCompare(Transform sec, PartItem p, StatBlock now, int cap)
+        /// <summary>One stat row: icon, name, the value now and (below the cap) the next level's with the gain in green.</summary>
+        private static void StatLine(Transform parent, string icon, string stat, string now, string next, double gain, Func<double, string> fmt)
         {
-            if (p.Level >= cap) return;
-            var nextItem = PartPlanner.CloneItem(p);
-            nextItem.Level = p.Level + 1;
-            var next = PartsSystem.PartStats(State, Content, nextItem);
-            var rows = new List<KitMeta.CompareRow>();
-            var keys = new List<StatId>(now.Flat.Keys);
-            foreach (var k in next.Flat.Keys) if (!keys.Contains(k)) keys.Add(k);
-            foreach (var k in keys)
-            {
-                now.Flat.TryGetValue(k, out double a); next.Flat.TryGetValue(k, out double c);
-                if (Math.Abs(c - a) < 1e-9) continue;
-                var key = k;
-                rows.Add(KitMeta.Row(KitMeta.StatIcon(k), Fmt.StatName(k), a, c, v => WormScreen.StatText(key, v)));
-            }
-            var pkeys = new List<StatId>(now.Percent.Keys);
-            foreach (var k in next.Percent.Keys) if (!pkeys.Contains(k)) pkeys.Add(k);
-            foreach (var k in pkeys)
-            {
-                now.Percent.TryGetValue(k, out double a); next.Percent.TryGetValue(k, out double c);
-                if (Math.Abs(c - a) < 1e-9) continue;
-                rows.Add(KitMeta.Row(KitMeta.StatIcon(k), Fmt.StatName(k) + " %", a, c, v => Fmt.Pct(v)));
-            }
-            if (rows.Count > 0) KitMeta.Compare(sec, "Next level", "Lv " + p.Level, "Lv " + (p.Level + 1), rows, "LevelCompare");
-        }
-
-        private static void StatLine(Transform parent, string stat, string now, string cap, bool grows)
-        {
-            var row = Ui.Row(parent, 40, 8, null, 0, "StatRow");
-            Ui.Size(SheetLabel(row, stat, 24, SheetDim, "Stat"), 330, -1, 0);
+            var row = Ui.Row(parent, 44, 8, null, 0, "StatRow");
+            var ic = Kit3Art.Get(icon);
+            if (ic != null) { var im = Ui.Panel(row, Color.white, "StatIcon"); im.sprite = ic; im.preserveAspect = true; im.raycastTarget = false; Ui.Size(im, 36, 36, 0, 0); }
+            Ui.Size(SheetLabel(row, stat, 24, SheetDim, "Stat"), ic != null ? 286 : 330, -1, 0);
             Ui.Size(Kit.Title(row, now, 28, Color.white, TextAnchor.MiddleLeft, "Now"), -1, -1, 1);
-            Ui.Size(Kit.Title(row, cap, 28, grows ? Theme.Hex(0x8FE39A) : Color.white, TextAnchor.MiddleLeft, "Cap"), -1, -1, 1);
+            if (next == null) return;
+            string g = gain > 1e-9 ? "  <color=#8FE39A>+" + fmt(gain).TrimStart('+') + "</color>" : "";
+            var nt = Kit.Title(row, next + g, 28, Color.white, TextAnchor.MiddleLeft, "Next");
+            nt.richText = true;
+            Ui.Size(nt, -1, -1, 1);
         }
 
         /// <summary>Short "at S" text of the step a Mythic skill unlocks at.</summary>
@@ -387,78 +368,91 @@ namespace RogueStars.Client.Screens
             }
         }
 
+        /// <summary>Rune sockets as tile slots (owner playtest 2026-12-02): a socketed rune's stat icon and value on its rarity tile, an empty socket a "+" tile.</summary>
         private void RunesSection(Transform b, PartItem p)
         {
             int runeSlots = PartsSystem.RuneSlotCount(Content, p);
             if (runeSlots <= 0) return;
             string uid = p.Uid;
             var sec = SheetSection(b, "Rune sockets", "Runes");
-            var runeRow = Ui.Row(sec, 72, 8, null, 0, "RuneRow");
+            var runeRow = Ui.Row(sec, 140, 14, null, 0, "RuneRow");
+            runeRow.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
             bool unlocked = Session.IsUnlocked(Features.Runes);
             for (int i = 0; i < runeSlots; i++)
             {
                 int ri = i;
                 string runeUid = i < p.Runes.Count ? p.Runes[i] : "";
                 var rune = !string.IsNullOrEmpty(runeUid) && State.Parts.Runes.TryGetValue(runeUid, out var r) ? r : null;
-                Ui.Button(runeRow, rune == null ? "+ rune" : RuneShort(rune), () =>
+                var stat = rune != null ? PartsSystem.RuneStat(Content, rune) : null;
+                string value = stat == null ? "" : stat.Percent != 0 ? "+" + Fmt.Pct(stat.Percent) : "+" + Fmt.Whole(stat.Flat);
+                var icon = stat != null ? Kit3Art.Get(KitMeta.StatIcon(stat.Stat)) : null;
+                var tile = KitV2.RewardSlot(runeRow, icon, value, 140, rune != null ? rune.Rarity : 0, !unlocked ? "locked" : "open", "Rune:" + i);
+                if (rune == null && unlocked)
+                {
+                    var plus = Kit.Title(tile, "+", 64, Theme.Hex(0xB8B0D8), TextAnchor.MiddleCenter, "EmptySocket");
+                    Ui.Stretch(plus.rectTransform);
+                }
+                if (!unlocked) continue;
+                var btn = tile.gameObject.AddComponent<Button>();
+                btn.transition = Selectable.Transition.None;
+                btn.onClick.AddListener(() =>
                 {
                     if (rune != null) Run(new RuneUnsocket { PartUid = uid, SlotIndex = ri }, _ => Reopen(uid));
                     else SocketModal(uid, ri);
-                }, rune == null ? BtnGrey : Theme.RarityColor((Rarity)rune.Rarity), -1, 72, unlocked, 22).name = "Rune:" + i;
+                });
             }
-            if (!unlocked) SheetLabel(sec, "Runes unlock later.", 22, SheetDim, "RunesLocked");
+            SheetLabel(sec, unlocked ? "Tap an empty socket to add a rune, a rune to take it out." : "Runes unlock later.", 22, SheetDim, unlocked ? "RunesHint" : "RunesLocked");
         }
 
-        /// <summary>The sheet's action buttons for the part's state (below the scroll, always visible).</summary>
+        /// <summary>
+        /// The sheet's buttons below the scroll (owner playtest 2026-12-02: rework): Level up as the one big primary button
+        /// (unaffordable: grey, a tap shows where Ore comes from; at the cap a note), then one row of equal secondary buttons
+        /// for what this part can do (equip / unequip, climb, awaken, forge). Lock and Reset sit in the header.
+        /// </summary>
         private void Actions(Transform box, PartItem p, PartDef def, PartSlot? slot, bool locked, int cap)
         {
             string uid = p.Uid;
             var cfg = Content.PartsConfig;
             var acts = Ui.Column(box, 12, 0, null, "Actions");
 
-            // level up: the next level's Ore (and Gear Cores), or the cap
-            var lvRow = Ui.Row(acts, 104, 12, null, 0, "LevelRow");
+            var lvRow = Ui.Row(acts, 112, 12, null, 0, "LevelRow");
             if (GearGuide.NextLevelCost(Content, p, out long ore, out long cores))
             {
                 bool afford = GearGuide.CanLevelUp(State, Content, p);
                 string price = Fmt.Pay(ore, Currencies.Ore) + (cores > 0 ? " + " + Fmt.Pay(cores, Currencies.GearCores) : "");
-                SheetButton(lvRow, "Level up", price, afford ? BtnGreen : BtnGrey, () => Run(new PartLevelUp { Uid = uid }, r => { Reopen(uid); if (r == null || r.Ok) FlashSheetTile(); }), afford, -1, "PartLevelUp");
-                if (!afford) SheetButton(lvRow, Fmt.Pay(State.Wallet.Get(Currencies.Ore), Currencies.Ore), "where to get", BtnBlue, () => App.Bar.ShowCurrency(Currencies.Ore), true, 260, "OreInfo");
+                SheetButton(lvRow, "Level up", price, afford ? BtnGreen : BtnGrey, () =>
+                {
+                    if (GearGuide.CanLevelUp(State, Content, p)) Run(new PartLevelUp { Uid = uid }, r => { Reopen(uid); if (r == null || r.Ok) FlashSheetTile(); });
+                    else App.Bar.ShowCurrency(State.Wallet.Get(Currencies.Ore) < ore ? Currencies.Ore : Currencies.GearCores); // where to get it
+                }, true, -1, "PartLevelUp", 112);
             }
             else
             {
                 var step = PartsSystem.NextClimb(Content, p);
-                var t = SheetLabel(lvRow, "Level cap " + cap + " reached." + (step != null ? " Climb for a higher cap." : def.IsMythic ? "" : " Standard parts keep their rarity's cap."), 26, SheetDim, "LevelCapNote");
+                var t = SheetLabel(lvRow, "Max level " + cap + "." + (step != null ? " Climb for a higher cap." : def.IsMythic ? "" : " Standard parts keep their rarity's cap."), 26, SheetDim, "LevelCapNote", TextAnchor.MiddleCenter);
                 Ui.Size(t, -1, -1, 1);
             }
 
-            // equip (either arm), climb, awaken
-            var row = Ui.Row(acts, 104, 12, null, 0, "EquipRow");
+            var row = Ui.Row(acts, 96, 12, null, 0, "EquipRow");
             if (def.Kind == PartKind.Arm)
             {
                 foreach (var arm in new[] { PartSlot.LeftArm, PartSlot.RightArm })
                 {
                     var a = arm;
                     if (slot == a) continue;
-                    string label = slot.HasValue ? "Move to " + (a == PartSlot.LeftArm ? "left" : "right") : "Equip " + (a == PartSlot.LeftArm ? "left arm" : "right arm");
-                    State.Parts.Equipped.TryGetValue(a, out var wornUid);
-                    var worn = PartsSystem.Get(State, wornUid);
-                    SheetButton(row, label, worn != null && !slot.HasValue ? "swaps " + PartArt.Rank(worn.Rarity) + " Lv." + worn.Level : null, BtnBlue,
-                        () => Run(new PartEquip { Uid = uid, Slot = a }, _ => Reopen(uid)), true, -1, "Equip:" + a);
+                    string label = (slot.HasValue ? "Move " : "Equip ") + (a == PartSlot.LeftArm ? "left" : "right");
+                    SheetButton(row, label, null, BtnBlue, () => Run(new PartEquip { Uid = uid, Slot = a }, _ => Reopen(uid)), true, -1, "Equip:" + a, 96);
                 }
             }
             else if (!slot.HasValue)
             {
                 var target = (PartSlot)(int)def.Kind;
-                State.Parts.Equipped.TryGetValue(target, out var wornUid);
-                var worn = PartsSystem.Get(State, wornUid);
-                SheetButton(row, "Equip", worn != null ? "swaps " + PartArt.Rank(worn.Rarity) + " Lv." + worn.Level : null, BtnBlue,
-                    () => Run(new PartEquip { Uid = uid, Slot = target }, _ => Reopen(uid)), true, -1, "Equip:" + target);
+                SheetButton(row, "Equip", null, BtnBlue, () => Run(new PartEquip { Uid = uid, Slot = target }, _ => Reopen(uid)), true, -1, "Equip:" + target, 96);
             }
             if (slot.HasValue)
             {
                 var s = slot.Value;
-                SheetButton(row, "Unequip", null, BtnGrey, () => Run(new PartUnequip { Slot = s }, _ => Reopen(uid)), true, 220, "Unequip");
+                SheetButton(row, "Unequip", null, BtnGrey, () => Run(new PartUnequip { Slot = s }, _ => Reopen(uid)), true, -1, "Unequip", 96);
             }
             if (def.IsMythic)
             {
@@ -466,26 +460,28 @@ namespace RogueStars.Client.Screens
                 if (step != null)
                 {
                     var plan = PartPlanner.AutoMerge(State, Content, p, Locks);
-                    SheetButton(row, "Climb to " + PartArt.Rank(p.Rarity + 1), plan.Valid ? "ready" : "see needs", plan.Valid ? BtnRed : BtnGrey, () => OpenMergePicker(uid, false), true, -1, "OpenClimb");
+                    SheetButton(row, "Climb " + PartArt.Rank(p.Rarity + 1), null, plan.Valid ? BtnRed : BtnGrey, () => OpenMergePicker(uid, false), true, -1, "OpenClimb", 96);
                 }
                 if (GearGuide.CanAwaken(State, Content, p))
-                    SheetButton(row, "Awaken", State.Wallet.Get(ProgressionCurrencies.PartAwakenCores) + "/" + cfg.AwakenCost + " cores", BtnPurple, () => AwakenModal(uid), true, -1, "OpenAwaken");
+                    SheetButton(row, "Awaken", null, BtnPurple, () => AwakenModal(uid), true, -1, "OpenAwaken", 96);
             }
+            if (Session.IsUnlocked(Features.Forge) && p.Rarity >= (int)cfg.ForgeMinRarity && p.ForgedSlots < cfg.Forge.Count)
+                SheetButton(row, "Forge", Fmt.Pay(cfg.Forge[p.ForgedSlots].Diamonds, Currencies.Diamonds), BtnPurple, () => Run(new PartForgeUnlock { Uid = uid }, _ => Reopen(uid)), true, -1, "Forge", 96);
+        }
 
-            // lock, reset, Forge (feeding spares is the Forge building's: ForgeScreen)
-            var small = Ui.Row(acts, 80, 12, null, 0, "SmallRow");
-            SheetButton(small, locked ? "Unlock" : "Lock", null, locked ? BtnYellow : BtnGrey, () =>
+        /// <summary>Lock and Reset as small buttons in the sheet's header (owner playtest 2026-12-02: out of the bottom bar).</summary>
+        private void HeaderTools(Transform col, PartItem p, bool locked)
+        {
+            string uid = p.Uid;
+            var tools = Ui.Row(col, 56, 10, null, 0, "HeaderTools");
+            tools.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+            SheetButton(tools, locked ? "Unlock" : "Lock", null, locked ? BtnYellow : BtnGrey, () =>
             {
                 PartLocks.Set(State.PlayerId, uid, !locked);
                 Run(new PartLock { Uid = uid, Locked = !locked }, _ => { Reopen(uid); Refresh(); });
-            }, true, -1, "PartLock", 80);
-            if (p.Level > 1)
-                SheetButton(small, "Reset", "+" + Fmt.Pay(p.SpentOre, Currencies.Ore), BtnGrey, () => Run(new PartLevelDown { Uid = uid }, _ => Reopen(uid)), true, -1, "ResetLevel", 80);
-            if (Session.IsUnlocked(Features.Forge) && p.Rarity >= (int)cfg.ForgeMinRarity)
-            {
-                bool forge = p.ForgedSlots < cfg.Forge.Count;
-                SheetButton(small, "Forge", forge ? Fmt.Pay(cfg.Forge[p.ForgedSlots].Diamonds, Currencies.Diamonds) : "done", BtnPurple, () => Run(new PartForgeUnlock { Uid = uid }, _ => Reopen(uid)), forge, -1, "Forge", 80);
-            }
+            }, true, 170, "PartLock", 56);
+            if (p.Level > 1 && p.SpentOre > 0)
+                SheetButton(tools, "Reset  +" + Fmt.Pay(p.SpentOre, Currencies.Ore), null, BtnGrey, () => Run(new PartLevelDown { Uid = uid }, _ => Reopen(uid)), true, 300, "ResetLevel", 56);
         }
 
         /// <summary>A level up landed: kit v3's <c>04 upgrade_effect</c> flashes over the part's tile in its sheet (play mode only).</summary>

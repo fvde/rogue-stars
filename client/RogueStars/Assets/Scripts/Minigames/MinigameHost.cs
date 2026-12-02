@@ -36,7 +36,6 @@ namespace RogueStars.Client.Minigames
         public Stage Phase { get; private set; } = Stage.Starting;
         public MinigameLogic Game { get; private set; }
         public string GameId { get; private set; }
-        public MinigameReward Reward { get; private set; }
         public UiModal Modal { get; private set; }
         public MinigameTier? SentTier { get; private set; }
         public MinigameRenderer Renderer { get; private set; }
@@ -86,13 +85,13 @@ namespace RogueStars.Client.Minigames
             var m = _session.State?.Run.Active?.Minigame;
             if (m == null || !m.Started) { Close(); return; }
             GameId = m.GameId;
-            Reward = m.Reward;
             Game = MinigameCatalog.Create(m.GameId, m.Seed);
             var def = Content.Minigame(m.GameId);
             _title.text = def != null ? def.Name : m.GameId;
             KitLabel.SetFont(_title, true);
             _instruction.text = def != null ? def.Instruction : "";
-            _status.text = Reward == MinigameReward.SkillRoll ? "Prize: a SKILL ROLL — better medal, rarer skills" : "Prize: RUN COINS — better medal, more coins";
+            _status.text = "Prize: RUN COINS — better medal, more coins";
+            _timer.Holder.gameObject.SetActive(Game.Timed); // untimed games (the Codebreaker) show no timer bar
             Renderer = new MinigameRenderer(_arena);
             Renderer.Render(Game);
             Phase = Stage.Intro;
@@ -226,8 +225,11 @@ namespace RogueStars.Client.Minigames
                         Game.Step();
                     }
                     if (steps >= 12) _acc = 0;
-                    _timer.Set(1 - Game.Time / Game.TimeLimit);
-                    _timer.SetColor(Game.Time / Game.TimeLimit < 0.7f ? Theme.Good : Theme.Warn);
+                    if (Game.Timed)
+                    {
+                        _timer.Set(1 - Game.Time / Game.TimeLimit);
+                        _timer.SetColor(Game.Time / Game.TimeLimit < 0.7f ? Theme.Good : Theme.Warn);
+                    }
                     _status.text = Game.Status;
                     Renderer.Render(Game);
                     if (Game.Over) ShowMedal();

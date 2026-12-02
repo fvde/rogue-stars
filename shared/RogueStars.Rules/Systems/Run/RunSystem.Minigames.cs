@@ -5,7 +5,7 @@ using RogueStars.Rules.Core;
 
 namespace RogueStars.Rules.Systems
 {
-    // Run mini-games (GDD §3.6): GAME tiles come from the tile pools (MinigameTuning.PoolWeight, at most TileDef.MaxPerRun per run), RunMinigameStart / RunMinigameFinish, rewards by tier.
+    // Run mini-games (GDD §3.6): GAME tiles come from the tile pools (MinigameTuning.PoolWeight, at most TileDef.MaxPerRun per run), RunMinigameStart / RunMinigameFinish, run coins by medal.
     // The client plays the game and decides the tier; the rules pay ContentDb.MinigameTuning.Rewards for it, once.
     public static partial class RunSystem
     {
@@ -41,12 +41,10 @@ namespace RogueStars.Rules.Systems
             Require(pick >= 0, "no mini-games");
             m.GameId = games[pick].Id;
             m.Seed = run.Rng.Range(1, int.MaxValue);
-            bool skill = run.Rng.NextDouble() * 100 < c.MinigameTuning.SkillRollChancePct && RunDraft.Eligible(c, run).Count > 0;
-            m.Reward = skill ? MinigameReward.SkillRoll : MinigameReward.Coins;
             m.Started = true;
             m.Played.Add(m.GameId);
             ctx.State.Count("run_minigames_started");
-            ctx.Emit("run_minigame_start", m.GameId, m.Seed.ToString(), m.Reward.ToString());
+            ctx.Emit("run_minigame_start", m.GameId, m.Seed.ToString());
         }
 
         private static void MinigameFinish(CommandContext ctx, ActiveRun run, MinigameTier tier)
@@ -64,21 +62,7 @@ namespace RogueStars.Rules.Systems
                 Choice = TierName(tier), Text = TierName(tier) + (tier == MinigameTier.Miss ? "" : " medal"),
             };
 
-            bool draft = false;
-            if (m.Reward == MinigameReward.SkillRoll && reward.Draft)
-            {
-                var offer = MinigameDraftOffer(c, run, reward);
-                if (offer.Count > 0)
-                {
-                    run.DraftOffer.Clear();
-                    run.DraftOffer.AddRange(offer);
-                    run.PendingDrafts++; // DraftPick takes one pending draft: this one
-                    m.DraftOpen = true;
-                    draft = true;
-                }
-                else GainCoins(run, c.RunTuning.DraftEmptyCoins);
-            }
-            else GainCoins(run, MinigameCoins(c, run, reward));
+            GainCoins(run, MinigameCoins(c, run, reward)); // coins by medal, the only prize
 
             m.Started = false;
             m.LastTier = tier;
@@ -88,20 +72,13 @@ namespace RogueStars.Rules.Systems
             ctx.State.Count("run_minigames_played");
             if (tier == MinigameTier.Gold) ctx.State.Count("run_minigames_gold");
             if (tier >= MinigameTier.Bronze) ctx.State.Count("run_minigames_won"); // a medal (summon event tasks)
-            ctx.Emit("run_minigame_finish", m.GameId, tier.ToString(), m.Reward.ToString());
+            ctx.Emit("run_minigame_finish", m.GameId, tier.ToString());
 
             before.Diff(c, run, outcome.Lines);
-            if (draft) outcome.Lines.Insert(0, new OutcomeLine(OutcomeKind.SkillRoll, BestOdds(reward).ToString(), run.DraftOffer.Count, true));
-            // the host showed the medal: coins fly in under it, a skill roll opens the draft straight away
+            // the host showed the medal: the coins fly in under it
             outcome.Show = OutcomeShow.Popups;
             if (outcome.Lines.Count == 0) outcome.Toast = outcome.Text;
             PublishOutcome(ctx, run, outcome);
-            if (draft)
-            {
-                run.Phase = RunPhase.Draft;
-                ctx.Emit("run_draft", string.Join(",", run.DraftOffer));
-                return;
-            }
             run.Phase = RunPhase.AwaitRoll;
             Continue(ctx, run);
         }
@@ -122,31 +99,6 @@ namespace RogueStars.Rules.Systems
                 && ShopTable(c, run).SkillPrices.TryGetValue(Rarity.Common, out var price))
                 scale = (double)price / basePrice;
             return (long)Math.Round(reward.Coins * scale);
-        }
-
-        /// <summary>A 1-of-N offer drawn with the tier's rarity odds from the run's draft pool (no duplicates).</summary>
-        private static List<string> MinigameDraftOffer(ContentDb c, ActiveRun run, MinigameTierReward reward)
-        {
-            var pool = RunDraft.Eligible(c, run);
-            var offer = new List<string>();
-            while (offer.Count < c.RunTuning.DraftChoices && pool.Count > 0)
-            {
-                var w = new double[pool.Count];
-                for (int i = 0; i < pool.Count; i++) w[i] = reward.DraftRarityWeights.TryGetValue(pool[i].Rarity, out var x) ? x : 0;
-                int idx = run.Rng.PickWeighted(w);
-                if (idx < 0) idx = run.Rng.Range(0, pool.Count); // only rarities without odds left: any
-                offer.Add(pool[idx].Id);
-                pool.RemoveAt(idx);
-            }
-            return offer;
-        }
-
-        /// <summary>The rarity with the highest odds of a tier's skill roll (result screen: "Epic odds").</summary>
-        public static Rarity BestOdds(MinigameTierReward reward)
-        {
-            Rarity best = Rarity.Common; double bw = -1;
-            foreach (var kv in reward.DraftRarityWeights) if (kv.Value > bw || (kv.Value == bw && kv.Key > best)) { bw = kv.Value; best = kv.Key; }
-            return best;
         }
 
         public static string TierName(MinigameTier tier) =>

@@ -56,7 +56,6 @@ namespace RogueStars.Client.PlayTests
                 run.Minigame.Started = true;
                 run.Minigame.GameId = def.Id;
                 run.Minigame.Seed = 7919;
-                run.Minigame.Reward = n % 2 == 0 ? MinigameReward.Coins : MinigameReward.SkillRoll;
                 MinigameHost.Autoplay = null;
                 var modal = MinigameHost.Open(_app.ModalLayer, _app.Session);
                 var host = modal.Root.GetComponent<MinigameHost>();

@@ -28,13 +28,6 @@ public class MinigameTests
         return s;
     }
 
-    private static ContentDb ContentWithReward(MinigameReward forced)
-    {
-        var c = new ContentDb();
-        c.MinigameTuning.SkillRollChancePct = forced == MinigameReward.SkillRoll ? 100 : 0;
-        return c;
-    }
-
     [Fact]
     public void Content_Has14Games_WithInstructions_AndAFullRewardTable()
     {
@@ -55,10 +48,9 @@ public class MinigameTests
             Assert.True(r.Coins > prev, "coins grow with the tier");
             prev = r.Coins;
         }
-        Assert.False(c.MinigameTuning.For(MinigameTier.Miss).Draft);
-        // gold coins ≈ a good shop purchase or two
+        // gold coins ≈ two good shop purchases (coins only since 2026-12-02: the skill roll's share is in the coins)
         var shop = c.RunShopTables["shop_standard"];
-        Assert.InRange(c.MinigameTuning.For(MinigameTier.Gold).Coins, shop.SkillPrices[Rarity.Common], shop.SkillPrices[Rarity.Legendary] + shop.SkillPrices[Rarity.Mythic]);
+        Assert.InRange(c.MinigameTuning.For(MinigameTier.Gold).Coins, shop.SkillPrices[Rarity.Common], 2 * shop.SkillPrices[Rarity.Mythic]);
         Assert.True(c.BoardTiles[ContentDb.MinigameTileId].Category == TileCategory.Minigame);
     }
 
@@ -133,7 +125,7 @@ public class MinigameTests
     [Fact]
     public void Start_PicksGameSeedAndReward_FinishOncePerStart()
     {
-        var e = RunTestKit.Engine(RunTestKit.Strong(), ContentWithReward(MinigameReward.Coins));
+        var e = RunTestKit.Engine(RunTestKit.Strong());
         var s = OnGameTile(e);
         Assert.False(RunTestKit.Exec(e, ref s, new RunMinigameFinish { Tier = MinigameTier.Gold }).Ok); // finish before start
         var start = RunTestKit.Exec(e, ref s, new RunMinigameStart());
@@ -141,7 +133,6 @@ public class MinigameTests
         var m = s.Run.Active!.Minigame;
         Assert.NotNull(e.Content.Minigame(m.GameId));
         Assert.True(m.Seed > 0);
-        Assert.Equal(MinigameReward.Coins, m.Reward);
         Assert.True(m.Started);
         Assert.False(RunTestKit.Exec(e, ref s, new RunMinigameStart()).Ok); // one start per tile
 
@@ -171,7 +162,7 @@ public class MinigameTests
     [InlineData(MinigameTier.Gold)]
     public void CoinRewards_FollowTheTable(MinigameTier tier)
     {
-        var e = RunTestKit.Engine(RunTestKit.Strong(), ContentWithReward(MinigameReward.Coins));
+        var e = RunTestKit.Engine(RunTestKit.Strong());
         var s = OnGameTile(e);
         Assert.True(RunTestKit.Exec(e, ref s, new RunMinigameStart()).Ok);
         long coins = s.Run.Active!.Coins;
@@ -180,65 +171,19 @@ public class MinigameTests
         Assert.Equal(RunPhase.AwaitRoll, s.Run.Active!.Phase);
     }
 
+    /// <summary>Owner playtest 2026-12-02: "coins based on how well you did should be it": every medal pays coins, never a skill roll.</summary>
     [Fact]
-    public void SkillRoll_OpensADraft_WithTierOdds_ThenTheRunGoesOn()
+    public void EveryGame_PaysCoinsByMedal_NeverASkillRoll()
     {
-        var c = ContentWithReward(MinigameReward.SkillRoll);
-        var e = RunTestKit.Engine(RunTestKit.Strong(), c);
-        var s = OnGameTile(e);
-        Assert.True(RunTestKit.Exec(e, ref s, new RunMinigameStart()).Ok);
-        Assert.Equal(MinigameReward.SkillRoll, s.Run.Active!.Minigame.Reward);
-        int pending = s.Run.Active!.PendingDrafts;
-        var fin = RunTestKit.Exec(e, ref s, new RunMinigameFinish { Tier = MinigameTier.Gold });
-        Assert.True(fin.Ok, fin.Error);
-        var run = s.Run.Active!;
-        Assert.Equal(RunPhase.Draft, run.Phase);
-        Assert.Equal(c.RunTuning.DraftChoices, run.DraftOffer.Count);
-        Assert.Equal(run.DraftOffer.Count, run.DraftOffer.Distinct().Count());
-        Assert.Contains(run.LastOutcome.Lines, l => l.Kind == OutcomeKind.SkillRoll);
-        Assert.Equal(OutcomeShow.Popups, run.LastOutcome.Show); // the draft opens straight away
-        string pick = run.DraftOffer[0];
-        Assert.True(RunTestKit.Exec(e, ref s, new RunDraftPick { SkillId = pick }).Ok);
-        Assert.Contains(pick, s.Run.Active!.Skills);
-        Assert.Equal("minigame", s.Run.Active!.Gains[^1].Source); // the build counts mini-game skill rolls
-        Assert.False(s.Run.Active!.Minigame.DraftOpen);
-        Assert.Equal(pending, s.Run.Active!.PendingDrafts); // the level-up drafts are untouched
-        Assert.NotEqual(RunPhase.Minigame, s.Run.Active!.Phase);
-    }
-
-    [Fact]
-    public void SkillRoll_Miss_PaysConsolationCoins_NoDraft()
-    {
-        var c = ContentWithReward(MinigameReward.SkillRoll);
-        var e = RunTestKit.Engine(RunTestKit.Strong(), c);
-        var s = OnGameTile(e);
-        Assert.True(RunTestKit.Exec(e, ref s, new RunMinigameStart()).Ok);
-        long coins = s.Run.Active!.Coins;
-        Assert.True(RunTestKit.Exec(e, ref s, new RunMinigameFinish { Tier = MinigameTier.Miss }).Ok);
-        Assert.Equal(RunPhase.AwaitRoll, s.Run.Active!.Phase);
-        Assert.Equal(coins + c.MinigameTuning.For(MinigameTier.Miss).Coins, s.Run.Active!.Coins);
-    }
-
-    [Fact]
-    public void GoldSkillRolls_OfferHigherRarities_ThanBronze()
-    {
-        double Avg(MinigameTier tier)
+        var e = RunTestKit.Engine(RunTestKit.Strong());
+        for (long seed = 1; seed <= 20; seed++)
         {
-            var c = ContentWithReward(MinigameReward.SkillRoll);
-            var e = RunTestKit.Engine(RunTestKit.Strong(), c);
-            double sum = 0; int n = 0;
-            for (long seed = 1; seed <= 160; seed++) // a third Common per synergy (skill redesign) dilutes the rare picks: more samples
-            {
-                var s = OnGameTile(e, seed);
-                Assert.True(RunTestKit.Exec(e, ref s, new RunMinigameStart()).Ok);
-                Assert.True(RunTestKit.Exec(e, ref s, new RunMinigameFinish { Tier = tier }).Ok);
-                foreach (var id in s.Run.Active!.DraftOffer) { sum += (int)c.Skill(id)!.Rarity; n++; }
-            }
-            return sum / n;
+            var s = OnGameTile(e, seed);
+            Assert.True(RunTestKit.Exec(e, ref s, new RunMinigameStart()).Ok);
+            Assert.True(RunTestKit.Exec(e, ref s, new RunMinigameFinish { Tier = MinigameTier.Gold }).Ok);
+            Assert.NotEqual(RunPhase.Draft, s.Run.Active!.Phase);
+            Assert.DoesNotContain(s.Run.Active!.LastOutcome.Lines, l => l.Kind == OutcomeKind.SkillRoll);
         }
-        double bronze = Avg(MinigameTier.Bronze), silver = Avg(MinigameTier.Silver), gold = Avg(MinigameTier.Gold);
-        Assert.True(silver > bronze, $"silver {silver} > bronze {bronze}");
-        Assert.True(gold > silver, $"gold {gold} > silver {silver}");
     }
 
     [Fact]
@@ -269,7 +214,7 @@ public class MinigameTests
     }
 
     [Fact]
-    public void SameSeed_SameGame_SameSeed_SameReward()
+    public void SameSeed_SameGame_SameSeed()
     {
         var e = RunTestKit.Engine(RunTestKit.Strong());
         var a = OnGameTile(e, 99);
@@ -278,7 +223,6 @@ public class MinigameTests
         Assert.True(RunTestKit.Exec(e, ref b, new RunMinigameStart()).Ok);
         Assert.Equal(a.Run.Active!.Minigame.GameId, b.Run.Active!.Minigame.GameId);
         Assert.Equal(a.Run.Active!.Minigame.Seed, b.Run.Active!.Minigame.Seed);
-        Assert.Equal(a.Run.Active!.Minigame.Reward, b.Run.Active!.Minigame.Reward);
     }
 
     [Fact]

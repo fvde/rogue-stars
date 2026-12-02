@@ -1526,7 +1526,7 @@ namespace RogueStars.Client.Screens
         /// it (owner playtest 0.1.224: a reroll rebuilt the whole sheet — a flash).
         /// </summary>
         public static string DecisionKey(ActiveRun r) =>
-            r.RunId + "|" + r.Phase + "|" + r.Rolls + "|" + r.EventId + "|" + string.Join(",", r.DraftOffer) + "|" + r.DraftRerolls + "|" + r.MythicDraft
+            r.RunId + "|" + r.Phase + "|" + r.ReviveUsed + "|" + r.Rolls + "|" + r.EventId + "|" + string.Join(",", r.DraftOffer) + "|" + r.DraftRerolls + "|" + r.MythicDraft
             + (r.Phase == RunPhase.Shop ? "" : "|" + r.ShopRerolls + "|" + r.Coins);
 
         /// <summary>The skill level-up rule (exact numbers from RunTuning; a level-up improves the skill's own numbers).</summary>

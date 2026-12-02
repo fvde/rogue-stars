@@ -152,7 +152,7 @@ namespace RogueStars.Client.PlayTests
             if (ClickFirst(_app.Router.Current.Root, "Part:"))
             {
                 yield return Wait(0.8f);
-                var cmp = _app.ModalLayer.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(t => t.name == "LevelCompare");
+                var cmp = _app.ModalLayer.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(t => t.name == "Stats"); // the stats table (now · next level)
                 var sr = cmp != null ? cmp.GetComponentInParent<ScrollRect>() : null;
                 if (sr != null) { Canvas.ForceUpdateCanvases(); ScrollTo(sr, cmp); }
                 yield return Wait(0.4f);

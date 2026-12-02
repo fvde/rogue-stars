@@ -49,34 +49,25 @@ namespace RogueStars.Rules.Content
             Game("jelly_stack", "Jelly Stack", MinigameInput.Tap, "Tap to drop each jelly block onto the tower.");
             Game("signal_echo", "Signal Echo", MinigameInput.Tap, "Watch the aliens' signal, then tap it back.");
             Game("fossil_flip", "Fossil Flip", MinigameInput.Tap, "Flip two cards at a time and match the fossils.");
-            Game("codebreaker_hatch", "Codebreaker Hatch", MinigameInput.Tap, "Crack the 4-colour code in 6 tries.");
+            Game("codebreaker_hatch", "Codebreaker Hatch", MinigameInput.Tap, "Crack the 4-colour code in 8 tries. No timer.");
             Game("odd_alien_out", "Odd Alien Out", MinigameInput.Tap, "Tap the alien that looks different.");
             Game("slot_pod", "Slot Pod", MinigameInput.Tap, "Tap to stop each reel. Match the symbols!");
 
             var t = MinigameTuning;
             // Coins vs the run economy (≈ 600–800 run coins per run, shop_standard: Common 40, Legendary 80, Mythic 120, heal 30,
-            // stat 40): gold ≈ one or two good purchases (a Legendary + a stat, or a Mythic), a Miss a token. Skill-roll odds over
-            // the three run tiers (Common / Legendary / Mythic; the old C+R, E+L and M odds folded).
-            t.Rewards.Add(Tier(MinigameTier.Miss, 10, false, 0, 0, 0));
-            t.Rewards.Add(Tier(MinigameTier.Bronze, 50, true, 83, 16, 1));
-            t.Rewards.Add(Tier(MinigameTier.Silver, 100, true, 68, 30, 2));
-            t.Rewards.Add(Tier(MinigameTier.Gold, 160, true, 38, 56, 6));
+            // stat 40): gold ≈ one or two good purchases (a Legendary + a stat, or a Mythic), a Miss a token. Coins only
+            // (owner playtest 2026-12-02: "coins based on how well you did should be it"; the skill-roll prize is gone).
+            // The coins grew by the skill roll's old share (half the games paid a skill, worth about a shop skill): 10/50/100/160 → 20/80/150/240.
+            t.Rewards.Add(Tier(MinigameTier.Miss, 20));
+            t.Rewards.Add(Tier(MinigameTier.Bronze, 80));
+            t.Rewards.Add(Tier(MinigameTier.Silver, 150));
+            t.Rewards.Add(Tier(MinigameTier.Gold, 240));
         }
 
         private void Game(string id, string name, MinigameInput input, string instruction) =>
             Minigames.Add(new MinigameDef { Id = id, Name = name, Input = input, Instruction = instruction });
 
-        private static MinigameTierReward Tier(MinigameTier tier, long coins, bool draft, double common, double legendary, double mythic)
-        {
-            var r = new MinigameTierReward { Tier = tier, Coins = coins, Draft = draft };
-            if (draft)
-            {
-                r.DraftRarityWeights[Rarity.Common] = common;
-                r.DraftRarityWeights[Rarity.Legendary] = legendary;
-                r.DraftRarityWeights[Rarity.Mythic] = mythic;
-            }
-            return r;
-        }
+        private static MinigameTierReward Tier(MinigameTier tier, long coins) => new MinigameTierReward { Tier = tier, Coins = coins };
     }
 
     public enum MinigameInput { Tap, Drag, Swipe }
@@ -97,11 +88,8 @@ namespace RogueStars.Rules.Content
     public sealed class MinigameTierReward
     {
         public MinigameTier Tier;
-        /// <summary>Money reward (scaled by the level's shop prices, see MinigameTuning.ScaleCoinsWithShop). A Miss pays these as consolation for both reward types.</summary>
+        /// <summary>Run coins for the medal (scaled by the level's shop prices, see MinigameTuning.ScaleCoinsWithShop); a Miss pays a token.</summary>
         public long Coins;
-        /// <summary>Skill roll: whether this tier opens a draft (Miss: no draft, consolation coins instead).</summary>
-        public bool Draft;
-        public Dictionary<Rarity, double> DraftRarityWeights = new Dictionary<Rarity, double>();
     }
 
     /// <summary>Placement, reward choice and the reward table of run mini-games.</summary>
@@ -117,8 +105,6 @@ namespace RogueStars.Rules.Content
         /// Features.RunMinigames unlocks at this − 1; tests keep the two in step).
         /// </summary>
         public int MinMainLevel = 15;
-        /// <summary>Chance (%) that a GAME tile pays a skill roll instead of run coins.</summary>
-        public double SkillRollChancePct = 50;
         /// <summary>Tier auto mode uses when farming (no player): a Miss = consolation coins only, no skill roll.</summary>
         public MinigameTier FarmingTier = MinigameTier.Miss;
         /// <summary>Coins scale with the level's shop (its Rare skill price / shop_standard's), so dear shops pay more.</summary>

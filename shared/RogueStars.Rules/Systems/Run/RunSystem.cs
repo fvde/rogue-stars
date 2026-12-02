@@ -295,8 +295,7 @@ namespace RogueStars.Rules.Systems
             bool mythic = run.MythicDraft;
             bool rarityDraft = run.RarityDraft >= 0;
             if (s != null && s.Signature) AddSignature(ctx, run, skillId, "mythic"); // a miniboss offered a signature in a Mythic's place
-            else GrantSkill(ctx, run, skillId, 0, mythic ? "mythic" : rarityDraft ? "event" : run.Minigame.DraftOpen ? "minigame" : "draft");
-            run.Minigame.DraftOpen = false;
+            else GrantSkill(ctx, run, skillId, 0, mythic ? "mythic" : rarityDraft ? "event" : "draft");
             if (mythic) run.PendingMythicDrafts = Math.Max(0, run.PendingMythicDrafts - 1);
             else if (rarityDraft) { if (run.PendingRarityDrafts.Count > 0) run.PendingRarityDrafts.RemoveAt(0); }
             else

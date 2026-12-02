@@ -58,7 +58,8 @@ namespace RogueStars.Client.Tests
                 var t = g.Thresholds;
                 Assert.That(t.Length, Is.EqualTo(3));
                 Assert.That(t[0] > 0 && t[0] < t[1] && t[1] < t[2], Is.True, def.Id + " thresholds rise");
-                Assert.That(g.TimeLimit, Is.InRange(15f, 30f), def.Id);
+                if (def.Id == "codebreaker_hatch") Assert.That(g.Timed, Is.False, "the Codebreaker has no timer (owner playtest 2026-12-02)");
+                else Assert.That(g.TimeLimit, Is.InRange(15f, 30f), def.Id);
                 Assert.That(g.HintTarget.X, Is.InRange(0f, MinigameLogic.Width));
                 Assert.That(g.HintTarget.Y, Is.InRange(0f, MinigameLogic.Height));
             }
@@ -105,10 +106,9 @@ namespace RogueStars.Client.Tests
         }
 
         /// <summary>A fresh save with a run whose next roll lands on a GAME tile, then the run screen.</summary>
-        private RunScreen OnGameTile(MinigameReward? reward = null)
+        private RunScreen OnGameTile()
         {
             _f = new AppFixture();
-            if (reward.HasValue) C.MinigameTuning.SkillRollChancePct = reward == MinigameReward.SkillRoll ? 100 : 0;
             var level = C.MainLevel(1);
             Assert.That(_f.Service.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Normal }).Ok, Is.True);
             var run = S.Run.Active;
@@ -133,7 +133,7 @@ namespace RogueStars.Client.Tests
         [Test]
         public void GameTile_OpensTheHost_PlayGold_ThenTheResultScreen()
         {
-            var screen = OnGameTile(MinigameReward.Coins);
+            var screen = OnGameTile();
             var host = Host();
             Assert.That(host, Is.Not.Null, "the GAME tile opens the mini-game");
             Assert.That(S.Run.Active.Minigame.Started, Is.True, "the host started it (rules picked game, seed, reward)");
@@ -165,7 +165,7 @@ namespace RogueStars.Client.Tests
         public void Skip_FinishesAsMiss_WithConsolationCoins()
         {
             MinigameHost.Instant = false;
-            OnGameTile(MinigameReward.Coins);
+            OnGameTile();
             var host = Host();
             Assert.That(host.Phase, Is.EqualTo(MinigameHost.Stage.Intro), "intro: instruction, hint and PLAY");
             var skip = host.GetComponentsInChildren<Button>(true).First(b => b.name == "Button:Skip");
@@ -188,25 +188,30 @@ namespace RogueStars.Client.Tests
             Assert.That(host.Phase, Is.EqualTo(MinigameHost.Stage.Countdown));
             host.Advance(MinigameHost.CountdownSeconds + 0.01f);
             Assert.That(host.Phase, Is.EqualTo(MinigameHost.Stage.Playing));
+            if (!host.Game.Timed) { Assert.Pass("an untimed game (the Codebreaker) never ends by itself"); return; }
             for (int i = 0; i < 60 * 31 && host.Phase == MinigameHost.Stage.Playing; i++) host.Advance(MinigameLogic.Dt); // nobody plays
             Assert.That(host.Phase, Is.EqualTo(MinigameHost.Stage.Medal), "the game ends by itself");
             host.Advance(MinigameHost.MedalSeconds + 0.01f);
             Assert.That(S.Run.Active.Minigame.Finished, Is.EqualTo(1));
         }
 
+        /// <summary>Owner playtest 2026-12-02: coins by medal are the only prize; the Codebreaker has no timer bar.</summary>
         [Test]
-        public void SkillRoll_Silver_OpensTheDraft_Directly()
+        public void Silver_PaysCoins_NoDraft_AndTheCodebreakerHasNoTimer()
         {
-            var screen = OnGameTile(MinigameReward.SkillRoll);
+            var screen = OnGameTile();
             MinigameHost.AutoTier = MinigameTier.Silver;
             Host().Modal.Close();
             screen.OnShow();
             screen.Rebuild(); // reopened: the started game is kept, AutoTier finishes it
             var run = S.Run.Active;
             Assert.That(run.Minigame.LastTier, Is.EqualTo(MinigameTier.Silver));
-            Assert.That(run.Phase, Is.EqualTo(RunPhase.Draft));
-            Assert.That(run.LastOutcome.Lines.Exists(l => l.Kind == OutcomeKind.SkillRoll), Is.True);
-            Assert.That(RunScreen.OutcomeLineText(run.LastOutcome.Lines[0], C), Does.StartWith("Skill roll: pick 1 of 3"));
+            Assert.That(run.Phase, Is.EqualTo(RunPhase.AwaitRoll));
+            Assert.That(run.LastOutcome.Lines.Exists(l => l.Kind == OutcomeKind.SkillRoll), Is.False);
+            Assert.That(run.LastOutcome.Lines.Exists(l => l.Kind == OutcomeKind.Coins), Is.True);
+            var g = MinigameCatalog.Create("codebreaker_hatch", 3);
+            for (int i = 0; i < 60 * 120; i++) g.Step(); // two minutes, nobody plays
+            Assert.That(g.Over, Is.False, "no timer");
         }
 
         [Test]

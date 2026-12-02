@@ -385,8 +385,6 @@ public class PlaytestRulesTests(ITestOutputHelper output)
             Assert.Equal(3, t.SkillPrices.Count);
         }
         Assert.Equal(new[] { Rarity.Common, Rarity.Legendary, Rarity.Mythic }, c.RunTuning.DraftRarityWeights.Keys.OrderBy(k => k));
-        foreach (var m in c.MinigameTuning.Rewards.Where(r => r.Draft))
-            Assert.Equal(new[] { Rarity.Common, Rarity.Legendary, Rarity.Mythic }, m.DraftRarityWeights.Keys.OrderBy(k => k));
         // Mythics never level: an owned Mythic is never offered again (draft, shop or miniboss choice)
         var run = new ActiveRun();
         var mythic = pool.First(s => s.Rarity == Rarity.Mythic && s.RequiresFamilyCount == 0 && s.Requires.Count == 0 && s.Source == SkillSource.Run);

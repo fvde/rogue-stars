@@ -165,7 +165,9 @@ namespace RogueStars.Client.Tests
             Assert.That(Named(Modal, "OpenAwaken"), Is.Null);
             Assert.That(Child(Modal, "Ladder"), Is.Null, "no ladder on a standard part");
             Assert.That(Child(Modal, "LevelText").GetComponent<TMP_Text>().text, Is.EqualTo("Lv 1 / 10"));
-            Assert.That(Child(Modal, "CapHead").GetComponent<TMP_Text>().text, Does.Contain("Lv 10"), "stats now and at cap");
+            Assert.That(Child(Modal, "NextHead").GetComponent<TMP_Text>().text, Does.Contain("Lv 2"), "one stats table: now and the next level");
+            Assert.That(Child(Modal, "CapHead"), Is.Null, "no stats at max level (owner playtest 2026-12-02)");
+            Assert.That(Child(Modal, "LevelCompare"), Is.Null, "the next level is in the stats table");
             // lock: the rules' lock and the sheet's state
             Named(Modal, "PartLock").onClick.Invoke();
             Assert.That(S.Parts.Items[uid].Locked, Is.True);

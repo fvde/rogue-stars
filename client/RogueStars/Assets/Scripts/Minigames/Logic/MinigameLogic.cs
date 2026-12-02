@@ -47,8 +47,9 @@ namespace RogueStars.Client.Minigames
             for (int i = 0; i < 34; i++) _stars.Add(new Vector3((float)bg.NextDouble() * Width, (float)bg.NextDouble() * Height, (float)bg.NextDouble()));
         }
 
-        /// <summary>Hard end (seconds); every game ends by itself well before 30 s of play.</summary>
+        /// <summary>Hard end (seconds), or 0: untimed (the game ends by its own rule, e.g. the Codebreaker's tries).</summary>
         public abstract float TimeLimit { get; }
+        public bool Timed => TimeLimit > 0;
         /// <summary>Score needed for Bronze, Silver, Gold.</summary>
         public abstract int[] Thresholds { get; }
         /// <summary>HUD line, e.g. "Slips 3 / 5".</summary>
@@ -83,7 +84,7 @@ namespace RogueStars.Client.Minigames
             Update();
             for (int i = _pops.Count - 1; i >= 0; i--) if (Time - _pops[i].Born > 0.9f) _pops.RemoveAt(i);
             if (_shake > 0) _shake = Math.Max(0, _shake - Dt);
-            if (!Over && Time >= TimeLimit) End();
+            if (!Over && Timed && Time >= TimeLimit) End();
         }
 
         protected abstract void Update();

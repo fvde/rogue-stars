@@ -95,7 +95,8 @@ public class RunLengthTests(ITestOutputHelper output)
         // and relief tiles push the meter back, measured 22.3–23.3
         Assert.InRange(avg, 21.5, 27);
         Assert.True(rolls.Max() <= e.Content.RunLevel(id).MaxRolls);
-        Assert.InRange(avgDrafts, 8, 12);
+        // 8 → 7 (owner playtest 2026-12-02): mini-games no longer pay skill rolls (coins only), measured 7.6
+        Assert.InRange(avgDrafts, 7, 12);
     }
 
     [Fact]

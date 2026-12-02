@@ -6,18 +6,19 @@ using RogueStars.Rules.Systems;
 namespace RogueStars.Client.Minigames
 {
     /// <summary>
-    /// 21 · Codebreaker Hatch: crack the vault's 4-colour code (6 colours, no repeats) in 6 tries. Tap colours to fill the
-    /// 4 slots (tap a slot to clear it); a full row is tried at once. Gold pegs = right colour, right place; white pegs =
-    /// right colour, wrong place. Score = 7 − tries used (0 if not cracked).
+    /// 21 · Codebreaker Hatch: crack the vault's 4-colour code (6 colours, no repeats) in 8 tries, no timer (owner playtest
+    /// 2026-12-02: "too hard, at the very least remove the timer"). Tap colours to fill the 4 slots (tap a slot to clear it);
+    /// a full row is tried at once. Gold pegs = right colour, right place; white pegs = right colour, wrong place.
+    /// Score = 9 − tries used (0 if not cracked): Gold within 4 tries, Silver within 6, Bronze within 8.
     /// </summary>
     public sealed class CodebreakerHatch : MinigameLogic
     {
-        public const int Slots = 4, Tries = 6;
+        public const int Slots = 4, Tries = 8;
         public static readonly int[] Colors = { Red, Gold, Green, Cyan, Purple, Pink };
-        private const float ButtonY = 95, RowTop = 880, RowH = 118;
+        private const float ButtonY = 95, RowTop = 880, RowH = 96, Peg = 76;
 
-        public override float TimeLimit => 30;
-        public override int[] Thresholds => new[] { 1, 2, 3 };
+        public override float TimeLimit => 0; // untimed
+        public override int[] Thresholds => new[] { 1, 3, 5 };
         public override string Status => Cracked ? "Cracked!" : "Try " + Math.Min(Tries, History.Count + 1) + " / " + Tries;
         public override Vector2 HintTarget => ButtonCenter(0);
 
@@ -49,7 +50,7 @@ namespace RogueStars.Client.Minigames
                 if (Vector2.Distance(p, ButtonCenter(i)) <= 64) { Pick(i); return; }
             int row = History.Count;
             for (int s = 0; s < Current.Count; s++)
-                if (Vector2.Distance(p, SlotCenter(row, s)) <= 52) { Current.RemoveAt(s); return; }
+                if (Vector2.Distance(p, SlotCenter(row, s)) <= Peg * 0.6f) { Current.RemoveAt(s); return; }
         }
 
         private void Pick(int color)
@@ -96,7 +97,7 @@ namespace RogueStars.Client.Minigames
             if (_botWait < 0.16f) return;
             _botWait = 0;
             Band(aim, out int low, out int high);
-            // cracked on try k scores 7 − k: Gold cracks on try 3, the others on the try that scores exactly their minimum
+            // cracked on try k scores 9 − k: Gold cracks on try 3, the others on the try that scores exactly their minimum
             int crackAt = aim == MinigameTier.Miss ? int.MaxValue : aim == MinigameTier.Gold ? 3 : Tries + 1 - low;
             bool crack = History.Count + 1 >= crackAt;
             int slot = Current.Count;
@@ -119,16 +120,16 @@ namespace RogueStars.Client.Minigames
                 {
                     var c = SlotCenter(r, s);
                     int col = r < History.Count ? History[r][s] : active && s < Current.Count ? Current[s] : -1;
-                    if (col >= 0) Circle(c.X, c.Y, 86, C(Colors[col]));
-                    else Ring(c.X, c.Y, 80, 4, C(Cream, active ? 0.5f : 0.15f));
+                    if (col >= 0) Circle(c.X, c.Y, Peg, C(Colors[col]));
+                    else Ring(c.X, c.Y, Peg - 6, 4, C(Cream, active ? 0.5f : 0.15f));
                 }
                 if (r < History.Count)
                     for (int k = 0; k < Slots; k++)
                     {
-                        float x = 720 + (k % 2) * 40, y = RowTop - r * RowH + (k < 2 ? 18 : -18);
-                        if (k < Hits[r]) Circle(x, y, 30, C(Gold));
-                        else if (k < Hits[r] + Near[r]) Circle(x, y, 30, C(0xFFFFFF));
-                        else Ring(x, y, 26, 3, C(Cream, 0.3f));
+                        float x = 720 + (k % 2) * 36, y = RowTop - r * RowH + (k < 2 ? 16 : -16);
+                        if (k < Hits[r]) Circle(x, y, 26, C(Gold));
+                        else if (k < Hits[r] + Near[r]) Circle(x, y, 26, C(0xFFFFFF));
+                        else Ring(x, y, 22, 3, C(Cream, 0.3f));
                     }
             }
             for (int i = 0; i < Colors.Length; i++)

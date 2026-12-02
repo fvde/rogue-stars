@@ -8,8 +8,6 @@ namespace RogueStars.Rules.Systems
     public enum MinigameTier { Miss = 0, Bronze = 1, Silver = 2, Gold = 3 }
 
     /// <summary>What a GAME tile pays: run coins or a skill roll (1-of-3 draft, rarity odds by tier).</summary>
-    public enum MinigameReward { Coins = 0, SkillRoll = 1 }
-
     /// <summary>
     /// On a GAME tile (RunPhase.Minigame): the rules pick the game (never one already played this run), its seed and the
     /// reward type. Once per GAME tile.
@@ -34,14 +32,11 @@ namespace RogueStars.Rules.Systems
         public string GameId;
         /// <summary>Seed for the client game (layouts, sequences, timings).</summary>
         public int Seed;
-        public MinigameReward Reward;
         /// <summary>True between RunMinigameStart and RunMinigameFinish.</summary>
         public bool Started;
         /// <summary>Last finished game's tier and reward (result screen).</summary>
         public MinigameTier LastTier;
         public int Finished;
-        /// <summary>The open draft is this mini-game's skill roll (its pick counts as a "minigame" RunGain).</summary>
-        public bool DraftOpen;
     }
 
     public sealed partial class ActiveRun

@@ -33,17 +33,16 @@ public class MinigameSimTests
         int total = p.MinigameTiers.Sum();
         Assert.Equal(runs.Sum(r => r.Minigames) + p.RunLog.Where(r => r.Mode == RunMode.Burrow).Sum(r => r.Minigames), total);
         Assert.True(p.MinigameTiers[(int)MinigameTier.Silver] > total / 2, string.Join(",", p.MinigameTiers));
-        Assert.True(p.MinigameCoins > 0 && p.MinigameSkillRolls > 0, $"coins {p.MinigameCoins}, skill rolls {p.MinigameSkillRolls}");
+        Assert.True(p.MinigameCoins > 0, $"coins {p.MinigameCoins}");
     }
 
     [Fact]
-    public void BetterPlayers_EarnMoreRunCoins_AndMoreSkills()
+    public void BetterPlayers_EarnMoreRunCoins()
     {
         var gold = Play(MinigameTier.Gold);
         var miss = Play(MinigameTier.Miss);
-        double CoinsPerGame(SimPlayer p) => (double)p.MinigameCoins / Math.Max(1, p.MinigameTiers.Sum() - p.MinigameSkillRolls);
-        Assert.True(CoinsPerGame(gold) > 4 * CoinsPerGame(miss), $"gold {CoinsPerGame(gold):0} vs miss {CoinsPerGame(miss):0} coins per money game");
-        Assert.True(gold.MinigameSkillRolls > miss.MinigameSkillRolls, $"skill rolls gold {gold.MinigameSkillRolls} vs miss {miss.MinigameSkillRolls}"); // a Miss opens none
+        double CoinsPerGame(SimPlayer p) => (double)p.MinigameCoins / Math.Max(1, p.MinigameTiers.Sum());
+        Assert.True(CoinsPerGame(gold) > 4 * CoinsPerGame(miss), $"gold {CoinsPerGame(gold):0} vs miss {CoinsPerGame(miss):0} coins per game");
         // the economy impact stays bounded: a gold player's mini-game coins are a fraction of the run's peak coins
         double peak = gold.RunLog.Average(r => (double)r.PeakCoins);
         double perRun = (double)gold.MinigameCoins / gold.RunLog.Count;

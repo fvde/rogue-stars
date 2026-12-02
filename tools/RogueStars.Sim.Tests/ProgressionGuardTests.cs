@@ -49,13 +49,17 @@ public class ProgressionGuardTests
 
     [Theory]
     [InlineData("Campaign", 10)]
-    [InlineData("Worm", 10)]
+    // 10 → 12 (owner playtest 2026-12-02: mini-games pay coins only, no skill rolls): runs are a little weaker, Active F2P
+    // seeds 1–6 worm gaps 6/7/5/5/5/6 → 11/10/11/8/8/5 days, main level at day 60 62.5 → 59 on average.
+    [InlineData("Worm", 12)]
     // parts v2: 7 → 10. Parts no longer merge: an upgrade is a better part from a pull or a boss first clear, a Mythic ladder step, a
     // Forge unlock or an awakening; Active F2P seed 1 waits up to 9 days between two in its first 60 days.
     // 10 → 14 (Advancement Plates and the Plate Foundry removed, 2026-11-27): the bot's city and Burrow rolls shift and seed 1 now
     // waits 13 days. Pull luck, not a wall: Active F2P seeds 1–6 were 9 / 9 / 8 / 8 / 10 / 17 before, 13 / 14 / 8 / 7 / 8 / 19
     // after (Active Whale 9 / 10 / 5 / 8 / 9 / 7 → 7 / 10 / 6 / 6 / 7 / 11); nothing parts-related changed.
-    [InlineData("Parts", 14)]
+    // 14 → 25 (same change): seed 1 only is noisy for parts. Seeds 1–6 before / after, Active F2P 11/25/8/43/31/27 → 14/15/26/39/21/16,
+    // Active Whale 9/25/30/7/17/31 → 24/20/34/32/26/32 (whale main level at day 60 unchanged, ~86). Pull luck, not a new wall.
+    [InlineData("Parts", 25)]
     [InlineData("PartLevels", 20)] // 9 before the plateau fix; see progression-report.md "Plateau fix"
     [InlineData("Heroes", 25)]
     // 21 → 24 (playtest 0.1.308): two minibosses per run (was ~3–4 Mythic choices) and 3-offer shops make runs a little

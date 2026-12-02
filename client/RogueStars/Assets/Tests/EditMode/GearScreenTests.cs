@@ -198,11 +198,12 @@ namespace RogueStars.Client.Tests
             Assert.That(Child(_f.App.ModalLayer, "Modal:PartDetail"), Is.Not.Null, "the sheet reopens on the new level");
             Assert.That(Child(_f.App.ModalLayer, "LevelText").GetComponent<TMP_Text>().text, Does.Contain("Lv 2"));
 
-            // without Ore: disabled; the Ore button explains Ore
+            // without Ore: the grey Level up explains where Ore comes from
             SpendAllOre();
             worm.Detail(uid);
-            Assert.That(Named(_f.App.ModalLayer, "PartLevelUp").interactable, Is.False);
-            Named(_f.App.ModalLayer, "OreInfo").onClick.Invoke();
+            long lv = S.Parts.Items[uid].Level;
+            Named(_f.App.ModalLayer, "PartLevelUp").onClick.Invoke();
+            Assert.That(S.Parts.Items[uid].Level, Is.EqualTo(lv), "no level without Ore");
             Assert.That(Child(_f.App.ModalLayer, "Modal:Currency:" + Currencies.Ore), Is.Not.Null);
         }
 

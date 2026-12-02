@@ -123,6 +123,27 @@ namespace RogueStars.Client.Tests
             Assert.That(texts, Does.Not.Contain("Elite beaten!"));
         }
 
+        /// <summary>Owner playtest 2026-12-02: died, revived, died again → stuck on the battle screen. The second defeat opens the give-up sheet.</summary>
+        [Test]
+        public void SecondDefeat_AfterTheRevive_OpensTheGiveUpSheet()
+        {
+            var screen = EventOnScreen("training_dummy", run => run.WormHp = 1);
+            Choose(screen, "training_dummy", "Spar with an elite");
+            Assert.That(S.Run.Active.Phase, Is.EqualTo(RunPhase.Defeated));
+            S.Wallet.Add(Currencies.Diamonds, 10_000);
+            S.Run.Active.WormMaxHp = 1; // the retry is lost too
+            Assert.That(_f.Service.ExecuteNow(new RunRevive { Method = ReviveMethod.Diamonds }).Ok, Is.True);
+            while (_f.App.Router.Current is BattlePlaybackScreen bp) { bp.PlayAll(); _f.App.Router.Pop(); }
+            screen.Rebuild();
+            Assert.That(S.Run.Active.Phase, Is.EqualTo(RunPhase.Defeated));
+            Assert.That(S.Run.Active.ReviveUsed, Is.True);
+            var sheet = FindNamed(_f.App.ModalLayer, "Modal:Defeated!");
+            Assert.That(sheet, Is.Not.Null, "the give-up sheet");
+            Assert.That(sheet.gameObject.activeInHierarchy, Is.True);
+            Assert.That(FindNamed(sheet, "Button:Give up"), Is.Not.Null);
+            Assert.That(Texts(sheet), Does.Contain("Your revive for this run is used."));
+        }
+
         [Test]
         public void FullHp_RestAndTonic_SayHpAlreadyFull()
         {

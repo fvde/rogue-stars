@@ -14,9 +14,8 @@ namespace RogueStars.Sim
         public const double MinigameSec = 28;
         /// <summary>Mini-games played per tier (index = tier).</summary>
         public readonly int[] MinigameTiers = new int[4];
-        /// <summary>Run coins paid by mini-games (money rewards and Miss consolations) and skill rolls opened.</summary>
+        /// <summary>Run coins paid by mini-games (by medal; a Miss pays a token).</summary>
         public long MinigameCoins;
-        public int MinigameSkillRolls;
 
         private Rng _minigameRng;
 
@@ -36,15 +35,10 @@ namespace RogueStars.Sim
             if (!start.Ok) return start;
             var tier = DrawMinigameTier();
             long coins = S.Run.Active.Coins;
-            var reward = S.Run.Active.Minigame.Reward;
             var fin = Exec(new RunMinigameFinish { Tier = tier });
             if (!fin.Ok) return fin;
             MinigameTiers[(int)tier]++;
-            if (S.Run.Active != null)
-            {
-                if (S.Run.Active.Phase == RunPhase.Draft && reward == MinigameReward.SkillRoll) MinigameSkillRolls++;
-                else MinigameCoins += System.Math.Max(0, S.Run.Active.Coins - coins);
-            }
+            if (S.Run.Active != null) MinigameCoins += System.Math.Max(0, S.Run.Active.Coins - coins);
             fin.Events.InsertRange(0, start.Events);
             return fin;
         }
