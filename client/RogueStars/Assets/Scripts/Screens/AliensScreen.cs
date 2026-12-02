@@ -39,7 +39,6 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>The collection / summon chips sit at the bottom (kit chip tabs in the footer).</summary>
-        public override float FooterHeight => 124;
 
         private bool CanSummon => Features.IsUnlocked(State, Content, GachaSystem.FeatureFor(GachaType.Alien));
 
@@ -50,17 +49,19 @@ namespace RogueStars.Client.Screens
         public string OpenAlien { get; private set; }
         private UiModal _sheet;
 
+        private RectTransform _rail;
+        private bool _railShop;
+
         protected override void Build(RectTransform body)
         {
-            if (Footer != null)
+            // Collection / Shop as the side rail (owner playtest 2026-12-02); Shop opens the Shop's Aliens pulls
+            bool canSummon = CanSummon;
+            if (_rail == null || _railShop != canSummon)
             {
-                bool canSummon = CanSummon;
-                Part(Footer, "chips", K(canSummon), f =>
-                {
-                    var chips = new List<string> { "Collection" };
-                    if (canSummon) chips.Add("Shop");
-                    Kit.TabChips(f, chips, 0, i => { if (i == 1) App.Router.Push(new ShopScreen(GachaType.Alien)); }, 84); // the Shop's Aliens pulls
-                });
+                _railShop = canSummon;
+                var tabs = new List<SideTabs.Tab> { new SideTabs.Tab("collection", "Collection", SideTabs.Icon("icon_aliens", "alien")) };
+                if (canSummon) tabs.Add(new SideTabs.Tab("shop", "Shop", SideTabs.Icon("icon_shop_portal", "portal")));
+                _rail = SideTabs.Build(BodyFrame, body, tabs, "collection", id => { if (id == "shop") App.Router.Push(new ShopScreen(GachaType.Alien)); }, _rail);
             }
             int slots = CitySystem.SquadSlots(State, Content);
             var aliens = Sorted();

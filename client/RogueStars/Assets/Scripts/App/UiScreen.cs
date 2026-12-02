@@ -59,7 +59,7 @@ namespace RogueStars.Client.App
         /// <summary>The pills row of a <see cref="KitHeader"/> bar (the app's resource bar builds its currency pills there).</summary>
         private RectTransform _kitPills;
         /// <summary>Show the back button (false for the root hub).</summary>
-        public virtual bool ShowBack => true;
+        public virtual bool ShowBack => false; // owner playtest 2026-12-02: no back buttons, the title stays and the nav is always there
         /// <summary>Rebuild automatically on every state change (false for screens with text input).</summary>
         public virtual bool AutoRebuild => true;
         /// <summary>
@@ -89,6 +89,8 @@ namespace RogueStars.Client.App
         protected RectTransform Footer { get; private set; }
         /// <summary>The scroll viewport of the body (tests: layout checks).</summary>
         public RectTransform BodyFrame { get; private set; }
+        /// <summary>The scroll content the screen builds into (the side rails keep it clear).</summary>
+        protected RectTransform Body => _body;
 
         protected GameSession Session => App.Session;
         protected GameState State => App.Session.State;
@@ -258,6 +260,14 @@ namespace RogueStars.Client.App
         /// </summary>
         protected virtual string ActiveMainTab => null;
 
+        /// <summary>
+        /// The nav along the bottom on every screen (owner playtest 2026-12-02: no back buttons, the 5 main tabs always there):
+        /// the screen's own tab, else the tab the player came from; fullscreen screens (the run, battles, stories) have none.
+        /// </summary>
+        public virtual bool ShowsNav => !CoversResourceBar;
+
+        private string NavTab => ActiveMainTab ?? (ShowsNav ? App.LastMainTab ?? "planet" : null);
+
         private RectTransform _mainTabs;
         private KitDesignFit _navFit;
         private string _mainTabsKey;
@@ -295,7 +305,8 @@ namespace RogueStars.Client.App
         private void BuildMainTabs()
         {
             ApplyChrome();
-            if (ActiveMainTab == null || HidesChrome || App.Session.State == null)
+            string activeTab = NavTab;
+            if (activeTab == null || HidesChrome || App.Session.State == null)
             {
                 if (_mainTabs != null) Ui.DestroyGo(_mainTabs.gameObject);
                 _mainTabs = null; _mainTabsKey = null; _navFit = null;
@@ -304,7 +315,8 @@ namespace RogueStars.Client.App
             }
             var entries = HubLayout.Tabs(State, Content);
             var badges = new List<bool>();
-            var key = new System.Text.StringBuilder(ActiveMainTab);
+            if (ActiveMainTab != null) App.LastMainTab = ActiveMainTab;
+            var key = new System.Text.StringBuilder(activeTab);
             foreach (var e in entries)
             {
                 bool badge = HubLayout.TabBadge(State, Content, Now, e.Id);
@@ -320,7 +332,7 @@ namespace RogueStars.Client.App
                 var entry = entries[i];
                 tabs.Add(new KitTab
                 {
-                    Id = entry.Id, Label = entry.Label, Badge = badges[i], Active = entry.Id == ActiveMainTab, Locked = entry.Locked,
+                    Id = entry.Id, Label = entry.Label, Badge = badges[i], Active = entry.Id == activeTab, Locked = entry.Locked,
                     Icon = HubLayout.TabIcon(entry),
                     OnClick = () =>
                     {

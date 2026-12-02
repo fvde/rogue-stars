@@ -65,17 +65,14 @@ namespace RogueStars.Client.Tests
             _f.App.Router.Push(screen);
             _f.App.Bar.Build();
             Assert.That(screen.CoversResourceBar, Is.True, "the kit bar replaces the app bar");
-            var back = Find(screen.Root, "BackButton");
-            Assert.That(back, Is.Not.Null);
-            Assert.That(back.GetComponent<RSButtonState>().view.skin, Is.SameAs(RSControls.Theme.Skin(RSColor.Blue, RSShape.Round)), "rollout A: the modular round back button");
-            Assert.That(back.GetComponent<RSButtonState>().symbol.sprite, Is.SameAs(KitArt.Get("icon_back")), "the owner's back arrow (2026-11-30 icon set)");
+            Assert.That(Find(screen.Root, "BackButton"), Is.Null, "no back buttons (owner playtest 2026-12-02): the nav stays");
             Assert.That(Find(screen.Root, "Title").GetComponent<TMP_Text>().text, Is.EqualTo("Laboratory"));
             Assert.That(Find(screen.Root, "HelpButton"), Is.Null, "no \"?\" tutorials (owner, 2026-12-01)");
             Assert.That(Find(screen.Root, "ChipBg:" + Currencies.Stamina), Is.Not.Null, "the currency pills live in the screen's bar");
             Assert.That(Find(screen.Root, "ProfileChip"), Is.Null, "no profile on a secondary screen");
             Assert.That(SpriteOf(Find(screen.Root, "Bar")), Is.EqualTo(KitArt.Get("topbar")));
-            back.GetComponent<Button>().onClick.Invoke();
-            Assert.That(_f.App.Router.Current, Is.Not.SameAs(screen), "back pops the screen");
+            Assert.That(_f.App.Router.Pop(), Is.True, "the system back still pops the screen");
+            Assert.That(_f.App.Router.Current, Is.Not.SameAs(screen));
         }
 
         [Test]

@@ -245,8 +245,10 @@ namespace RogueStars.Client.Screens
             var nose = flip ? new Vector2(-m.Nose.x, m.Nose.y) : m.Nose;
             float turn = Vector2.SignedAngle(new Vector2(nose.x, -nose.y), new Vector2(dir.x, -dir.y));
             if (!m.Rotate) turn = Mathf.Clamp(turn, -25, 25);
+            // the mirror (scale) applies before the rotation: the mirrored nose turns by the same angle (owner playtest
+            // 2026-12-02: negating it tilted every left-to-right meteor and ship the wrong way)
             m.Rt.localScale = new Vector3(flip ? -1 : 1, 1, 1);
-            m.Rt.localRotation = Quaternion.Euler(0, 0, flip ? -turn : turn);
+            m.Rt.localRotation = Quaternion.Euler(0, 0, turn);
             // engines off while landed (the trail stops emitting at the end of a leg)
             if (m.Engine != null && m.T >= 1 && m.Engine.isEmitting) m.Engine.Stop(true, ParticleSystemStopBehavior.StopEmitting);
         }

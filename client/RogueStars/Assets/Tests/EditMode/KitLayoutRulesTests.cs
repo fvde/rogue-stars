@@ -168,10 +168,12 @@ namespace RogueStars.Client.Tests
                 var b = (RectTransform)slice.Root.Find(bar);
                 AssertInSlot(b.Find(icon).GetComponent<Image>(), b, sh, "run " + icon);
             }
-            var pill = KitV2.CurrencyPill(Host, 0, 0, 210, KitV2.CurrencyIcon(Currencies.Diamonds), "1610", null, "Pill");
-            AssertInSlot(pill.Find("Icon").GetComponent<Image>(), pill, 69, "currency pill");
-            var stamina = KitV2.CurrencyPill(Host, 0, 100, 235, KitV2.CurrencyIcon(Currencies.Stamina), "60", null, "Stamina");
-            AssertInSlot(stamina.Find("Icon").GetComponent<Image>(), stamina, 69, "stamina pill");
+            // the currency pill (owner playtest 2026-12-02): a bigger icon than the bar slot, centred on the left end cap, square
+            var pill = KitV2.CurrencyPill(Host, 0, 0, KitV2.GridPillWidth, KitV2.CurrencyIcon(Currencies.Diamonds), "1610", null, "Pill");
+            var pi = pill.Find("Icon").GetComponent<RectTransform>();
+            Assert.That(pi.anchoredPosition.x, Is.EqualTo(KitV2.GridPillHeight / 2).Within(4f), "currency pill: on the left end cap");
+            Assert.That(pi.sizeDelta.x, Is.EqualTo(pi.sizeDelta.y).And.GreaterThan(KitV2.GridPillHeight), "currency pill: a big square icon");
+            Assert.That(pill.Find("Plus"), Is.Null, "no +: the whole pill is the button");
         }
 
         [Test]
@@ -377,7 +379,7 @@ namespace RogueStars.Client.Tests
                     Assert.That(b.width, Is.EqualTo(KitV2.BannerWidth).Within(0.01f), what);
                     Assert.That(b.height, Is.EqualTo(KitV2.BannerHeight).Within(0.01f), what);
                     var pieces = banner.Cast<Transform>().Select(t => (RectTransform)t).Where(t => t.name != "Bg").ToList();
-                    Assert.That(pieces.Count, Is.GreaterThanOrEqualTo(2), what);
+                    Assert.That(pieces.Count, Is.GreaterThanOrEqualTo(style == KitV2.UnlockBanner.Pill ? 1 : 2), what); // the pill: just its line (owner 2026-12-02)
                     foreach (var p in banner.GetComponentsInChildren<RectTransform>(true).Where(t => t != banner))
                         Assert.That(Inside(World(p), b), Is.True, what + ": " + p.name + " stays inside the banner");
                     for (int i = 0; i < pieces.Count; i++)
@@ -391,7 +393,7 @@ namespace RogueStars.Client.Tests
                     Assert.That(texts.Any(t => t.Contains(".")), Is.False, what + ": round numbers");
                     if (style == KitV2.UnlockBanner.Tile) Assert.That(texts, Does.Contain("Arena"), what + ": C names the feature");
                     else Assert.That(texts.Any(t => t.Contains("Arena")), Is.False, what + ": A and B keep the surprise");
-                    if (style != KitV2.UnlockBanner.Band)
+                    if (style == KitV2.UnlockBanner.Tile) // the pill is just its line now (owner 2026-12-02), the band has no icon
                         Assert.That(banner.GetComponentsInChildren<RectTransform>(true).Any(t => t.name == "Lock"), Is.True, what + ": the locked feature's icon carries the lock");
                     Object.DestroyImmediate(banner.gameObject);
                 }

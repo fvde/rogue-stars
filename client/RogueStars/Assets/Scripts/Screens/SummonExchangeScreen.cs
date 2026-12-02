@@ -35,7 +35,6 @@ namespace RogueStars.Client.Screens
             var head = Ui.Row(body, 90, 16, null, 0, "Head");
             head.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
             head.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
-            KitV2.BackButton(head, OnBack);
             var t = Kit.Title(head, "Exchange", 48, Color.white, TextAnchor.MiddleLeft, "Title");
             Ui.Size(t, -1, 90, 1);
             Note(body, Fmt.CurrencyName(def.TokenCurrency, Content) + " come with Rare (10), Epic (20) and Legendary (100) pulls and are kept between events. Limits reset with every event.").name = "TokenRule";

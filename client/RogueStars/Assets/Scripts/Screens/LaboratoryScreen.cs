@@ -202,7 +202,6 @@ namespace RogueStars.Client.Screens
 
         /// <summary>No top header: the graph owns the screen; the bottom bar has the back button and the two mode chips.</summary>
         public override float HeaderHeight => 0;
-        public override float FooterHeight => 136;
 
         /// <summary>G1 T35: a collected research pops its node in the tree.</summary>
         public override bool OnFeedback(GameEvent e)
@@ -243,18 +242,20 @@ namespace RogueStars.Client.Screens
             if (_pendingDone != null) { var id = _pendingDone; _pendingDone = null; PlayResearchDone(id); }
         }
 
-        /// <summary>Bottom bar: the back button and the two mode chips (the tree, the status page).</summary>
+        private RectTransform _rail;
+        private int _railMode = -1;
+
+        /// <summary>The two modes (the tree, the status page) as the side rail (owner playtest 2026-12-02: no back button, tabs in the rail).</summary>
         private void BuildBottomBar()
         {
-            if (Footer == null) return;
-            Part(Footer, "bar", K(_mode), f =>
+            if (_rail != null && _railMode == _mode) return;
+            _railMode = _mode;
+            var tabs = new List<SideTabs.Tab>
             {
-                var row = Ui.Row(f, 96, 14, null, 0, "BottomBar");
-                var back = Kit.BackButton(row, BackLabel, OnBack);
-                Ui.Size(back, 96, 96, 0, 0);
-                var chips = Kit.TabChips(row, new[] { "Tree", "Status" }, _mode, i => { _mode = i; Refresh(); }, 84);
-                Ui.Size(chips.Buttons[0].transform.parent, -1, 84, 1);
-            });
+                new SideTabs.Tab("0", "Tree", SideTabs.Icon("icon_laboratory", "skills")),
+                new SideTabs.Tab("1", "Status", SideTabs.Icon("icon_lab_status", "info")),
+            };
+            _rail = SideTabs.Build(BodyFrame, Body, tabs, _mode.ToString(), id => { _mode = int.Parse(id); Refresh(); }, _rail);
         }
 
         /// <summary>Pans the tree to a branch's lane ("offense", "defense" …; tests and deep links).</summary>

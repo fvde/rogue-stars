@@ -18,10 +18,9 @@ namespace RogueStars.Client.Screens
 
         private static readonly string[] RibbonTitles = { "Daily Quests", "Weekly Quests", "Achievements", "Daily Login", "New Player" };
 
-        public override string Title => "Daily Quests";
-
-        /// <summary>The tab chips sit at the bottom (kit chip tabs in the footer, a "!" dot where something can be claimed).</summary>
-        public override float FooterHeight => 124;
+        public override string Title => RibbonTitles[_tab]; // the open tab's name ("Daily Quests", "Weekly Quests" …)
+        protected override string ActiveMainTab => null; // the nav stays (the tab the player came from)
+        private RectTransform _rail;
 
         private bool AnyClaimable(QuestKind kind)
         {
@@ -31,15 +30,17 @@ namespace RogueStars.Client.Screens
 
         protected override void Build(RectTransform body)
         {
-            if (Footer != null)
+            // the tabs as the side rail (owner playtest 2026-12-02), a red "!" where something can be claimed
+            var icons = new[] { SideTabs.Icon("icon_quests", "chest"), SideTabs.Icon("icon_quests_weekly", "clock"), SideTabs.Icon("icon_achievements", "trophy"),
+                SideTabs.Icon("icon_login", "gift"), SideTabs.Icon("icon_newbie", "rocket") };
+            var dots = new[]
             {
-                var dots = new List<bool>
-                {
-                    AnyClaimable(QuestKind.Daily), AnyClaimable(QuestKind.Weekly), AnyClaimable(QuestKind.Achievement),
-                    QuestSystem.CanClaimLogin(State, Content, Now), QuestSystem.NewPlayerEventOpen(State, Content, Now) && AnyClaimable(QuestKind.NewPlayer),
-                };
-                Kit.TabChips(Footer, Tabs, _tab, i => { _tab = i; Rebuild(); }, 84, dots);
-            }
+                AnyClaimable(QuestKind.Daily), AnyClaimable(QuestKind.Weekly), AnyClaimable(QuestKind.Achievement),
+                QuestSystem.CanClaimLogin(State, Content, Now), QuestSystem.NewPlayerEventOpen(State, Content, Now) && AnyClaimable(QuestKind.NewPlayer),
+            };
+            var tabs = new List<SideTabs.Tab>();
+            for (int i = 0; i < Tabs.Length; i++) tabs.Add(new SideTabs.Tab(i.ToString(), Tabs[i], icons[i], dots[i]));
+            _rail = SideTabs.Build(BodyFrame, body, tabs, _tab.ToString(), id => { _tab = int.Parse(id); Rebuild(); }, _rail);
             // mockup 5: the tab's title on 01 banner_chapter
             KitMeta.TitleBanner(body, Kit3Art.Banners + "banner_chapter", RibbonTitles[_tab], 760, "TitleBanner", 50);
             Kit.Button(body, "Claim all completed", () => Run(new QuestClaimAll()), KitButtonColor.Positive);

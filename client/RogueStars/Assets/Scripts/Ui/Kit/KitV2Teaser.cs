@@ -87,13 +87,8 @@ namespace RogueStars.Client.UiKit
             const float w = 560, h = 100, x = (BannerWidth - w) / 2, y = (BannerHeight - h) / 2;
             var bg = Box(holder, "hud_pill", x, y, w, h, Ink, h / 2, 5.3f, Ink, null, "Bg");
             bg.color = new Color(bg.color.r, bg.color.g, bg.color.b, 0.92f);
-            const float disc = 84, dx = x + 8, dy = y + (h - disc) / 2;
-            var button = Circle(holder, "round_button", dx, dy, disc, BarFill, (Ink, 4f));
-            button.name = "Disc";
-            var icon = NavIcon(button.rectTransform, info.Icon, disc / 2, disc / 2, disc * 0.8f);
-            LockedIcon(button.rectTransform, icon);
-            icon.color = BannerSilhouette;
-            float tx = dx + disc + 14, tw = x + w - 28 - tx;
+            // just the line (owner playtest 2026-12-02: no icon, nothing else)
+            float tx = x + 28, tw = w - 56;
             var t = Text(holder, BannerLine(UnlockBanner.Pill, info.LevelsToGo, info.Level), tx, y + 14, tw, h - 28, 40, Color.white, TextAnchor.MiddleCenter, "TeaserText");
             KitFit.On(t, 24);
         }

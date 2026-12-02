@@ -19,6 +19,7 @@ namespace RogueStars.Client.Screens
     public sealed class ArenaScreen : UiScreen
     {
         private int _tab;
+        private RectTransform _rail;
         private List<ArenaOpponent> _opponents;
         private ArenaLeaderboard _board;
         private string _error;
@@ -58,7 +59,14 @@ namespace RogueStars.Client.Screens
                 Theme.CurrencyColor(Currencies.ArenaMedals));
             if (Debug.isDebugBuild && !Session.IsOnline) Note(outer, "Offline: fighting local bots (power comparison placeholder).").name = "DevHint"; // G7: dev builds only
 
-            Ui.TabBar(body, new[] { "Opponents", "Leaderboard", "Medal shop" }, _tab, i => { _tab = i; Rebuild(); });
+            // the tabs as the side rail (owner playtest 2026-12-02)
+            var tabs = new List<SideTabs.Tab>
+            {
+                new SideTabs.Tab("0", "Fight", SideTabs.Icon("icon_arena", "attack")),
+                new SideTabs.Tab("1", "Ranking", SideTabs.Icon("icon_leaderboard", "leaderboard")),
+                new SideTabs.Tab("2", "Medals", SideTabs.Icon("icon_arena_medals", "shop")),
+            };
+            _rail = SideTabs.Build(BodyFrame, body, tabs, _tab.ToString(), id => { _tab = int.Parse(id); Rebuild(); }, _rail);
             if (_tab == 2) { MedalShop(body); return; }
             if (_error != null) Ui.Label(body, Fmt.Humanize(_error), Theme.FontSmall, Theme.Bad);
             if (_tab == 0) Opponents(body); else Board(body);

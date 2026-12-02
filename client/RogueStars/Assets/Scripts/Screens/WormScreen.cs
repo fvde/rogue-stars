@@ -80,11 +80,11 @@ namespace RogueStars.Client.Screens
             Ui.Clear(top);
             KitV2.Box(top, "topbar", 0, 0, 1080, TopBarDesign, KitV2.Navy, 1, 0, null, null, "Bar");
             KitV2.Box(top, "topbar_edge", 0, TopBarDesign - 8, 1080, 8, KitV2.Ink, 1, 0, null, null, "Edge");
-            float[] x = { 377, 616, 852 }, w = { 219, 214, 207 };
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < cur.Length; i++)
             {
                 string c = cur[i];
-                KitV2.CurrencyPill(top, x[i], (TopBarDesign - 69) / 2, w[i], KitV2.CurrencyIcon(c), Fmt.Num(State.Wallet.Get(c)), () => App.Bar.ShowCurrency(c), "Currency:" + c);
+                var at = KitV2.PillAt(i, cur.Length, 1059, (TopBarDesign - KitV2.GridPillHeight) / 2);
+                KitV2.CurrencyPill(top, at.x, at.y, KitV2.GridPillWidth, KitV2.GridPillHeight, KitV2.CurrencyIcon(c), Fmt.Num(State.Wallet.Get(c)), () => App.Bar.ShowCurrency(c), "Currency:" + c, false);
             }
         }
 

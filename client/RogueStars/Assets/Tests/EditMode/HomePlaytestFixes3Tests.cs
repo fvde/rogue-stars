@@ -63,7 +63,7 @@ namespace RogueStars.Client.Tests
             _f.App.Bar.Rebuild();
             var timer = _f.Canvas.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(t => t.name == "Timer:" + Currencies.Stamina);
             Assert.That(timer, Is.Not.Null);
-            Assert.That(timer.transform.parent.name, Is.EqualTo("Cell:" + Currencies.Stamina), "in the stamina cell, below the pill");
+            Assert.That(timer.transform.parent.name, Is.EqualTo("ChipBg:" + Currencies.Stamina), "inside the stamina pill, under its number (owner 2026-12-02)");
             Assert.That(_f.Canvas.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "Chip:" + Currencies.Stamina).text, Does.Not.Contain("m"), "the pill is just the number");
         }
 

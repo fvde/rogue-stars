@@ -151,7 +151,7 @@ namespace RogueStars.Client.Tests
             var root = _f.App.Router.Current.Root;
             Assert.That(Named(root, "LeagueRank").Single().GetComponent<Image>().sprite, Is.Not.Null);
             Assert.That(Named(root, "LeagueBanner"), Has.Count.EqualTo(1));
-            _f.App.Root.GetComponentsInChildren<Button>(true).First(b => b.GetComponentInChildren<TMPro.TMP_Text>()?.text == "Leaderboard").onClick.Invoke();
+            _f.App.Root.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "SideTab:1").GetComponent<Button>().onClick.Invoke(); // the Ranking side tab
             root = _f.App.Router.Current.Root;
             var first = Named(root, "Rank:1").SingleOrDefault();
             if (first == null) Assert.Inconclusive("no leaderboard offline");

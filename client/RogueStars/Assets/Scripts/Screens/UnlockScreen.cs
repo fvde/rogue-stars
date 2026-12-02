@@ -31,6 +31,7 @@ namespace RogueStars.Client.Screens
         public override string Title => "New unlock";
         public override float HeaderHeight => 0;
         public override bool ShowBack => false;
+        public override bool ShowsNav => false; // the unlock moment takes the whole screen
         /// <summary>The moment's one button.</summary>
         public Button Action { get; private set; }
 

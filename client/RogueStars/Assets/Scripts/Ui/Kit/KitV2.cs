@@ -318,36 +318,48 @@ namespace RogueStars.Client.UiKit
         }
 
         /// <summary>The navy pill of a currency in the top bar: icon, amount, the green "+" (tap = <paramref name="onPlus"/>).</summary>
-        public static RectTransform CurrencyPill(Transform parent, float x, float y, float w, Sprite icon, string amount, Action onPlus, string name)
+        public static RectTransform CurrencyPill(Transform parent, float x, float y, float w, Sprite icon, string amount, Action onPlus, string name) =>
+            CurrencyPill(parent, x, y, w, GridPillHeight, icon, amount, onPlus, name, false);
+
+        /// <summary>A currency pill's height (board px) and the grid it sits in: up to 6, two rows of 3.</summary>
+        public const float GridPillHeight = 78, GridPillWidth = 214, GridPillGap = 10;
+
+        /// <summary>
+        /// The currency pill (owner playtest 2026-12-02): the navy pill, a big icon on its left end, the amount large; no "+": the
+        /// whole pill does what the "+" did (<paramref name="onTap"/>). With <paramref name="timer"/> the amount sits higher and a
+        /// small "Timer" line (a regen countdown, filled by the caller) under it.
+        /// </summary>
+        public static RectTransform CurrencyPill(Transform parent, float x, float y, float w, float h, Sprite icon, string amount, Action onTap, string name, bool timer)
         {
-            var pill = Box(parent, "currency_pill", x, y, w, 69, Ink, 34.7f, 0, null, null, name).rectTransform;
-            BarIcon(pill, icon, "Icon", 69);
-            float tx = BarTextLeft(69);
-            var t = Text(pill, amount, tx, 14, w - tx - 64, 40, 34.7f, Color.white, TextAnchor.MiddleCenter, "Amount");
+            var pill = Box(parent, "currency_pill", x, y, w, h, Ink, h / 2, 0, null, null, name).rectTransform;
+            // the icon a little bigger than the pill, centred on its left cap
+            var ir = Ui.Rect(pill, "Icon");
+            ir.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            ir.anchorMin = ir.anchorMax = new Vector2(0, 0.5f); ir.pivot = new Vector2(0.5f, 0.5f);
+            ir.anchoredPosition = new Vector2(h / 2, 0); ir.sizeDelta = new Vector2(h * 1.08f, h * 1.08f);
+            var img = ir.gameObject.AddComponent<Image>();
+            img.sprite = icon != null && !KitArt.IsBarIcon(icon) ? KitArt.Opaque(icon) : icon; img.preserveAspect = true; img.raycastTarget = false;
+            float tx = h * 1.02f, tw = w - tx - h * 0.22f;
+            var t = Text(pill, amount, tx, timer ? h * 0.06f : h * 0.12f, tw, timer ? h * 0.58f : h * 0.76f, h * 0.56f, Color.white, TextAnchor.MiddleCenter, "Amount");
             KitFit.On(t, 20);
-            if (!RSControls.Available && KitArt.Get("plus_button") != null && !Kit3Art.IsV3(KitArt.Get("plus_button")))
+            if (timer)
             {
-                // the kit's plus is cut out of the green square: a white backing under it makes it the board's white "+"
-                var back = Place(pill, "PlusBack", w - 62 + 10, 8 + 8, 33, 33).gameObject.AddComponent<Image>();
-                back.color = Color.white; back.raycastTarget = false;
+                var tt = Text(pill, "", tx, h * 0.62f, tw, h * 0.32f, h * 0.27f, new Color32(0xC9, 0xCF, 0xF5, 255), TextAnchor.MiddleCenter, "Timer", false);
+                KitFit.On(tt, 12);
             }
-            RectTransform plus;
-            if (RSControls.Available)
-            {
-                // rollout A: the green modular round face with the plus symbol (the tap is the whole pill)
-                var pi = Place(pill, "Plus", w - 62, 8, 53, 53).gameObject.AddComponent<Image>();
-                pi.raycastTarget = false;
-                RSControls.Face(pi, RSColor.Green, RSShape.Round);
-                plus = pi.rectTransform;
-                Icon(plus, RSControls.Theme.Symbol("plus"), 53 * 0.2f, 53 * 0.2f, 53 * 0.6f, 53 * 0.6f, "PlusSymbol");
-            }
-            else
-            {
-                plus = Box(pill, "plus_button", w - 62, 8, 53, 53, Plus, 13.3f, 5.3f, Ink, null, "Plus").rectTransform;
-                if (KitArt.Get("plus_button") == null) Text(plus, "+", 0, -2, 53, 53, 40, Color.white, TextAnchor.MiddleCenter, "PlusText", false);
-            }
-            Tap(pill, onPlus);
+            Tap(pill, onTap);
             return pill;
+        }
+
+        /// <summary>
+        /// Where pill <paramref name="i"/> of <paramref name="n"/> goes (board px, top-left): rows of 3 under each other from
+        /// <paramref name="top"/>, each row right-aligned to <paramref name="right"/>.
+        /// </summary>
+        public static Vector2 PillAt(int i, int n, float right, float top)
+        {
+            int row = i / 3, inRow = Math.Min(3, n - row * 3), col = i % 3;
+            float start = right - inRow * GridPillWidth - (inRow - 1) * GridPillGap;
+            return new Vector2(start + col * (GridPillWidth + GridPillGap), top + row * (GridPillHeight + GridPillGap));
         }
 
         /// <summary>A glossy small button (By Rarity blue, the inventory's yellow action) with outlined white text.</summary>

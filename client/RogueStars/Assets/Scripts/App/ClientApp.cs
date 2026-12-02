@@ -35,6 +35,8 @@ namespace RogueStars.Client.App
         /// <summary>Tutorial coach marks (CoachMarks): above the modals and the feedback layer, never blocking input.</summary>
         public RectTransform CoachLayer { get; private set; }
         public ResourceBar Bar { get; private set; }
+        /// <summary>The main tab last shown (screens without their own tab raise it in the nav).</summary>
+        public string LastMainTab { get; set; } = "planet";
         /// <summary>Pressed / busy look of buttons (UiPress, on the canvas root).</summary>
         public UiPress Press { get; private set; }
         public ClientSettings Settings { get; private set; }
@@ -91,6 +93,16 @@ namespace RogueStars.Client.App
 
             var container = Ui.Stretch(Ui.Rect(safe, "Screens"), 0, TopBarHeight, 0, 0);
             app.Router = new ScreenRouter(app, container);
+            // the bar follows a screen switch at once (owner playtest 2026-12-02: a flash on every tab change, the bar missing
+            // for up to the 0.5 s of its periodic tick); the screen's layout settles in the same frame
+            app.Router.Changed += _ =>
+            {
+                Guard(() => app.Bar.Tick());
+                if (!Application.isPlaying) return;
+                // twice: the first pass sizes the bars (their fits move the body frame), the second lays the body out in it
+                Canvas.ForceUpdateCanvases();
+                Canvas.ForceUpdateCanvases();
+            };
             app.ModalLayer = Ui.Stretch(Ui.Rect(safe, "Modals"));
             var feedbackLayer = Ui.Stretch(Ui.Rect(safe, "FeedbackLayer"));
             app.Feedback = new GameFeedback(app, feedbackLayer);
@@ -368,44 +380,50 @@ namespace RogueStars.Client.App
             if (s.State == null) return;
             // G2: up to four currency chips relevant to the screen (icon + number), zero balances hidden, then the wallet.
             var shownIds = ChipsFor(s.State, s.Content, _builtFor);
-            var row = Ui.Row(bar, 140, 6, null, 0, "Currencies");
-            var rl = row.GetComponent<HorizontalLayoutGroup>();
-            rl.childAlignment = TextAnchor.MiddleRight; rl.childForceExpandWidth = false; rl.childForceExpandHeight = false;
-            Ui.Size(row, -1, 140, 1);
-            // the home's currency pills (owner, 2026-12-01: every page shares the home's controls, only the currencies differ):
-            // icon, number, green "+" (stamina refills, the others explain the currency), the regen timer under a timed one
+            // the pills (owner playtest 2026-12-02): up to 6, two rows of 3, right-aligned; a tap does what the "+" did
             if (shownIds.Count > MaxKitChips) shownIds.RemoveRange(MaxKitChips, shownIds.Count - MaxKitChips);
-            foreach (var cid in shownIds)
-            {
-                string id = cid;
-                float w = KitPillWidth(s.Content, id);
-                var cell = Ui.Rect(row, "Cell:" + id);
-                Ui.Size(cell, w, 69 + 34, 0);
-                Action plus = id == Currencies.Stamina ? (Action)(() => StaminaModal.Show(_app.Router.Current, _app)) : () => ShowCurrency(id);
-                var pill = KitV2.CurrencyPill(cell, 0, 0, w, KitCurrencyIcon(id), ChipText(id), plus, "ChipBg:" + id);
-                var amount = pill.Find("Amount").GetComponent<TMP_Text>();
-                amount.name = "Chip:" + id;
-                _live.Add(new KeyValuePair<TMP_Text, Func<string>>(amount, () => ChipText(id)));
-                if (s.Content.Regen(id) != null)
-                {
-                    var timer = KitV2.Text(cell, "", 0, 71, w, 32, 26.7f, new Color32(0xC9, 0xCF, 0xF5, 255), TextAnchor.MiddleCenter, "Timer:" + id);
-                    _live.Add(new KeyValuePair<TMP_Text, Func<string>>(timer, () => RegenTimer(id)));
-                }
-            }
-            // the profile takes what the pills leave (as on the home: the name shrinks, never the pills; owner 2026-12-01: the
-            // last pill was cut off on screens narrower than the 1080 design): the pills keep their width, the profile gives way
-            float pillsW = 0;
-            foreach (var cid in shownIds) pillsW += KitPillWidth(s.Content, cid) + 6;
-            // the pills keep exactly their width; the profile takes all the rest (owner playtest 2026-12-02: "Wiggl", "Wig")
-            var rle = Ui.Size(row, pillsW, 140, 0);
-            rle.minWidth = pillsW;
+            int perRow = Math.Min(3, shownIds.Count), rows = (shownIds.Count + 2) / 3;
+            float gridW = perRow * KitV2.GridPillWidth + Math.Max(0, perRow - 1) * KitV2.GridPillGap, gridH = rows * KitV2.GridPillHeight + Math.Max(0, rows - 1) * KitV2.GridPillGap;
+            var row = Ui.Rect(bar, "Currencies");
+            var rle = Ui.Size(row, gridW + 8, ClientApp.TopBarHeight, 0);
+            rle.minWidth = gridW + 8;
+            float gridTop = (ClientApp.TopBarHeight - gridH) / 2;
+            PillGrid(row, shownIds, gridW, gridTop);
             var ple = Ui.Size(profile, 180, 140, 1);
             ple.minWidth = 180;
             Tick();
         }
 
-        /// <summary>Currency pills in the kit top bar at most (board "New · home": stamina, Diamonds, Ore).</summary>
-        public const int MaxKitChips = 3;
+        /// <summary>Currency pills in a top bar at most (owner playtest 2026-12-02: up to 6, two rows of 3).</summary>
+        public const int MaxKitChips = 6;
+
+        /// <summary>
+        /// The currency pills on <paramref name="parent"/> (board px, top-left): rows of 3 right-aligned to <paramref name="right"/>
+        /// from <paramref name="top"/>. Each "Cell:&lt;id&gt;" holds the pill "ChipBg:&lt;id&gt;" (its amount "Chip:&lt;id&gt;", a
+        /// regen countdown "Timer:&lt;id&gt;" inside); a tap opens the stamina refill / what the currency is for.
+        /// </summary>
+        private void PillGrid(RectTransform parent, List<string> ids, float right, float top)
+        {
+            var s = _app.Session;
+            for (int i = 0; i < ids.Count; i++)
+            {
+                string id = ids[i];
+                var at = KitV2.PillAt(i, ids.Count, right, top);
+                var cell = KitV2.Place(parent, "Cell:" + id, at.x, at.y, KitV2.GridPillWidth, KitV2.GridPillHeight);
+                Action tap = id == Currencies.Stamina ? (Action)(() => StaminaModal.Show(_app.Router.Current, _app)) : () => ShowCurrency(id);
+                bool regen = s.Content.Regen(id) != null;
+                var pill = KitV2.CurrencyPill(cell, 0, 0, KitV2.GridPillWidth, KitV2.GridPillHeight, KitCurrencyIcon(id), ChipText(id), tap, "ChipBg:" + id, regen);
+                var amount = pill.Find("Amount").GetComponent<TMP_Text>();
+                amount.name = "Chip:" + id;
+                _live.Add(new KeyValuePair<TMP_Text, Func<string>>(amount, () => ChipText(id)));
+                if (regen)
+                {
+                    var timer = pill.Find("Timer").GetComponent<TMP_Text>();
+                    timer.name = "Timer:" + id;
+                    _live.Add(new KeyValuePair<TMP_Text, Func<string>>(timer, () => RegenTimer(id)));
+                }
+            }
+        }
 
         /// <summary>Kit top bar (board px): the profile's x, the name / power column's x inside it, the room kept before the first pill.</summary>
         public const float KitProfileX = 21, KitNameX = 176, KitNameGap = 16;
@@ -440,9 +458,10 @@ namespace RogueStars.Client.App
                 28, Color.white, TextAnchor.MiddleCenter, "WormLevel");
             var ids = s.State != null ? ChipsFor(s.State, s.Content, _builtFor) : new List<string>();
             if (ids.Count > MaxKitChips) ids.RemoveRange(MaxKitChips, ids.Count - MaxKitChips);
-            // the pills: right-aligned (ending at 1059, 16 apart), built left to right in display order
-            float x = 1059 + 16;
-            foreach (var cid in ids) x -= KitPillWidth(s.Content, cid) + 16;
+            // the pills (owner playtest 2026-12-02): up to 6, two rows of 3, right-aligned to 1059
+            int inRow0 = Math.Min(3, ids.Count);
+            float x = 1059 - inRow0 * KitV2.GridPillWidth - Math.Max(0, inRow0 - 1) * KitV2.GridPillGap;
+            float pillsTop = ids.Count > 3 ? 30 : 76;
             // the name and the worm's power (owner, 2026-11-28: power only, no attack icon, no connection status — the mode is
             // in Settings) end KitNameGap left of the first pill at any width: the name shrinks, then ends in "…"
             float textW = Mathf.Max(60, x - KitNameGap - KitProfileX - KitNameX);
@@ -454,23 +473,7 @@ namespace RogueStars.Client.App
             var power = KitV2.Text(profile, s.State != null && s.Engine != null ? Fmt.Num(Power()) : "", KitNameX + 60, 91, textW - 60, 59, 53.3f, Color.white, TextAnchor.MiddleLeft, "Power");
             KitFit.On(power, 26);
             if (s.State == null) return;
-            foreach (var cid in ids)
-            {
-                string id = cid;
-                float w = KitPillWidth(s.Content, id);
-                var cell = KitV2.Place(host, "Cell:" + id, x, 123, w, 69 + 34);
-                Action plus = id == Currencies.Stamina ? (Action)(() => StaminaModal.Show(_app.Router.Current, _app)) : () => ShowCurrency(id);
-                var pill = KitV2.CurrencyPill(cell, 0, 0, w, KitCurrencyIcon(id), ChipText(id), plus, "ChipBg:" + id);
-                var amount = pill.Find("Amount").GetComponent<TMP_Text>();
-                amount.name = "Chip:" + id;
-                _live.Add(new KeyValuePair<TMP_Text, Func<string>>(amount, () => ChipText(id)));
-                if (s.Content.Regen(id) != null)
-                {
-                    var timer = KitV2.Text(cell, "", 0, 71, w, 32, 26.7f, new Color32(0xC9, 0xCF, 0xF5, 255), TextAnchor.MiddleCenter, "Timer:" + id);
-                    _live.Add(new KeyValuePair<TMP_Text, Func<string>>(timer, () => RegenTimer(id)));
-                }
-                x += w + 16;
-            }
+            PillGrid(host, ids, 1059, pillsTop);
             Tick();
         }
 
@@ -534,7 +537,7 @@ namespace RogueStars.Client.App
         }
 
         /// <summary>Currency chips in the bar at most (G2: 3–4 per screen).</summary>
-        public const int MaxChips = 4;
+        public const int MaxChips = 6;
 
         /// <summary>Profile chip and currency chip widths: 12 + 400 + 6 + (4 × 112 + 4 × 6 + 64) + 12 ≤ 978.</summary>
         public const float ProfileWidth = 400, ChipWidth = 112;
@@ -561,20 +564,20 @@ namespace RogueStars.Client.App
             {
                 case "WormScreen": case "PartsScreen": case "GearScreen":
                     return new[] { Currencies.Ore, Currencies.Metal, Currencies.GearCores, RogueStars.Rules.Systems.ProgressionCurrencies.PartAwakenCores, Currencies.Diamonds };
-                case "CityScreen": return new[] { Currencies.Biomass, Currencies.Ore, Currencies.Grain }; // what the City spends (owner, 2026-12-01: screen-specific, no Diamonds)
+                case "CityScreen": return new[] { Currencies.Biomass, Currencies.Ore, Currencies.Grain, Currencies.Fuel, Currencies.Metal, Currencies.GearCores }; // what the City spends (owner, 2026-12-01: screen-specific, no Diamonds)
                 case "HeroesScreen": return new[] { Currencies.HeroXp, Currencies.HeroSigils, Currencies.Diamonds };
                 case "MountsScreen": return new[] { Currencies.Fuel, Currencies.MountBolts, Currencies.Diamonds };
                 case "SummonEventScreen": case "SummonExchangeScreen": return new[] { Currencies.HeroTickets, Currencies.MountTickets, Currencies.Diamonds };
-                case "SummonEventScreen:Hero": return new[] { Currencies.HeroTickets, Currencies.HeroSigils, Currencies.Diamonds };
-                case "SummonEventScreen:Mount": return new[] { Currencies.MountTickets, Currencies.MountBolts, Currencies.Diamonds };
+                case "SummonEventScreen:Hero": return new[] { Currencies.HeroTickets, Currencies.HeroSigils, Currencies.HeroXp, Currencies.Diamonds, Currencies.Stamina };
+                case "SummonEventScreen:Mount": return new[] { Currencies.MountTickets, Currencies.MountBolts, Currencies.Fuel, Currencies.Diamonds, Currencies.Stamina };
                 case "LaboratoryScreen": return new[] { Currencies.Data, Currencies.Biomass, Currencies.Diamonds };
                 case "AliensScreen": case "BreedingScreen": return new[] { Currencies.AlienTokens, Currencies.Grain, Currencies.Diamonds };
                 case "ArenaScreen": return new[] { Currencies.ArenaTickets, Currencies.ArenaMedals, Currencies.Diamonds };
                 case "ObservatoryScreen": return new[] { Currencies.InvasionAttempts, Currencies.Diamonds };
                 case "GuildScreen": return new[] { Currencies.GuildMarks, Currencies.Diamonds };
                 case "ReactorScreen": return new[] { Currencies.Fuel, Currencies.Diamonds };
-                case "ShopScreen": return new[] { Currencies.AlienTokens, Currencies.BlueprintTokens, Currencies.PartTokens, Currencies.Diamonds, Currencies.Stamina };
-                case "HubScreen": return new[] { Currencies.Stamina, Currencies.Diamonds, Currencies.Ore, Currencies.Biomass };
+                case "ShopScreen": case "PassesScreen": return new[] { Currencies.PartTokens, Currencies.AlienTokens, Currencies.BlueprintTokens, Currencies.Diamonds, Currencies.Stamina };
+                case "HubScreen": return new[] { Currencies.Stamina, Currencies.Diamonds, Currencies.Ore, Currencies.Biomass, Currencies.Grain, Currencies.Metal };
                 default: return new[] { Currencies.Stamina, Currencies.Diamonds };
             }
         }

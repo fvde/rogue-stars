@@ -23,7 +23,7 @@ namespace RogueStars.Client.Screens
 
         public override string Title => Type == SummonEventType.Mount ? "Saddle Pass" : "Crest Pass";
         public override float HeaderHeight => 0;
-        public override bool CoversResourceBar => true;
+        protected override string ActiveMainTab => "planet";
         public override float FooterHeight => 300;
 
         protected override void Build(RectTransform body)
@@ -129,8 +129,6 @@ namespace RogueStars.Client.Screens
                 }
             }
             var row = Ui.Row(Footer, 110, 20, null, 0, "BackRow");
-            Ui.Button(row, "<", OnBack, SummonKit.Plum, 130, 110, true, 64).name = "BackButton";
-            Ui.Size(Ui.Rect(row, "Spacer"), -1, 10, 1);
             bool any = def != null && SummonEventSystem.ClaimablePassDays(State, Content, Type, Now) > 0;
             SummonKit.ActionButton(row, "Claim All", null, null, () => Run(new SummonPassClaimAll { EventType = Type }), SummonKit.Lime, 320, 110, any, "ClaimAll");
         }
