@@ -245,6 +245,17 @@ def req_status_run():
     return out
 
 
+def req_missing_icons():
+    """Icons the client asks for (SideTabs.Icon / KitArt.Get) that have no art yet: it falls back to a stand-in (owner 2026-12-02)."""
+    L = [("icon_quests_weekly", "Weekly quests", "side-rail tab of the quests screen: the week's quests (daily quests use icon_quests)"),
+         ("icon_achievements", "Achievements", "side-rail tab of the quests screen: lifetime achievements with milestone rewards"),
+         ("icon_login", "Login rewards", "side-rail tab of the quests screen: the daily login calendar gift"),
+         ("icon_newbie", "Newbie days", "side-rail tab of the quests screen: the first-week beginner tasks and rewards"),
+         ("icon_leaderboard", "Arena ranking", "side-rail tab of the arena: the PvP leaderboard / ranking"),
+         ("icon_lab_status", "Laboratory status", "side-rail tab of the laboratory: what is researching now, queue and boosts")]
+    return [{"id": i, "name": n, "used_for": u, "kind": "side-rail tab icon"} for i, n, u in L]
+
+
 # ---------------------------------------------------------------- categories
 CATS = {
     "aliens": dict(title="Aliens", samples=lambda: approved("Aliens"), req=req_aliens, size=[512, 512], anchor="bottom-center",
@@ -275,6 +286,8 @@ CATS = {
         notes="One icon for EVERY skill in the game: rework the ones that have a current icon (has_current_icon), design the rest new. One bold subject per icon, same slight three-quarter view, subject about 440 px long, readable at 48 px. The family colour dominates, so one family reads as one family at a glance. The game draws the rarity frame; no frame or background."),
     "menu_icons": dict(title="Home and menu icons", samples=lambda: approved("Home tab and side icons")[:10], req=req_menu_icons, size=[512, 512], anchor="center",
         notes="Navigation and menu icons for the home screen, bottom nav and menus. Readable at 64-140 px, one bold object each, no text."),
+    "missing_icons": dict(title="Missing tab icons", samples=lambda: approved("Home tab and side icons")[:10], req=req_missing_icons, size=[512, 512], anchor="center", rework=False,
+        notes="Side-rail tab icons for the quests, arena and laboratory screens. They sit next to the approved tab and side icons in samples/ and must look like the same set: readable at 64-120 px, one bold object each, no text, no frame (the game draws the tab button)."),
     "status_run_icons": dict(title="Status, reward and HUD icons (rework)", samples=lambda: approved("Status icons") + approved("Reward icons") + approved("HUD icons"), max_samples=40, req=req_status_run, size=[512, 512], anchor="center",
         notes="Rework of the existing status effect, reward and HUD icons into the same unified quality. Keep each icon's meaning."),
 }
@@ -314,7 +327,7 @@ def build(cat, out_dir, template):
     for r in req:
         r["output"] = f"{cat}/{r['id']}.png"; r["size"] = r.get("size", size)
         k = r.pop("sample_id", r["id"]); r["sample"] = f"samples/{k}.png" if k in sample_ids else None
-    rework = [{"id": s, "output": f"{cat}/{s}.png", "sample": f"samples/{s}.png", "size": size, "task": "rework this approved sample in the unified quality"}
+    rework = [] if c.get("rework", True) is False else [{"id": s, "output": f"{cat}/{s}.png", "sample": f"samples/{s}.png", "size": size, "task": "rework this approved sample in the unified quality"}
               for s in sorted(sample_ids) if f"samples/{s}.png" not in {r["sample"] for r in req}]
     manifest = {"project": "Rogue Stars", "category": c["title"], "notes": c["notes"], "canvas": size, "anchor": c["anchor"],
                 "outline_navy": "#1d1b33", "samples": sorted(os.path.basename(s) for s in samples),
@@ -324,6 +337,9 @@ def build(cat, out_dir, template):
     txt = (template.replace("{TITLE}", c["title"]).replace("{CATEGORY_NOTES}", c["notes"]).replace("{N_SAMPLES}", str(len(samples)))
            .replace("{N_REQUESTED}", str(len(req))).replace("{CANVAS}", f"{size[0]} × {size[1]}" if size else "as the samples")
            .replace("{ANCHOR}", c["anchor"]).replace("{CAT}", cat))
+    if c.get("rework", True) is False:  # style anchors only: just the requested assets
+        txt = re.sub(r"1\. \*\*Rework the .*?\n2\. \*\*Extrapolate to all", "1. The approved samples in `samples/` are the style anchor: do **not** redraw them.\n2. **Produce all", txt, flags=re.S)
+        txt = txt.replace("Use the reworked samples as the style anchor", "Use the samples as the style anchor").replace("the reworked samples and all requested assets", "all requested assets").replace(", plus one with each sample shown before and after", ", plus one with the new icons next to the samples")
     open(os.path.join(base, "Instructions.md"), "w").write(txt)
     zp = os.path.join(out_dir, f"rogue-stars-{cat}.zip")
     with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED) as z:
