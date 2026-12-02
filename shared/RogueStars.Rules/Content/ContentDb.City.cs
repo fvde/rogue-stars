@@ -353,7 +353,9 @@ namespace RogueStars.Rules.Content
                 Skill(PlacementKind.Neighbours, 10, 30, "+10% output per touching Ore Mine (max +30%).", "bp_ore_mine"));
             CityProduction("bp_training_grounds", "Training Grounds", Rarity.Rare, BuildingCostType.Biomass, Currencies.HeroXp, 30,
                 Skill(PlacementKind.AcrossStreet, 20, 20, "+20% output facing a War Academy across a street.", "bp_war_academy"));
-            CityProduction("bp_diamond_mine", "Diamond Mine", Rarity.Epic, BuildingCostType.Ore, Currencies.Diamonds, 1,
+            // 0.7 an hour at level 1, 1★: ~400 a day per mine at max level, 10★, land edge and three ideal workers (owner
+            // 2026-12-02: two mines = ~800 a day from the City at best)
+            CityProduction("bp_diamond_mine", "Diamond Mine", Rarity.Epic, BuildingCostType.Ore, Currencies.Diamonds, 0.7,
                 Skill(PlacementKind.Cliffside, 30, 30, "+30% output on the land edge."));
             CityPullBuilding("bp_token_relay", "Blueprint Relay", BuildingCostType.Both, Currencies.BlueprintTokens, "Research Scroll",
                 "Makes Research Scrolls: sealed blueprint scrolls from the archive. Pop one for 1 to X Blueprint pulls.",

@@ -40,8 +40,11 @@ namespace RogueStars.Rules.Content
         public double DataPerHour = 2;
         /// <summary>Gear Cores: one per 3 hours at scale 1.</summary>
         public double GearCoresPerHour = 1.0 / 3;
-        /// <summary>Diamonds grow by level, not by reward scale (kept small): per hour = base + perLevel × main level.</summary>
-        public double DiamondsPerHourBase = 0.5, DiamondsPerHourPerLevel = 0.004;
+        /// <summary>
+        /// Diamonds grow by level, not by reward scale: per hour = base + perLevel × main level. Owner 2026-12-02: ~100 a day at
+        /// level 1 and ~400 at level 500 (a day = 24 h of patrol + the Quick Patrols' 9 h = 33 h of rewards).
+        /// </summary>
+        public double DiamondsPerHourBase = 3, DiamondsPerHourPerLevel = 0.018;
     }
 
     public sealed partial class ContentDb
