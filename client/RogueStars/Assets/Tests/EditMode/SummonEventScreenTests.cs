@@ -71,9 +71,10 @@ namespace RogueStars.Client.Tests
             Assert.That(ResourceBar.RelevantCurrencies("SummonEventScreen:Hero"), Is.EqualTo(new[] { C.SummonType(SummonEventType.Hero).TicketCurrency, C.SummonType(SummonEventType.Hero).TokenCurrency }));
             Assert.That(ResourceBar.RelevantCurrencies("SummonEventScreen:Mount"), Is.EqualTo(new[] { C.SummonType(SummonEventType.Mount).TicketCurrency, C.SummonType(SummonEventType.Mount).TokenCurrency }));
             Assert.That(ResourceBar.RelevantCurrencies("HubScreen"), Is.EqualTo(new[] { Currencies.Stamina, Currencies.Diamonds }));
-            // the banner is the Shop's size (it fits beside the rail)
+            // the banner is exactly as wide as the pull progress under it
             var card = root.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "EventCard");
-            Assert.That(card.sizeDelta.x, Is.EqualTo(ShopScreen.CardWidth).Within(1));
+            var track = root.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "Track" && t.Find("Line") != null); // the snake (a bar has a "Track" too)
+            Assert.That(card.sizeDelta.x, Is.EqualTo(track.GetComponent<LayoutElement>().preferredWidth).Within(1));
             int milestones = root.GetComponentsInChildren<RectTransform>(true).Count(t => t.name.StartsWith("Milestone:"));
             Assert.That(milestones, Is.EqualTo(C.SummonType(SummonEventType.Hero).Milestones.Count));
             Assert.That(Find(root, "Draw:1"), Is.Not.Null);

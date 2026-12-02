@@ -41,7 +41,7 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>A banner card on the Portal: its width and height (board px) and the gap between cards.</summary>
-        public const float CardWidth = 660, CardHeight = 600, CardGap = 20, SectionGap = 48; // the next banner peeks in: the row scrolls sideways
+        public const float CardWidth = 660, CardHeight = 660, CardGap = 20, SectionGap = 48; // the next banner peeks in: the row scrolls sideways
 
         /// <summary>
         /// The Portal (owner, 2026-12-01): one row per unlocked pull type (Parts, Aliens, Blueprints), each a sideways strip

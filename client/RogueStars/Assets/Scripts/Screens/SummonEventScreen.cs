@@ -63,6 +63,7 @@ namespace RogueStars.Client.Screens
             var prog = SummonEventSystem.Progress(State, Content, Type, Now);
             Rail();
             ShopRail.KeepClear(body);
+            _contentW = ContentWidth(body, BodyFrame);
             if (def == null || ev == null) { Note(body, "Summon events start with the Heroes unlock.").name = "NoEvent"; return; }
             switch (_page)
             {
@@ -124,55 +125,68 @@ namespace RogueStars.Client.Screens
                 bool can = SummonView.PaysWithTickets(State, def, count);
                 spec.Buttons.Add(new PullBannerButton { Caption = n + " ×", Icon = def.TicketCurrency, Face = can ? Theme.Accent : Theme.Button, Can = can, Name = "Draw:" + n, OnClick = () => Pull(count, ev.Id) });
             }
-            // the shared banner at the Shop's banner size (owner 2026-12-02: "banners not sized correctly"), centred in the page
-            var holder = Ui.Row(b, ShopScreen.CardHeight, 0, null, 0, "BannerRow");
-            var hl = holder.GetComponent<HorizontalLayoutGroup>();
-            hl.childAlignment = TextAnchor.MiddleCenter; hl.childForceExpandWidth = false; hl.childControlWidth = false; hl.childControlHeight = false;
-            PullBanner.Build(holder, App, spec, ShopScreen.CardWidth, ShopScreen.CardHeight, "EventCard");
-            // Skip animation under the banner (it sat on the frame's bottom ornament)
-            var skip = Ui.Button(b, SkipAnimation ? "✓ Skip animation" : "Skip animation", () => { SkipAnimation = !SkipAnimation; Rebuild(); }, new Color(0, 0, 0, 0), -1, 56, true, 26);
-            skip.name = "SkipAnimation";
+            // the shared banner exactly as wide as the progress below it (owner 2026-12-02); no Skip animation label
+            PullBanner.Build(b, App, spec, _contentW, BannerHeight, "EventCard");
         }
 
+        /// <summary>Height of the event's banner (its single featured item fills the stage).</summary>
+        public const float BannerHeight = 900;
+
+        /// <summary>The page's content width (the body beside the rail, minus its paddings): the banner and the progress share it.</summary>
+        private float _contentW = 820;
+
+        private static float ContentWidth(RectTransform body, RectTransform frame)
+        {
+            var vl = body.GetComponent<VerticalLayoutGroup>();
+            float pads = vl != null ? vl.padding.left + vl.padding.right : ShopRail.Inset + 24;
+            return Mathf.Max(560, frame.rect.width - pads);
+        }
+
+        /// <summary>Milestones per row of the progress snake; the size of a row and of its reward tile.</summary>
+        public const int SnakeColumns = 4;
+        public const float SnakeRow = 210, SnakeTile = 124, SnakeLine = 14;
+
         /// <summary>
-        /// The pull progress (owner playtest 2026-12-02): this event's pulls from 10 to 300 in a strip that scrolls sideways (snapping),
-        /// each step its reward tile (a tap: its tooltip; a ready one claims) with its count; 300 = another copy of the featured one.
+        /// The pull progress (owner 2026-12-02: downwards, now there is room): the event's pull milestones on a snake line, left to right,
+        /// then right to left on the next row, each its reward tile (a tap: its tooltip; a ready one claims) with its pull count under
+        /// it; the line fills as the pulls come in. The last (300) is another copy of the featured one.
         /// </summary>
         private void ProgressTrack(RectTransform b, SummonEventTypeDef def, SummonEventProgress prog)
         {
             int pulls = prog?.Pulls ?? 0;
             Kit.Ribbon(b, "Pull progress · " + pulls + " pulls").name = "ProgressRibbon";
-            const float cell = 150, gap = 10, tile = 120;
-            var view = Ui.Rect(b, "Track");
-            Ui.Size(view, -1, 210, 1, 0);
-            view.gameObject.AddComponent<RectMask2D>();
-            var strip = Ui.Rect(view, "Strip");
-            strip.anchorMin = new Vector2(0, 0); strip.anchorMax = new Vector2(0, 1); strip.pivot = new Vector2(0, 0.5f);
-            var hl = strip.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hl.spacing = gap; hl.childControlWidth = false; hl.childControlHeight = false; hl.childForceExpandWidth = false; hl.childAlignment = TextAnchor.MiddleLeft;
-            hl.padding = new RectOffset(10, 10, 0, 0);
-            strip.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-            var sr = view.gameObject.AddComponent<LockedScrollRect>();
-            sr.content = strip; sr.viewport = view; sr.horizontal = true; sr.vertical = false; sr.movementType = ScrollRect.MovementType.Clamped;
-            sr.SnapStep = cell + gap; sr.inertia = false;
-            int firstOpen = -1, prev = 0;
-            for (int i = 0; i < def.Milestones.Count; i++)
+            int n = def.Milestones.Count, rows = (n + SnakeColumns - 1) / SnakeColumns;
+            float w = _contentW, cellW = w / SnakeColumns;
+            var area = Ui.Rect(b, "Track");
+            Ui.Size(area, w, rows * SnakeRow + 10, 0, 0);
+            Vector2 Center(int i)
+            {
+                int r = i / SnakeColumns, c = i % SnakeColumns;
+                if (r % 2 == 1) c = SnakeColumns - 1 - c;
+                return new Vector2((c + 0.5f) * cellW, -(r * SnakeRow + SnakeTile / 2 + 16));
+            }
+            var lines = Ui.Rect(area, "Line");
+            Ui.Stretch(lines);
+            // the line between steps, under the tiles: the dark track and its fill (done green, the open step part blue)
+            int prev = 0;
+            for (int i = 0; i < n; i++)
+            {
+                var m = def.Milestones[i];
+                float fill = m.Pulls <= prev ? 1 : Mathf.Clamp01((float)(pulls - prev) / (m.Pulls - prev));
+                if (i > 0) Segment(lines, Center(i - 1), Center(i), fill, "Seg:" + m.Pulls);
+                prev = m.Pulls;
+            }
+            for (int i = 0; i < n; i++)
             {
                 var m = def.Milestones[i];
                 var reward = SummonEventSystem.Resolve(m.Rewards[0], prog?.FeaturedId);
                 bool claimed = prog != null && prog.Claimed.Contains(SummonEventSystem.MilestoneKey(m.Pulls));
                 bool ready = SummonEventSystem.MilestoneClaimable(prog, m);
-                if (firstOpen < 0 && !claimed) firstOpen = i;
-                var col = Ui.Rect(strip, "Milestone:" + m.Pulls);
-                col.sizeDelta = new Vector2(cell, 200);
-                // the segment of the bar up to this step
-                float fill = m.Pulls <= prev ? 1 : Mathf.Clamp01((float)(pulls - prev) / (m.Pulls - prev));
-                var seg = Kit.ProgressPill(col, fill, ready || claimed ? Theme.Good : Theme.Blue, null, 16);
-                seg.Holder.anchorMin = new Vector2(0, 0); seg.Holder.anchorMax = new Vector2(1, 0); seg.Holder.pivot = new Vector2(0.5f, 0);
-                seg.Holder.sizeDelta = new Vector2(gap, 16); seg.Holder.anchoredPosition = new Vector2(0, 44);
-                prev = m.Pulls;
-                var t = RewardTiles.Tile(col, reward, Content, tile, claimed ? "claimed" : ready ? "ready" : "open");
-                t.anchorMin = t.anchorMax = new Vector2(0.5f, 1); t.pivot = new Vector2(0.5f, 1); t.anchoredPosition = new Vector2(0, -4);
+                var col = Ui.Rect(area, "Milestone:" + m.Pulls);
+                col.anchorMin = col.anchorMax = new Vector2(0, 1); col.pivot = new Vector2(0.5f, 0.5f);
+                col.sizeDelta = new Vector2(cellW, SnakeRow); col.anchoredPosition = Center(i) + new Vector2(0, -(SnakeRow / 2 - SnakeTile / 2 - 16));
+                var t = RewardTiles.Tile(col, reward, Content, SnakeTile, claimed ? "claimed" : ready ? "ready" : "open");
+                t.anchorMin = t.anchorMax = new Vector2(0.5f, 1); t.pivot = new Vector2(0.5f, 1); t.anchoredPosition = new Vector2(0, -16);
                 if (ready)
                 {
                     var btn = t.GetComponent<Button>();
@@ -181,19 +195,39 @@ namespace RogueStars.Client.Screens
                     btn.onClick.AddListener(() => Run(new SummonMilestoneClaim { EventType = Type, Pulls = pullsAt }, r => RewardSheet.Show(App, pullsAt + " pulls", r)));
                     KitV2.Badge(t, "Ready");
                 }
-                var label = KitLabel.Label(col, m.Pulls + (m.Pulls == def.Milestones[def.Milestones.Count - 1].Pulls ? " · copy!" : ""), 24, ready ? Theme.Good : Color.white, TextAlignmentOptions.Center, false, KitLabelStyle.Outlined, "Pulls", false);
+                bool last = i == n - 1;
+                var label = KitLabel.Label(col, m.Pulls + (last ? " · copy!" : ""), 24, ready ? Theme.Good : pulls >= m.Pulls ? Theme.Gold : Color.white, TextAlignmentOptions.Center, false, KitLabelStyle.Outlined, "Pulls", false);
                 var lr = label.rectTransform;
-                lr.anchorMin = new Vector2(0, 0); lr.anchorMax = new Vector2(1, 0); lr.pivot = new Vector2(0.5f, 0);
-                lr.sizeDelta = new Vector2(0, 34); lr.anchoredPosition = new Vector2(0, 4);
-            }
-            // open on the next step to take
-            if (firstOpen > 0)
-            {
-                Canvas.ForceUpdateCanvases();
-                strip.anchoredPosition = new Vector2(-Mathf.Max(0, firstOpen - 1) * (cell + gap), 0);
+                lr.anchorMin = lr.anchorMax = new Vector2(0.5f, 1); lr.pivot = new Vector2(0.5f, 1);
+                lr.sizeDelta = new Vector2(cellW, 34); lr.anchoredPosition = new Vector2(0, -(16 + SnakeTile + 8));
             }
         }
 
+        /// <summary>One piece of the snake line from <paramref name="a"/> to <paramref name="b"/> (straight: same row or one row down), filled to <paramref name="fill"/>.</summary>
+        private static void Segment(RectTransform parent, Vector2 a, Vector2 b, float fill, string name)
+        {
+            var track = Ui.Rect(parent, name);
+            track.anchorMin = track.anchorMax = new Vector2(0, 1);
+            bool vertical = Mathf.Abs(a.x - b.x) < 1;
+            float len = vertical ? Mathf.Abs(a.y - b.y) : Mathf.Abs(a.x - b.x);
+            track.pivot = new Vector2(0, 0.5f);
+            track.sizeDelta = new Vector2(len, SnakeLine);
+            track.anchoredPosition = a;
+            // point it from a towards b
+            float angle = vertical ? (b.y < a.y ? -90 : 90) : (b.x < a.x ? 180 : 0);
+            track.localRotation = Quaternion.Euler(0, 0, angle);
+            var bg = track.gameObject.AddComponent<Image>();
+            bg.raycastTarget = false;
+            UiShapes.Round(bg, SnakeLine / 2);
+            bg.color = Theme.Hex(0x2B2847);
+            if (fill <= 0) return;
+            var f = Ui.Rect(track, "Fill");
+            f.anchorMin = Vector2.zero; f.anchorMax = new Vector2(fill, 1); f.offsetMin = f.offsetMax = Vector2.zero;
+            var fi = f.gameObject.AddComponent<Image>();
+            fi.raycastTarget = false;
+            UiShapes.Round(fi, SnakeLine / 2);
+            fi.color = fill >= 1 ? Theme.Good : Theme.Blue;
+        }
 
         private string OwnedLine(string id)
         {
@@ -326,11 +360,9 @@ namespace RogueStars.Client.Screens
                 SummonKit.Place(row, new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(cell - 30, 100));
                 var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
                 hl.childAlignment = TextAnchor.MiddleCenter; hl.childControlWidth = hl.childControlHeight = true; hl.childForceExpandWidth = hl.childForceExpandHeight = false;
-                var buy = PullRevealPlayer.FitButton(row, soldOut ? "Sold out" : Fmt.Num(item.Price), soldOut ? null : def.TokenCurrency, afford && !soldOut ? Theme.Accent : Theme.Button, !soldOut && afford, "Buy:" + item.Id,
-                    () => Run(new SummonExchangeBuy { EventType = Type, ItemId = item.Id }, r => RewardSheet.Show(App, item.Name, r)));
-                // a wide price ("5000") shrinks to the card instead of running past it
-                var ble = buy.GetComponent<LayoutElement>();
-                if (ble != null && ble.preferredWidth > cell - 30) buy.transform.localScale = Vector3.one * ((cell - 30) / ble.preferredWidth);
+                // the price short ("5K") and its text shrinking when the card is narrower than the button (owner 2026-12-02)
+                PullRevealPlayer.FitButton(row, soldOut ? "Sold out" : SummonView.Compact(item.Price), soldOut ? null : def.TokenCurrency, afford && !soldOut ? Theme.Accent : Theme.Button, !soldOut && afford, "Buy:" + item.Id,
+                    () => Run(new SummonExchangeBuy { EventType = Type, ItemId = item.Id }, r => RewardSheet.Show(App, item.Name, r)), cell - 40);
             }
         }
 

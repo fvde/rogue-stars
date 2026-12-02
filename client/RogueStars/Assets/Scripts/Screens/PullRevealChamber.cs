@@ -468,10 +468,11 @@ namespace RogueStars.Client.Screens
             }
         }
 
-        private const float ButtonH = 112, ButtonFont = 46, ButtonIcon = 60, ButtonPad = 44;
+        private const float ButtonH = 112, ButtonFont = 46, ButtonIcon = 60, ButtonPad = 44, MinButtonPad = 14;
 
         /// <summary>The chamber's end button, as wide as its caption and icon (the Shop's pull buttons use the same).</summary>
-        public static Button FitButton(Transform parent, string caption, string icon, Color face, bool can, string name, System.Action onClick)
+        /// <param name="maxWidth">The room it has (0 = any): a caption that would make it wider shrinks its text to fit (owner 2026-12-02).</param>
+        public static Button FitButton(Transform parent, string caption, string icon, Color face, bool can, string name, System.Action onClick, float maxWidth = 0)
         {
             var b = Ui.Button(parent, "", onClick, face, -1, ButtonH, can, 30);
             b.name = name;
@@ -484,6 +485,17 @@ namespace RogueStars.Client.Screens
             var t = Ui.Display(content, caption, (int)ButtonFont, ink, TextAnchor.MiddleCenter, "Caption");
             t.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
             float w = t.GetPreferredValues(caption).x;
+            float iconW = icon != null ? 12 + ButtonIcon : 0, pad = ButtonPad;
+            if (maxWidth > 0 && w + iconW + 2 * pad > maxWidth)
+            {
+                // too wide for its room: first the side padding gives way, then the text shrinks (never under 24)
+                pad = Mathf.Max(MinButtonPad, (maxWidth - w - iconW) / 2);
+                if (w + iconW + 2 * pad > maxWidth)
+                {
+                    t.fontSize = Mathf.Max(24, ButtonFont * (maxWidth - iconW - 2 * pad) / Mathf.Max(1, w));
+                    w = t.GetPreferredValues(caption).x;
+                }
+            }
             Ui.Size(t, w, ButtonH, 0, 0);
             if (icon != null)
             {
@@ -492,7 +504,7 @@ namespace RogueStars.Client.Screens
                 Ui.Size(img, ButtonIcon, ButtonIcon, 0);
                 w += 12 + ButtonIcon;
             }
-            Ui.Size((RectTransform)b.transform, w + 2 * ButtonPad, ButtonH, 0, 0);
+            Ui.Size((RectTransform)b.transform, w + 2 * pad, ButtonH, 0, 0);
             return b;
         }
 

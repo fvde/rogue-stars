@@ -57,6 +57,9 @@ namespace RogueStars.Client.Screens
     /// </summary>
     public static class PullBanner
     {
+        /// <summary>The title's top under the card's top edge (board px).</summary>
+        public const float TitleTop = 86;
+
         public static RectTransform Build(Transform parent, ClientApp app, PullBannerSpec spec, float w, float h, string name)
         {
             var card = Ui.Rect(parent, name);
@@ -68,19 +71,20 @@ namespace RogueStars.Client.Screens
             if (!Kit3Art.Apply(frame, Kit3Art.Get(Kit3Art.Panels + "modal_reward"))) frame.color = Theme.PanelAlt;
 
             var title = KitLabel.Label(card, spec.Title ?? "", 44, Color.white, TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, spec.TitleName, false);
-            At(title.rectTransform, 0.5f, 1, 0, -64, w - 160, 58);
+            // the title and the "?" sit lower, clear of the frame's top border (owner 2026-12-02), centred on one line
+            At(title.rectTransform, 0.5f, 1, 0, -TitleTop, w - 180, 58);
             KitLabel.Fit(title, 26);
             if (spec.TimeLeft != null)
             {
                 var ends = KitLabel.Label(card, spec.TimeLeft(), 26, Theme.Cream, TextAlignmentOptions.Center, false, KitLabelStyle.Outlined, spec.TimeName, false);
-                At(ends.rectTransform, 0.5f, 1, 0, -116, w - 200, 34);
+                At(ends.rectTransform, 0.5f, 1, 0, -(TitleTop + 54), w - 200, 34);
                 BannerLive.On(ends, spec.TimeLeft);
             }
             if (spec.OnInfo != null)
             {
                 var help = KitV2.HelpButton(card, spec.OnInfo, 72);
                 help.name = spec.InfoName;
-                At((RectTransform)help.transform, 1, 1, -70, -60, 72, 72);
+                At((RectTransform)help.transform, 1, 1, -74, -(TitleTop + 29 - 36), 72, 72); // centred on the title's line
             }
 
             // from the bottom: footer, buttons, progress, note, then the stage up to the title
@@ -116,8 +120,9 @@ namespace RogueStars.Client.Screens
                 At(note.rectTransform, 0.5f, 0, 0, y, w - 60, 34);
                 y += 44;
             }
-            float room = h - 140 - y; // up to the time-left line
-            float main = Mathf.Min(330, room / 1.2f, w * 0.5f);
+            float room = h - (TitleTop + 96) - y; // up to the time-left line
+            // a single featured item (heroes, mounts) fills the stage; with side items the main one leaves them room
+            float main = spec.Items.Count == 1 ? Mathf.Min(520, room / 1.15f, w * 0.72f) : Mathf.Min(330, room / 1.2f, w * 0.5f);
             if (spec.Items.Count == 0)
             {
                 var crate = KitReveal.Crate(card, (int)Rarity.Epic, main, "FeaturedStage");
