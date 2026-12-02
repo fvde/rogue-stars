@@ -210,10 +210,10 @@ namespace RogueStars.Rules.Content
                 Invasions[id] = d;
             }
 
-            Inv("gloop_tide", "Gloop Tide", "boss_gloop_matriarch", "A sticky tide of gloop rolls over the fields.",
+            Inv("gloop_tide", "Kraken Tide", "boss_kraken_sovereign", "The Kraken Sovereign rises with the tide and drags the coast under.",
                 new[] { new ModifierDef("production:grain", 2.0, 5 * D, "Gloop fertilizer: Grain ×2") },
                 new[] { new ModifierDef("production:biomass", 0.5, 3 * D, "Gloop-choked farms: Biomass ÷2") });
-            Inv("rust_swarm", "Rust Swarm", "boss_rust_queen", "Metal-eating mites swarm the mines.",
+            Inv("rust_swarm", "Bandit Raid", "boss_bandit_king", "The Bandit King and his gang raid the mines for anything shiny.",
                 new[] { new ModifierDef("production:ore", 1.5, 7 * D, "Scrap harvest: Ore ×1.5"), new ModifierDef("run_reward:ore", 1.5, 7 * D, "Scrap loot: run Ore ×1.5") },
                 new[] { new ModifierDef("production:ore", 1.0 / 1.5, 4 * D, "Rusted drills: Ore ÷1.5") });
             // High-stakes invaders (Void Choir, Prism Horde): top contributors of a repelled occurrence may win an Awaken Core.
@@ -226,12 +226,19 @@ namespace RogueStars.Rules.Content
                 d.RepelledRareRewards.Add(C(3, 12));
                 d.RepelledRareRewards.Add(C(10, 4));
             }
-            Inv("void_choir", "Void Choir", "boss_hollow_cantor", "A humming choir from the void lulls the planet to sleep.",
+            Inv("void_choir", "Night Terror", "boss_night_terror", "A shadow from the void spreads nightmares across the planet.",
                 new[] { new ModifierDef("production:diamonds", 2.0, 7 * D, "Resonant crystals: Diamonds ×2") },
                 new[] { new ModifierDef("stamina_regen", 1.0 / 1.5, 2 * D, "Drowsy worm: stamina regen ÷1.5") });
-            Inv("prism_horde", "Prism Horde", "boss_prism_tyrant", "Crystal beasts march out of the canyon.",
+            Inv("prism_horde", "Astral Eye", "boss_astral_beholder", "A many-eyed horror opens over the canyon and stares the planet down.",
                 new[] { new ModifierDef("run_reward:*", 1.5, 3 * D, "Shattered prisms: all run rewards ×1.5") },
                 new[] { new ModifierDef("production:grain", 0.25, 2 * D, "Trampled fields: Grain ÷4") });
+
+            // five more invaders (the rest of the owner's bonus bosses): no lasting outcome modifiers (invasions v2)
+            Inv("siege_wall", "The Wall", "boss_the_wall", "A living fortress rolls in and lays siege to the colony.", new ModifierDef[0], new ModifierDef[0]);
+            Inv("phoenix_rising", "Phoenix Rising", "boss_phoenix", "A phoenix circles the planet and sets the skies on fire.", new ModifierDef[0], new ModifierDef[0]);
+            Inv("colossus_march", "Colossus March", "boss_forest_colossus", "An ancient forest giant wakes and walks over the fields.", new ModifierDef[0], new ModifierDef[0]);
+            Inv("reaper_sands", "Reaper Sands", "boss_dune_reaper", "A giant scorpion rides a sandstorm into the colony.", new ModifierDef[0], new ModifierDef[0]);
+            Inv("stag_stampede", "Starlight Stampede", "boss_celestial_stag", "A celestial stag leads a stampede down from the stars.", new ModifierDef[0], new ModifierDef[0]);
 
             HighTier("void_choir");
             HighTier("prism_horde");
@@ -261,13 +268,13 @@ namespace RogueStars.Rules.Content
                 new ModifierDef("stamina_regen", 0.75, 0, "Stamina regen slowed"));
 
             long epoch = LiveOps.EpochMs;
-            // Weekly scheduled invasions: Saturday 00:00 → Monday 00:00 UTC, rotating through the 4 invaders.
-            string[] invOrder = { "gloop_tide", "rust_swarm", "void_choir", "prism_horde" };
+            // Weekly scheduled invasions: Saturday 00:00 → Monday 00:00 UTC, rotating through the 9 invaders.
+            string[] invOrder = { "gloop_tide", "rust_swarm", "void_choir", "prism_horde", "siege_wall", "phoenix_rising", "colossus_march", "reaper_sands", "stag_stampede" };
             for (int i = 0; i < invOrder.Length; i++)
                 LiveOpsSchedule.Add(new LiveOpsEventDef
                 {
                     Id = "weekly_" + invOrder[i], Kind = LiveOpsKind.Invasion, RefId = invOrder[i],
-                    Schedule = new ScheduleDef { StartMs = epoch + i * 7 * D + 5 * D, DurationMs = 2 * D, RecurrenceMs = 28 * D },
+                    Schedule = new ScheduleDef { StartMs = epoch + i * 7 * D + 5 * D, DurationMs = 2 * D, RecurrenceMs = invOrder.Length * 7 * D },
                 });
             // Surprise invasions: unannounced, 12 h, on an irregular 11/13-day rhythm.
             LiveOpsSchedule.Add(new LiveOpsEventDef

@@ -540,10 +540,9 @@ namespace RogueStars.Client.Screens
             _tip = layer.rectTransform;
             // what it does, panel by panel (owner playtest 2026-12-02: no rarity line, no "+50 shards")
             var app = AppBootstrap.Current;
-            var sections = new List<(string, string)>();
-            foreach (var sec in ItemInfo.Of(it.Kind, it.Id, app?.Session?.Content, app?.Session?.State)) sections.Add((sec.Heading, sec.Body));
-            if (sections.Count == 0 && !string.IsNullOrEmpty(it.Info)) sections.Add(("What it does", it.Info));
-            if (sections.Count == 0 && it.Kind == "chance") sections.Add((it.Note ?? "Chance", "Gives " + (it.Amount ?? "").TrimStart('×') + " " + it.Name + ": spend them in the Shop's Portal."));
+            var sections = ItemInfo.Of(it.Kind, it.Id, app?.Session?.Content, app?.Session?.State);
+            if (sections.Count == 0 && !string.IsNullOrEmpty(it.Info)) sections.Add(new InfoSection("What it does", it.Info));
+            if (sections.Count == 0 && it.Kind == "chance") sections.Add(new InfoSection(it.Note ?? "Chance", "Gives " + (it.Amount ?? "").TrimStart('×') + " " + it.Name + ": spend them in the Shop's Portal."));
             var box = KitV2.InfoTooltip(layer.rectTransform, it.Name, Theme.RarityColor(it.Tier), sections, string.IsNullOrEmpty(it.Note) || it.Kind == "chance" ? null : it.Note, 680);
             LayoutRebuilder.ForceRebuildLayoutImmediate(box); // the box fits its text before it is placed
             var card = i == BestIndex && _hero != null ? _heroArt : _cards[i];

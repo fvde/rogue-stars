@@ -263,6 +263,13 @@ def in_game_skill_icons(n):
     return [os.path.join(d, i + ".png") for i in pick if os.path.exists(os.path.join(d, i + ".png"))][:n]
 
 
+def in_game_sprites(folder, ids=None):
+    """Sprites the game uses now (client Art/<folder>): never older, replaced versions from the art store (owner 2026-12-02)."""
+    d = os.path.join(REPO, "client/RogueStars/Assets/Art/Resources/Art", folder)
+    names = ids if ids is not None else sorted(f[:-4] for f in os.listdir(d) if f.endswith(".png"))
+    return [os.path.join(d, i + ".png") for i in names if os.path.exists(os.path.join(d, i + ".png"))]
+
+
 def in_game_kit_icons(ids):
     """Kit icons the game uses now (client Art/Ui/Kit): never older, replaced versions from the art store (owner 2026-12-02)."""
     d = os.path.join(REPO, "client/RogueStars/Assets/Art/Resources/Art/Ui/Kit")
@@ -277,8 +284,9 @@ def req_missing_skill_icons():
 
 # ---------------------------------------------------------------- categories
 CATS = {
-    "aliens": dict(title="Aliens", samples=lambda: approved("Aliens"), req=req_aliens, size=[512, 512], anchor="bottom-center",
-        notes="Allied creatures that fight next to the worm hero. Cute but capable, each with one clear signature trait. Keep the names and personalities; face RIGHT (they stand on the player's side)."),
+    "aliens": dict(title="Aliens", samples=lambda: in_game_sprites("Aliens"), max_samples=40, req=req_aliens, size=[512, 512], anchor="bottom-center",
+        refs=lambda: in_game_sprites("Enemies", ["boss_kraken_sovereign", "boss_phoenix", "boss_bandit_king"]),
+        notes="Allied creatures that fight next to the worm hero. Cute but capable, each with one clear signature trait. Keep the names and personalities; face RIGHT (they stand on the player's side). samples/ holds every alien as the game shows it now: refine each one to the current style (references/style/, including the newest bosses), do not redesign it."),
     "city_buildings": dict(title="City buildings", samples=lambda: approved("Buildings"), req=req_buildings, size=None, anchor="bottom-center",
         notes="Isometric city buildings, each standing on its own foundation plate, as in the samples. Same isometric angle and plate size for all."),
     "enemies": dict(title="Enemies (all biomes)", samples=lambda: approved("Enemies", lambda f: "/elite_" not in f), req=lambda: req_creatures("enemies"), size=[512, 512], anchor="bottom-center",
@@ -331,6 +339,8 @@ def build(cat, out_dir, template):
     for n, p in STYLE.items():
         if os.path.exists(os.path.expanduser(p)):
             shutil.copy(os.path.expanduser(p), os.path.join(base, "references/style", n))
+    for p in (c["refs"]() if "refs" in c else []):
+        shutil.copy(p, os.path.join(base, "references/style", os.path.basename(p)))
     samples = []; seen = set()
     for f in c["samples"]():
         sid = sid_of(f)

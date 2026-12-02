@@ -307,21 +307,28 @@ namespace RogueStars.Client.UiKit
         /// (heading + text: "In battle", "At work", "Stats", …) and an optional dim footer. Same frame and tail as
         /// <see cref="Tooltip"/>; sized to its text.
         /// </summary>
-        public static RectTransform InfoTooltip(Transform parent, string title, Color accent, IList<(string heading, string body)> sections, string footer = null, float width = 680)
+        public static RectTransform InfoTooltip(Transform parent, string title, Color accent, IList<InfoSection> sections, string footer = null, float width = 680)
         {
             var rt = Tooltip(parent, title, null, width, false, accent);
             rt.GetComponent<VerticalLayoutGroup>().spacing = 12;
             for (int i = 0; i < sections.Count; i++)
             {
+                // a shared panel (stats sheet, progression sheet, skill block: owner 2026-12-02), else a text section
+                if (sections[i].Panel != null)
+                {
+                    var host = Ui.Column(rt, 0, 0, null, "Section:" + i);
+                    sections[i].Panel(host);
+                    continue;
+                }
                 var panel = Ui.Rect(rt, "Section:" + i);
                 var bg = panel.gameObject.AddComponent<Image>();
                 bg.raycastTarget = false; UiShapes.Round(bg, 14); bg.color = new Color(0.04f, 0.05f, 0.14f, 0.55f);
                 var v = panel.gameObject.AddComponent<VerticalLayoutGroup>();
                 v.padding = new RectOffset(20, 20, 12, 14); v.spacing = 4;
                 v.childControlWidth = v.childControlHeight = true; v.childForceExpandWidth = true; v.childForceExpandHeight = false;
-                var h = Ui.Label(panel, sections[i].heading, 24, Color.Lerp(accent, Color.white, 0.35f), TextAnchor.MiddleLeft, "Heading");
+                var h = Ui.Label(panel, sections[i].Heading, 24, Color.Lerp(accent, Color.white, 0.35f), TextAnchor.MiddleLeft, "Heading");
                 h.fontStyle = TMPro.FontStyles.Bold; h.textWrappingMode = TextWrappingModes.Normal;
-                var b = Ui.Label(panel, sections[i].body, 26, new Color(0.93f, 0.92f, 0.98f), TextAnchor.UpperLeft, "Body");
+                var b = Ui.Label(panel, sections[i].Body, 26, new Color(0.93f, 0.92f, 0.98f), TextAnchor.UpperLeft, "Body");
                 b.richText = true; b.textWrappingMode = TextWrappingModes.Normal;
             }
             if (!string.IsNullOrEmpty(footer))

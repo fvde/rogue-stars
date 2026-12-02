@@ -10,13 +10,13 @@ public class LiveOpsTests
     private static long Epoch => ContentDb.Default.LiveOps.EpochMs;
     // diamond_rain occurrence (Tuesday, 4 days) and grain_blight one week later.
     private static long DiamondRainStart => Epoch + 7 * 56 * D + 1 * D;
-    private static long GloopStart => Epoch + 14 * 28 * D + 5 * D;
+    private static long GloopStart => Epoch + 14 * 63 * D + 5 * D; // the 9-invader weekly cycle (2026-12-02)
 
     [Fact]
-    public void Content_HasFourInvasionsEightEvents_AndOutcomeBoundsHold()
+    public void Content_HasNineInvasionsEightEvents_AndOutcomeBoundsHold()
     {
         var c = ContentDb.Default;
-        Assert.Equal(4, c.Invasions.Count);
+        Assert.Equal(9, c.Invasions.Count); // nine invaders (the owner's boss delivery, 2026-12-02)
         Assert.Equal(8, c.PlanetaryEvents.Count);
         Assert.Empty(LiveOpsSystem.Validate(c));
         foreach (var inv in c.Invasions.Values)

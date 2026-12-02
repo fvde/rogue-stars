@@ -315,6 +315,16 @@ namespace RogueStars.Rules.Content
             RunMakeBoss(P(RunEnemy("boss_spore_monarch", "Spore Monarch", 2000, 68, 24, 90, AttackStyle.Slam, "boss_spore_cloud")));
             RunMakeBoss(P(RunEnemy("boss_bonbon_behemoth", "Bonbon Behemoth", 2100, 64, 26, 85, AttackStyle.Slam, "boss_sugar_rush")));
             RunMakeBoss(P(RunEnemy("boss_stasis_warden", "Stasis Warden", 2000, 68, 26, 95, AttackStyle.Cannon, "boss_time_stop")));
+            // the invasion bosses (owner's boss delivery 2026-12-02: nine bonus bosses, one per invader; one existing boss skill each)
+            RunMakeBoss(RunEnemy("boss_kraken_sovereign", "Kraken Sovereign", 2100, 66, 26, 90, AttackStyle.Whip, "boss_regrow"));
+            RunMakeBoss(RunEnemy("boss_bandit_king", "Bandit King", 1900, 72, 22, 105, AttackStyle.Claw, "boss_salvage"));
+            RunMakeBoss(RunEnemy("boss_night_terror", "Night Terror", 1850, 72, 20, 110, AttackStyle.Claw, "boss_lure"));
+            RunMakeBoss(RunEnemy("boss_astral_beholder", "Astral Beholder", 1950, 70, 22, 100, AttackStyle.Blaster, "boss_refraction"));
+            RunMakeBoss(RunEnemy("boss_the_wall", "The Wall", 2300, 60, 34, 75, AttackStyle.Slam, "boss_ice_armor"));
+            RunMakeBoss(RunEnemy("boss_phoenix", "Phoenix", 1850, 74, 18, 110, AttackStyle.Blaster, "boss_rewind"));
+            RunMakeBoss(RunEnemy("boss_forest_colossus", "Forest Colossus", 2150, 64, 28, 80, AttackStyle.Slam, "boss_spore_cloud"));
+            RunMakeBoss(RunEnemy("boss_dune_reaper", "Dune Reaper", 1900, 72, 24, 100, AttackStyle.Claw, "boss_sun_glare"));
+            RunMakeBoss(RunEnemy("boss_celestial_stag", "Celestial Stag", 1950, 70, 22, 105, AttackStyle.Whip, "boss_feedback_song"));
         }
 
         /// <summary>Makes an enemy an elite; <paramref name="artId"/> = the sprite it is drawn with until it has its own (EnemyDef.ArtId).</summary>

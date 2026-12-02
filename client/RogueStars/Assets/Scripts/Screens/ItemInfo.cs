@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using RogueStars.Client.App;
+using RogueStars.Client.UiKit;
+using UnityEngine;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
@@ -7,11 +9,6 @@ using RogueStars.Rules.Systems;
 namespace RogueStars.Client.Screens
 {
     /// <summary>One panel of an item's tooltip: a heading ("In battle") and what it does there.</summary>
-    public sealed class InfoSection
-    {
-        public string Heading, Body;
-        public InfoSection(string heading, string body) { Heading = heading; Body = body; }
-    }
 
     /// <summary>
     /// What an alien, blueprint or part actually does, as tooltip panels (owner playtest 2026-12-02: no rarity line, no
@@ -26,7 +23,7 @@ namespace RogueStars.Client.Screens
             switch (kind)
             {
                 case RewardKinds.Alien: Alien(list, id, c, s); break;
-                case RewardKinds.Blueprint: Blueprint(list, id, c); break;
+                case RewardKinds.Blueprint: Blueprint(list, id, c, s); break;
                 case RewardKinds.Part: Part(list, id, c); break;
                 case RewardKinds.Hero: case RewardKinds.HeroShards: Hero(list, id, c, kind == RewardKinds.HeroShards); break;
                 case RewardKinds.Mount: Mount(list, id, c); break;
@@ -76,6 +73,8 @@ namespace RogueStars.Client.Screens
             if (s != null) list.Add(new InfoSection("You have", Fmt.Num(s.Wallet.Get(id))));
         }
 
+        /// <summary>An alien: its ability on the shared skill block (the numbers its next star changes in colour), its stars on the shared
+        /// progression sheet when owned, its work on the shared stats sheet.</summary>
         private static void Alien(List<InfoSection> list, string id, ContentDb c, GameState s)
         {
             var def = c.AlienType(id);
@@ -83,45 +82,76 @@ namespace RogueStars.Client.Screens
             OwnedAlien a = null;
             if (s != null) s.Aliens.Owned.TryGetValue(id, out a);
             var shown = a ?? new OwnedAlien { TypeId = id, Stars = 1 };
-            var skill = c.Skill(AlienSystem.ArchetypeSkillId(c, shown));
-            if (skill != null)
+            var ab = AliensScreen.Ability(c, shown);
+            var nx = AliensScreen.NextStar(c, shown);
+            string acts = Cap(AliensScreen.ActsText(AlienSystem.ActsEvery(c, shown)));
+            list.Add(InfoSection.Of(p => SkillBlock.Build(p, "In battle · " + ab.Title, ab.Text + " " + acts, nx?.Text != null ? nx.Value.Text + " " + acts : null, true, Fmt.Whole(shown.Stars) + "★", "TipAbility")));
+            if (a != null && s != null)
             {
-                string name = BattlePlaybackScreen.AbilityName(skill.Id, def.Name, c);
-                list.Add(new InfoSection("In battle · " + name, SkillText.Full(skill) + "\n<size=80%><color=#B9B4D8>" + Cap(AliensScreen.ActsText(AlienSystem.ActsEvery(c, shown))) + "</color></size>"));
+                long shards = s.Wallet.Get(Currencies.AlienShards(id)), need = AlienSystem.StarCost(c, a);
+                bool max = a.Stars >= AlienSystem.MaxStars;
+                list.Add(InfoSection.Of(p => ProgressionSheet.Build(p, "Stars", ProgressionSheet.Stars(a.Stars, AlienSystem.MaxStars), max ? 1 : need > 0 ? Mathf.Clamp01((float)shards / need) : 0,
+                    max ? "MAX" : shards + " / " + need + " shards", null, "TipStars", "ShardText")));
             }
-            var work = new List<string> { "+" + Fmt.Whole(AlienSystem.WorkPower(c, shown)) + "% production in the building it works in" };
+            var rows = new List<StatsRow> { StatsSheet.Row(KitMeta.Icon("energy"), "Work power", "+" + Fmt.Whole(AlienSystem.WorkPower(c, shown)) + "%", "production in the building it works in") };
             if (a != null)
-                foreach (var t in a.Traits)
+                foreach (var tr in a.Traits)
                 {
-                    var tr = c.AlienTrait(t);
-                    if (tr != null && tr.Kind == AlienTraitKind.Work) work.Add(AliensScreen.TraitText(tr));
+                    var td = c.AlienTrait(tr);
+                    if (td != null && td.Kind == AlienTraitKind.Work) rows.Add(StatsSheet.Row(KitMeta.Icon("upgrade"), "Trait", AliensScreen.TraitText(td)));
                 }
-            list.Add(new InfoSection("At work", string.Join("\n", work)));
+            list.Add(InfoSection.Of(p => StatsSheet.Build(p, "At work", rows, name: "TipWork")));
         }
 
-        private static void Blueprint(List<InfoSection> list, string id, ContentDb c)
+        /// <summary>A blueprint: what it does (text), its building on the shared stats sheet, its boons on the shared skill block, its stars when owned.</summary>
+        private static void Blueprint(List<InfoSection> list, string id, ContentDb c, GameState s)
         {
             var def = c.Blueprint(id);
             if (def == null) return;
             if (!string.IsNullOrEmpty(def.Description)) list.Add(new InfoSection("What it does", def.Description));
             if (def.Placement != null && !string.IsNullOrEmpty(def.Placement.Text)) list.Add(new InfoSection("Placement", def.Placement.Text));
-            list.Add(new InfoSection("Building", def.Width + "×" + def.Height + " · " + def.WorkerSlots + (def.WorkerSlots == 1 ? " worker" : " workers")));
+            var rows = new List<StatsRow>
+            {
+                StatsSheet.Row(KitMeta.Icon("inventory"), "Footprint", def.Width + " × " + def.Height),
+                StatsSheet.Row(KitMeta.Icon("alien"), "Workers", def.WorkerSlots.ToString()),
+            };
+            list.Add(InfoSection.Of(p => StatsSheet.Build(p, "Building", rows, name: "TipBuilding")));
+            foreach (var boon in def.Boons)
+            {
+                if (boon.Kind == BoonKind.SquadSlots) continue;
+                var kind = boon.Kind;
+                // its value at level 1 and level 2: the numbers upgrades raise in colour
+                var at1 = new CityBuilding { BlueprintId = id, Level = 1 };
+                var at2 = new CityBuilding { BlueprintId = id, Level = 2 };
+                var st = s ?? new GameState();
+                string now = CityScreen.BoonLine(kind, CitySystem.BoonValue(st, c, at1, kind)), next = CityScreen.BoonLine(kind, CitySystem.BoonValue(st, c, at2, kind));
+                list.Add(InfoSection.Of(p => SkillBlock.Build(p, "Boon", now, next, true, "Lv 1", "TipBoon:" + kind)));
+            }
+            var owned = s != null ? CitySystem.Owned(s, id) : null;
+            if (owned != null)
+            {
+                long shards = s.Wallet.Get(Currencies.BlueprintShards(id)), need = CitySystem.StarCost(c, owned);
+                bool max = owned.Stars >= CitySystem.MaxStars;
+                list.Add(InfoSection.Of(p => ProgressionSheet.Build(p, "Blueprint stars", ProgressionSheet.Stars(owned.Stars, CitySystem.MaxStars), max ? 1 : need > 0 ? Mathf.Clamp01((float)shards / need) : 0,
+                    max ? "MAX" : shards + " / " + need + " shards", null, "TipStars", "ShardText")));
+            }
         }
 
+        /// <summary>A part: its base stats on the shared stats sheet, its skills on the shared skill block (the step each unlocks at), its rage attack note.</summary>
         private static void Part(List<InfoSection> list, string id, ContentDb c)
         {
             if (!c.PartsConfig.Defs.TryGetValue(id, out var def)) return;
-            var stats = new List<string>();
+            var rows = new List<StatsRow>();
             foreach (var m in def.BaseStats)
-                stats.Add(LaboratoryScreen.FullStatName(m.Stat) + " +" + (m.Percent != 0 ? Fmt.Pct(m.Percent) : WormScreen.StatText(m.Stat, m.Flat)));
-            if (stats.Count > 0) list.Add(new InfoSection("Stats", string.Join("\n", stats)));
-            var skills = new List<string>();
-            foreach (var sid in def.SkillIds)
+                rows.Add(StatsSheet.Row(KitMeta.StatIcon(m.Stat), LaboratoryScreen.FullStatName(m.Stat), "+" + (m.Percent != 0 ? Fmt.Pct(m.Percent) : WormScreen.StatText(m.Stat, m.Flat))));
+            if (rows.Count > 0) list.Add(InfoSection.Of(p => StatsSheet.Build(p, "Stats at level 1", rows, name: "TipStats")));
+            for (int i = 0; i < def.SkillIds.Count; i++)
             {
-                var sk = c.Skill(sid);
-                if (sk != null) skills.Add("• " + SkillText.Full(sk));
+                var sk = c.Skill(def.SkillIds[i]);
+                if (sk == null) continue;
+                string tag = def.IsMythic && i >= 3 ? (i == 3 ? "at S" : "at SS") : null;
+                list.Add(InfoSection.Of(p => SkillBlock.Build(p, sk.Name, SkillText.Full(sk), null, tag == null, tag, "TipSkill:" + sk.Id)));
             }
-            if (skills.Count > 0) list.Add(new InfoSection(skills.Count == 1 ? "Skill" : "Skills", string.Join("\n", skills)));
             // Legendary and Mythic helmets carry a rage attack (which one: the part's own, shown on its sheet)
             if (def.Kind == PartKind.Head && (def.IsMythic || def.Rarity >= PartRarity.Legendary))
                 list.Add(new InfoSection("Rage attack", "Carries one of " + (c.RageAttacks.Count - 1) + " rage attacks; each helmet has its own (see the part)."));
@@ -153,9 +183,8 @@ namespace RogueStars.Client.Screens
         public static RectTransform Show(Transform layer, RectTransform anchor, string kind, string id, string name, Rarity tier, ContentDb c, GameState s, string fallback = null)
         {
             Hide(layer);
-            var sections = new List<(string, string)>();
-            foreach (var sec in ItemInfo.Of(kind, id, c, s)) sections.Add((sec.Heading, sec.Body));
-            if (sections.Count == 0 && !string.IsNullOrEmpty(fallback)) sections.Add(("What it is", fallback));
+            var sections = ItemInfo.Of(kind, id, c, s);
+            if (sections.Count == 0 && !string.IsNullOrEmpty(fallback)) sections.Add(new InfoSection("What it is", fallback));
             var hit = Ui.Panel(layer, new Color(0, 0, 0, 0.001f), LayerName);
             Ui.Stretch(hit.rectTransform);
             var close = hit.gameObject.AddComponent<Button>();

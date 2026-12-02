@@ -158,10 +158,7 @@ namespace RogueStars.Client.Tests
         /// (elder_magma / chrono_wyrm shipped with the biome rosters, 2026-11-28; luck_gem / fuel / reactor with the backlog
         /// import, 2026-11-28). Batch 4 shipped the cleaned magma_tyrant / void_maw / prism_tyrant / rust_queen / storm_hive.
         /// </summary>
-        private static readonly string[] Batch3HeldBack =
-        {
-            "Art/Enemies/boss_hollow_cantor.png",
-        };
+        private static readonly string[] Batch3HeldBack = { }; // hollow_cantor ships with the owner's boss delivery (2026-12-02)
 
         [Test]
         public void Batch3_PicksRouteToTheArtCatalogKeys_AndHoldBackTheRest()
@@ -170,7 +167,7 @@ namespace RogueStars.Client.Tests
             var dests = plan.Select(i => i.Dest).ToList();
             Assert.That(dests, Is.Unique);
             var want = new List<string>();
-            want.AddRange(Batch3Enemies.Concat(Batch3Bosses).Select(i => "Art/Enemies/" + i + ".png"));
+            want.AddRange(Batch3Enemies.Select(i => "Art/Enemies/" + i + ".png")); // the bosses: OwnerArtImportRules (2026-12-02)
             want.AddRange(Batch3Status.Select(i => ArtCatalog.StatusFolder + "/" + i + ".png"));
             want.AddRange(Batch3Summon.Select(i => SummonArt.IconFolder + "/" + i + ".png"));
             want.AddRange(new[] { "Art/Sidekicks/sk_drone.png", "Art/Slice/Markers/portal.png", "Art/Skills/gen_guard.png", "Art/Skills/gen_regen.png" });
@@ -183,7 +180,6 @@ namespace RogueStars.Client.Tests
             Assert.That(Src("Art/Aliens/alien_swarmheart.png"), Does.EndWith("aliens-alt/alien_swarmheart__alt/C_s6101.png"), "the owner-picked second version stays");
             Assert.That(Src(ArtCatalog.StatusFolder + "/shock.png"), Does.EndWith("status-icons2/shock/N_s7002.png"), "the bolt-only redo");
             Assert.That(plan.Find(i => i.Dest == ArtCatalog.StatusFolder + "/bleed.png").Trim, Is.True, "icons are trimmed");
-            Assert.That(plan.Find(i => i.Dest == "Art/Enemies/boss_frost_leviathan.png").Trim, Is.False, "creatures stay square like their peers");
         }
 
         [Test]
@@ -311,11 +307,13 @@ namespace RogueStars.Client.Tests
             var plan = ArtImportRules.PlanSlice("/assets", ArtImportRules.ReadPicks(File.ReadAllText(PicksPath)));
             Assert.That(plan.Select(i => i.Dest), Is.Unique);
             var content = _f.Service.Content;
+            // the bosses come from the owner's delivery of 2026-12-02 (OwnerArtImportRules), no longer from the picks
+            Assert.That(plan.Count(i => i.Dest.StartsWith(ArtCatalog.EnemyFolder + "/boss_")), Is.Zero, "no boss picks left to overwrite the new set");
+            var owner = OwnerArtImportRules.Plan("/owner", d => d.EndsWith("bosses") ? Batch4Bosses.Select(id => d + "/" + id + ".png") : Enumerable.Empty<string>());
             foreach (var id in Batch4Bosses)
             {
-                var item = plan.Find(i => i.Dest == ArtCatalog.EnemyFolder + "/" + id + ".png");
+                var item = owner.Find(i => i.Dest == ArtCatalog.EnemyFolder + "/" + id + ".png");
                 Assert.That(item, Is.Not.Null, id);
-                Assert.That(item.Source.Replace('\\', '/'), Does.Contain("/bosses/" + id + "/"), id);
                 Assert.That(item.Trim, Is.False, "creatures stay square like their peers");
             }
             // held back: hollow_cantor is cut off at the edge (elder_magma / chrono_wyrm ship with the biome rosters)

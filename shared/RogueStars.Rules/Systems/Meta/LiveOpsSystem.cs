@@ -167,7 +167,7 @@ namespace RogueStars.Rules.Systems
             const double eps = 1e-9;
             foreach (var inv in content.Invasions.Values)
             {
-                if (inv.WinModifiers.Count == 0 || inv.LoseModifiers.Count == 0) errors.Add(inv.Id + ": needs win and lose modifiers");
+                // invasions v2: lasting outcome modifiers are optional (the guild brackets pay instead); the ones set stay in bounds
                 foreach (var m in inv.WinModifiers)
                     if (m.Multiplier < cfg.BoostMin - eps || m.Multiplier > cfg.BoostMax + eps) errors.Add(inv.Id + ": win multiplier out of bounds " + m.Multiplier);
                 foreach (var m in inv.LoseModifiers)

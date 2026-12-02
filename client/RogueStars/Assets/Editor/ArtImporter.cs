@@ -492,6 +492,8 @@ namespace RogueStars.Client.Editor
             foreach (var item in PartsImportRules.Plan(PartsImportRules.DefaultRoot, Files)) plan.Add(item);
             // the owner's clean City buildings and the plaza (replace the old "buildings/*" slice picks): trimmed, plate pivots on import
             foreach (var item in CityImportRules.Plan(CityImportRules.DefaultRoot, Files)) plan.Add(item);
+            // the owner's delivery of 2026-12-02: the bosses (old boss picks removed), the side-rail tab icons, Pain Fuel's skill icon
+            foreach (var item in OwnerArtImportRules.Plan(OwnerArtImportRules.DefaultRoot, Files)) plan.Add(item);
             // the owner's four approved icons: THE power icon (power_icon + the bar icon icon_power) and the quick-band shortcuts
             foreach (var item in IconsImportRules.Plan(IconsImportRules.DefaultRoot))
             {

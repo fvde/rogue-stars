@@ -273,7 +273,7 @@ namespace RogueStars.Client.Tests
             Assert.That(rust.Count, Is.EqualTo(1));
             Assert.That(rust[0].Instance.Id, Is.EqualTo("weekly-rust-swarm-" + start));
             var extra = rows[rows.Count - 1];
-            Assert.That(extra.Event.Name, Is.EqualTo("Void Choir"));
+            Assert.That(extra.Event.Name, Is.EqualTo("Night Terror")); // the void_choir invader is the Night Terror since 2026-12-02
             Assert.That(extra.Event.Surprise, Is.True);
             Assert.That(extra.Event.OccurrenceId, Is.EqualTo("server_void_choir@" + start));
         }
