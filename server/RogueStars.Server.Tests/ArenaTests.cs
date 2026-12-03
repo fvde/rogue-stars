@@ -151,10 +151,31 @@ public class ArenaTests : IDisposable
     }
 
     [Fact]
+    public async Task WeeklyJob_NoPromotion_BelowFiftyWormsInTheLeague()
+    {
+        // owner 2026-12-03: promotion to a higher league only with at least 50 worms (real players) in the league
+        _app.Settings["RogueStars:Arena:PromoteTop"] = "1";
+        _app.Settings["RogueStars:Arena:DemoteBottom"] = "1";
+        var a = await _app.PlayerAsync("a");
+        var b = await _app.PlayerAsync("b");
+        await b.PostAsync("/v1/arena/snapshot");
+        await a.PostAsync("/v1/arena/fight");
+        await a.PostAsync("/v1/arena/fight");
+        _app.Time.Advance(TimeSpan.FromDays(5));
+        var resp = await _app.JobClient().PostAsync("/internal/jobs/weekly-arena", null);
+        Assert.Equal(200, (int)resp.StatusCode);
+        var body = await PlayerClient.Read(resp);
+        Assert.Equal(0, body.GetProperty("result").GetProperty("promoted").GetInt32());
+        var docs = _app.Service<IDocStore>();
+        Assert.Equal(0, (await docs.GetAsync<ArenaPlayer>(Collections.ArenaPlayers, "dev_a"))!.Value.League);
+    }
+
+    [Fact]
     public async Task WeeklyJob_MailsRankRewards_PromotesAndIsIdempotent()
     {
         _app.Settings["RogueStars:Arena:PromoteTop"] = "1";
         _app.Settings["RogueStars:Arena:DemoteBottom"] = "1";
+        _app.Settings["RogueStars:Arena:PromoteMinWorms"] = "1"; // a tiny test league may promote
         var a = await _app.PlayerAsync("a");
         var b = await _app.PlayerAsync("b");
         var c = await _app.PlayerAsync("c");

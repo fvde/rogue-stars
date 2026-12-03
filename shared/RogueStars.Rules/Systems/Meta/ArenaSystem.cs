@@ -49,12 +49,16 @@ namespace RogueStars.Rules.Systems
             return won ? Math.Max(cfg.MinWinGain, delta) : Math.Min(0, delta);
         }
 
-        /// <summary>Week-end outcome for a rank in a group of <paramref name="groupSize"/> in a league.</summary>
-        public static LeagueOutcome Outcome(ContentDb content, int leagueIndex, int rank, int groupSize)
+        /// <summary>
+        /// Week-end outcome for a rank in a group of <paramref name="groupSize"/> in a league. No promotion while the league holds fewer
+        /// than <see cref="ArenaConfig.PromoteMinWorms"/> real players (<paramref name="leagueWorms"/>; owner 2026-12-03; -1 = not known).
+        /// </summary>
+        public static LeagueOutcome Outcome(ContentDb content, int leagueIndex, int rank, int groupSize, int leagueWorms = -1)
         {
             var leagues = content.Arena.Leagues;
             var league = leagues[Math.Max(0, Math.Min(leagues.Count - 1, leagueIndex))];
-            int promote = leagueIndex >= leagues.Count - 1 ? 0 : (int)Math.Floor(groupSize * league.PromotePercent / 100.0);
+            bool full = leagueWorms < 0 || leagueWorms >= content.Arena.PromoteMinWorms;
+            int promote = leagueIndex >= leagues.Count - 1 || !full ? 0 : (int)Math.Floor(groupSize * league.PromotePercent / 100.0);
             int demote = leagueIndex <= 0 ? 0 : (int)Math.Floor(groupSize * league.DemotePercent / 100.0);
             if (rank >= 1 && rank <= promote) return LeagueOutcome.Promote;
             if (demote > 0 && rank > groupSize - demote) return LeagueOutcome.Demote;

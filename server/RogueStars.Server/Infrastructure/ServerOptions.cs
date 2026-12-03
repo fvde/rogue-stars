@@ -166,6 +166,8 @@ public sealed class ArenaOptions
     /// <summary>Opponents are drawn at random from the N members closest in points.</summary>
     public int OpponentWindow { get; set; } = 5;
     public int PromoteTop { get; set; } = 15;
+    /// <summary>No promotion out of a league with fewer real players (bots excluded) this week (owner 2026-12-03; ArenaConfig.PromoteMinWorms).</summary>
+    public int PromoteMinWorms { get; set; } = 50;
     public int DemoteBottom { get; set; } = 15;
     /// <summary>
     /// Bots that fill a weekly group with fewer members (owner 2026-12-02: "a few bots to battle for testing"): copies of the joining

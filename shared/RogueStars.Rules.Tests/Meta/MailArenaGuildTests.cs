@@ -87,6 +87,9 @@ public class ArenaTests
         Assert.Equal(LeagueOutcome.Demote, ArenaSystem.Outcome(c, mid, 121, 150));
         Assert.Equal(LeagueOutcome.Stay, ArenaSystem.Outcome(c, 0, 150, 150));            // bottom league: no demotion
         Assert.Equal(LeagueOutcome.Stay, ArenaSystem.Outcome(c, c.Arena.Leagues.Count - 1, 1, 150)); // top league: no promotion
+        // owner 2026-12-03: no promotion while the league holds fewer than 50 worms
+        Assert.Equal(LeagueOutcome.Stay, ArenaSystem.Outcome(c, mid, 1, 150, c.Arena.PromoteMinWorms - 1));
+        Assert.Equal(LeagueOutcome.Promote, ArenaSystem.Outcome(c, mid, 1, 150, c.Arena.PromoteMinWorms));
 
         var players = Enumerable.Range(0, 150).Select(i => new ArenaStanding { PlayerId = "p" + i.ToString("D3"), Points = 1000 + (i % 75) }).ToList();
         var ranked = ArenaSystem.ResolveGroup(c, mid, players);

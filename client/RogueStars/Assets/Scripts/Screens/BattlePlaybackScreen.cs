@@ -237,8 +237,12 @@ namespace RogueStars.Client.Screens
             }
             _hero = _views.Find(v => v.Info.Role == CombatRole.Worm && v.Info.Side == BattleSide.Player) ?? _views.Find(v => v.Info.Side == BattleSide.Player);
             _fx = KitV2.Place(d, "BattleFx", 0, StageCenterY - StageH / 2, KitV2.DesignWidth, StageH);
-            var mount = _views.Find(v => v.Info.Role == CombatRole.Mount);
-            if (mount != null && _hero != null && _hero.Info.Role == CombatRole.Worm) SeatOnMount(_hero, mount.Info.Id);
+            // every worm sits on its own side's mount (a duel: the opponent's too, owner 2026-12-03)
+            foreach (var w in _views.FindAll(v => v.Info.Role == CombatRole.Worm))
+            {
+                var mount = _views.Find(v => v.Info.Role == CombatRole.Mount && v.Info.Side == w.Info.Side);
+                if (mount != null) SeatOnMount(w, mount.Info.Id);
+            }
             _heroIndex = _views.IndexOf(_hero);
             SyncBars();
             RigIntro();
@@ -685,7 +689,9 @@ namespace RogueStars.Client.Screens
             // the fighter's art (ArtCatalog): the hero worm, an alien by type id, an enemy by def id (bosses / elites without
             // their own art: a family sprite, scaled up; playtest 0.1.325: no coloured glow under it); without art a rounded
             // token with its letter
-            var hero = FighterSprite(f, Content, out bool family, out float spriteSize, f.Side == BattleSide.Player ? PlayerHeroId : null);
+            // a duel's opponent shows its own hero (BattleFighterInfo.HeroId)
+            string heroId = f.Side == BattleSide.Player ? PlayerHeroId : f.HeroId;
+            var hero = FighterSprite(f, Content, out bool family, out float spriteSize, heroId);
             Image body;
             if (hero != null)
             {
@@ -714,7 +720,8 @@ namespace RogueStars.Client.Screens
             if (!player && sidekick && hero != null) srt.localScale = new Vector3(-1, 1, 1);
             v.SpriteColor = body.color;
             // the player's worm is the rigged worm in the hero's costume (a skin without a rig costume keeps its sprite and the code animation: UiWormRig.ShowsRig)
-            if (hero != null && worm && player && UiWormRig.ShowsRig(PlayerHeroId)) v.Rig = UiWormRig.Attach(body, PlayerHeroId);
+            // the opponent's worm in a duel is the rigged worm too, in its hero's costume, mirrored by its flip (owner 2026-12-03)
+            if (hero != null && worm && (player || _pvp) && UiWormRig.ShowsRig(heroId)) v.Rig = UiWormRig.Attach(body, heroId);
             if (v.Rig == null && hero != null && f.Role != CombatRole.Mount) { v.Anim = UiCreature.Attach(body); if (v.Anim != null) v.Anim.AimScreen = player ? 1 : -1; }
             v.FlashColor = hero != null ? new Color(1f, 0.45f, 0.42f) : Color.white; // a sprite cannot get whiter: it flashes red
             if (!worm && f.Role != CombatRole.Mount && hero == null)

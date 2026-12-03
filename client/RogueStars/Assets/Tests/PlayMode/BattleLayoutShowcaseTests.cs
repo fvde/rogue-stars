@@ -91,7 +91,7 @@ namespace RogueStars.Client.PlayTests
                 _svc.State.Wallet.Add(Currencies.ArenaTickets, 5);
                 RogueStars.Client.Services.ArenaFightOutcome duel = null;
                 _svc.ArenaOpponents(r => _svc.ArenaFight(r.Value[0].PlayerId, f => duel = f.Value));
-                var playback = new BattlePlaybackScreen(duel.Log);
+                var playback = new BattlePlaybackScreen(duel.Log, ArenaScreen.ArenaSkills(duel.Log));
                 _app.Router.Push(playback);
                 yield return Wait(0.3f);
                 yield return Shot("battle_star_arena_pvp_a");

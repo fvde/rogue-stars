@@ -334,7 +334,16 @@ public sealed class ArenaService(IDocStore docs, PlayerService players, ServerHo
         for (int league = 0; league <= O.MaxLeague; league++)
         {
             string bucket = Bucket(week, league);
-            foreach (var groupId in await GroupAssigner.GroupIdsAsync(docs, Collections.ArenaCursors, bucket, bucket, ct))
+            var groupIds = await GroupAssigner.GroupIdsAsync(docs, Collections.ArenaCursors, bucket, bucket, ct);
+            // promotion needs a full league (owner 2026-12-03): at least PromoteMinWorms real players across its groups this week
+            int leagueWorms = 0;
+            foreach (var gid in groupIds)
+            {
+                var g = (await docs.GetAsync<ArenaGroup>(Collections.ArenaGroups, gid, ct))?.Value;
+                if (g != null) leagueWorms += g.Members.Count(m => !IsBot(m.PlayerId));
+            }
+            bool promotes = leagueWorms >= O.PromoteMinWorms;
+            foreach (var groupId in groupIds)
             {
                 var marker = await docs.GetAsync<ArenaJobMarker>(Collections.ArenaJobs, week, ct);
                 if (marker != null && marker.Value.DoneGroups.Contains(groupId)) continue;
@@ -371,7 +380,7 @@ public sealed class ArenaService(IDocStore docs, PlayerService players, ServerHo
                     }
 
                     int next = league;
-                    if (ranked.Count > O.PromoteTop && rank <= O.PromoteTop) next = Math.Min(O.MaxLeague, league + 1);
+                    if (promotes && ranked.Count > O.PromoteTop && rank <= O.PromoteTop) next = Math.Min(O.MaxLeague, league + 1);
                     else if (ranked.Count > O.PromoteTop + O.DemoteBottom && rank > ranked.Count - O.DemoteBottom) next = Math.Max(0, league - 1);
                     if (next > league) promoted++;
                     if (next < league) demoted++;

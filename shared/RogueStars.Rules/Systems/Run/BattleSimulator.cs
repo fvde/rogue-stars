@@ -33,7 +33,7 @@ namespace RogueStars.Rules.Systems
                 Stats = loadout.WormStats.Clone(), Targetable = true,
                 // parts v2: arms are interchangeable and carry no attack style; the worm always attacks with the neutral style
                 // (Slam: basic 100%, combo 60%, counter 70%, rage 200%)
-                Style = AttackStyle.Slam, RageAttackId = loadout.RageAttackId,
+                Style = AttackStyle.Slam, RageAttackId = loadout.RageAttackId, HeroId = loadout.HeroId,
             };
             if (wormExtraStats != null) worm.Stats.AddAll(wormExtraStats);
             CombatantSpec mount = null;
@@ -512,7 +512,8 @@ namespace RogueStars.Rules.Systems
                     }
                 }
             F.Add(f);
-            var info = new BattleFighterInfo { Index = f.Index, Id = spec.Id, Name = spec.Name, Role = spec.Role, Side = side, Targetable = spec.Targetable };
+            var info = new BattleFighterInfo { Index = f.Index, Id = spec.Id, Name = spec.Name, Role = spec.Role, Side = side, Targetable = spec.Targetable, HeroId = spec.HeroId,
+                Skills = spec.Role == CombatRole.Worm || spec.Role == CombatRole.Mount ? new List<string>(spec.SkillIds) : null };
             Res.Fighters.Add(info);
             return f;
         }

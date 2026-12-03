@@ -77,6 +77,12 @@ namespace RogueStars.Client.Tests
             _f.App.Router.Push(playback);
             Assert.That(playback.Pvp, Is.True);
             Assert.That(playback.LayoutId, Is.EqualTo(BattleLayouts.StarArena));
+            // the opponent is a full worm: its hero, its own skills (gear / hero / mount) travel with the battle
+            var foe = outcome.Log.Fighters.Find(f => f.Side == RogueStars.Rules.Systems.BattleSide.Enemy && f.Role == RogueStars.Rules.Systems.CombatRole.Worm);
+            Assert.That(foe.Skills, Is.Not.Null);
+            var ctx = ArenaScreen.ArenaSkills(outcome.Log);
+            var mine = outcome.Log.Fighters.Find(f => f.Side == RogueStars.Rules.Systems.BattleSide.Player && f.Role == RogueStars.Rules.Systems.CombatRole.Worm);
+            Assert.That(ctx.Skills, Is.SupersetOf(mine.Skills), "the duel lists the worm's own skills");
             var l = BattleLayouts.For(BattleLayouts.StarArena);
             Assert.That(l.Spots["enemy_player"].x, Is.GreaterThan(l.Spots["player"].x), "the worms face each other");
         }

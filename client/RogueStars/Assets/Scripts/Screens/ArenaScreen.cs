@@ -105,7 +105,7 @@ namespace RogueStars.Client.Screens
                 // the duel plays on the Star Arena first (owner 2026-12-03), then the result
                 if (o.Log != null && o.Log.Fighters != null && o.Log.Fighters.Count > 0)
                 {
-                    var playback = new BattlePlaybackScreen(o.Log) { Closed = Result };
+                    var playback = new BattlePlaybackScreen(o.Log, ArenaSkills(o.Log)) { Closed = Result };
                     App.Router.Push(playback);
                 }
                 else Result();
@@ -122,6 +122,20 @@ namespace RogueStars.Client.Screens
             var face = SummonKit.Img(disc.transform, World.SummonArt.Icon("avatar"), "Face");
             face.color = tint;
             Ui.Stretch(face.rectTransform, size * 0.1f, size * 0.08f, size * 0.1f, size * 0.12f);
+        }
+
+        /// <summary>
+        /// The skill strip of a duel (owner 2026-12-03: no run skills here, so the gear, hero and mount skills are listed and light up when
+        /// they fire, like run skills): the player's worm's and mount's own skills from the battle.
+        /// </summary>
+        public static BattleHudContext ArenaSkills(RogueStars.Rules.Systems.BattleResult battle)
+        {
+            var ctx = new BattleHudContext();
+            foreach (var f in battle.Fighters)
+                if (f.Side == RogueStars.Rules.Systems.BattleSide.Player && f.Skills != null)
+                    foreach (var id in f.Skills) if (!ctx.Skills.Contains(id)) ctx.Skills.Add(id);
+            ctx.SkillCount = ctx.Skills.Count;
+            return ctx;
         }
 
         /// <summary>Open the weekly rewards tab.</summary>

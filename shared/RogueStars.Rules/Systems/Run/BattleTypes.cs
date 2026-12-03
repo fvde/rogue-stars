@@ -82,6 +82,8 @@ namespace RogueStars.Rules.Systems
         public CombatRole Role;
         public StatBlock Stats = new StatBlock();
         public List<string> SkillIds = new List<string>();
+        /// <summary>The worm's hero (its look in a playback; a duel draws each side's own hero).</summary>
+        public string HeroId;
         /// <summary>A sidekick's effect traits (aliens pass: Twin, Wide, Lingering, Bulwark, Eager; trait ids).</summary>
         public List<string> Traits = new List<string>();
         /// <summary>Run skill levels above 1 (skill id → level): those skills fight at their leveled form (SkillLeveling).</summary>
@@ -124,6 +126,10 @@ namespace RogueStars.Rules.Systems
     {
         public int Index;
         public string Id;
+        /// <summary>A worm's hero (its look), null for other fighters.</summary>
+        public string HeroId;
+        /// <summary>A worm's / mount's own skills (gear, hero, mount): the Arena lists them under the fight (owner 2026-12-03).</summary>
+        public List<string> Skills;
         public string Name;
         public CombatRole Role;
         public BattleSide Side;

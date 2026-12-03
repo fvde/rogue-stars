@@ -30,6 +30,8 @@ namespace RogueStars.Rules.Content
     {
         /// <summary>Weekly leaderboard group size.</summary>
         public int GroupSize = 150;
+        /// <summary>No one is promoted out of a league that holds fewer real players (worms, bots excluded) this week (owner 2026-12-03).</summary>
+        public int PromoteMinWorms = 50;
         public long StartPoints = 1000;
         /// <summary>Elo-style K factor.</summary>
         public double K = 40;
