@@ -22,6 +22,8 @@ namespace RogueStars.Client.Screens
         public Sprite IconArt;
         public string Title;
         public string Body;
+        /// <summary>The increase this pick / research brings ("Lv 2 → 3: Attack +2% → +3%"), under the text; null = none.</summary>
+        public string Upgrade;
         /// <summary>A chip on the name ribbon ("UPGRADE", "NEW SIGNATURE"), its name and colour; null = none.</summary>
         public string Chip, ChipName;
         public Color ChipColor;
@@ -200,6 +202,16 @@ namespace RogueStars.Client.Screens
             btn.name = buttonName;
             var brt = (RectTransform)btn.transform;
             SliceKit.Place(brt, s, 540, y, 1000, height);
+            return Face(brt, s, height, spec, onClick, onInfo, contentName);
+        }
+
+        /// <summary>
+        /// The skill card's face (<see cref="SkillCard"/>, the one skill component) inside <paramref name="brt"/> (1000 × height at
+        /// scale <paramref name="s"/>): the tier frame, the icon tile, the name bar, the text with coloured keywords and the
+        /// increase line, the "?".
+        /// </summary>
+        public static RectTransform Face(RectTransform brt, float s, float height, SkillCardSpec spec, Action onClick, Action onInfo, string contentName = null)
+        {
             var c = Ui.Rect(brt, contentName ?? "Draft:" + spec.Id);
             Ui.Stretch(c);
             float k = height / 280f;
@@ -269,7 +281,9 @@ namespace RogueStars.Client.Screens
                 chip.sizeDelta = new Vector2(chip.sizeDelta.x, 40 * s);
             }
             // the description with coloured keywords
-            var body = Ui.Display(c, Keywords(spec.Body, dark), (int)(BodySize * s * Mathf.Lerp(0.78f, 1, k)), dark ? BodyLight : BodyInk, TextAnchor.UpperLeft, "SkillText");
+            string text = spec.Body ?? "";
+            if (!string.IsNullOrEmpty(spec.Upgrade)) text += (text.Length > 0 ? "\n" : "") + "<b>" + spec.Upgrade + "</b>"; // the increase, under the text
+            var body = Ui.Display(c, Keywords(text, dark), (int)(BodySize * s * Mathf.Lerp(0.78f, 1, k)), dark ? BodyLight : BodyInk, TextAnchor.UpperLeft, "SkillText");
             body.fontSize = (int)(BodySize * s * Mathf.Lerp(0.78f, 1, k)); // exact, measured against reference 2
             body.richText = true;
             body.raycastTarget = false;

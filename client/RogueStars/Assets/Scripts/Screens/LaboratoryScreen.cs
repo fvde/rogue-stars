@@ -19,6 +19,8 @@ namespace RogueStars.Client.Screens
     /// </summary>
     public sealed class LabTreeLayout
     {
+        /// <summary>How far under its cell's top a node's tile starts (the connectors end on it).</summary>
+        public const float TileInset = 6;
         public const float NodeWidth = 210, NodeHeight = 240, ColGap = 30, RowGap = 76, LaneGap = 56, HeaderHeight = 150, Margin = 28;
         public float Width, Height;
         public readonly Dictionary<string, Rect> Nodes = new Dictionary<string, Rect>();
@@ -153,7 +155,7 @@ namespace RogueStars.Client.Screens
             var a = Nodes[from]; var b = Nodes[to];
             var pts = new List<Vector2>();
             var start = new Vector2(a.center.x + lane, a.yMax);
-            var end = new Vector2(b.center.x + lane, b.yMin);
+            var end = new Vector2(b.center.x + lane, b.yMin + TileInset); // the node's tile top
             float gapBelowA = a.yMax + RowGap / 2 + lane;
             float gapAboveB = b.yMin - RowGap / 2 + lane;
             pts.Add(start);
@@ -257,7 +259,7 @@ namespace RogueStars.Client.Screens
         /// <summary>
         /// The research slots as tiles (the shared reward-slot tile): a running research shows its icon and the level it reaches,
         /// its time left under it and a tooltip on a tap; a finished one glows and a tap collects it; a free slot is the empty
-        /// tile. The Data balance beside them. Without a working Laboratory building: what it needs.
+        /// tile (the Data balance is in the top bar). Without a working Laboratory building: what it needs.
         /// </summary>
         private void Slots(RectTransform body)
         {
@@ -307,9 +309,6 @@ namespace RogueStars.Client.Screens
                     ItemTip.TappableText(tile, "Free research slot", "Tap a research in the tree below to start it here.");
                 }
             }
-            var data = Ui.Column(row, 0, 0, null, "DataCol");
-            data.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
-            ResourcePill.Build(data, App, Currencies.Data);
         }
 
         /// <summary>A research's icon: its skill's art for a skill node, else the kit icon of its stat.</summary>
@@ -488,37 +487,40 @@ namespace RogueStars.Client.Screens
 
         private void Edges(RectTransform canvas, LabTreeLayout layout)
         {
+            // owner 2026-12-03: clean connectors: lines that share a way lie exactly on top of each other (no shifted parallels),
+            // every outline under every line (one pass each), round joints at the corners, the tip dot on the tile's top
             var lines = Ui.Rect(canvas, "Edges");
             lines.anchorMin = lines.anchorMax = new Vector2(0, 1); lines.pivot = new Vector2(0, 1);
             lines.sizeDelta = new Vector2(layout.Width, layout.Height);
-            var fanIn = new Dictionary<string, int>();
-            foreach (var e in layout.Edges)
+            var outlines = Ui.Rect(lines, "Outlines"); Ui.Stretch(outlines);
+            var fills = Ui.Rect(lines, "Lines"); Ui.Stretch(fills);
+            var tips = Ui.Rect(lines, "Tips"); Ui.Stretch(tips);
+            // unmet first, met on top: a lit line is never covered by a dim one
+            var order = new List<KeyValuePair<string, string>>(layout.Edges);
+            bool Met(KeyValuePair<string, string> e) => LaboratorySystem.Entry(State, e.Key).Level >= RequiredLevel(Content.LabNode(e.Value), e.Key);
+            order.Sort((x, y) => Met(x).CompareTo(Met(y)));
+            const float thick = 6;
+            foreach (var e in order)
             {
                 var def = Content.LabNode(e.Value);
-                fanIn.TryGetValue(e.Value, out int k);
-                fanIn[e.Value] = k + 1;
-                int n = def.Requires.Count;
-                float lane = n <= 1 ? 0 : (k - (n - 1) / 2f) * 7f;
-                bool met = LaboratorySystem.Entry(State, e.Key).Level >= RequiredLevel(def, e.Key);
+                bool met = Met(e);
                 var col = def.RequireAll ? Theme.Gold : Theme.Cream;
-                col = met ? col : new Color(0.55f, 0.58f, 0.75f, 0.75f);
-                var edge = Ui.Rect(lines, "Edge:" + e.Key + ">" + e.Value);
-                edge.anchorMin = edge.anchorMax = new Vector2(0, 1); edge.pivot = new Vector2(0, 1);
-                edge.sizeDelta = Vector2.zero;
-                float thick = def.RequireAll ? 8 : 5;
-                var route = layout.Route(e.Key, e.Value, lane);
-                Polyline(edge, route, EdgeOutline, thick + 6); // a dark outline, so a line reads on every part of the wall
+                col = met ? col : new Color(0.55f, 0.58f, 0.75f, 1f);
+                var route = layout.Route(e.Key, e.Value, 0);
+                var edge = Ui.Rect(fills, "Edge:" + e.Key + ">" + e.Value);
+                edge.anchorMin = edge.anchorMax = new Vector2(0, 1); edge.pivot = new Vector2(0, 1); edge.sizeDelta = Vector2.zero;
+                var rim = Ui.Rect(outlines, "Rim:" + e.Key + ">" + e.Value);
+                rim.anchorMin = rim.anchorMax = new Vector2(0, 1); rim.pivot = new Vector2(0, 1); rim.sizeDelta = Vector2.zero;
+                Polyline(rim, route, EdgeOutline, thick + 6);
                 Polyline(edge, route, col, thick);
                 var tip = layout.Nodes[e.Value];
-                float tipSize = def.RequireAll ? 22 : 18;
-                var rim = Ui.Dot(edge, EdgeOutline, tipSize + 6, "TipRim");
-                rim.rectTransform.anchorMin = rim.rectTransform.anchorMax = new Vector2(0, 1);
-                rim.rectTransform.sizeDelta = Vector2.one * (tipSize + 6);
-                rim.rectTransform.anchoredPosition = new Vector2(tip.center.x + lane, -tip.yMin);
-                var dot = Ui.Dot(edge, col, tipSize, "Tip");
+                var end = new Vector2(tip.center.x, tip.yMin + 6); // the tile's top edge
+                var dotRim = Ui.Dot(tips, EdgeOutline, 24, "TipRim");
+                dotRim.rectTransform.anchorMin = dotRim.rectTransform.anchorMax = new Vector2(0, 1);
+                dotRim.rectTransform.sizeDelta = Vector2.one * 24; dotRim.rectTransform.anchoredPosition = new Vector2(end.x, -end.y);
+                var dot = Ui.Dot(tips, col, 16, "Tip");
                 dot.rectTransform.anchorMin = dot.rectTransform.anchorMax = new Vector2(0, 1);
-                dot.rectTransform.sizeDelta = Vector2.one * tipSize;
-                dot.rectTransform.anchoredPosition = new Vector2(tip.center.x + lane, -tip.yMin);
+                dot.rectTransform.sizeDelta = Vector2.one * 16; dot.rectTransform.anchoredPosition = new Vector2(end.x, -end.y);
             }
         }
 
@@ -573,10 +575,12 @@ namespace RogueStars.Client.Screens
         public static string FullStatName(StatId stat) =>
             stat == StatId.Atk ? "Attack" : stat == StatId.Def ? "Defense" : stat == StatId.Hp ? "Health" : Fmt.StatName(stat);
 
-        private static string StatLine(StatMod m) =>
-            FullStatName(m.Stat) + " +" + (m.Percent != 0 ? Fmt.Pct(m.Percent) : WormScreen.StatText(m.Stat, m.Flat));
+        private static string StatLine(StatMod m) => FullStatName(m.Stat) + " " + StatValue(m);
 
-        private static string StatsText(List<StatMod> stats)
+        /// <summary>A stat bonus's value ("+3%", "+40").</summary>
+        public static string StatValue(StatMod m) => "+" + (m.Percent != 0 ? Fmt.Pct(m.Percent) : WormScreen.StatText(m.Stat, m.Flat));
+
+        public static string StatsText(List<StatMod> stats)
         {
             var parts = new List<string>();
             foreach (var m in stats) parts.Add(StatLine(m));
@@ -716,11 +720,18 @@ namespace RogueStars.Client.Screens
             }
             else
             {
-                tile = KitV2.RewardSlot(rt, NodeSprite(def), lv, size, TileRarity(def), "open", "Tile");
-                tile.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-                tile.anchorMin = tile.anchorMax = tile.pivot = new Vector2(0.5f, 1);
-                tile.anchoredPosition = new Vector2(0, -6);
+                // a stat upgrade: the same skill tile (its tier by depth, the stat's icon), the level bottom-right
+                var holder = Ui.Rect(rt, "TileHolder");
+                holder.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(0.5f, 1);
+                holder.sizeDelta = new Vector2(size, size); holder.anchoredPosition = new Vector2(0, -6);
+                var spec = SkillCard.ForLabNode(Content, State, def);
+                tile = SkillTileView.Build(holder, def.Id, spec.TierColor, SkillFamily.None, size, "Tile", NodeSprite(def));
+                tile.anchorMin = tile.anchorMax = tile.pivot = new Vector2(0.5f, 0.5f); tile.anchoredPosition = Vector2.zero;
+                var a = Kit.Title(tile, lv, 40, Color.white, TextAnchor.LowerRight, "Amount");
+                Ui.Stretch(a.rectTransform, 14, 0, 16, 10);
                 foreach (var g in tile.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
+                tile = holder;
             }
             if (locked) foreach (var g in tile.GetComponentsInChildren<Graphic>(true)) if (g.name != "Amount") g.color *= new Color(0.55f, 0.55f, 0.62f, 1);
             _hexes[def.Id] = tile;
@@ -862,33 +873,9 @@ namespace RogueStars.Client.Screens
             {
                 Ui.Label(b, (def.Kind == LabNodeKind.Skill ? "Skill node" : "Stat node") + " · " + LaneName(def.Branch) + " · Tier " + def.Tier + " · Lv " + e.Level + "/" + def.Levels.Count,
                     Theme.FontSmall, NodeColor(def));
-                if (!string.IsNullOrEmpty(def.Description)) Note(b, def.Description);
-                var skillId = def.Kind == LabNodeKind.Skill && def.Levels.Count > 0 ? def.Levels[Mathf.Clamp(e.Level, 1, def.Levels.Count) - 1].SkillId : null;
-                if (skillId != null && Content.Skill(skillId) != null)
-                {
-                    // a skill research: the shared skill tile and the skill tooltip's own lines (its text now, what the next level adds)
-                    var tip = new SkillTip { SkillId = skillId, Level = Mathf.Max(1, e.Level) };
-                    if (e.Level > 0 && e.Level < def.Levels.Count && def.Levels[e.Level].SkillId == skillId) { tip.UpgradeFrom = e.Level; tip.UpgradeTo = e.Level + 1; }
-                    var row = Ui.Row(b, 150, 18, null, 0, "SkillInfo");
-                    row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
-                    var st = SkillTileView.Build(row, Content, skillId, 140, "SkillTile");
-                    Ui.Size(st, 140, 140, 0, 0);
-                    SkillTileView.Tappable(st, Content, () => tip);
-                    var col = Ui.Column(row, 6, 0, null, "SkillLines");
-                    Ui.Size(col, -1, -1, 1);
-                    var lines = SkillTooltip.Lines(Content, tip);
-                    for (int i = 0; i < lines.Count; i++)
-                    {
-                        var l = Ui.Label(col, lines[i], i == 0 ? 30 : 22, i == 0 ? Color.white : i == 1 ? Theme.TextDim : i >= 3 ? Theme.Good : Theme.Text, TextAnchor.UpperLeft, i == 0 ? "SkillTitle" : "SkillLine");
-                        l.richText = true;
-                    }
-                    if (e.Level < def.Levels.Count && def.Levels[e.Level].SkillId != skillId) Ui.Label(b, "Next: " + LevelText(def, e.Level + 1), 24, Theme.Text).name = "EffectNext";
-                }
-                else
-                {
-                    if (e.Level > 0) Ui.Label(b, "Now: " + LevelText(def, e.Level), 24, Theme.Good).name = "EffectNow";
-                    if (e.Level < def.Levels.Count) Ui.Label(b, "Next: " + LevelText(def, e.Level + 1), 24, Theme.Text).name = "EffectNext";
-                }
+                // the research as THE skill card (owner 2026-12-03): its icon, title and level, its text and the next level's increase
+                var spec = SkillCard.ForLabNode(Content, State, def);
+                SkillCard.Build(b, spec, 780, 280, null, null, "LabCard:" + def.Id); // the dialog's content width
                 if (e.Level < def.Levels.Count && e.ResearchingLevel <= 0)
                     Ui.Label(b, "Cost: " + Fmt.Num(cost) + " Data · " + Fmt.Duration(LaboratorySystem.NextDurationMs(State, Content, def)) + " (you have " + Fmt.Num(State.Wallet.Get(Currencies.Data)) + ")", 22, afford ? Theme.Cream : Theme.Bad).name = "Cost";
                 // requirements, each on its own row

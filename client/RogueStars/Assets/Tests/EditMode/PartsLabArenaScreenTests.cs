@@ -335,12 +335,13 @@ namespace RogueStars.Client.Tests
             TMP_Text next = null; int reqs = 0; TMP_Text reason = null;
             foreach (var t in _f.App.ModalLayer.GetComponentsInChildren<TMP_Text>(true))
             {
-                if (t.name == "EffectNext") next = t;
+                if (t.name == "SkillText") next = t; // the shared skill card's text with the increase line
                 if (t.name == "Requirement") reqs++;
                 if (t.name == "DisabledReason") reason = t;
             }
-            Assert.That(next.text, Does.Contain("Health +2%")); // tier 5: +2% per level
-            Assert.That(next.text, Does.Not.Contain("Hp"));
+            var plain = System.Text.RegularExpressions.Regex.Replace(next.text, "<[^>]+>", "");
+            Assert.That(plain, Does.Contain("Health 0 » +2%")); // tier 5: +2% per level, the increase from level 0
+            Assert.That(plain, Does.Not.Contain("Hp"));
             Assert.That(reqs, Is.EqualTo(C.LabNode("lab_hp_9").Requires.Count));
             Assert.That(reason, Is.Not.Null, "a locked node says why Research is disabled");
             Assert.That(FindButton(_f.App.ModalLayer, "Research").interactable, Is.False);

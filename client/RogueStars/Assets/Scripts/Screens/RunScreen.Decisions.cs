@@ -903,6 +903,7 @@ namespace RogueStars.Client.Screens
                     Body = Fmt.SkillCard(Content, sk, ownedLv), Dim = o.Sold, Tip = OfferTip(o.SkillId, ownedLv), TipContent = Content,
                     Weather = BiomeView.Badge(BiomeView.RunWeather(Content, run), sk?.Family ?? SkillFamily.None),
                 };
+                SkillCard.LevelUp(spec, Content, sk, ownedLv); // the shared card: the text at the new level, then the increase
                 string info = (sk?.Name ?? o.SkillId) + " (" + (sk?.Rarity ?? Rarity.Common) + "): " + SkillText.StripMarks(spec.Body) + (ownedLv > 0 ? " " + LevelUpText(Content) : "");
                 var group = OfferGroup(index, 540, y);
                 var card = SliceCards.Card(group, s, y, spec, null, () => App.Feedback.Tip(info), "Offer", h, "Words");

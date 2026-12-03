@@ -105,6 +105,13 @@ namespace RogueStars.Client.Tests
                 Assert.That(texts["Amount"], Is.EqualTo(LaboratorySystem.Entry(S, d.Id).Level + "/" + d.Levels.Count), d.Id + ": the level on the tile");
                 Assert.That(node.Find("Tile") ?? node.Find("TileHolder"), Is.Not.Null, d.Id + ": a tile");
             }
+            // the research detail is THE skill card: icon, title with the level, its text and the increase (owner 2026-12-03)
+            screen.NodeModal("lab_atk_1");
+            var card = _f.App.ModalLayer.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(r => r.name == "LabCard:lab_atk_1");
+            Assert.That(card, Is.Not.Null, "the shared skill card");
+            var words = System.Text.RegularExpressions.Regex.Replace(card.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "SkillText").text, "<[^>]+>", "");
+            Assert.That(words, Does.Contain("Lv 0 » 1: Attack 0 » +1%"), words);
+            RogueStars.Client.UiKit.Ui.Clear(_f.App.ModalLayer);
             Assert.That(LaboratoryScreen.StateLine(LabNodeState.Available, 0, 5, 0), Is.EqualTo("Available · Level 0/5"));
             Assert.That(LaboratoryScreen.StateLine(LabNodeState.Locked, 0, 5, 0), Is.EqualTo("Locked · Level 0/5"));
             Assert.That(LaboratoryScreen.NodeIcon(C.LabNode("lab_hp_1")), Is.EqualTo(Kit3Art.Icons + "health"));

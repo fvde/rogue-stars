@@ -644,19 +644,23 @@ namespace RogueStars.Client.App
                 if (left <= 0 && !refreshed) { refreshed = true; Session.Refresh(); }
                 return (label ?? Fmt.Humanize(cur.Kind)) + ": " + (left > 0 ? Fmt.Duration(left) : "done");
             });
+            // the kit's buttons (owner 2026-12-03): the Diamond price with the Diamond icon, the ad on the yellow face with the ad
+            // icon, the daily free one green
             var row = Ui.Row(parent, Theme.ButtonHeight, 10);
-            var dia = Ui.Button(row, "", () => Run(new TimerSpeedUp { TimerId = timerId, Method = SpeedUpMethod.Diamonds }), Theme.Premium);
+            var dia = KitShop.PriceButton(row, KitShop.Diamonds, "0", KitV2.CurrencyIcon(Currencies.Diamonds),
+                () => Run(new TimerSpeedUp { TimerId = timerId, Method = SpeedUpMethod.Diamonds }), -1, Theme.ButtonHeight, true, "SpeedUp:Diamonds");
             Live(dia.GetComponentInChildren<TMP_Text>(), () =>
             {
                 var cur = TimerSystem.Get(State, timerId);
-                return "Finish " + Fmt.Num(cur == null ? 0 : TimerSystem.DiamondCost(Content, TimerSystem.Remaining(cur, Now))) + " DIA";
+                return Fmt.Num(cur == null ? 0 : TimerSystem.DiamondCost(Content, TimerSystem.Remaining(cur, Now)));
             });
             int adsLeft = TimerSystem.AdsLeft(t, Content);
-            Ui.Button(row, "Ad −" + Fmt.Pct(Content.TimerTuning.AdReductionPct) + " (" + adsLeft + ")", () =>
-                Session.Ads.Show("timer_speedup", ad => { if (ad.Ok) Run(new TimerSpeedUp { TimerId = timerId, Method = SpeedUpMethod.Ad }); }),
-                Theme.Button, -1, Theme.ButtonHeight, adsLeft > 0);
+            KitShop.PriceButton(row, KitShop.Coins, "−" + Fmt.Pct(Content.TimerTuning.AdReductionPct) + " (" + adsLeft + ")", World.SummonArt.Icon("ad"),
+                () => Session.Ads.Show("timer_speedup", ad => { if (ad.Ok) Run(new TimerSpeedUp { TimerId = timerId, Method = SpeedUpMethod.Ad }); }),
+                -1, Theme.ButtonHeight, adsLeft > 0, "SpeedUp:Ad");
             int free = TimerSystem.FreeSpeedUpsLeft(State, Content, Now);
-            Ui.Button(row, "Free (" + free + ")", () => Run(new TimerSpeedUp { TimerId = timerId, Method = SpeedUpMethod.Free }), Theme.Good, -1, Theme.ButtonHeight, free > 0);
+            KitShop.PriceButton(row, KitShop.Money, "Free (" + free + ")", null, () => Run(new TimerSpeedUp { TimerId = timerId, Method = SpeedUpMethod.Free }),
+                -1, Theme.ButtonHeight, free > 0, "SpeedUp:Free");
         }
 
         /// <summary>What <see cref="TimerControls"/> shows besides its live texts (part keys); "" without a timer.</summary>

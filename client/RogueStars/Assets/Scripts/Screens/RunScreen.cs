@@ -1950,6 +1950,7 @@ namespace RogueStars.Client.Screens
                 }
                 // C3: an owned skill reads "Name Lv 2" with the upgrade inline (no "LEVEL 1 → 2" chip); D4: no synergy tag
                 else if (ownedLevel == 0 && sk?.UpgradesFrom != null) { spec.Chip = "UPGRADE"; spec.ChipColor = new Color32(0xD6, 0xC2, 0xFF, 255); }
+                if (!signature) SkillCard.LevelUp(spec, Content, sk, ownedLevel); // an owned skill: its text at the new level, then the increase
                 string info = (sk?.Name ?? sid) + " (" + rarity + (fam != SkillFamily.None ? " · " + SkillText.FamilyName(fam) : "") + "): " + SkillText.StripMarks(full) + (ownedLevel > 0 ? " " + LevelUpText(Content) : "");
                 SliceCards.Card(root, s, y, spec, () => { modal.Close(); CloseDecision(); Run(new RunDraftPick { SkillId = sid }); }, () => App.Feedback.Tip(info), "Button:Pick", lay.CardH);
                 y += step;
