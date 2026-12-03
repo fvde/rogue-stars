@@ -229,6 +229,10 @@ namespace RogueStars.Client.Editor
             { "currencies", ("Art/Summon/Icons", true) },
             { "currency-icons", ("Art/Summon/Icons", true) },
             { "mounts", ("Art/Slice/Mounts", true) },
+            // combatant pose frames (2026-12-03, CombatantPoses): <creature>__<pose>.png on the creature's own 512 canvas — NOT trimmed:
+            // a frame replaces the sprite in place, so the frame must stay the sprite's
+            { "combat-poses", ("Art/Poses", false) },
+            { "combat_poses_pilot", ("Art/Poses", false) },
             { "ui-backdrops", ("Art/Ui/Kit", false) },
             { "ui-backdrops-redo", ("Art/Ui/Kit", false) },
             // the normalised bar icon set (2026-11-28, tools/art/bar_icons.py): every icon on the same 128 px canvas, centred by

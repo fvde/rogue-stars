@@ -587,8 +587,46 @@ def city_3d_refs():
     return [r for r in refs if os.path.exists(r)]
 
 
+POSE_PILOT = [("Aliens", "alien_blorp"), ("Aliens", "alien_mossling"), ("Enemies", "ember_imp"), ("Enemies", "magma_slug"),
+              ("Enemies", "cinder_hound"), ("Enemies", "elite_lava_brute"), ("Enemies", "elite_cinder_alpha"), ("Enemies", "boss_elder_magma")]
+POSES = [
+    ("breathe", "idle, breathing in: the SAME pose as the sample, the chest / body a little fuller and raised, as the second frame of a slow breathing loop"),
+    ("windup", "the anticipation before an attack: leaning back, the striking limb / jaw / tail drawn back, coiled"),
+    ("attack", "the strike: lunging or swinging forward towards the right of the canvas (the direction it faces), claws / jaws / weapon at full reach"),
+    ("hit", "being hit: recoiling backwards, eyes squeezed shut, body squashed a little, a pained face (no impact effects, no stars)"),
+    ("ko", "knocked out: slumped or toppled on the ground, eyes as X or closed, limp (still recognisably the same creature)"),
+    ("cheer", "an experiment: celebrating a win, arms / limbs up, happy or triumphant face"),
+]
+
+
+def req_combat_poses():
+    """Owner 2026-12-03: sprite-based animations for every non-worm combatant: a pilot of 8 creatures in 6 poses each, every frame
+    the in-game sprite (samples/<id>.png) redrawn in a new pose on the identical frame, so the game can swap frames in place."""
+    out = []
+    for _, cid in POSE_PILOT:
+        for pose, what in POSES:
+            out.append({"id": cid + "__" + pose, "name": cid.replace("_", " ").title() + " — " + pose, "kind": "pose frame", "size": [512, 512],
+                        "sample": "samples/" + cid + ".png",
+                        "visual": "THE SAME creature as samples/" + cid + ".png, " + what + ". Identical canvas (512 x 512), identical scale, "
+                                  "the feet / base on the same spot at the bottom, facing the same way, the same colours, outline and shading: only "
+                                  "the pose changes, so the frame can replace the sample in place. Transparent background."})
+    return out
+
+
+def pose_samples():
+    art = os.path.join(REPO, "client/RogueStars/Assets/Art/Resources/Art")
+    return [os.path.join(art, d, c + ".png") for d, c in POSE_PILOT if os.path.exists(os.path.join(art, d, c + ".png"))]
+
+
 # ---------------------------------------------------------------- categories
 CATS = {
+    "combat_poses_pilot": dict(title="Combatant pose frames (pilot: 8 creatures x 6 poses)", samples=pose_samples, max_samples=8, req=req_combat_poses,
+        size=[512, 512], anchor="bottom-center", rework=False,
+        notes="Frame animations for the battle: each creature in samples/ is redrawn in new poses (breathe, windup, attack, hit, ko, cheer). "
+              "The game swaps these frames in place of the sample, so every frame MUST keep the sample's exact canvas, scale, ground "
+              "position, facing, colours, outline and style: put the frames over the sample and only the pose may differ. This is a "
+              "pilot to see how consistent the frames come out; if a pose cannot stay consistent, say so in the notes rather than "
+              "drifting off-model."),
     "city_3d_planet": dict(title="The City as a 3D planet (ground and a few props)", samples=city_3d_samples, max_samples=12, req=req_city_3d,
         size=[1024, 1024], anchor="per asset (see kind)", refs=city_3d_refs, rework=False,
         notes="The City becomes a 3D planet like the run levels (references/style/lava_3d_approved.png shows a run level in the game): the camera "
