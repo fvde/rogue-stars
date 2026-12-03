@@ -1955,7 +1955,7 @@ namespace RogueStars.Rules.Systems
                 foreach (var r in run.PendingRare)
                 {
                     var got = GrantRolled(ctx, r);
-                    if (got == null) continue; // no use yet: stashed (RewardGate), not shown as granted
+                    if (got == null) { summary.Stashed.Add(new Reward(r.Kind, r.Id, r.Amount, r.Rarity)); continue; } // no use yet: kept for later (RewardGate), shown locked
                     // a random item (wildcard) is shown as what it rolled and is never doubled (owner 2026-12-02)
                     bool doublable = RunRewardLine.IsDoublable(RunRewardLine.RareDrop) && !RewardWildcard.IsWildcard(r);
                     foreach (var g in got)
@@ -2027,7 +2027,7 @@ namespace RogueStars.Rules.Systems
             }
             if (reward.Amount <= 0) return;
             var got = GrantRolled(ctx, reward);
-            if (got == null) return; // no use yet: stashed (RewardGate), not shown as granted (nor doubled)
+            if (got == null) { summary.Stashed.Add(new Reward(reward.Kind, reward.Id, reward.Amount, reward.Rarity)); return; } // no use yet: kept for later (RewardGate), shown locked, not doubled
             // separate copies: Granted totals grow when the rewards are doubled, Doublable / Rewards keep the single amounts
             foreach (var g in got)
             {

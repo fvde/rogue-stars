@@ -127,6 +127,8 @@ public class RewardGateTests
         Assert.True(RewardGate.Stashed(s, Currencies.Biomass) > 0);
         Assert.DoesNotContain(s.Run.LastSummary.Granted, r => r.Id == Currencies.Biomass);
         Assert.DoesNotContain(s.Run.LastSummary.Doublable, r => r.Id == Currencies.Biomass);
+        // the result screen shows it locked, kept for later (owner 2026-12-03: every reward of the run on the victory screen)
+        Assert.Contains(s.Run.LastSummary.Stashed, r => r.Id == Currencies.Biomass && r.Amount > 0);
         Assert.True(Features.IsUnlocked(s, e.Content, Features.Parts));
         Assert.True(s.Wallet.Get(Currencies.Ore) > 0);
         foreach (var kv in s.Wallet.Balances.Where(kv => kv.Value > 0))
@@ -152,6 +154,7 @@ public class RewardGateTests
             Assert.Equal(0, s.Wallet.Get(t));
             Assert.True(RewardGate.Stashed(s, t) >= chest.Single(r => r.Id == t).Amount, t);
             Assert.DoesNotContain(s.Run.LastSummary.Granted, r => r.Id == t);
+            Assert.Contains(s.Run.LastSummary.Stashed, r => r.Id == t);
         }
     }
 

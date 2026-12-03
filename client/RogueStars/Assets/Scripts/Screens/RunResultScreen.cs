@@ -167,7 +167,12 @@ namespace RogueStars.Client.Screens
             srt.anchorMin = new Vector2(0, 1); srt.anchorMax = new Vector2(1, 1); srt.pivot = new Vector2(0.5f, 1);
             srt.sizeDelta = new Vector2(0, 350 * s); srt.anchoredPosition = new Vector2(0, -1330 * s);
             frame.SetAsLastSibling();
-            var shown = ByRarity(Aggregate(sum.Granted));
+            // what was granted and what was kept for later (its feature not unlocked yet: shown locked), the highest rarity first
+            var granted = Aggregate(sum.Granted);
+            var stashed = Aggregate(sum.Stashed);
+            var all = new List<Reward>(granted);
+            all.AddRange(stashed);
+            var shown = ByRarity(all);
             if (shown.Count == 0)
             {
                 var none = SliceKit.Chunky(frame, won ? "No rewards this time." : "Pending loot lost.", (int)(46 * s), new Color(1, 1, 1, 0.75f), TextAnchor.MiddleCenter, "NoRewards");
@@ -189,12 +194,14 @@ namespace RogueStars.Client.Screens
                 double mult = (doubled ? 2 : 1) * (surged ? surgeMult : 1);
                 bool play = (animateDouble && doubled) || (animateSurge && surged);
                 double from = play && mult > 1 ? r.Amount / (animateDouble && !animateSurge && surged ? 2 : mult) : r.Amount;
+                bool later = stashed.Exists(x => ReferenceEquals(x, r));
+                if (later) { RewardTile(row, s, 40 + RewardTileSize / 2 + i * step, 124, RewardTileSize, r); LockedLater(row, i); continue; }
                 RewardTile(row, s, 40 + RewardTileSize / 2 + i * step, 124, RewardTileSize, r, mult, from, play ? 0.35f + 0.12f * i : -1);
             }
             if (!_revealed)
             {
                 _revealed = true; // once per screen (rebuilds do not replay it)
-                Reveal = PullReveal.ShowIfEarned(App.ModalLayer, shown, Content,
+                Reveal = PullReveal.ShowIfEarned(App.ModalLayer, ByRarity(granted), Content,
                     new RevealOptions { Title = won ? "Run rewards" : "Kept rewards", Name = "RunReveal", Skip = SummonEventScreen.SkipAnimation });
             }
 
@@ -260,6 +267,23 @@ namespace RogueStars.Client.Screens
             content.anchoredPosition = new Vector2(Mathf.Max(0, (1080 - w) / 2) * s, 0);
             var scroll = view.gameObject.AddComponent<ScrollRect>();
             scroll.viewport = view; scroll.content = content; scroll.horizontal = w > 1080; scroll.vertical = false;
+            if (w > 1080)
+            {
+                // more tiles to the right: a fade at the right edge says the row scrolls (owner 2026-12-03: 4 of 8 rewards seen)
+                var hint = Ui.Rect(view, "RewardScrollHint");
+                hint.anchorMin = new Vector2(1, 0); hint.anchorMax = new Vector2(1, 1); hint.pivot = new Vector2(1, 0.5f);
+                hint.sizeDelta = new Vector2(110 * s, 0); hint.anchoredPosition = Vector2.zero;
+                // the gradient art runs bottom → top: turned a quarter clockwise it runs left → right
+                var fade = Ui.Panel(hint, Color.white, "Fade");
+                fade.sprite = HudArt.Gradient(new Color32(0x14, 0x10, 0x22, 0), new Color32(0x14, 0x10, 0x22, 230));
+                fade.raycastTarget = false;
+                var frt = fade.rectTransform;
+                frt.anchorMin = frt.anchorMax = new Vector2(0.5f, 0.5f); frt.pivot = new Vector2(0.5f, 0.5f);
+                frt.sizeDelta = new Vector2(340 * s, 110 * s); frt.localRotation = Quaternion.Euler(0, 0, -90);
+                var arrow = SliceKit.Chunky(hint, "›", (int)(90 * s), Color.white, TextAnchor.MiddleRight, "Arrow");
+                Ui.Stretch(arrow.rectTransform, 0, 0, 14 * s, 20 * s);
+                scroll.onValueChanged.AddListener(v => { if (hint != null) hint.gameObject.SetActive(v.x < 0.98f); });
+            }
             scroll.movementType = ScrollRect.MovementType.Elastic; scroll.scrollSensitivity = 30;
             return content;
         }
@@ -271,6 +295,22 @@ namespace RogueStars.Client.Screens
         /// <c>02 burst_red</c> (doubled, Biomass surge); with <paramref name="delay"/> ≥ 0 the amount counts up from
         /// <paramref name="from"/>, the tile pops when it lands and <c>upgrade_effect</c> flashes (#40).
         /// </summary>
+        /// <summary>A reward kept for later (its feature not unlocked yet): the tile dimmed, a lock on it, "Unlocks later" under it.</summary>
+        private void LockedLater(RectTransform row, int index)
+        {
+            var tile = (RectTransform)row.GetChild(row.childCount - 1);
+            tile.name += ":Later";
+            foreach (var g in tile.GetComponentsInChildren<Graphic>(true)) if (!(g is TMP_Text)) g.color = Color.Lerp(g.color, new Color(0.35f, 0.33f, 0.45f, g.color.a), 0.55f);
+            var lockIcon = Ui.Panel(tile, Color.white, "LaterLock");
+            lockIcon.sprite = KitV2.LockSprite(); lockIcon.preserveAspect = true; lockIcon.raycastTarget = false;
+            var lrt = lockIcon.rectTransform;
+            lrt.anchorMin = lrt.anchorMax = new Vector2(0.5f, 0.5f); lrt.sizeDelta = new Vector2(tile.rect.width * 0.42f, tile.rect.width * 0.42f);
+            var cap = SliceKit.Chunky(tile, "Unlocks later", (int)(tile.rect.width * 0.13f), new Color32(0xFF, 0xE0, 0x8A, 255), TextAnchor.MiddleCenter, "LaterText");
+            var crt = cap.rectTransform;
+            crt.anchorMin = new Vector2(0, 0); crt.anchorMax = new Vector2(1, 0); crt.pivot = new Vector2(0.5f, 1);
+            crt.sizeDelta = new Vector2(20, tile.rect.width * 0.18f); crt.anchoredPosition = new Vector2(0, -4);
+        }
+
         private void RewardTile(RectTransform frame, float s, float x, float y, float size, Reward r, double mult = 1, double from = 0, float delay = -1)
         {
             // the one reward tile (owner playtest 2026-12-02: the same primitive wherever something is gained; a tap: its tooltip)

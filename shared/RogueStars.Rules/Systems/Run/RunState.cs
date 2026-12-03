@@ -502,6 +502,11 @@ namespace RogueStars.Rules.Systems
         public List<Reward> Granted = new List<Reward>();
         /// <summary>The single amounts the "double run rewards" ad pays again (see RunRewardLine.IsDoublable).</summary>
         public List<Reward> Doublable = new List<Reward>();
+        /// <summary>
+        /// Rewards of this run kept for later (RewardGate: their feature is not unlocked yet; released when it unlocks). The result
+        /// screen shows them too, locked (owner 2026-12-03: a blueprint won and not shown).
+        /// </summary>
+        public List<Reward> Stashed = new List<Reward>();
         /// <summary>One line per granted reward with its source and whether the ad doubles it / doubled it (result screen badges).</summary>
         public List<RunRewardLine> Rewards = new List<RunRewardLine>();
         /// <summary>What RunDoubleRewards granted (empty before).</summary>

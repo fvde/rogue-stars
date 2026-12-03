@@ -110,6 +110,17 @@ namespace RogueStars.Client.PlayTests
             yield return Wait(0.8f);
             yield return Shot("decide_07_result_no_legendary");
             _app.Router.Pop();
+            // owner 2026-12-03: 7–8 rewards, among them a blueprint, only 4 seen: every reward on the strip by rarity, the ones
+            // kept for later (feature not unlocked) locked, the row scrolls (a fade and an arrow say so)
+            _svc.State.Run.LastSummary = new RunSummary { RunId = "many", LevelId = level.Id, Won = true, Rolls = 30, LongestRolls = 34, Level = 9 };
+            _svc.State.Run.LastSummary.Granted.AddRange(new[] { Reward.Cur(Currencies.Diamonds, 30), Reward.Cur(Currencies.Ore, 1200), Reward.Cur(Currencies.Metal, 40),
+                new Reward(RewardKinds.Part, part, 1, (int)PartRarity.Rare), new Reward(RewardKinds.Part, part, 1, (int)PartRarity.Epic), Reward.Cur(Currencies.GearCores, 3) });
+            _svc.State.Run.LastSummary.Stashed.AddRange(new[] { new Reward(RewardKinds.Blueprint, "*", 1, (int)Rarity.Rare), Reward.Cur(Currencies.Biomass, 300) });
+            result = new RunResultScreen();
+            _app.Router.Push(result);
+            yield return Wait(0.8f);
+            yield return Shot("decide_07b_result_many_rewards");
+            _app.Router.Pop();
 
             // a kit battle with no run: account HP / ATK / DEF only
             var s = _svc.State;
