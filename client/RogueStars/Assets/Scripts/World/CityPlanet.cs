@@ -94,19 +94,94 @@ namespace RogueStars.Client.World
         // ---- placing things ------------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// Stands <paramref name="t"/> on the planet at map point <paramref name="flat"/>: upright on the ground's normal, turned
-        /// to the camera's view there, the bottom edge of <paramref name="main"/> (its sprite, scaled, in t's own space; null: t's
-        /// origin) on the ground point under it, <paramref name="lift"/> above the ground. Children keep their offsets (up = up).
+        /// The city's art is drawn from about 30° above (the iso diamond is twice as wide as deep): a ground depth d shows as d / 2
+        /// of the art's height. <see cref="Stand"/> stretches a standing card to the ground's real foreshortening within these limits.
         /// </summary>
-        public void Place(Transform t, Vector2 flat, SpriteRenderer main, float lift = 0)
+        public const float ArtSinElevation = 0.5f;
+        /// <summary>
+        /// How far a card's height may follow the ground's foreshortening: fully for a ground piece (the plaza: low relief, its
+        /// floor must lie exactly on the ground), gently for buildings and everything else (seen steeply a real building looks
+        /// shorter, not taller: their bottom edge sits on its ground point, their height stays close to the art's).
+        /// </summary>
+        public const float GroundMinStretch = 0.3f, GroundMaxStretch = 2.5f, CardMinStretch = 0.85f, CardMaxStretch = 1.2f;
+
+        /// <summary>A standing card's placement, kept so it follows the camera (<see cref="Stand"/> every frame).</summary>
+        private sealed class StandingCard
         {
-            var a = BottomOf(t, main);
-            Ground(PlaneOf(flat + a), 0, out var pos, out var n, out _, out var north);
-            var dir = ViewAt(n, north);
-            var rot = Quaternion.LookRotation(dir, Vector3.ProjectOnPlane(n, dir).normalized);
-            t.localRotation = rot;
-            t.localPosition = pos + rot * new Vector3(-a.x, lift - a.y, 0);
+            public Vector2 Flat;
+            public SpriteRenderer Main;
+            public float Lift, K = 1;
+            public bool Ground;
+            /// <summary>The scale its owner gave it, and the scale last written (a different one now: the owner set a new one).</summary>
+            public Vector3 Base, Written;
         }
+
+        private readonly Dictionary<Transform, StandingCard> _standing = new Dictionary<Transform, StandingCard>();
+
+        /// <summary>
+        /// Stands <paramref name="t"/> on the planet at map point <paramref name="flat"/>: the bottom edge of <paramref name="main"/>
+        /// (its sprite, scaled, in t's own space; null: t's origin) on the ground point under it, <paramref name="lift"/> above it.
+        /// Children keep their offsets (up = up). It keeps standing there as the camera moves (<see cref="Stand"/>).
+        /// </summary>
+        public void Place(Transform t, Vector2 flat, SpriteRenderer main, float lift = 0) => Place(t, flat, main, lift, false);
+
+        /// <summary><see cref="Place"/> for a ground piece (the plaza): its floor follows the ground's foreshortening fully.</summary>
+        public void PlaceGround(Transform t, Vector2 flat, SpriteRenderer main) => Place(t, flat, main, 0, true);
+
+        private void Place(Transform t, Vector2 flat, SpriteRenderer main, float lift, bool ground)
+        {
+            if (t == null) return;
+            if (!_standing.TryGetValue(t, out var st)) { st = new StandingCard { Base = t.localScale, Written = t.localScale }; _standing[t] = st; }
+            else if (t.localScale != st.Written) st.Base = t.localScale; // its owner set a new scale since (a squash, a flip, a grow)
+            st.Ground = ground;
+            st.Flat = flat; st.Main = main; st.Lift = lift;
+            Stand(t, st);
+        }
+
+        /// <summary>
+        /// Owner 2026-12-03: the buildings turned with the camera (the same iso view anywhere on screen, a rocket drifting off its
+        /// pad). A card now faces the camera's actual ray to its ground point (not one fixed view angle), and its height follows how
+        /// steeply that ray meets the ground (sin of the angle / <see cref="ArtSinElevation"/>): the art's floor lies on the real
+        /// footprint wherever the card is on screen, so cards that stand together on the art's floor stay together.
+        /// </summary>
+        private void Stand(Transform t, StandingCard st)
+        {
+            t.localScale = st.Base; // the bottom edge at the intended scale
+            var a = BottomOf(t, st.Main);
+            Ground(PlaneOf(st.Flat + a), 0, out var pos, out var n, out _, out var north);
+            Vector3 r = Cam != null ? pos - Cam.transform.localPosition : Vector3.zero;
+            if (r.sqrMagnitude < 1e-6f) r = ViewAt(n, north);
+            r.Normalize();
+            // the card's up runs along the ground's depth (north) as the camera sees it there, its height stretched by how long
+            // that depth looks: a ground point d behind the bottom edge falls on the art's floor at height d × ArtSinElevation,
+            // also off the screen's centre where the ground's lines converge
+            var up = Vector3.ProjectOnPlane(north, r);
+            if (up.sqrMagnitude < 1e-6f) up = Vector3.ProjectOnPlane(n, r);
+            float k = Mathf.Clamp(up.magnitude / ArtSinElevation, st.Ground ? GroundMinStretch : CardMinStretch, st.Ground ? GroundMaxStretch : CardMaxStretch);
+            var rot = Quaternion.LookRotation(r, up.normalized);
+            var scale = new Vector3(st.Base.x, st.Base.y * k, st.Base.z);
+            t.localRotation = rot;
+            t.localScale = scale;
+            st.Written = scale; st.K = k;
+            t.localPosition = pos + rot * new Vector3(-a.x, (st.Lift - a.y) * k, 0);
+        }
+
+        /// <summary>Every standing card faces the camera where it is now (cards of destroyed objects are dropped).</summary>
+        private void StandAll()
+        {
+            _gone.Clear();
+            foreach (var kv in _standing)
+            {
+                if (kv.Key == null) { _gone.Add(kv.Key); continue; }
+                Stand(kv.Key, kv.Value);
+            }
+            foreach (var t in _gone) _standing.Remove(t);
+        }
+
+        private readonly List<Transform> _gone = new List<Transform>();
+
+        /// <summary>The height stretch of a standing card now (1: not standing).</summary>
+        private float StretchOf(Transform t) => t != null && _standing.TryGetValue(t, out var st) ? st.K : 1;
 
         /// <summary>The bottom edge's middle of a holder's main sprite, in the holder's parent units (scale applied).</summary>
         private static Vector2 BottomOf(Transform t, SpriteRenderer main)
@@ -311,16 +386,27 @@ namespace RogueStars.Client.World
 
         private Vector2 PlanetToOverlay(Vector2 local, Vector2 size)
         {
-            var vp = Cam.WorldToViewportPoint(Root.transform.TransformPoint(OnGround(local)));
+            var vp = ViewportOf(OnGround(local));
             return new Vector2(vp.x * size.x, -(1 - vp.y) * size.y);
+        }
+
+        /// <summary>A Root-local point's viewport position (0..1, y up), worked out in the city's own frame.</summary>
+        private Vector2 ViewportOf(Vector3 local)
+        {
+            var c = Quaternion.Inverse(Cam.transform.localRotation) * (local - Cam.transform.localPosition);
+            float ty = Mathf.Tan(Cam.fieldOfView * Mathf.Deg2Rad / 2), tx = ty * Cam.aspect;
+            float z = Mathf.Abs(c.z) < 1e-5f ? 1e-5f : c.z;
+            return new Vector2(0.5f + c.x / (z * tx) / 2, 0.5f + c.y / (z * ty) / 2);
         }
 
         private Vector2 PlanetFromOverlay(Vector2 px, Vector2 size)
         {
             float vx = px.x / Mathf.Max(1, size.x), vy = 1 + px.y / Mathf.Max(1, size.y);
-            var ray = Cam.ViewportPointToRay(new Vector3(vx, vy, 0));
-            var o = Root.transform.InverseTransformPoint(ray.origin);
-            var d = Root.transform.InverseTransformDirection(ray.direction).normalized;
+            // in the city's own frame (the camera is Root's child): the world lies thousands of units out, where floats lose
+            // a tap's precision
+            var o = Cam.transform.localPosition;
+            float ty = Mathf.Tan(Cam.fieldOfView * Mathf.Deg2Rad / 2), tx = ty * Cam.aspect;
+            var d = (Cam.transform.localRotation * new Vector3((2 * vx - 1) * tx, (2 * vy - 1) * ty, 1)).normalized;
             // the ray against the planet (the nearer hit); past the horizon: the point where it passes closest
             var oc = o - Centre;
             float b = Vector3.Dot(oc, d), cc = oc.sqrMagnitude - PlanetRadius * PlanetRadius, disc = b * b - cc;
@@ -368,6 +454,7 @@ namespace RogueStars.Client.World
         {
             if (_planetRoot == null || Disposed) return;
             PlanetLight();
+            StandAll();
             if (_gridMesh != null && _gridMesh.gameObject.activeSelf != _edit) _gridMesh.gameObject.SetActive(_edit);
             for (int i = _casters.Count - 1; i >= 0; i--)
             {
@@ -388,6 +475,7 @@ namespace RogueStars.Client.World
                 c.At.localPosition = Centre + gn * PlanetRadius;
                 c.Card.sprite = c.Src.sprite;
                 var sc = c.Src.transform.lossyScale;
+                sc.y /= StretchOf(c.Holder); // the shadow keeps the art's own height (the card's view stretch is not the object's)
                 c.Card.transform.localScale = new Vector3(sc.x, sc.y, 1);
                 PlanetSceneView.FaceSun(c.Card, Root.transform, gn, _sunLocal, c.Src.flipX);
                 var sb = c.Src.sprite.bounds;
@@ -409,6 +497,7 @@ namespace RogueStars.Client.World
             foreach (var mat in new[] { _landMat, _gridMat, _sphereMat, _litSprite }) if (mat != null) Gone(mat);
             if (_rawGround != null && _rawGround.name == "city_raw_ground") Gone(_rawGround);
             _casters.Clear();
+            _standing.Clear();
             WorldBoard.RealLightQuality(false);
         }
     }

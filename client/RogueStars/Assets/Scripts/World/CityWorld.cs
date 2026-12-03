@@ -320,8 +320,8 @@ namespace RogueStars.Client.World
                 Lit(_plaza);
                 _plaza.sortingOrder = PlazaOrder;
                 FitBuilding(_plaza, plaza, true, t.PlazaSize, t.PlazaSize);
-                Place(holder.transform, FootprintCentre(t.PlazaX, t.PlazaY, t.PlazaSize, t.PlazaSize), _plaza);
-                Caster(_plaza, holder.transform);
+                PlaceGround(holder.transform, FootprintCentre(t.PlazaX, t.PlazaY, t.PlazaSize, t.PlazaSize), _plaza);
+                // no shadow: a floor (its upright silhouette threw a big dark slab over the ground)
                 return;
             }
             _fire = Standing("Fire", CityArt.Fire(), fire, 1.25f, 1.3f, Order(t.FireX, t.FireY) + 5);

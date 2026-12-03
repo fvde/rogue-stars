@@ -71,6 +71,15 @@ namespace RogueStars.Client.PlayTests
             city.Focus(t.FireX + 0.5f, t.FireY + 0.5f, CityWorld.OverviewWidth);
             yield return Wait(5f);
             yield return Shot("city_01_overview_day");
+            // owner 2026-12-03: the plaza and its buildings must stay put on the ground as the view pans (they turned with the camera)
+            city.Focus(t.FireX + 0.5f, t.FireY + 6.5f, CityWorld.OverviewWidth);
+            yield return Wait(0.8f);
+            yield return Shot("city_01b_plaza_low");
+            city.Focus(t.FireX + 0.5f, t.FireY - 5.5f, CityWorld.OverviewWidth);
+            yield return Wait(0.8f);
+            yield return Shot("city_01c_plaza_high");
+            city.Focus(t.FireX + 0.5f, t.FireY + 0.5f, CityWorld.OverviewWidth);
+            yield return Wait(0.5f);
             Debug.Log("[CityShowcase] dug " + S.City.DugPatches.Count + ", buildings " + S.City.Buildings.Count + ", Zz " + city.Root.GetComponentsInChildren<TMP_Text>(true).Count(x => x.name.StartsWith("Zz:")));
             Debug.Log("[CityShowcase] sprites " + city.World.ActiveSprites + ", walkers " + city.World.WalkersVisible + ", social " + city.World.SocialShown);
             Assert.That(city.World.ActiveSprites, Is.LessThanOrEqualTo(CityWorld.SpriteBudget));

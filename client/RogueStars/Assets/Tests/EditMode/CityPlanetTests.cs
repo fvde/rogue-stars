@@ -46,9 +46,63 @@ namespace RogueStars.Client.Tests
                     var px = _world.ToOverlay(p, size);
                     if (px.x < 0 || px.x > size.x || px.y > 0 || px.y < -size.y) continue; // off the screen
                     var back = _world.FromOverlay(px, size);
-                    Assert.That(Vector2.Distance(back, p), Is.LessThan(0.08f), $"cell {x},{y}"); // 1–2 px: the projection's float precision ~9000 units out; a cell is ~1.2
+                    Assert.That(Vector2.Distance(back, p), Is.LessThan(0.02f), $"cell {x},{y}"); // worked out in the city's own frame (the world lies 9000+ units out); a cell is ~1.2
                     Assert.That(CityWorld.CellOf(_world.ToGrid(back)), Is.EqualTo(new Vector2Int(x, y)));
                 }
+        }
+
+        [Test]
+        public void AGroundPiece_KeepsItsArtFloorOnTheGround_WhereverTheCameraLooksFrom()
+        {
+            // owner 2026-12-03: the buildings turned with the camera (a rocket drifted off its pad). A card's art floor at height h
+            // shows the ground point 2h behind its bottom edge (iso art from ~30°): it must cover that ground point on screen,
+            // near the top, the middle and the bottom of the screen alike.
+            _world.EnsureTarget(1080, 2400);
+            var tex = new Texture2D(100, 100);
+            var go = new GameObject("Card", typeof(SpriteRenderer));
+            try
+            {
+                var sr = go.GetComponent<SpriteRenderer>();
+                sr.sprite = Sprite.Create(tex, new Rect(0, 0, 100, 100), new Vector2(0.5f, 0), 100); // 1 × 1, pivot bottom centre
+                go.transform.SetParent(_world.Root.transform, false);
+                var size = new Vector2(1080, 2400);
+                int checkedCards = 0;
+                float worst = 0;
+                foreach (var centre in new[] { _world.Pos(10, 10), _world.Pos(10, 4), _world.Pos(10, 16), _world.Pos(6, 10) })
+                {
+                    _world.SetView(centre, CityWorld.OverviewWidth);
+                    for (int cx = 4; cx <= 16; cx += 3)
+                        for (int cy = 2; cy <= 18; cy += 4)
+                        {
+                            var at = _world.Pos(cx, cy);
+                            _world.PlaceGround(go.transform, at, sr); // the plaza: its floor follows the ground fully
+                            _world.PlanetPass();
+                            var basePx = _world.Cam.WorldToScreenPoint(go.transform.position);
+                            if (basePx.z <= 0 || basePx.x < 60 || basePx.x > 1020 || basePx.y < 60 || basePx.y > 2340) continue; // on the screen only
+                            const float h = 0.4f;
+                            var onCard = go.transform.TransformPoint(new Vector3(0, h, 0));
+                            CityWorld.Ground(_world.PlaneOf(at) + new Vector2(0, 2 * h), 0, out var g, out _, out _, out _);
+                            var onGround = _world.Root.transform.TransformPoint(g);
+                            float px = Vector2.Distance(_world.Cam.WorldToScreenPoint(onCard), _world.Cam.WorldToScreenPoint(onGround));
+                            worst = Mathf.Max(worst, px);
+                            checkedCards++;
+                            // what is left is the ground point's extra depth (~0.5 units at ~48): about 1 % of its distance from the
+                            // screen's centre; the drift this fixes was hundreds of px
+                            Assert.That(px, Is.LessThan(6f), $"view at {centre}, card at cell {cx},{cy} (screen {basePx}): the art floor {px:0.0} px off its ground point");
+                        }
+                }
+                Assert.That(checkedCards, Is.GreaterThan(10), "cards on the screen in every view");
+
+                // a building card: its bottom edge on its ground point, its height near the art's (seen steeply it never towers)
+                _world.SetView(_world.Pos(10, 4), CityWorld.OverviewWidth);
+                go.transform.localScale = Vector3.one;
+                _world.Place(go.transform, _world.Pos(10, 2), sr);
+                _world.PlanetPass();
+                Assert.That(go.transform.localScale.y, Is.InRange(CityWorld.CardMinStretch, CityWorld.CardMaxStretch));
+                Assert.That(Vector3.Distance(go.transform.localPosition, _world.OnGround(_world.Pos(10, 2))), Is.LessThan(1e-3f), "its bottom edge on the ground point");
+                Debug.Log($"[CityPlanetTests] {checkedCards} cards, worst {worst:0.0} px");
+            }
+            finally { Object.DestroyImmediate(go); Object.DestroyImmediate(tex); }
         }
     }
 }
