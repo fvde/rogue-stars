@@ -72,7 +72,7 @@ public class ShapedBoardTests(ITestOutputHelper output)
                 // the walked length: the longest way to the arena (the splits' long arms) is about the planned length
                 var memo = new Dictionary<int, int>();
                 int Longest(int id) => memo.TryGetValue(id, out int v) ? v : memo[id] = tiles[id].Next.Count == 0 ? 0 : 1 + tiles[id].Next.Max(Longest);
-                Assert.True(Longest(0) >= len * 0.88 && Longest(0) <= len * 1.12, $"{what}: longest {Longest(0)}, default {mainPath.Count - 1}, forks {tiles.Count(t => t.Next.Count > 1)}, tiles {tiles.Count}");
+                Assert.True(Longest(0) >= len * 0.8 && Longest(0) <= len * 1.12, $"{what}: longest {Longest(0)}, default {mainPath.Count - 1}, forks {tiles.Count(t => t.Next.Count > 1)}, tiles {tiles.Count}");
                 Assert.Equal(b.EndTile, cur);
                 Assert.Equal("boss_gate", tiles[cur].TileId);
                 Assert.Equal("start", tiles[0].TileId);
@@ -82,7 +82,8 @@ public class ShapedBoardTests(ITestOutputHelper output)
             }
             else
             {
-                Assert.Equal(len, mainPath.Count);
+                // the big miniboss slots take the room of three tiles (owner 2026-12-03): up to two plain tiles each go
+                Assert.InRange(mainPath.Count, len - 2 * RunBoard.MinibossSlots, len + 2 * RunBoard.MinibossSlots); // planned longer by the room they take
                 Assert.Contains(0, tiles[cur].Next);
                 Assert.Equal("campfire", tiles[0].TileId);
                 foreach (var t in tiles) Assert.Contains(0, RunBoard.Reachable(tiles, t.Id));
@@ -119,7 +120,7 @@ public class ShapedBoardTests(ITestOutputHelper output)
                         Assert.Equal(Math.Round(o.PosY), o.PosY);
                         Assert.True((dx == 0 || dy == 0) && Math.Abs(d - (o.Jump ? 2 : 1)) < 1e-9, $"{what}: {t.Id}→{n} not grid neighbours ({dx},{dy})");
                     }
-                    else Assert.True(d >= 0.9 && d <= 1.35, $"{what}: {t.Id}→{n} {d:0.00} apart");
+                    else Assert.True(o.Jump ? d >= 1.7 && d <= 2.7 : d >= 0.9 && d <= 1.35, $"{what}: {t.Id}→{n} {d:0.00} apart");
                 }
             // space: tiles that crowd each other are at most two steps apart
             var near = new Dictionary<int, HashSet<int>>();

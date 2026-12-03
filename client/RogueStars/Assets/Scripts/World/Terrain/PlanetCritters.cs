@@ -47,6 +47,18 @@ namespace RogueStars.Client.World.Terrain
     public sealed class CritterGround
     {
         public Func<float, float, float> Height, Lava, Slope, PathDistance;
+        /// <summary>A prop (or a lava pool) stands there: walkers go round it (null: nothing blocks).</summary>
+        public Func<float, float, float, bool> Blocked;
+        /// <summary>Another walker is within reach of that spot (null: alone).</summary>
+        public Func<Critter, Vector2, bool> Crowded;
+        /// <summary>The highest ground under a footprint of that radius (walkers never sink into a slope).</summary>
+        public float Footing(float s, float t, float r)
+        {
+            float h = Height(s, t);
+            h = Mathf.Max(h, Height(s + r, t)); h = Mathf.Max(h, Height(s - r, t));
+            h = Mathf.Max(h, Height(s, t + r)); h = Mathf.Max(h, Height(s, t - r));
+            return h;
+        }
     }
 
     /// <summary>
@@ -94,7 +106,17 @@ namespace RogueStars.Client.World.Terrain
             if (g.PathDistance(p.x, p.y) < (Kind.Flies ? 3f : PathClear)) return false;
             if (Kind.Flies) return true;
             if (g.Lava(p.x, p.y) > 0.08f) return false;
+            if (g.Blocked != null && g.Blocked(p.x, p.y, Kind.Size * 0.35f)) return false;
             return g.Slope(p.x, p.y) < (Kind.Gait == CritterGait.Stomp ? 0.35f : 0.5f);
+        }
+
+        /// <summary>The whole straight way there is walkable (owner 2026-12-03: "simplify and secure the walking paths").</summary>
+        public bool ClearWay(CritterGround g, Vector2 from, Vector2 to)
+        {
+            float len = (to - from).magnitude;
+            int n = Mathf.Max(1, Mathf.CeilToInt(len / 0.4f));
+            for (int i = 1; i <= n; i++) if (!CanStand(g, Vector2.Lerp(from, to, i / (float)n))) return false;
+            return true;
         }
 
         private bool PickTarget(CritterGround g, float min, float max)
@@ -104,7 +126,7 @@ namespace RogueStars.Client.World.Terrain
                 float a = R(0, 6.2832f), r = R(min, max);
                 var c = Pos + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
                 if ((c - Home).magnitude > Range) c = Home + (c - Home).normalized * R(0, Range); // stays around home
-                if (CanStand(g, c)) { Target = c; return true; }
+                if (CanStand(g, c) && (Kind.Flies || ClearWay(g, Pos, c))) { Target = c; return true; }
             }
             return false;
         }
@@ -142,6 +164,7 @@ namespace RogueStars.Client.World.Terrain
             Speed = speed;
             var next = Pos + Heading * Mathf.Min(dist, speed * dt);
             if (!CanStand(g, next)) { Stop(); return; }
+            if (g.Crowded != null && g.Crowded(this, next)) { Stop(); _timer = Mathf.Min(_timer, R(0.3f, 0.8f)); return; } // someone in the way: wait, then another way
             Pos = next;
             if (_timer <= 0) Stop(); // a burst or a dart is over: freeze a moment, then on
         }

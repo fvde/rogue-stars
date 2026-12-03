@@ -50,7 +50,7 @@ namespace RogueStars.Client.World.Terrain
         }
 
         /// <summary>Builds the ground around <paramref name="tiles"/> (tile centres, s / t). Pure: safe on a worker thread.</summary>
-        public static Result Generate(PlanetSurfaceSpec spec, IList<Vector2> tiles, int seed, float innerBand, float horizon)
+        public static Result Generate(PlanetSurfaceSpec spec, IList<Vector2> tiles, int seed, float innerBand, float horizon, float back = float.MaxValue)
         {
             var res = new Result { InnerBand = innerBand, OuterBand = innerBand + horizon };
             float outer = res.OuterBand;
@@ -58,7 +58,8 @@ namespace RogueStars.Client.World.Terrain
             foreach (var p in tiles) { s0 = Mathf.Min(s0, p.x); s1 = Mathf.Max(s1, p.x); t0 = Mathf.Min(t0, p.y); t1 = Mathf.Max(t1, p.y); }
             if (tiles.Count == 0) s0 = s1 = t0 = t1 = 0;
             float C = spec.Chunk;
-            int cs0 = Mathf.FloorToInt((s0 - outer) / C), cs1 = Mathf.FloorToInt((s1 + outer) / C);
+            // behind the path's first tile (owner 2026-12-03) only what the camera can see from there: <paramref name="back"/>
+            int cs0 = Mathf.FloorToInt((s0 - Mathf.Min(outer, back)) / C), cs1 = Mathf.FloorToInt((s1 + outer) / C);
             int ct0 = Mathf.FloorToInt((t0 - outer) / C), ct1 = Mathf.FloorToInt((t1 + outer) / C);
             res.Area = new Rect(cs0 * C, ct0 * C, (cs1 - cs0 + 1) * C, (ct1 - ct0 + 1) * C);
 

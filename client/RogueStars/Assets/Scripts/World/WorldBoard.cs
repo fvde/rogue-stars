@@ -265,6 +265,14 @@ namespace RogueStars.Client.World
         public static bool GroundSync;
         /// <summary>How far the camera may roam from the path (world units; the ground's inner band, owner 2026-12-03).</summary>
         public const float InnerBand = 6f;
+        /// <summary>How far the camera's look may go back behind the path's first tile (world units; owner 2026-12-03: no roaming into empty land behind the start).</summary>
+        public const float BackRoam = 1.5f;
+
+        /// <summary>
+        /// The ground built behind the path's first tile: from the camera's furthest-back spot (<see cref="BackRoam"/>) down to the
+        /// screen's lower edge (about half the camera's distance on the ground) and a margin.
+        /// </summary>
+        private float BackReach => BackRoam + _globeCamDistance * 0.6f + 6;
 
         /// <summary>The run's tiles in surface coordinates (s along the equator, t across; world units).</summary>
         private List<Vector2> TilesST(ActiveRun run)
@@ -333,7 +341,7 @@ namespace RogueStars.Client.World
             if (_ground != null && _ground.Key == key) return;
             DropGround();
             int seed = (run.RunId ?? "").GetHashCode() ^ (run.LevelId ?? "").GetHashCode();
-            _ground = new RogueStars.Client.World.Terrain.PlanetGround(key, spec, GroundPoints(run), seed, InnerBand, horizon, GroundSync);
+            _ground = new RogueStars.Client.World.Terrain.PlanetGround(key, spec, GroundPoints(run), seed, InnerBand, horizon, GroundSync, BackReach);
         }
 
         private void DropGround()
@@ -398,11 +406,17 @@ namespace RogueStars.Client.World
             if (!Globe || run == null || run.Tiles.Count == 0) return flat;
             var g = GridOf(flat);
             var p = new Vector2((g.x + g.y - _globeA0) * GlobeH, (g.x - g.y) * GlobeH);
+            var tiles = TilesST(run);
+            bool moved = false;
+            // never back behind the path's first tile (s runs along the equator: the path's start is its smallest s)
+            float sMin = float.MaxValue; foreach (var q in tiles) sMin = Mathf.Min(sMin, q.x);
+            if (p.x < sMin - BackRoam) { p.x = sMin - BackRoam; moved = true; }
             Vector2 best = p; float bd = float.MaxValue;
-            foreach (var q in TilesST(run)) { float d = (q - p).sqrMagnitude; if (d < bd) { bd = d; best = q; } }
+            foreach (var q in tiles) { float d = (q - p).sqrMagnitude; if (d < bd) { bd = d; best = q; } }
             float dist = Mathf.Sqrt(bd);
-            if (dist <= InnerBand) return flat;
-            var c = best + (p - best) * (InnerBand / dist);
+            if (dist > InnerBand) { p = best + (p - best) * (InnerBand / dist); moved = true; }
+            if (!moved) return flat;
+            var c = p;
             float sum = c.x / GlobeH + _globeA0, diff = c.y / GlobeH;
             return Cell((sum + diff) / 2, (sum - diff) / 2);
         }
@@ -523,7 +537,7 @@ namespace RogueStars.Client.World
             float horizon = Mathf.Sqrt(Mathf.Max(0, camR * camR - ground * ground));
             Cam.farClipPlane = Mathf.Max(300, horizon * 1.15f + 60);
             // the sun (real lighting, owner 2026-12-03) moves across the sky in the local frame: across, up, along the equator at the spot
-            SunState(SunTime ?? Time.time, out var sunStrip, out var sunCol, out float sunInt, out float night, out float shadowK);
+            SunState(SunTime ?? RunSunTime(), out var sunStrip, out var sunCol, out float sunInt, out float night, out float shadowK);
             float slon = focusLon, slat = (focus.x - focus.y) * GlobeH / GlobeRadius;
             var eLon = Mathf.Cos(slon) * EqV - Mathf.Sin(slon) * EqU;
             var eLat = (-Mathf.Sin(slat) * (Mathf.Cos(slon) * EqU + Mathf.Sin(slon) * EqV) + Mathf.Cos(slat) * Pole).normalized;
@@ -532,6 +546,8 @@ namespace RogueStars.Client.World
             _sun.transform.localRotation = Quaternion.LookRotation(-_sunWorld, sn);
             _sun.color = sunCol; _sun.intensity = sunInt; _sun.shadowStrength = shadowK;
             Shader.SetGlobalFloat("_RsNight", night);
+            RealLightQuality(true); // re-applied when the player changes the graphics setting
+            _sun.shadows = GraphicsQuality.Level == GraphicsLevel.High ? LightShadows.Soft : GraphicsQuality.Level == GraphicsLevel.Medium ? LightShadows.Hard : LightShadows.None;
             Shader.SetGlobalColor("_RsLight", sunCol * sunInt); // the board's own sprites take the scene's light (BoardSprite)
             if (_scene != null)
             {
@@ -648,6 +664,13 @@ namespace RogueStars.Client.World
             }
         }
 
+        /// <summary>A hovering piece (the boss) set down on its feet: its lift and bob off, its flat ring plate hidden.</summary>
+        private static void Grounded(Transform t)
+        {
+            foreach (var bob in t.GetComponentsInChildren<WorldBob>(true)) { bob.enabled = false; if (bob.name == "Lift") bob.transform.localPosition = Vector3.zero; }
+            foreach (var sr in t.GetComponentsInChildren<SpriteRenderer>(true)) if (sr.name == "BossRing") sr.enabled = false;
+        }
+
         /// <summary>The light a piece carries (a point light over it on the ground layer): it lights the ground and tiles round it.</summary>
         private void PieceLamp(Transform t, Vector3 pos, Vector3 n, bool front, Color color, float height)
         {
@@ -688,6 +711,7 @@ namespace RogueStars.Client.World
             bool bigTile = view != null && BigTile(view.Id) > 1;
             // the board's sprites take the scene's light; the worm, the bosses and the minibosses carry their own (owner 2026-12-03)
             bool carriesLight = t == Token || t == Boss || bigTile;
+            if (t == Boss) Grounded(t); // it stands on its platform: no hover, no 2D ring plate
             LightPiece(t, carriesLight);
             if (carriesLight) PieceLamp(t, pos, n, front, t == Token ? WormLight : BossLight, t == Token ? 1.3f : 2.2f);
             if (view != null && !bigTile) { MarkerChip(view, n, front, camFwd); return; }
@@ -818,6 +842,20 @@ namespace RogueStars.Client.World
 
         // ---- real lighting (owner 2026-12-03) ---------------------------------------------------------------------------------
 
+        private static string _sunRunId;
+        private static float _sunEpoch;
+
+        /// <summary>
+        /// The sun's clock: a run starts at noon (owner 2026-12-03: "upon starting a run the sun should be at its brightest") and the
+        /// day goes on from there; a rebuilt board of the same run keeps its time.
+        /// </summary>
+        private float RunSunTime()
+        {
+            string id = _lastRun?.RunId ?? "";
+            if (id != _sunRunId) { _sunRunId = id; _sunEpoch = Time.time; }
+            return Time.time - _sunEpoch + DayLength * 0.5f;
+        }
+
         /// <summary>Tests and captures: the sun held at this moment of its cycle (null: it moves).</summary>
         public static float? SunTime;
 
@@ -837,7 +875,7 @@ namespace RogueStars.Client.World
         public void StartBossIntro()
         {
             if (_introStart >= 0) return;
-            SunState(SunTime ?? Time.time, out _introFrom, out _, out _, out _, out _);
+            SunState(SunTime ?? RunSunTime(), out _introFrom, out _, out _, out _, out _);
             _introStart = Time.time;
         }
 
@@ -919,20 +957,45 @@ namespace RogueStars.Client.World
         /// While a planet board is open: soft shadows over the visible ground (two cascades, ~80 units) and enough pixel lights for
         /// the lava pools and volcanoes near the camera; the device's own settings come back when it closes.
         /// </summary>
+        private static int _qualityVersion = -1;
+
         internal static void RealLightQuality(bool on)
         {
-            if (on && !_qualitySet)
+            if (on && (!_qualitySet || _qualityVersion != GraphicsQuality.Version))
             {
+                if (!_qualitySet)
+                {
+                    _qShadows = QualitySettings.shadows; _qRes = QualitySettings.shadowResolution; _qDistance = QualitySettings.shadowDistance;
+                    _qCascades = QualitySettings.shadowCascades; _qPixelLights = QualitySettings.pixelLightCount;
+                }
                 _qualitySet = true;
-                _qShadows = QualitySettings.shadows; _qRes = QualitySettings.shadowResolution; _qDistance = QualitySettings.shadowDistance;
-                _qCascades = QualitySettings.shadowCascades; _qPixelLights = QualitySettings.pixelLightCount;
-                QualitySettings.shadows = ShadowQuality.All;
-                QualitySettings.shadowResolution = ShadowResolution.High;
-                QualitySettings.shadowDistance = 85;
-                QualitySettings.shadowCascades = 2;
-                QualitySettings.shadowCascade2Split = 0.3f;
+                _qualityVersion = GraphicsQuality.Version;
+                // the player's graphics setting (Settings: LOW / MEDIUM / HIGH): HIGH soft and sharp (owner 2026-12-03: "somewhat
+                // pixelled": a very high resolution map over a shorter distance, four cascades)
+                switch (GraphicsQuality.Level)
+                {
+                    case GraphicsLevel.High:
+                        QualitySettings.shadows = ShadowQuality.All;
+                        QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
+                        QualitySettings.shadowDistance = 70;
+                        QualitySettings.shadowCascades = 4;
+                        QualitySettings.shadowCascade4Split = new Vector3(0.08f, 0.22f, 0.5f);
+                        QualitySettings.pixelLightCount = 8;
+                        break;
+                    case GraphicsLevel.Medium:
+                        QualitySettings.shadows = ShadowQuality.HardOnly;
+                        QualitySettings.shadowResolution = ShadowResolution.High;
+                        QualitySettings.shadowDistance = 55;
+                        QualitySettings.shadowCascades = 2;
+                        QualitySettings.shadowCascade2Split = 0.25f;
+                        QualitySettings.pixelLightCount = 4;
+                        break;
+                    default:
+                        QualitySettings.shadows = ShadowQuality.Disable;
+                        QualitySettings.pixelLightCount = 2;
+                        break;
+                }
                 QualitySettings.shadowProjection = ShadowProjection.StableFit;
-                QualitySettings.pixelLightCount = 6;
             }
             else if (!on && _qualitySet)
             {
@@ -973,6 +1036,14 @@ namespace RogueStars.Client.World
             _bossPlatform.SetActive(true);
             _bossPlatform.transform.localPosition = pos;
             _bossPlatform.transform.localRotation = Quaternion.LookRotation(ey, n);
+            // the boss stands on the platform's middle (the flat board set its body's middle there, its feet further down)
+            if (Boss != null)
+            {
+                bool hasB = _flat.TryGetValue(Boss, out var bf);
+                Boss.localPosition = pos + n * 0.02f;
+                if (hasB) { bf.BentPos = Boss.localPosition; _flat[Boss] = bf; }
+                if (_pieceLamps.TryGetValue(Boss, out var bl) && bl != null) bl.transform.localPosition = pos + n * 2.2f;
+            }
             // the worm's jump into the middle during the boss's dawn
             if (_introStart >= 0 && Token != null)
             {
@@ -1122,7 +1193,7 @@ namespace RogueStars.Client.World
         /// <summary>Where the art's nose points (world, y up; as the home's space life: ships left and a little down, the meteor's rock down-left).</summary>
         private static readonly Vector2 ShipNose = new Vector2(-1, -0.25f), MeteorNose = new Vector2(-1, -0.8f);
         private readonly List<Flyby> _flybys = new List<Flyby>();
-        private float _nextFlyby = 3;
+        private float _nextFlyby = 10;
         private static readonly string[] FlybyShips = { "ship_shuttle", "ship_courier", "ship_scout_ship", "ship_cargo_ship", "ship_alt_fighter", "ship_alt_interceptor", "ship_fighter" };
 
         /// <summary>Now and then a meteor or a ship crosses the foreground (in front of the board, near the camera).</summary>
@@ -1132,7 +1203,7 @@ namespace RogueStars.Client.World
             _nextFlyby -= dt;
             if (_nextFlyby <= 0)
             {
-                _nextFlyby = UnityEngine.Random.Range(4f, 9f);
+                _nextFlyby = UnityEngine.Random.Range(14f, 28f); // now and then (owner 2026-12-03: too frequent)
                 bool meteor = UnityEngine.Random.value < 0.55f;
                 var sprite = RogueStars.Client.UiKit.ArtCatalog.HubSpace(meteor ? "orbit_incoming_meteor" : FlybyShips[UnityEngine.Random.Range(0, FlybyShips.Length)]);
                 if (sprite != null)
@@ -1140,6 +1211,8 @@ namespace RogueStars.Client.World
                     var go = new GameObject(meteor ? "Meteor" : "Ship") { layer = Layer };
                     go.transform.SetParent(Cam.transform, false);
                     var sr = go.AddComponent<SpriteRenderer>();
+                    if (_boardLit == null) { var sh = Resources.Load<Shader>("Planet/BoardSprite"); if (sh != null) _boardLit = new Material(sh) { name = "board_lit" }; }
+                    if (_boardLit != null) sr.sharedMaterial = _boardLit; // lit by the scene's light like everything else
                     sr.sprite = sprite;
                     sr.sortingOrder = 32600;
                     const float depth = 7;

@@ -2,6 +2,7 @@ using System;
 using RogueStars.Client.App;
 using RogueStars.Client.Services;
 using RogueStars.Client.UiKit;
+using RogueStars.Client.World;
 using RogueStars.Client.World.Anim;
 using RogueStars.Rules.Systems;
 using RogueStars.UI;
@@ -53,6 +54,18 @@ namespace RogueStars.Client.Screens
             Nt(animCard, "Auto turns the animation down on a slow phone (little memory or few cores). Reduced: everything draws still and nothing is updated.");
             Btn(animCard, "Animation: " + AnimSettings.Label(AnimSettings.Level, AnimSettings.Reduced), () => { AnimSettings.Level = AnimSettings.Next(AnimSettings.Level); Rebuild(); },
                 AnimSettings.Level == AnimLevel.Auto ? Theme.Button : Theme.Accent, -1, "AnimLevel");
+            }
+
+            // graphics (owner 2026-12-03): LOW / MEDIUM / HIGH, kept on this device; HIGH by default
+            var gfx = Card(body);
+            gfx.name = "GraphicsCard";
+            Sec(gfx, "Graphics");
+            Nt(gfx, "Lower it if the planet runs slowly on your phone: fewer shadows, lights and effects.");
+            var gr = Ui.Row(gfx, Theme.ButtonHeight, 10, null, 0, "GraphicsLevels");
+            foreach (var lvl in new[] { GraphicsLevel.Low, GraphicsLevel.Medium, GraphicsLevel.High })
+            {
+                var l = lvl;
+                Btn(gr, GraphicsQuality.Label(l), () => { GraphicsQuality.Level = l; Rebuild(); }, GraphicsQuality.Level == l ? Theme.Accent : Theme.Button, -1, "Graphics:" + GraphicsQuality.Label(l));
             }
 
             // the crash story again (it plays once on a new player's first launch)

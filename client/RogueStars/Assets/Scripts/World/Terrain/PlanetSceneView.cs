@@ -32,6 +32,7 @@ namespace RogueStars.Client.World.Terrain
         private readonly List<Piece> _pieces = new List<Piece>();
         private readonly List<Beast> _beasts = new List<Beast>();
         private readonly List<Crater> _craters = new List<Crater>();
+        private readonly Dictionary<(int, int), List<Vector3>> _blocks = new Dictionary<(int, int), List<Vector3>>();
         private float _R;
         private ParticleSystem _ash;
         private readonly MaterialPropertyBlock _mpb = new MaterialPropertyBlock();
@@ -57,6 +58,36 @@ namespace RogueStars.Client.World.Terrain
             go.transform.SetParent(parent, false);
             _root = go.transform;
             _ground = new CritterGround { Height = r.GroundAt, Lava = r.LavaAt, Slope = r.SlopeAt, PathDistance = r.PathDistance };
+            // walkers go round the props and the lava pools, and keep clear of each other
+            foreach (var p in r.Scenery)
+            {
+                var gp = set.Groups[p.Group];
+                if (gp.Flat && gp.Fx != SceneFx.Splash) continue; // a crack or crater is walked over; a lava pool is not
+                float rad = p.Size * (gp.Flat ? 0.45f : 0.38f);
+                var key = (Mathf.FloorToInt(p.S / 4), Mathf.FloorToInt(p.T / 4));
+                if (!_blocks.TryGetValue(key, out var l)) _blocks[key] = l = new List<Vector3>();
+                l.Add(new Vector3(p.S, p.T, rad));
+            }
+            _ground.Blocked = (s, t, me) =>
+            {
+                int cx = Mathf.FloorToInt(s / 4), cy = Mathf.FloorToInt(t / 4);
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int dy = -1; dy <= 1; dy++)
+                        if (_blocks.TryGetValue((cx + dx, cy + dy), out var l))
+                            foreach (var b in l) { float rr = b.z + me; if ((b.x - s) * (b.x - s) + (b.y - t) * (b.y - t) < rr * rr) return true; }
+                return false;
+            };
+            _ground.Crowded = (who, at) =>
+            {
+                foreach (var b in _beasts)
+                {
+                    var o = b.C;
+                    if (o == who || o.Kind.Flies || who.Kind.Flies) continue;
+                    float rr = (o.Kind.Size + who.Kind.Size) * 0.4f;
+                    if ((o.Pos - at).sqrMagnitude < rr * rr && (o.Pos - at).sqrMagnitude < (o.Pos - who.Pos).sqrMagnitude) return true; // only blocks when getting closer
+                }
+                return false;
+            };
             foreach (var p in r.Scenery) AddPiece(p);
             foreach (var v in r.Volcanoes) _craters.Add(new Crater { Size = v.z });
             SpawnCritters(tiles, seed);
@@ -296,9 +327,10 @@ namespace RogueStars.Client.World.Terrain
             {
                 var art = Art(kind.Id);
                 if (art == null) continue;
-                for (int i = 0; i < kind.Count; i++)
+                int count = Mathf.Max(1, Mathf.RoundToInt(kind.Count * GraphicsQuality.Critters));
+                for (int i = 0; i < count; i++)
                 {
-                    float along = (i + (float)rng.NextDouble()) / kind.Count;
+                    float along = (i + (float)rng.NextDouble()) / count;
                     var at = sorted[Mathf.Clamp((int)(along * sorted.Count), 0, sorted.Count - 1)];
                     Vector2 home = at;
                     var probe = new Critter(kind, at, seed + n * 31);
@@ -310,7 +342,7 @@ namespace RogueStars.Client.World.Terrain
                     }
                     if (!probe.CanStand(_ground, home)) continue;
                     var c2 = new Critter(kind, home, seed + n * 31);
-                    var sr = Sprite("Critter:" + kind.Id, art, 0.3f + kind.Size * 0.3f);
+                    var sr = Sprite("Critter:" + kind.Id, art, 0.5f + kind.Size * 0.5f);
                     float k = kind.Size / Mathf.Max(0.01f, VisibleSize(kind.Id).y);
                     var b = new Beast { C = c2, Sr = sr, BaseScale = k, Card = ShadowCard(sr.transform, art, _layer) };
                     _beasts.Add(b);
@@ -356,16 +388,16 @@ namespace RogueStars.Client.World.Terrain
                 pc.Sr.color = Color.Lerp(Color.white, Haze, Mathf.Clamp01((dist - 35) / 150) * 0.6f);
                 if (pc.Card != null) FaceSun(pc.Card, _rootFrame, pc.N, _sunNow, pc.P.Flip);
                 bool near = (dist < FxRange || (pc.G.Fx == SceneFx.Volcano && dist < FxRange * 2)) && pc.G.Fx != SceneFx.None;
-                if (near && fx < 28) { if (pc.Fx == null) MakeFx(pc); fx++; AnimateFx(pc, fwd, dt); }
+                if (near && fx < GraphicsQuality.MaxFx) { if (pc.Fx == null) MakeFx(pc); fx++; AnimateFx(pc, fwd, dt); }
                 else DropFx(pc);
             }
             foreach (var cr in _craters)
             {
-                bool near = (cr.Pos - camPos).magnitude < FxRange * 2.5f;
+                bool near = (cr.Pos - camPos).magnitude < FxRange * 2.5f && GraphicsQuality.MaxFx > 0;
                 if (near && cr.Fx == null)
                 {
                     cr.Fx = VolcanoFx(cr.Pos + cr.N * 0.5f, cr.N, cr.Size * 0.25f, "CraterFx");
-                    cr.Lamp = Lamp(cr.Fx.transform, cr.Pos + cr.N * 2.5f, 22 + cr.Size * 1.5f, _layer); // the crater's lava lights the slopes
+                    if (GraphicsQuality.VolcanoLights) cr.Lamp = Lamp(cr.Fx.transform, cr.Pos + cr.N * 2.5f, 22 + cr.Size * 1.5f, _layer); // the crater's lava lights the slopes
                     Glow(cr.Fx.transform, cr.Pos + cr.N * 1.5f, 9 + cr.Size * 0.6f);
                 }
                 if (cr.Lamp != null) cr.Lamp.intensity = 3.2f + 0.5f * Mathf.Sin(Time.time * 2.3f + cr.Size);
@@ -374,7 +406,7 @@ namespace RogueStars.Client.World.Terrain
                 if (cr.Fx != null) fx++;
             }
             ActiveFx = fx;
-            AshAround(spotS, spotT);
+            if (GraphicsQuality.Ash) AshAround(spotS, spotT); else if (_ash != null) { Kill(_ash.gameObject); _ash = null; }
             foreach (var b in _beasts) Roam(b, dt, camPos, fwd, right, spotS, spotT);
         }
 
@@ -385,7 +417,8 @@ namespace RogueStars.Client.World.Terrain
             if (b.Sr.gameObject.activeSelf != live) b.Sr.gameObject.SetActive(live);
             if (!live) return;
             c.Step(Mathf.Min(dt, 0.1f), _ground);
-            float gh = _ground.Height(c.Pos.x, c.Pos.y);
+            // the highest ground under its feet (it never sinks into a slope between the ground's vertices)
+            float gh = _ground.Footing(c.Pos.x, c.Pos.y, c.Kind.Size * 0.3f) + 0.05f;
             Point(c.Pos.x, c.Pos.y, gh + c.Alt + c.Lift, out var pos, out var n, out var es);
             float lat = Mathf.Clamp(c.Pos.y / _R, -1.45f, 1.45f), lon = c.Pos.x / _R;
             var et = new Vector3(-Mathf.Sin(lat) * Mathf.Sin(lon), Mathf.Cos(lat), -Mathf.Sin(lat) * Mathf.Cos(lon)); // across the equator (+t)
@@ -509,14 +542,14 @@ namespace RogueStars.Client.World.Terrain
                 case SceneFx.Volcano:
                     Smoke(go.transform, pc.Pos + pc.N * sz * 0.85f, pc.N, sz * 0.45f, 2.5f, "Smoke");
                     Embers(go.transform, pc.Pos + pc.N * sz * 0.8f, pc.N, 0.3f, 4, "Embers");
-                    pc.Lamp = Lamp(go.transform, pc.Pos + pc.N * sz * 0.9f, 12 + sz * 3, _layer);
+                    if (GraphicsQuality.VolcanoLights) pc.Lamp = Lamp(go.transform, pc.Pos + pc.N * sz * 0.9f, 12 + sz * 3, _layer);
                     Glow(go.transform, pc.Pos + pc.N * sz * 0.85f, sz * 1.8f);
                     break;
                 case SceneFx.Embers: Embers(go.transform, pc.Pos + pc.N * 0.1f, pc.N, sz * 0.35f, 1.5f, "Embers"); break;
                 case SceneFx.Splash:
                     Splash(go.transform, pc.Pos + pc.N * 0.1f, pc.N, sz * 0.25f, Random.Range(1.8f, 4f), "Splash");
                     Glow(go.transform, pc.Pos + pc.N * 0.4f, sz * 2.2f);
-                    pc.Lamp = Lamp(go.transform, pc.Pos + pc.N * 0.9f, 6 + sz * 3, _layer); // the pool lights its surroundings
+                    if (GraphicsQuality.PoolLights) pc.Lamp = Lamp(go.transform, pc.Pos + pc.N * 0.9f, 6 + sz * 3, _layer); // the pool lights its surroundings
                     break;
                 case SceneFx.Glow: Glow(go.transform, pc.Pos + pc.N * sz * 0.4f, sz * 1.5f); break;
             }

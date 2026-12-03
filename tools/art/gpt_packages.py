@@ -386,8 +386,162 @@ def lava_samples():
     return [os.path.join(art, f) for f in files if os.path.exists(os.path.join(art, f))]
 
 
+# ---------------------------------------------------------------- 3D biome levels (the lava template, owner 2026-12-03)
+# What the 3D board uses, learned from the lava pack: 6 ground textures (the terrain shader blends them by masks), 3 flat decals,
+# standing props in groups (several variants each), a lit landmark, critters as ONE pose each (code animates them; say which way
+# the art faces), particle sprites (the glow ROUND and soft, never a star), the sky. No body-part chains, no animation frame pairs,
+# no horizon backdrops (the generated terrain and its volcanoes / landmarks make the horizon).
+BIOME_3D = {
+    "toxic_swamp": dict(
+        tex=dict(ground="dark bog mud with wet sheen, roots and small puddles", ground2="mossy peat with clumps of sickly green moss",
+                 crust="cracked dried-out mud with thin toxic-green cracks glowing faintly", liquid="bubbling toxic green slime, glowing, with darker swirls",
+                 path="the run path's surface: old wooden boardwalk planks lashed together, lighter and readable against the mud",
+                 cliff="a steep wall of packed peat and roots with green drips, for slopes and bank walls"),
+        decals=[("decal_bog_hole", "a round bog hole with murky water and a ring of reeds"), ("decal_slime_pool", "a round pool of bubbling toxic green slime with a muddy rim"),
+                ("decal_toxic_crack", "a long crack in the mud oozing glowing green slime")],
+        props=[("boulder", 6, "a mossy swamp rock (variant {k})"), ("light", 6, "a cluster of glowing toxic mushrooms, bright green caps (variant {k}): a light source"),
+               ("vent", 4, "a bubbling gas vent in the mud with a glowing green mouth (variant {k}; the gas is a particle)"),
+               ("flora", 6, "a swamp plant: cattails, poison flowers, carnivorous pods, hanging moss (variant {k})"),
+               ("shards", 3, "a cluster of rotten twisted roots sticking out of the mud (variant {k})"),
+               ("columns", 2, "a group of old dead tree stumps of different heights (variant {k})"),
+               ("tree", 2, "a dead swamp tree with hanging moss and glowing fungus (variant {k})"),
+               ("landmark", 1, "a small rotting witch hut on stilts with a glowing green window (the landmark the player sees from afar)")],
+        critters=[("frog", "side", "a big toxic frog, warts glowing"), ("slug", "side", "a slimy poison slug"), ("dragonfly", "front", "a big swamp dragonfly flying, wings spread"),
+                  ("leech", "side", "a fat swamp leech"), ("beetle", "front", "a mossy swamp beetle"), ("snake", "side", "a small swamp snake, coiled to move"),
+                  ("bat", "front", "a swamp bat flying, wings spread"), ("crab", "front", "a mud crab")],
+        fx=dict(smoke="a soft round puff of green-grey swamp gas", spark="a tiny glowing green spore", ash="a small drifting spore fluff",
+                splash="a small splash of green slime droplets", flame="a small green will-o'-wisp flame"),
+        sky="the sky above the swamp planet: dark violet with a green-tinted nebula and stars",
+        light="the swamp's own lights are sickly green (slime pools, mushrooms, the hut's window); the dawn before a boss is acid green-yellow"),
+    "shipwreck": dict(
+        tex=dict(ground="rusty scrap metal plates and sand, scattered bolts", ground2="grey dust with half-buried cables and debris",
+                 crust="scorched hull plating with glowing purple cracks", liquid="leaking purple reactor coolant, glowing, swirling",
+                 path="the run path's surface: walkable steel deck plates with yellow hazard stripes at the edges, lighter than the ground",
+                 cliff="a wall of stacked torn hull plates and girders, for slopes and crater walls"),
+        decals=[("decal_impact", "a round impact crater in the metal plates, burnt edges"), ("decal_coolant_pool", "a round pool of glowing purple coolant with a rusty rim"),
+                ("decal_hull_crack", "a long torn crack in the deck plating, purple glow deep inside")],
+        props=[("boulder", 6, "a chunk of wrecked starship debris, rusty (variant {k})"), ("light", 6, "a cracked reactor core / power cell glowing purple (variant {k}): a light source"),
+               ("vent", 4, "a broken pipe venting steam out of the ground (variant {k}; the steam is a particle)"),
+               ("flora", 6, "alien weeds and purple glowing fungus growing out of the scrap (variant {k})"),
+               ("shards", 3, "sharp torn metal sheets sticking out of the ground (variant {k})"),
+               ("columns", 2, "a cluster of broken antenna masts and pylons (variant {k})"),
+               ("tree", 2, "a tall bent crane arm or a broken satellite dish (variant {k})"),
+               ("landmark", 1, "the half-buried bow of a giant crashed starship with blinking lights (the landmark the player sees from afar)")],
+        critters=[("scrap_rat", "side", "a scrap rat with a metal tail"), ("drone", "front", "a small broken scout drone hovering, one blinking eye"),
+                  ("crab", "front", "a hermit crab living in a tin can"), ("spider_bot", "front", "a small spider robot"), ("beetle", "front", "a rust beetle"),
+                  ("worm", "side", "a metal-eating worm poking out of the ground"), ("moth", "front", "a purple glowing moth flying"), ("lizard", "side", "a scavenger lizard")],
+        fx=dict(smoke="a soft round puff of grey steam", spark="a tiny bright electric spark, purple-white", ash="a small drifting rust flake",
+                splash="a small splash of purple coolant droplets", flame="a small purple electric arc"),
+        sky="the sky above the starship graveyard: dark blue-black, a purple nebula, distant wreck silhouettes, stars",
+        light="purple reactor glows and blinking warning lights; the dawn before a boss is a sickly purple"),
+    "gas_giant": dict(
+        tex=dict(ground="dense cream-and-amber cloud tops seen from above, soft billows (the ground of floating rigs)", ground2="rust-orange storm cloud bands, swirls",
+                 crust="riveted steel rig decking with rust streaks", liquid="the deep amber gas storm far below, glowing, swirling",
+                 path="the run path's surface: steel catwalk grating with railings' feet at the edges, lighter than the clouds",
+                 cliff="the side of a refinery platform: girders, pipes and riveted panels, for slopes"),
+        decals=[("decal_cloud_hole", "a round hole in the clouds showing the glowing storm below"), ("decal_fuel_pool", "a round puddle of spilled glowing fuel on decking"),
+                ("decal_lightning_scar", "a long scorched lightning scar across the deck")],
+        props=[("boulder", 6, "a cluster of fuel barrels and crates (variant {k})"), ("light", 6, "a glowing amber gas lamp / beacon (variant {k}): a light source"),
+               ("vent", 4, "a gas exhaust chimney puffing (variant {k}; the smoke is a particle)"),
+               ("flora", 6, "floating gas-plant bladders and balloon pods tethered to the deck (variant {k})"),
+               ("shards", 3, "a tangle of bent pipes (variant {k})"), ("columns", 2, "a cluster of refinery towers of different heights (variant {k})"),
+               ("tree", 2, "a tall derrick crane (variant {k})"),
+               ("landmark", 1, "a big floating refinery rig on balloons with flames on its stacks (the landmark the player sees from afar)")],
+        critters=[("sky_ray", "front", "a manta-like sky ray gliding, wings spread"), ("puffer", "front", "a floating gas puffer creature"), ("gull", "front", "a rig gull flying"),
+                  ("mechanic_bot", "side", "a small mechanic robot rolling on one wheel"), ("rat", "side", "a deck rat"), ("jelly", "front", "a floating sky jellyfish, glowing"),
+                  ("beetle", "front", "a brass beetle"), ("drone", "front", "a cargo drone hovering")],
+        fx=dict(smoke="a soft round puff of amber gas", spark="a tiny glowing amber ember", ash="a small drifting cloud wisp",
+                splash="a small burst of glowing fuel droplets", flame="a small gas flame"),
+        sky="the sky above the gas giant: amber and rust bands on the horizon, the giant's rings, stars above",
+        light="warm amber lamps and gas flames; the dawn before a boss is a burning storm orange"),
+    "cloud_islands": dict(
+        tex=dict(ground="short frosty grass with small white flowers, seen from above", ground2="soft white cloud fluff and snow drift",
+                 crust="pale blue-white ice with fine cracks", liquid="a deep sea of white cloud far below, sunlit, slowly rolling",
+                 path="the run path's surface: pale gold stone tiles, worn, lighter than the grass",
+                 cliff="the rocky cliff side of a floating island with hanging roots and ice, for slopes"),
+        decals=[("decal_cloud_hole", "a round gap in the island ground showing clouds far below"), ("decal_frost_pond", "a round frozen pond, light blue ice"),
+                ("decal_wind_cracks", "a long crack in the ground with frost crystals")],
+        props=[("boulder", 6, "a pale rock with frost (variant {k})"), ("light", 6, "a glowing ice crystal cluster, pale blue (variant {k}): a light source"),
+               ("vent", 4, "a small wind spout blowing up from a crack (variant {k}; the wind is a particle)"),
+               ("flora", 6, "sky flowers, frosty shrubs, wind chime plants (variant {k})"),
+               ("shards", 3, "sharp ice shards (variant {k})"), ("columns", 2, "ancient pale gold stone pillars, some broken (variant {k})"),
+               ("tree", 2, "a windswept pine with frost (variant {k})"),
+               ("landmark", 1, "a floating rock island held by frozen chains, a little temple on top (the landmark the player sees from afar)")],
+        critters=[("sky_whale", "side", "a small cloud whale floating"), ("bird", "front", "a sky bird flying, wings spread"), ("bunny", "side", "a fluffy cloud bunny"),
+                  ("goat", "side", "a mountain goat with icy horns"), ("butterfly", "front", "a frost butterfly flying"), ("penguin", "side", "a sky penguin waddling"),
+                  ("beetle", "front", "a crystal beetle"), ("fox", "side", "a white snow fox")],
+        fx=dict(smoke="a soft round puff of white mist", spark="a tiny glittering frost sparkle", ash="a small snowflake",
+                splash="a small burst of snow powder", flame="a small pale blue spirit flame"),
+        sky="the bright sky above the cloud isles: pale blue, soft clouds, a pale sun, faint stars at the top",
+        light="cool, bright, pale gold sun; ice crystals glow pale blue; the dawn before a boss is a cold pink-gold"),
+}
+
+
+def req_biome_3d(biome_id):
+    """A 3D run biome's whole pack in the lava template (owner 2026-12-03: build the first five biomes fully)."""
+    d = BIOME_3D[biome_id]
+    T, D, P, L, F = "ground texture", "decal", "standing prop", "creature (one pose)", "particle texture"
+    tex = "seamless TILEABLE square texture seen straight from above (orthographic), soft even light, no baked shadows, no objects"
+    dec = "seen straight from above, transparent edges that fade into the ground (it is laid onto the generated surface)"
+    prop = "standing 2D cut-out, transparent background, seen in a three-quarter view from about 30° above (like the board sprites in samples/), base at the bottom centre"
+    fxs = "soft particle sprite, transparent background, centred, mostly light / greyscale so the game can tint it (unless a colour is named)"
+    out = []
+    names = dict(ground="Ground", ground2="Ground variation", crust="Accent ground", liquid="Hazard liquid", path="Path surface", cliff="Cliff rock")
+    for k, v in d["tex"].items():
+        out.append(("tex_" + k, names[k], T, [1024, 1024], v + ". " + tex))
+    for i, v in d["decals"]:
+        out.append((i, i.replace("decal_", "").replace("_", " ").title(), D, [1024, 1024] if "crack" not in i and "scar" not in i else [1024, 512], v + ". " + dec))
+    for g, n, v in d["props"]:
+        for k in range(1, n + 1):
+            out.append(("prop_%s_%d" % (g, k) if n > 1 else "prop_" + g, "%s %d" % (g.title(), k), P, [512, 512] if g in ("boulder", "shards", "flora", "vent", "light") else [1024, 1024],
+                        v.format(k=k) + ". Each variant clearly different in shape. " + prop))
+    for i, view, v in d["critters"]:
+        facing = "SIDE view, facing RIGHT (head to the right)" if view == "side" else "FRONT three-quarter view, facing the camera"
+        out.append(("creature_" + i, i.replace("_", " ").title(), L, [512, 512], v + ": an ambient critter, small and cute but of this world; " + facing +
+                    "; ONE pose (the game animates it in code: bounce, squash, flips it when it walks left). Transparent background, base at the bottom centre."))
+    out += [("fx_smoke", "Smoke puff", F, [256, 256], d["fx"]["smoke"] + ". " + fxs), ("fx_spark", "Spark", F, [128, 128], d["fx"]["spark"] + ". " + fxs),
+            ("fx_glow", "Soft glow", F, [256, 256], "a soft ROUND glow, brightest in the middle, fading evenly to fully transparent at the edges; a disc, NOT a star or sparkle. " + fxs),
+            ("fx_drift", "Drifting flake", F, [128, 128], d["fx"]["ash"] + ". " + fxs), ("fx_splash", "Splash", F, [256, 256], d["fx"]["splash"] + ". " + fxs),
+            ("fx_flame", "Flame", F, [256, 256], d["fx"]["flame"] + ". " + fxs),
+            ("sky_" + biome_id, "Sky", "sky", [1080, 2400], d["sky"] + "; portrait, the lower half fading darker (the planet covers it)."),
+            ("concept_" + biome_id + "_level", "Concept: the 3D level", "concept", [1080, 2400],
+             "the TARGET LOOK, portrait 1080×2400, no UI: the game camera looks down at about 45° along the run path winding over the gently "
+             "curved planet; the worm hero on the path, the ground and its hazards beside the path, props, critters, the landmark in the "
+             "distance, the sky above the horizon at the top fifth. Lighting: " + d["light"] + ". Lower third darker (the game's UI covers it).")]
+    b = next(x for x in BIO.BIOMES if x["id"] == biome_id)
+    return [{"id": i, "name": n, "kind": k, "size": sz, "visual": v, **biome_ctx(b)} for i, n, k, sz, v in out]
+
+
+def biome_samples(biome_id):
+    art = os.path.join(REPO, "client/RogueStars/Assets/Art/Resources/Art")
+    files = ["Lava3D/creature_boar.png", "Lava3D/creature_beetle.png", "Lava3D/fire_crystal_1.png", "Lava3D/vent_04.png", "Lava3D/flora_2.png",
+             "Lava3D/boulder_05.png", "Lava3D/decal_lava_pool.png", "Lava3D/prop_volcano_small.png",
+             "Slice/Battle/battle_%s_side.png" % biome_id, "Boards/%s/background.png" % biome_id]
+    b = next(x for x in BIO.BIOMES if x["id"] == biome_id)
+    for e in (b.get("enemies") or [])[:6]:
+        eid = slug(e if isinstance(e, str) else e[0])
+        files.append("Enemies/%s.png" % eid)
+    return [os.path.join(art, f) for f in files if os.path.exists(os.path.join(art, f))]
+
+
+def biome_3d_cat(biome_id):
+    b = next(x for x in BIO.BIOMES if x["id"] == biome_id)
+    return dict(title="3D run level: %s (all assets)" % b["name"], samples=lambda: biome_samples(biome_id), max_samples=20, req=lambda: req_biome_3d(biome_id),
+        size=[1024, 1024], anchor="per asset (see kind)", refs=lambda: [os.path.join(ROOT, "refs/lava_3d_approved.png")] if os.path.exists(os.path.join(ROOT, "refs/lava_3d_approved.png")) else [],
+        rework=False,
+        notes="A biome of the 3D run, made exactly like the approved Lava Fields pack (samples/Lava3D/* and references/style/lava_3d_approved.png show "
+              "it in the game): the run board lies on a gently curved 3D planet the camera looks down on at about 45°. The ground is a generated "
+              "3D surface the game textures with the 6 ground textures (seamless, straight from above, fully opaque); decals lie flat on it and fade "
+              "at their edges. Props and critters are 2D cut-outs standing upright on the surface, drawn in the three-quarter view of the samples, "
+              "base at the bottom centre, each variant clearly different. Critters are ONE pose each; say nothing about frames. Particles are soft "
+              "sprites the game tints; the glow is a ROUND soft disc (never a star). The game lights everything with a real moving sun and the "
+              "biome's own light sources (" + BIOME_3D[biome_id]["light"] + "). Biome: " + b["fantasy"] + " Palette: " + b["palette"] + ". Match the "
+              "cartoon style and outline of samples/. Every asset has its own canvas size in manifest.json.")
+
+
 # ---------------------------------------------------------------- categories
 CATS = {
+    **{"%s_3d_level" % b: biome_3d_cat(b) for b in ("toxic_swamp", "shipwreck", "gas_giant", "cloud_islands")},
     "lava_3d_level": dict(title="3D run level: Lava Fields (all assets)", samples=lava_samples, max_samples=20, req=req_lava_3d, size=[1024, 1024], anchor="per asset (see kind)",
         refs=lambda: [os.path.join(ROOT, "refs/current_3d_board_lava.png")] if os.path.exists(os.path.join(ROOT, "refs/current_3d_board_lava.png")) else [],
         rework=False,

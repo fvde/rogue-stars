@@ -125,7 +125,8 @@ namespace RogueStars.Rules.Systems
             var t = content.RunTuning;
             int look = LevelLook(t, level);
             bool loop = shape == BoardShape.Loop;
-            int steps = ShapedLength(t, shape, level.Dice);
+            // the big platforms take the room of plain tiles (MakeRoom): the track is planned that much longer, so a run walks as far
+            int steps = ShapedLength(t, shape, level.Dice) + (loop ? 2 * MinibossSlots : 1 + (level.FixedTiles.Exists(f => f.TileId == "miniboss") ? 2 * t.MinibossesPerRun : 0));
             int forks = level.BranchChance > 0 ? Math.Max(1, (int)Math.Round(steps / (double)Math.Max(4, t.TrackForkEvery))) : 0;
             var track = RunTrack.Build(look == 0, loop, steps, forks, rng);
             if (!loop)
@@ -223,6 +224,8 @@ namespace RogueStars.Rules.Systems
                         if (idx <= 0 || idx >= n - 1 || !onTrunk.Contains(main[idx].Id) || main[idx].MinibossSlot) continue;
                         // never right next to another slot or a fork (a big tile needs room)
                         if (main[idx - 1].MinibossSlot || main[idx + 1].MinibossSlot || main[idx].Next.Count > 1 || main[idx - 1].Next.Count > 1) continue;
+                        // a straight stretch (the platform gets the room of its neighbours: MakeRoom), unless none is near
+                        if (dd < n / 3 && !Straight(main, idx)) continue;
                         main[idx].MinibossSlot = true;
                         break;
                     }
@@ -293,7 +296,95 @@ namespace RogueStars.Rules.Systems
                 // a scheduled Run Quest encounter (a loop has one stretch: it counts as the quest's segment)
                 RunSystem.PlaceQuestTile(content, run, loop ? Math.Max(seg, content.QuestTuning.Segment) : seg, path, onTrunk);
             }
+            MakeRoom(b, main, run, loop);
             return b;
+        }
+
+        /// <summary>The path runs straight through tile <paramref name="i"/> and its neighbours (room for a big platform).</summary>
+        private static bool Straight(List<RunTile> main, int i)
+        {
+            if (i < 2 || i + 2 >= main.Count) return false;
+            for (int k = i - 1; k <= i + 1; k++)
+            {
+                var a = main[k - 1]; var b = main[k]; var c = main[k + 1];
+                double ax = b.PosX - a.PosX, ay = b.PosY - a.PosY, bx = c.PosX - b.PosX, by = c.PosY - b.PosY;
+                if ((ax * bx + ay * by) / Math.Max(1e-9, Math.Sqrt(ax * ax + ay * ay) * Math.Sqrt(bx * bx + by * by)) < 0.97) return false;
+            }
+            return true;
+        }
+
+        /// <summary>A tile drawn as a big platform (a miniboss lair or slot, the boss's arena): it takes the room of three.</summary>
+        public static bool IsBigTile(RunTile t) => t.MinibossSlot || t.TileId == "miniboss" || t.TileId == "boss_gate";
+
+        /// <summary>
+        /// Room for the big platforms (owner 2026-12-03: "larger, but did not actually get more space"): a big tile takes the place of
+        /// three, its plain neighbours on the trunk go and the path runs straight on to the next tile, two cells off. Never a fixed
+        /// tile, a fork or a rejoin. The board's ids are compacted afterwards (Next, the main path, the end, the quest's tile).
+        /// </summary>
+        private static void MakeRoom(Board b, List<RunTile> main, ActiveRun run, bool loop)
+        {
+            int n = main.Count;
+            var remove = new HashSet<int>();
+            var preds = new Dictionary<int, List<RunTile>>();
+            foreach (var x in b.Tiles) foreach (int k in x.Next) { if (!preds.TryGetValue(k, out var l)) preds[k] = l = new List<RunTile>(); l.Add(x); }
+            for (int i = 0; i < n; i++)
+            {
+                if (!IsBigTile(main[i])) continue;
+                foreach (int d in new[] { -1, 1 })
+                {
+                    int j = i + d;
+                    if (loop) j = (j + n) % n;
+                    if (j <= 0 || j >= n) continue; // never the start; a fixed path's end is the arena itself
+                    var nb = main[j];
+                    if (nb.Id == b.EndTile || nb.Fixed || IsBigTile(nb) || nb.Next.Count != 1 || remove.Contains(nb.Id) || nb.Jump || b.Tiles[nb.Next[0]].Jump) continue;
+                    if (!preds.TryGetValue(nb.Id, out var ps) || ps.Count != 1 || ps[0].Next.Count != 1) continue; // a fork or a rejoin
+                    if (remove.Contains(nb.Next[0]) || remove.Contains(ps[0].Id)) continue;
+                    var after = b.Tiles[nb.Next[0]];
+                    if (!preds.TryGetValue(after.Id, out var pa) || pa.Count != 1) continue; // the tile after is a rejoin
+                    // only on a straight stretch: the path runs on in a line through the room (no diagonal on the grid)
+                    double ax = nb.PosX - ps[0].PosX, ay = nb.PosY - ps[0].PosY, bx = after.PosX - nb.PosX, by = after.PosY - nb.PosY;
+                    double cos = (ax * bx + ay * by) / Math.Max(1e-9, Math.Sqrt(ax * ax + ay * ay) * Math.Sqrt(bx * bx + by * by));
+                    if (cos < 0.97) continue;
+                    remove.Add(nb.Id);
+                }
+            }
+            // a fixed path's arena is its end: nothing lies beyond it, so when its neighbour cannot go it moves a cell further out
+            if (!loop && preds.TryGetValue(b.EndTile, out var endPreds) && endPreds.Count == 1 && !remove.Contains(endPreds[0].Id))
+            {
+                var end = b.Tiles[b.EndTile]; var p0 = endPreds[0];
+                double dx = end.PosX - p0.PosX, dy = end.PosY - p0.PosY, len = Math.Sqrt(dx * dx + dy * dy);
+                if (len > 1e-6 && len < 1.5)
+                {
+                    double nx = end.PosX + dx / len, ny = end.PosY + dy / len;
+                    if (end.Look == 0) { nx = Math.Round(nx); ny = Math.Round(ny); }
+                    bool free = true;
+                    foreach (var o in b.Tiles)
+                        if (o != end && o != p0 && (o.PosX - nx) * (o.PosX - nx) + (o.PosY - ny) * (o.PosY - ny) < 1.9 * 1.9) { free = false; break; }
+                    if (free) { end.PosX = nx; end.PosY = ny; end.Jump = true; }
+                }
+            }
+            // never two removed in a row (each removed tile hands its link on to a kept one)
+            foreach (int id in new List<int>(remove)) if (remove.Contains(id) && remove.Contains(b.Tiles[id].Next[0])) remove.Remove(id);
+            if (remove.Count == 0) return;
+            foreach (int id in remove)
+            {
+                var nb = b.Tiles[id];
+                foreach (var p in preds[id]) for (int k = 0; k < p.Next.Count; k++) if (p.Next[k] == id) p.Next[k] = nb.Next[0];
+                b.Tiles[nb.Next[0]].Jump = true; // reached two cells on: a hop over the room the platform takes
+            }
+            var map = new Dictionary<int, int>();
+            var kept = new List<RunTile>();
+            foreach (var x in b.Tiles) if (!remove.Contains(x.Id)) { map[x.Id] = kept.Count; kept.Add(x); }
+            foreach (var x in kept)
+            {
+                x.Id = map[x.Id];
+                for (int k = 0; k < x.Next.Count; k++) x.Next[k] = map[x.Next[k]];
+            }
+            b.Tiles = kept;
+            b.MainPath = b.MainPath.FindAll(id => map.ContainsKey(id)).ConvertAll(id => map[id]);
+            b.EndTile = map[b.EndTile];
+            if (run?.Quest != null && run.Quest.Placed && map.TryGetValue(run.Quest.Tile, out int q)) run.Quest.Tile = q;
+            main.RemoveAll(x => !map.ContainsKey(x.Id) || kept[map[x.Id]] != x);
         }
 
         /// <summary>Puts a shaped-board tile on its track point, turned along the track (strict: a grid heading; natural: the tangent).</summary>
