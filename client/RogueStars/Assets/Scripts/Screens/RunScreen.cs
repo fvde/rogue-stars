@@ -995,6 +995,7 @@ namespace RogueStars.Client.Screens
             _hud = SliceHud.Build(_holder, _holderSize.x, PauseModal, () => App.Feedback.Tip("Run level " + _hud.Level.text + " · " + _hud.XpText, _hud.Level.rectTransform, true), true); // T50
             _coins = _hud.Coins;
             SliceHud.BossRail(_holder, RunPresentation.BossClock(Content, run), _hud.Scale);
+            FpsLabel();
             ShowHud(shown, shown.Level, shown.XpNeed > 0 ? (float)shown.Xp / shown.XpNeed : 0);
         }
 
@@ -1172,16 +1173,40 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>
-        /// The fork's two options on screen (#10): the option whose landing tile is further left is "Go left" (index into
-        /// ActiveRun.BranchOptions), the other "Go right"; -1 when there is no fork.
+        /// The fork's two options from the worm's point of view (owner 2026-12-03: "consistently from the worm's viewpoint and
+        /// walking direction", never the camera's): the worm walks from the tile before the fork onto it; the way that turns to
+        /// its left is "Go left" (index into ActiveRun.BranchOptions), the other "Go right"; -1 when there is no fork. The path
+        /// grid is counter-clockwise (+X up-right, +Y up-left), so a positive cross product of heading and way is a left turn.
         /// </summary>
         public static void ForkSides(ActiveRun run, ContentDb content, out int left, out int right)
         {
             left = right = -1;
             if (run == null || run.Phase != RunPhase.ChooseBranch || run.BranchOptions.Count < 2) return;
-            int a = BranchLanding(run, 0, content), b = BranchLanding(run, 1, content);
-            float ax = a >= 0 ? WorldBoard.TopOf(run.Tiles[a]).x : 0, bx = b >= 0 ? WorldBoard.TopOf(run.Tiles[b]).x : 1;
-            left = ax <= bx ? 0 : 1;
+            Vector2 P(RunTile t) => new Vector2((float)t.PosX, (float)t.PosY);
+            var fork = run.Tiles[run.Position];
+            Vector2 heading = new Vector2(1, 1);
+            for (int i = run.Trail.Count - 2; i >= 0; i--)
+            {
+                var prev = run.Tiles[run.Trail[i]];
+                var h = P(fork) - P(prev);
+                if (h.sqrMagnitude > 1e-6f) { heading = h; break; }
+            }
+            if (heading == new Vector2(1, 1) && fork.Next.Count > 0) heading = P(run.Tiles[fork.Next[0]]) - P(fork); // the run's first tile
+            float Side(int option)
+            {
+                // the way's first few tiles, averaged: where it heads, not just its first step
+                var sum = Vector2.zero; int n = 0, at = run.BranchOptions[option];
+                for (int k = 0; k < 3 && at >= 0 && at < run.Tiles.Count; k++)
+                {
+                    sum += P(run.Tiles[at]); n++;
+                    var t = run.Tiles[at];
+                    if (t.Next.Count == 0) break;
+                    at = t.Next[0];
+                }
+                var d = sum / Mathf.Max(1, n) - P(fork);
+                return heading.x * d.y - heading.y * d.x;
+            }
+            left = Side(0) >= Side(1) ? 0 : 1;
             right = 1 - left;
         }
 
@@ -1355,6 +1380,27 @@ namespace RogueStars.Client.Screens
             Rebuild();
         }
 
+        /// <summary>The fps readout under the settings icon, when switched on in the run's settings (<see cref="FpsReadout"/>).</summary>
+        private void FpsLabel()
+        {
+            var gear = _hud?.SettingsButton;
+            if (gear == null) return;
+            var old = gear.Find("Fps");
+            if (old != null) Ui.DestroyGo(old.gameObject);
+            if (!FpsReadout.On) return;
+            var t = Ui.Label(gear, "– FPS", 22, Color.white, TextAnchor.MiddleCenter, "Fps");
+            t.raycastTarget = false;
+            t.fontStyle = TMPro.FontStyles.Bold;
+            t.outlineWidth = 0.25f; t.outlineColor = new Color32(0, 0, 0, 200);
+            var rt = t.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0);
+            rt.pivot = new Vector2(0.5f, 1);
+            rt.sizeDelta = new Vector2(120, 30);
+            rt.anchoredPosition = new Vector2(0, -4);
+            var le = t.GetComponent<LayoutElement>(); if (le != null) le.ignoreLayout = true;
+            t.gameObject.AddComponent<FpsReadout>().Label = t;
+        }
+
         private void PauseModal()
         {
             var run = State?.Run.Active;
@@ -1367,6 +1413,16 @@ namespace RogueStars.Client.Screens
                 Ui.Label(b, Subtitle + (boss != null ? "\nBoss: " + boss.Name : ""), Theme.FontSmall, Theme.TextDim, TextAnchor.MiddleCenter);
                 Ui.Label(b, "Pending loot: " + run.PendingLoot.Count + " items · " + run.Coins + " coins", Theme.FontNormal, Theme.TextDim, TextAnchor.MiddleCenter, "PendingLoot");
                 Note(b, "Leaving keeps the run: continue it from the portals. Abandoning loses all pending loot.");
+                // the fps readout under the settings icon (owner 2026-12-03)
+                Button fps = null;
+                fps = Ui.Button(b, "Show FPS: " + (FpsReadout.On ? "On" : "Off"), () =>
+                {
+                    FpsReadout.On = !FpsReadout.On;
+                    var label = fps != null ? fps.GetComponentInChildren<TMPro.TMP_Text>() : null;
+                    if (label != null) label.text = "Show FPS: " + (FpsReadout.On ? "On" : "Off");
+                    FpsLabel();
+                }, Theme.PanelAlt, -1, 84, true, 28);
+                fps.name = "ShowFps";
             },
             new ModalButton("Abandon", () => Modal("Abandon the run?", b => Note(b, "All pending loot (" + run.PendingLoot.Count + " items) is lost."),
                 new ModalButton("Keep going", null), new ModalButton("Abandon", () => Run(new RunAbandon()), Theme.Bad)), Theme.Bad),

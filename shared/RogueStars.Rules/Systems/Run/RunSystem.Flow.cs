@@ -93,6 +93,13 @@ namespace RogueStars.Rules.Systems
                     if (!reported) TileOutcome(ctx, run, nt, def, landed, IsFightTile(def) ? "battle" : "tile", false);
                     continue;
                 }
+                // the move is over (its landing resolved): the boss's pace for this roll fills the bar now
+                if (run.AwakenAfterMove)
+                {
+                    run.AwakenAfterMove = false;
+                    var pace = Boss(c, run);
+                    if (pace != null) AddAwakening(ctx, run, pace.AwakenPerRoll);
+                }
                 // Minibosses come with the clock too (RunTuning.MinibossAtMeter): a lieutenant of the boss attacks after the move.
                 if (run.PendingAmbushes > 0 && !run.BossFought) { OpenEncounter(ctx, run, "ambush"); return; }
                 // The boss comes to the worm after the move once it is fully awake, at the roll limit, or when an awakening
@@ -332,6 +339,12 @@ namespace RogueStars.Rules.Systems
         // The per-roll growth keeps that number (one roll more, one roll's worth of meter less), so the boss stands still while
         // the worm walks towards it; every effect that adds or drains awakening or changes its pace moves it forward / back.
 
+        /// <summary>
+        /// The meter as the forecasts count it: during a move the roll's pace is already counted (it lands after the move,
+        /// <see cref="ActiveRun.AwakenAfterMove"/>), so the boss's place and the rolls left do not jump while the worm walks.
+        /// </summary>
+        private static double MeterCounted(ContentDb c, ActiveRun run) => run.Awakening + (run.AwakenAfterMove ? AwakeningPerRoll(c, run) : 0);
+
         /// <summary>Expected steps per roll: 3.5 per die (the level's dice plus permanent extra dice).</summary>
         public static double StepsPerRoll(ActiveRun run) => 3.5 * Math.Max(1, run.Dice + run.ExtraDicePermanent);
 
@@ -343,7 +356,7 @@ namespace RogueStars.Rules.Systems
         {
             if (Boss(c, run) == null) return -1;
             double per = AwakeningPerRoll(c, run);
-            double left = Math.Max(0, 100 - run.Awakening);
+            double left = Math.Max(0, 100 - MeterCounted(c, run));
             double due = per <= 0 ? run.MaxRolls : Math.Min(run.MaxRolls, run.Rolls + left / per);
             return due * StepsPerRoll(run);
         }
@@ -441,7 +454,7 @@ namespace RogueStars.Rules.Systems
                 return Math.Min(run.MaxRolls, run.Rolls + (steps <= 0 ? 0 : (int)Math.Ceiling(steps / StepsPerRoll(run) - 1e-9)));
             }
             double per = AwakeningPerRoll(c, run);
-            double left = Math.Max(0, 100 - run.Awakening);
+            double left = Math.Max(0, 100 - MeterCounted(c, run));
             int more = per <= 0 ? run.MaxRolls : (int)Math.Ceiling(left / per - 1e-9);
             return Math.Min(run.MaxRolls, run.Rolls + more);
         }

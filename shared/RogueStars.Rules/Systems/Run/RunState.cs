@@ -234,6 +234,11 @@ namespace RogueStars.Rules.Systems
         // boss awakening
         public string BossId;
         public double Awakening;
+        /// <summary>
+        /// The boss's pace for the current move (its AwakenPerRoll), added once the move is over — after the landing's fight,
+        /// event or shop (owner 2026-12-03: the bar fills after each encounter; full, no further roll, the boss comes).
+        /// </summary>
+        public bool AwakenAfterMove;
         public int ActionsTriggered;
         public double AwakeningReductionPct;
         public double BossStatPct;

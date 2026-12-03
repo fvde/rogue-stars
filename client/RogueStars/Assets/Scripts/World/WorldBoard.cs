@@ -904,11 +904,17 @@ namespace RogueStars.Client.World
         /// <summary>The day (sunrise to sunset) and the night that follows (seconds; owner 2026-12-03: three minutes, then one).</summary>
         public const float DayLength = 180, NightLength = 60, SunCycle = DayLength + NightLength;
         /// <summary>The boss's dawn: the sun sets fast, a moment of night, then a dramatic sunrise in the biome's colour (seconds).</summary>
-        public const float IntroSet = 1.4f, IntroNight = 0.7f, IntroRise = 2.3f, IntroLength = IntroSet + IntroNight + IntroRise;
+        /// <summary>
+        /// The boss's dawn, in order (owner 2026-12-03: the worm jumps to the boss right away, then everything else): the worm's
+        /// jump (<see cref="IntroJump"/>), the fast sunset, a moment of night, the blood-red sunrise (camera pull, rumble, roar).
+        /// </summary>
+        public const float IntroJump = 0.9f, IntroSet = 1.4f, IntroNight = 0.7f, IntroRise = 2.3f, IntroLength = IntroJump + IntroSet + IntroNight + IntroRise;
+        /// <summary>Seconds into the light show (after the jump; negative while the worm still jumps).</summary>
+        private float IntroLightT => Time.time - _introStart - IntroJump;
         private float _introStart = -1;
         private Vector3 _introFrom;
         /// <summary>The worm's jump into the loop's middle during the boss's dawn (seconds after the intro starts, and long).</summary>
-        public const float JumpAt = IntroSet + IntroNight + 0.2f, JumpTime = 1.0f;
+        public const float JumpAt = 0f, JumpTime = IntroJump;
 
         /// <summary>
         /// Before the boss fight (owner 2026-12-03): the standard sun sets in fast forward, night falls for a moment, then a dramatic
@@ -936,8 +942,8 @@ namespace RogueStars.Client.World
             get
             {
                 if (_introStart < 0) return 0;
-                float t = Time.time - _introStart;
-                float inK = Mathf.Clamp01(t / IntroSet), outK = Mathf.Clamp01((t - IntroLength - 0.5f) / 1f);
+                float t = IntroLightT;
+                float inK = Mathf.Clamp01(t / IntroSet), outK = Mathf.Clamp01((Time.time - _introStart - IntroLength - 0.5f) / 1f);
                 float w = Mathf.Min(inK, 1 - outK);
                 return w * w * (3 - 2 * w);
             }
@@ -949,7 +955,7 @@ namespace RogueStars.Client.World
             get
             {
                 if (_introStart < 0) return 0;
-                float u = (Time.time - _introStart - IntroSet - IntroNight - 0.15f) / 1.1f;
+                float u = (IntroLightT - IntroSet - IntroNight - 0.15f) / 1.1f;
                 if (u <= 0 || u >= 1) return 0;
                 return Mathf.Sin(u * Mathf.PI) * (1 + 0.25f * Mathf.Sin(u * 38)); // swells with a shudder
             }
@@ -971,9 +977,9 @@ namespace RogueStars.Client.World
         /// </summary>
         private void SunState(float time, out Vector3 dir, out Color color, out float intensity, out float night, out float shadow)
         {
-            if (_introStart >= 0)
+            if (_introStart >= 0 && IntroLightT >= 0) // the day's sun stays while the worm jumps
             {
-                float t = Time.time - _introStart;
+                float t = IntroLightT;
                 var dawn = (RogueStars.Client.World.Terrain.PlanetSurfaceSpec.For(_globeBiome)?.Scenery?.Dawn) ?? BiomeLight.Dawn(_globeBiome);
                 if (t < IntroSet)
                 {

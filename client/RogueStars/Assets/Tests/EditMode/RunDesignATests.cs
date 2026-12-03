@@ -128,6 +128,30 @@ namespace RogueStars.Client.Tests
             Assert.That(Texts(_f.App.ModalLayer), Does.Contain(screen.Title).And.Contain("Pending loot"));
         }
 
+        /// <summary>The run's settings switch the fps readout under the settings icon on and off (owner 2026-12-03).</summary>
+        [Test]
+        public void RunSettings_ShowFps_PutsTheReadoutUnderTheSettingsIcon()
+        {
+            bool was = FpsReadout.On;
+            try
+            {
+                FpsReadout.On = false;
+                StartRun();
+                var screen = Open();
+                var gear = FindNamed(screen.Root, "SettingsButton");
+                Assert.That(FindNamed(gear, "Fps"), Is.Null, "off by default");
+                gear.GetComponent<Button>().onClick.Invoke();
+                FindNamed(_f.App.ModalLayer, "ShowFps").GetComponent<Button>().onClick.Invoke();
+                Assert.That(FpsReadout.On, Is.True);
+                var fps = FindNamed(gear, "Fps");
+                Assert.That(fps, Is.Not.Null, "the readout under the settings icon");
+                Assert.That(fps.GetComponent<FpsReadout>(), Is.Not.Null);
+                FindNamed(_f.App.ModalLayer, "ShowFps").GetComponent<Button>().onClick.Invoke();
+                Assert.That(FindNamed(gear, "Fps"), Is.Null, "off again");
+            }
+            finally { FpsReadout.On = was; }
+        }
+
         [Test]
         public void Hud_FloatsOverTheWorld_ControlsAtTheBottom()
         {

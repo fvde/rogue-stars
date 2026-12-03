@@ -300,7 +300,7 @@ namespace RogueStars.Rules.Systems
             // Per-roll skills first (Calm Mind drains the meter), then the boss's pace: draining after the clamp at 100 kept a
             // full meter at 99 for ever, so with Calm Mind the boss only came at the roll limit.
             RunTriggers(ctx, run, TriggerKind.OnRoll, null);
-            if (boss != null) AddAwakening(ctx, run, boss.AwakenPerRoll);
+            run.AwakenAfterMove = boss != null; // the boss's pace lands after the move (Continue), not before its encounter
             LevelUpFromBank(ctx, run); // carried XP pays one level per roll (never several at once)
             run.StepsLeft = sum;
             Continue(ctx, run);

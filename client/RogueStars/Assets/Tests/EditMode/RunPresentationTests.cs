@@ -249,6 +249,7 @@ namespace RogueStars.Client.Tests
                 S.Wallet.Add(Currencies.Stamina, 20);
                 var run = StartRun(tiles);
                 run.MinibossesSpawned = C.RunTuning.MinibossAtMeter.Count;
+                run.Awakening = 20; // a drain has something to drain (the roll's pace lands after the move, 2026-12-03)
                 Assert.That(_f.Service.ExecuteNow(new RunRoll()).Ok, Is.True, def.Id);
                 var a = S.Run.Active;
                 var land = a.Tiles[a.Position];

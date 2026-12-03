@@ -97,7 +97,12 @@ namespace RogueStars.Client.Tests
             Assert.That(FindNamed(a, "LandingBadge"), Is.Null, "no A · LAND box");
             RunScreen.ForkSides(run, C, out int left, out int right);
             Assert.That(new[] { left, right }, Is.EquivalentTo(new[] { 0, 1 }));
-            Assert.That(WorldBoard.TopOf(run.Tiles[RunScreen.BranchLanding(run, left, C)]).x, Is.LessThanOrEqualTo(WorldBoard.TopOf(run.Tiles[RunScreen.BranchLanding(run, right, C)]).x));
+            // from the worm's point of view (owner 2026-12-03): "left" turns left of its heading into the fork, whatever the camera
+            var fork = run.Tiles[run.Position];
+            var before = run.Tiles[run.Trail[run.Trail.Count - 2]];
+            Vector2 heading = new Vector2((float)(fork.PosX - before.PosX), (float)(fork.PosY - before.PosY));
+            float Turn(int option) { var t = run.Tiles[run.BranchOptions[option]]; var d = new Vector2((float)(t.PosX - fork.PosX), (float)(t.PosY - fork.PosY)); return heading.x * d.y - heading.y * d.x; }
+            Assert.That(Turn(left), Is.GreaterThanOrEqualTo(Turn(right)), "the left way turns left of the worm's heading");
             var goLeft = FindNamed(screen.Root, "BranchGo:" + (left == 0 ? "A" : "B"));
             var goRight = FindNamed(screen.Root, "BranchGo:" + (right == 0 ? "A" : "B"));
             Assert.That(Texts(goLeft), Does.Contain("Go left"));
