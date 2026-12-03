@@ -39,8 +39,8 @@ namespace RogueStars.Client.Screens
             public Image SpriteImage;
             /// <summary>The creature's code animation (null: the lettered box, a mount, reduced animation off-screen).</summary>
             public UiCreature Anim;
-            /// <summary>Its pose frames (aliens, enemies, bosses: CombatantPoses), null without art.</summary>
-            public CombatantPoses Poses;
+            /// <summary>Its sprite animation (aliens, enemies, elites, bosses: breathing and hit recoil), null for the worm.</summary>
+            public CombatantMotion Motion;
             /// <summary>The rigged worm drawn in place of the sprite (the player's base worm; null: sprite + code animation).</summary>
             public UiWormRig Rig;
             public Color SpriteColor;
@@ -785,7 +785,7 @@ namespace RogueStars.Client.Screens
             // the opponent's worm in a duel is the rigged worm too, in its hero's costume, mirrored by its flip (owner 2026-12-03)
             if (hero != null && worm && (player || _pvp) && UiWormRig.ShowsRig(heroId)) v.Rig = UiWormRig.Attach(body, heroId);
             if (v.Rig == null && hero != null && f.Role != CombatRole.Mount) { v.Anim = UiCreature.Attach(body); if (v.Anim != null) v.Anim.AimScreen = player ? 1 : -1; }
-            if (!worm && hero != null && f.Role != CombatRole.Mount) v.Poses = CombatantPoses.Attach(body); // its frames swap in as it acts
+            if (!worm && hero != null && f.Role != CombatRole.Mount) v.Motion = CombatantMotion.Attach(body, player ? 1 : -1); // breathes, recoils when hit
             v.FlashColor = hero != null ? new Color(1f, 0.45f, 0.42f) : Color.white; // a sprite cannot get whiter: it flashes red
             if (!worm && f.Role != CombatRole.Mount && hero == null)
             {
@@ -1940,7 +1940,7 @@ namespace RogueStars.Client.Screens
         /// <summary>Plays a creature clip on a fighter (tests read <see cref="ClipCount"/>); <paramref name="toward"/> sets the direction of attacks.</summary>
         private void Clip(FighterView v, CreatureClip clip, FighterView toward = null, float seconds = 0)
         {
-            v?.Poses?.On(clip, Mathf.Max(0.5f, _speed * TimeScale));
+            v?.Motion?.On(clip, Mathf.Max(0.5f, _speed * TimeScale));
             if (v?.Anim == null) return;
             v.Anim.SetTimeScale(Mathf.Max(0.5f, _speed * TimeScale) * 1.5f);
             if (toward != null) v.Anim.AimScreen = toward.Root.anchoredPosition.x >= v.Root.anchoredPosition.x ? 1 : -1;

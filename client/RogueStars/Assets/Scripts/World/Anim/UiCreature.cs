@@ -118,8 +118,7 @@ namespace RogueStars.Client.World.Anim
             bool calm = _motion.Clip == CreatureClip.Idle;
             if (calm && IdleOnly && _acc < 1f / IdleHz) return;
             float step = _acc; _acc = 0;
-            // a pose frame of the same creature (CombatantPoses) swapped in: only the mesh follows the new frame, the clip runs on
-            if (_source.sprite != _rig.Sprite) _rig = SpineRig.For(_source.sprite);
+            if (_source.sprite != _rig.Sprite) Rebind();
             Tick(Mathf.Min(step, 0.1f));
         }
 

@@ -23,7 +23,7 @@ namespace RogueStars.Client.World.Anim
     public sealed class MountSeat : MonoBehaviour
     {
         /// <summary>The rim's height over the worm's ground point and the seat cushion's width (rig units).</summary>
-        public const float RimRig = 0.66f, SeatRig = 0.8f;
+        public const float RimRig = 0.95f, SeatRig = 0.8f; // 0.66 → 0.95 (owner 2026-12-03: deeper, cut where the hero costumes start)
         /// <summary>
         /// The mount's size limits (rig units; the plain worm with its arms out is about 2.6 wide): the whole mount at most
         /// <see cref="MaxWidthRig"/> wide and <see cref="MaxBelowRig"/> deep under the rim, so a mounted worm takes barely more room
