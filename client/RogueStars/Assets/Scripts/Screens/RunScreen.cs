@@ -1216,6 +1216,38 @@ namespace RogueStars.Client.Screens
         /// decision, hold = auto; its caption says what the tap does), the last roll's dice printed on it, the speed chip
         /// bottom-left, the skills book bottom-right.
         /// </summary>
+        /// <summary>
+        /// Dev builds on the planet board (owner 2026-12-03): live knobs for the camera geometry (GlobeCamera) — the lower edge's
+        /// asset angle, how far up the planet fills the screen, the lens — and what they solve to. Kept across launches.
+        /// </summary>
+        private void GlobeDevPanel(RectTransform root, float s)
+        {
+            if (_world == null || !_world.Globe || Session?.Service?.DevTools == null) return;
+            var sol = GlobeCamera.Current();
+            var rows = new (string label, System.Action<int> step)[]
+            {
+                ("Edge " + GlobeCamera.EdgeAngle.ToString("0") + "°", d => GlobeCamera.EdgeAngle = Mathf.Clamp(GlobeCamera.EdgeAngle + d * 5, 5, 44)),
+                ("Fill " + (GlobeCamera.Fill * 100).ToString("0") + "%", d => GlobeCamera.Fill = Mathf.Clamp(GlobeCamera.Fill + d * 0.05f, 0.5f, 0.95f)),
+                ("Lens " + GlobeCamera.VerticalFov.ToString("0") + "°", d => GlobeCamera.VerticalFov = Mathf.Clamp(GlobeCamera.VerticalFov + d * 5, 15, 90)),
+            };
+            float y = 760;
+            foreach (var (label, step) in rows)
+            {
+                var l = Ui.Label(root, label, (int)(34 * s), Color.white, TextAnchor.MiddleLeft, "GlobeDev");
+                SliceKit.Place(l.rectTransform, s, 730, y, 200, 70, true);
+                foreach (var (sign, x) in new[] { (-1, 880f), (1, 980f) })
+                {
+                    int d = sign;
+                    var b = Ui.Button(root, sign < 0 ? "−" : "+", () => { step(d); GlobeCamera.Save(); _world.GlobeCloser = 1; Rebuild(); }, new Color(0.15f, 0.1f, 0.3f, 0.85f), 86 * s, 70 * s, true, 34);
+                    b.name = "GlobeDev" + label.Split(' ')[0] + (sign < 0 ? "Minus" : "Plus");
+                    SliceKit.Place((RectTransform)b.transform, s, x, y, 86, 70, true);
+                }
+                y += 84;
+            }
+            var info = Ui.Label(root, sol.Ok ? "R " + _world.GlobeRadius.ToString("0") + " · R/d " + sol.RadiusPerDistance.ToString("0.0") + " · worm at " + (sol.SpotOnScreen * 100).ToString("0") + "%" : "no camera fits", (int)(28 * s), new Color(1, 0.85f, 0.5f), TextAnchor.MiddleLeft, "GlobeDevInfo");
+            SliceKit.Place(info.rectTransform, s, 820, y, 420, 60, true);
+        }
+
         private void Controls(ActiveRun run)
         {
             // the controls live in a 1080 × 2400 reference frame anchored bottom-centre (ControlsScale: tablets keep them compact)
@@ -1225,6 +1257,7 @@ namespace RogueStars.Client.Screens
             root.pivot = new Vector2(0.5f, 0);
             root.sizeDelta = new Vector2(1080 * s, 2400 * s);
             root.anchoredPosition = Vector2.zero;
+            GlobeDevPanel(root, s);
 
             // the dice stand: pedestal and cap drawn by one camera into one frame (DiceStand), laid over each other
             float k = StandScale, standW = DiceStand.FrameW * k, standH = DiceStand.FrameH * k;

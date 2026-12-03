@@ -19,14 +19,16 @@ namespace RogueStars.Client.Editor
             Directory.CreateDirectory(Dir);
             foreach (var spec in PlanetSurfaceSpec.All)
             {
-                var r = PlanetSurfaceGen.Generate(spec);
-                var mesh = PlanetSurfaceGen.ToMesh(r, "surface_" + spec.Biome);
-                MeshUtility.SetMeshCompression(mesh, ModelImporterMeshCompression.Medium);
-                MeshUtility.Optimize(mesh);
-                string path = Dir + "/surface_" + spec.Biome + ".asset";
-                AssetDatabase.DeleteAsset(path);
-                AssetDatabase.CreateAsset(mesh, path);
-                Debug.Log("[PlanetSurfaceBake] " + path + " (" + r.Vertices.Length + " vertices)");
+                int n = PlanetSurfaceGen.ChunkCount(spec);
+                for (int i = 0; i < n; i++)
+                {
+                    var mesh = PlanetSurfaceGen.ToMesh(PlanetSurfaceGen.Generate(spec, i), "surface_" + spec.Biome + "_" + i);
+                    MeshUtility.SetMeshCompression(mesh, ModelImporterMeshCompression.Low);
+                    string path = Dir + "/surface_" + spec.Biome + "_" + i + ".asset";
+                    AssetDatabase.DeleteAsset(path);
+                    AssetDatabase.CreateAsset(mesh, path);
+                }
+                Debug.Log("[PlanetSurfaceBake] " + spec.Biome + ": " + n + " chunks");
             }
             BakeDetail();
             AssetDatabase.SaveAssets();

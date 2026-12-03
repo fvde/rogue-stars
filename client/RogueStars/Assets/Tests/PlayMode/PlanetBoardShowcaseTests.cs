@@ -78,9 +78,9 @@ namespace RogueStars.Client.PlayTests
                 Debug.Log("[Planet] drag " + step + " cam " + screen.CameraCentre);
             }
             for (int i = 0; i < 14; i++) { screen.MoveView(mid, mid, 1.04f); yield return Frame(); }
-            Debug.Log("[Planet] pinch in: distance " + screen.World.GlobeDistance);
+            Debug.Log("[Planet] pinch in: distance " + screen.World.GlobeCloser);
             for (int i = 0; i < 28; i++) { screen.MoveView(mid, mid, 1 / 1.04f); yield return Frame(); }
-            Debug.Log("[Planet] pinch out: distance " + screen.World.GlobeDistance);
+            Debug.Log("[Planet] pinch out: distance " + screen.World.GlobeCloser);
             for (int i = 0; i < 14; i++) { screen.MoveView(mid, mid, 1.04f); yield return Frame(); }
 
             // the worm walks: the planet turns under it
@@ -142,22 +142,30 @@ namespace RogueStars.Client.PlayTests
             var screen = (RunScreen)_app.Router.Current;
             var globe = screen.World.Root.transform.Find("Globe");
             Assert.That(globe, Is.Not.Null);
-            var mesh = globe.GetComponent<MeshFilter>().sharedMesh;
-            Debug.Log("[Planet] lava level " + level.Number + " radius " + screen.World.GlobeRadius.ToString("0.0") + " mesh " + mesh.name + " " + mesh.vertexCount);
-            Assert.That(mesh.name, Is.EqualTo("surface_lava"));
+            int chunks = 0;
+            foreach (Transform t in screen.World.Root.transform) if (t.name == "GroundChunk" && t.gameObject.activeSelf) chunks++;
+            Debug.Log("[Planet] lava level " + level.Number + " radius " + screen.World.GlobeRadius.ToString("0.0") + " ground chunks " + chunks);
+            Assert.That(chunks, Is.GreaterThan(2), "the lava ground strip is laid");
             yield return Shot("lava_default");
-            foreach (float view in new[] { 25f, 45f, 65f })
+            var sol = GlobeCamera.Current();
+            Debug.Log("[Planet] camera: R/d " + sol.RadiusPerDistance.ToString("0.00") + " pitch " + sol.Pitch.ToString("0.0") + " spot at " + (sol.SpotOnScreen * 100).ToString("0") + "%");
+            foreach (var (edge, fill, fov) in new[] { (30f, 0.8f, 40f), (35f, 0.7f, 40f), (35f, 0.8f, 30f), (35f, 0.8f, 55f) })
             {
-                screen.World.GlobeView = view;
-                yield return Wait(0.3f);
-                yield return Shot("lava_view" + view.ToString("00"));
+                GlobeCamera.EdgeAngle = edge; GlobeCamera.Fill = fill; GlobeCamera.VerticalFov = fov;
+                screen.Rebuild();
+                yield return Wait(0.5f);
+                yield return Shot("lava_e" + edge + "_f" + (fill * 100) + "_v" + fov);
             }
-            screen.World.GlobeView = 45; screen.World.GlobeYaw = 70;
+            GlobeCamera.EdgeAngle = 35; GlobeCamera.Fill = 0.8f; GlobeCamera.VerticalFov = 40;
+            screen.Rebuild();
+            yield return Wait(0.5f);
+            screen.World.GlobeYaw = 70;
             yield return Wait(0.3f);
             yield return Shot("lava_side");
-            screen.World.GlobeYaw = 0; screen.World.GlobeDistance = 45;
+            screen.World.GlobeYaw = 0; screen.World.GlobeCloser = 0.5f;
             yield return Wait(0.3f);
-            yield return Shot("lava_far");
+            yield return Shot("lava_close");
+            screen.World.GlobeCloser = 1;
             while (_app.Router.Current is RunScreen) { _app.Router.Pop(); yield return null; }
         }
 

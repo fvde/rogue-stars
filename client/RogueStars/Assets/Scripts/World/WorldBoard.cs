@@ -184,7 +184,7 @@ namespace RogueStars.Client.World
         /// </summary>
         public bool Globe;
         /// <summary>Globe radius (world units), how far above the globe's front the worm's spot sits, the camera's pitch.</summary>
-        public float GlobeRadius = 16f, GlobeTilt = 18f, GlobePitch = 36f, GlobeDistance = 24f, GlobeZoom = 1.3f;
+        public float GlobeRadius = 16f, GlobeTilt = 18f, GlobePitch = 36f, GlobeZoom = 1.3f;
         private GameObject _globe;
         private Mesh _globeSphereMesh;
         private Material _globeSphereMat;
@@ -221,18 +221,73 @@ namespace RogueStars.Client.World
         /// <summary>Sizes and centres the planet for a new board (once per run and level; Burrow floors get their own).</summary>
         private void PlaceBoard(ActiveRun run)
         {
-            string key = run.RunId + "|" + run.LevelId;
+            float solved = SolveGlobeCamera();
+            string key = run.RunId + "|" + run.LevelId + "|" + solved;
             if (key == _globeBoard) return;
             _globeBoard = key;
-            if (run.Shape == BoardShape.Endless || run.Tiles.Count == 0) { _globeA0 = 0; GlobeRadius = MinGlobeRadius; return; }
+            if (run.Shape == BoardShape.Endless || run.Tiles.Count == 0) { _globeA0 = 0; GlobeRadius = Mathf.Max(MinGlobeRadius, solved); return; }
             double lo = double.MaxValue, hi = double.MinValue;
             foreach (var t in run.Tiles) { double a = t.PosX + t.PosY; lo = Math.Min(lo, a); hi = Math.Max(hi, a); }
             _globeA0 = (float)((lo + hi) / 2);
             float length = (float)(hi - lo + 2) * GlobeH;
-            GlobeRadius = Mathf.Max(MinGlobeRadius, length / (2 * Mathf.PI * GlobeRingShare));
+            GlobeRadius = Mathf.Max(Mathf.Max(MinGlobeRadius, solved), length / (2 * Mathf.PI * GlobeRingShare));
+        }
+
+        /// <summary>The camera's distance to the worm's spot at full zoom-out (GlobeCamera's solution scaled to the view width).</summary>
+        private float _globeCamDistance = 24;
+        private GlobeCamera.Solution _globeSolution;
+
+        /// <summary>
+        /// The planet radius and camera distance of the current GlobeCamera setup: the view's width (Width × GlobeZoom) spans the
+        /// screen at the worm's spot. Returns the radius.
+        /// </summary>
+        private float SolveGlobeCamera()
+        {
+            var sol = GlobeCamera.Current();
+            if (!sol.Ok) { _globeSolution = default; _globeCamDistance = 24; return MinGlobeRadius; }
+            _globeSolution = sol;
+            float aspect = Cam != null && Cam.aspect > 0.01f ? Cam.aspect : 0.45f;
+            float tanH = aspect * Mathf.Tan(GlobeCamera.VerticalFov * Mathf.Deg2Rad / 2);
+            float delta = Mathf.Abs((90 - GlobeCamera.TopAngle) - sol.Pitch) * Mathf.Deg2Rad; // camera→spot vs the view's axis
+            _globeCamDistance = Width * GlobeZoom / (2 * tanH * Mathf.Cos(delta));
+            return Mathf.Round(sol.RadiusPerDistance * _globeCamDistance * 10) / 10;
         }
 
         private string _stampedPath;
+        private readonly List<MeshRenderer> _strip = new List<MeshRenderer>();
+        private MaterialPropertyBlock _stripProps;
+
+        /// <summary>
+        /// Lays the biome's ground strip chunks (PlanetSurfaceGen, baked) along the equator from <paramref name="sCentre"/> − reach
+        /// to + reach (s, world units): every chunk the camera can see, each the baked chunk of its place in the repeating strip.
+        /// </summary>
+        private void GroundStrip(RogueStars.Client.World.Terrain.PlanetSurfaces.Surface surface, float radius, float sCentre, float reach)
+        {
+            float len = surface.Spec.ChunkLength;
+            int n = surface.Chunks.Length, first = Mathf.FloorToInt((sCentre - reach) / len), last = Mathf.FloorToInt((sCentre + reach) / len);
+            if (_stripProps == null) _stripProps = new MaterialPropertyBlock();
+            surface.Material.SetFloat("_PlanetR", radius);
+            int used = 0;
+            for (int j = first; j <= last; j++, used++)
+            {
+                if (used == _strip.Count)
+                {
+                    var go = new GameObject("GroundChunk") { layer = GroundLayer };
+                    go.transform.SetParent(Root.transform, false);
+                    go.AddComponent<MeshFilter>();
+                    var mr = go.AddComponent<MeshRenderer>();
+                    mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
+                    _strip.Add(mr);
+                }
+                var r = _strip[used];
+                r.gameObject.SetActive(true);
+                r.GetComponent<MeshFilter>().sharedMesh = surface.Chunks[((j % n) + n) % n];
+                r.sharedMaterial = surface.Material;
+                _stripProps.SetFloat("_SOffset", j * len);
+                r.SetPropertyBlock(_stripProps);
+            }
+            for (int i = used; i < _strip.Count; i++) _strip[i].gameObject.SetActive(false);
+        }
 
         /// <summary>
         /// Flattens the baked planet surface under this board's tiles (PlanetPathMask → the terrain shader): within a tile's reach
@@ -241,18 +296,21 @@ namespace RogueStars.Client.World
         private void StampPath(ActiveRun run)
         {
             var surface = RogueStars.Client.World.Terrain.PlanetSurfaces.For(_globeBiome);
-            if (surface.material == null) return;
+            if (surface == null) return;
             string key = run.RunId + "|" + run.LevelId + "|" + run.Tiles.Count + "|" + GlobeRadius;
             if (key == _stampedPath) return;
             _stampedPath = key;
+            // the strip's coordinates: s along the equator, t across it (world units)
             var points = new List<Vector2>(run.Tiles.Count);
             foreach (var t in run.Tiles)
             {
                 var g = new Vector2((float)t.PosX, (float)t.PosY);
-                points.Add(new Vector2((g.x - g.y) * GlobeH / GlobeRadius, GlobeLon(g)));
+                points.Add(new Vector2(GlobeLon(g) * GlobeRadius, (g.x - g.y) * GlobeH));
             }
-            var px = RogueStars.Client.World.Terrain.PlanetPathMask.Build(points, GlobeRadius, GlobeCell * 0.85f, GlobeCell * 2f);
-            surface.material.SetTexture("_PathMask", RogueStars.Client.World.Terrain.PlanetPathMask.Upload(px));
+            // flat under the tile (its half-width), back to the landscape within a third of a tile beside it
+            var px = RogueStars.Client.World.Terrain.PlanetPathMask.Build(points, GlobeCell * 0.55f, GlobeCell * 0.9f, out int w, out int h, out var rect);
+            surface.Material.SetTexture("_PathMask", RogueStars.Client.World.Terrain.PlanetPathMask.Upload(px, w, h));
+            surface.Material.SetVector("_MaskRect", new Vector4(rect.x, rect.y, rect.width, rect.height));
         }
 
         /// <summary>Longitude (radians, unwrapped) of a grid point.</summary>
@@ -267,43 +325,29 @@ namespace RogueStars.Client.World
             pos = GlobeCentre + normal * R;
         }
 
-        /// <summary>The camera's angle over the ground at the worm's spot (owner, 2026-12-01: 60°).</summary>
-        public float GlobeView = 60f;
+        /// <summary>The camera's angle over the ground at the worm's spot: fixed by GlobeCamera (45°; kept for the tests).</summary>
+        public float GlobeView = 45f;
+        /// <summary>The player's zoom: share of the solved camera distance (1 = the designed view; pinching only comes closer, owner 2026-12-03).</summary>
+        public float GlobeCloser = 1f;
+        public const float MinGlobeCloser = 0.4f;
         /// <summary>The camera's turn around the worm's spot (degrees; drag sideways).</summary>
         public float GlobeYaw;
-        /// <summary>The camera distance the lens is sized for: pinching changes <see cref="GlobeDistance"/> and the view gets closer / further.</summary>
-        public const float GlobeLensDistance = 24f;
-        public const float MinGlobeView = 25, MaxGlobeView = 85, MinGlobeDistance = 12, MaxGlobeDistance = 45;
-
         /// <summary>
         /// The player's gestures on the globe (owner, 2026-12-01): a drag orbits the camera around the worm's spot (sideways turns
-        /// it, up / down tilts the viewing angle), the spot itself stays; a pinch moves the camera closer to or further from the planet.
+        /// it), the spot itself stays; a pinch moves the camera closer (never further than the designed view).
         /// </summary>
         public void OrbitGlobe(float yawDegrees, float viewDegrees, float zoom)
         {
+            // the tilt is the solved camera geometry (GlobeCamera): drags only turn; a pinch only comes closer (further breaks the illusion)
             GlobeYaw = Mathf.Repeat(GlobeYaw + yawDegrees + 180, 360) - 180;
-            GlobeView = Mathf.Clamp(GlobeView + viewDegrees, MinGlobeView, MaxGlobeView);
-            GlobeDistance = Mathf.Clamp(GlobeDistance / Mathf.Max(0.01f, zoom), MinGlobeDistance, MaxGlobeDistance);
-        }
-
-        private Vector3 GlobeCameraPos
-        {
-            get
-            {
-                var spot = new Vector3(_flatCentre.x, _flatCentre.y, 0);
-                float a = GlobeView * Mathf.Deg2Rad;
-                // behind the worm and up: 45° between the camera's line and the ground (and the ground's normal)
-                var dir = (Mathf.Sin(a) * GlobeBase - Mathf.Cos(a) * GlobeUp).normalized;
-                return spot + dir * GlobeDistance;
-            }
+            GlobeCloser = Mathf.Clamp(GlobeCloser / Mathf.Max(0.01f, zoom), MinGlobeCloser, 1f);
         }
 
         /// <summary>The perspective lens: the worm's spot shows about as much board as the flat view's height.</summary>
         private void GlobeLens()
         {
             Cam.orthographic = false;
-            float halfH = Width * GlobeZoom / Mathf.Max(0.01f, Cam.aspect) / 2;
-            Cam.fieldOfView = 2 * Mathf.Atan(halfH / GlobeLensDistance) * Mathf.Rad2Deg; // a fixed lens: the distance is the zoom
+            Cam.fieldOfView = GlobeCamera.VerticalFov; // a fixed lens (GlobeCamera's solution); the distance is the zoom
             Cam.nearClipPlane = 0.3f;
             Cam.farClipPlane = 300;
             if (_vignette != null) _vignette.gameObject.SetActive(false);
@@ -359,30 +403,28 @@ namespace RogueStars.Client.World
             float ground = GlobeRadius - 0.37f; // just under the tile slabs (0.35 deep)
             _globe.transform.localPosition = GlobeCentre;
             var surface = RogueStars.Client.World.Terrain.PlanetSurfaces.For(_globeBiome);
-            if (surface.mesh != null)
-            {
-                // the biome's baked landscape: a unit-radius mesh, its flat band under the path
-                _globe.GetComponent<MeshFilter>().sharedMesh = surface.mesh;
-                _globe.GetComponent<MeshRenderer>().sharedMaterial = surface.material;
-                _globe.transform.localScale = Vector3.one * ground;
-            }
-            else
-            {
-                _globe.GetComponent<MeshFilter>().sharedMesh = _globeSphereMesh;
-                _globe.GetComponent<MeshRenderer>().sharedMaterial = _globeSphereMat;
-                _globe.transform.localScale = Vector3.one * ground * 2;
-            }
-            // the camera orbits the planet over the worm's spot (the flat camera centre): GlobeView over the ground, looking
-            // ahead along the path (grid +X+Y, up the screen as on the flat board)
+            _globe.GetComponent<MeshRenderer>().enabled = surface == null; // the biome's ground strip replaces the plain sphere
+            _globe.transform.localScale = Vector3.one * ground * 2;
+            // the camera (GlobeCamera, owner 2026-12-03): over the worm's spot at TopAngle, looking Pitch below the spot's horizon
+            // ahead along the path (grid +X+Y, turned by the player's drag), the lens and distance solved so an asset at the lower
+            // edge is seen at EdgeAngle and the planet fills the screen up to Fill
+            GlobeLens();
             var focus = GridOf(_flatCentre);
             float focusLon = GlobeLon(focus);
             GroundFrame(focus, out var spot, out var sn, out var sx, out var sy);
-            var ahead = Quaternion.AngleAxis(GlobeYaw, sn) * (sx + sy).normalized; // turned by the player's drag
-            float va = GlobeView * Mathf.Deg2Rad;
-            var camPos = spot + (Mathf.Sin(va) * sn - Mathf.Cos(va) * ahead).normalized * GlobeDistance;
-            var look = spot + ahead * 1.6f;
+            var ahead = Quaternion.AngleAxis(GlobeYaw, sn) * (sx + sy).normalized;
+            float elev = (90 - GlobeCamera.TopAngle) * Mathf.Deg2Rad, pitch = _globeSolution.Pitch * Mathf.Deg2Rad;
+            float dist = _globeCamDistance * GlobeCloser;
+            var camPos = spot + (Mathf.Sin(elev) * sn - Mathf.Cos(elev) * ahead) * dist;
+            var fwd = Mathf.Cos(pitch) * ahead - Mathf.Sin(pitch) * sn;
+            var up = Mathf.Sin(pitch) * ahead + Mathf.Cos(pitch) * sn;
             Cam.transform.localPosition = camPos;
-            Cam.transform.localRotation = Quaternion.LookRotation(look - camPos, sn);
+            Cam.transform.localRotation = Quaternion.LookRotation(fwd, up);
+            // as far as the horizon (the tangent from the camera) and a margin
+            float camR = (camPos - GlobeCentre).magnitude;
+            float horizon = Mathf.Sqrt(Mathf.Max(0, camR * camR - ground * ground));
+            Cam.farClipPlane = Mathf.Max(300, horizon * 1.15f + 60);
+            if (surface != null) GroundStrip(surface, ground, focusLon * GlobeRadius, horizon + 40);
             _groundCam.targetTexture = Cam.targetTexture;
             _groundCam.transform.localPosition = camPos;
             _groundCam.transform.localRotation = Cam.transform.localRotation;
@@ -528,7 +570,7 @@ namespace RogueStars.Client.World
                 _sky.sprite = sprite;
                 _sky.sortingOrder = -32000;
             }
-            const float far = 250;
+            float far = _groundCam.farClipPlane * 0.95f;
             float h = 2 * far * Mathf.Tan(_groundCam.fieldOfView * Mathf.Deg2Rad / 2), w = h * _groundCam.aspect;
             var b = _sky.sprite.bounds.size;
             float k = Mathf.Max(w / b.x, h / b.y);
