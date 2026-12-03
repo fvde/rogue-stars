@@ -243,6 +243,13 @@ namespace RogueStars.Client.App
             else if (InPlace) Refresh(); // cheap: only what changed
             else if (IsStale) Rebuild();
             else Tick();
+            // back to a screen whose nav still shows its tab while the last nav built showed another one (the planet tab from the
+            // Shop: owner 2026-12-03, "the animation is missing on the planet button"): rebuild the nav, so it glides over
+            if (_mainTabs != null && NavTab != null && KitV2.LastNavActive != null && KitV2.LastNavActive != NavTab)
+            {
+                _mainTabsKey = null;
+                BuildMainTabs();
+            }
         }
 
         /// <summary>Normalized scroll position that centres <paramref name="target"/> in the viewport.</summary>

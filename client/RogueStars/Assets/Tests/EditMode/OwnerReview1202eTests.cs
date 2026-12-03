@@ -64,6 +64,24 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
+        public void AnArenaFight_PlaysAsADuel_OnTheStarArena()
+        {
+            _f.Service.DevSetFlag(Features.DevUnlockAllFlag, true);
+            _f.Service.State.Wallet.Add(RogueStars.Rules.Core.Currencies.ArenaTickets, 5);
+            RogueStars.Client.Services.ArenaFightOutcome outcome = null;
+            _f.Service.ArenaOpponents(r => _f.Service.ArenaFight(r.Value[0].PlayerId, f => outcome = f.Value));
+            Assert.That(outcome, Is.Not.Null);
+            Assert.That(outcome.Log, Is.Not.Null, "the fight itself comes back");
+            Assert.That(outcome.Log.PlayerWon(), Is.EqualTo(outcome.Won));
+            var playback = new BattlePlaybackScreen(outcome.Log);
+            _f.App.Router.Push(playback);
+            Assert.That(playback.Pvp, Is.True);
+            Assert.That(playback.LayoutId, Is.EqualTo(BattleLayouts.StarArena));
+            var l = BattleLayouts.For(BattleLayouts.StarArena);
+            Assert.That(l.Spots["enemy_player"].x, Is.GreaterThan(l.Spots["player"].x), "the worms face each other");
+        }
+
+        [Test]
         public void TheHub_HasNoModesButton()
         {
             _f.Service.DevSetFlag(Features.DevUnlockAllFlag, true);

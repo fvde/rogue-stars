@@ -340,15 +340,22 @@ namespace RogueStars.Client.Services
             if (opp == null) { done(ServiceResult<ArenaFightOutcome>.Fail("unknown opponent")); return; }
             var start = ExecuteNow(new ArenaStartFight { OpponentId = opponentId });
             if (!start.Ok) { done(ServiceResult<ArenaFightOutcome>.Fail(start.Error)); return; }
-            long mine = MyPower();
-            bool won = _random.NextDouble() < (double)mine / (mine + Math.Max(1, opp.Power));
+            // the duel on device (owner 2026-12-03: the fight is shown): the bot is the player's own loadout scaled to its power
+            var me = Engine.BuildLoadout(_state, NowMs);
+            var bot = ClientJson.Clone(me);
+            double k = Math.Max(0.2, (double)Math.Max(1, opp.Power) / Math.Max(1, me.Power));
+            bot.DisplayName = opp.DisplayName;
+            foreach (var st in new[] { StatId.Hp, StatId.Atk, StatId.Def })
+                if (bot.WormStats.Flat.TryGetValue(st, out var v)) bot.WormStats.Flat[st] = v * k;
+            var battle = BattleSimulator.PlayerVsSnapshot(Content, me, bot, Rng.FromSeed(NowMs ^ opponentId.GetHashCode()));
+            bool won = battle.PlayerWon();
             long before = _state.Arena.Points;
             var res = ExecuteNow(new ArenaFightResult { Won = won, OpponentPoints = opp.Points });
             if (!res.Ok) { done(ServiceResult<ArenaFightOutcome>.Fail(res.Error)); return; }
             done(ServiceResult<ArenaFightOutcome>.Success(new ArenaFightOutcome
             {
                 FightId = start.Events.Count > 0 ? start.Events[0].ToString() : Guid.NewGuid().ToString("N"),
-                Won = won, PointsDelta = _state.Arena.Points - before, Points = _state.Arena.Points, Opponent = opp,
+                Won = won, PointsDelta = _state.Arena.Points - before, Points = _state.Arena.Points, Opponent = opp, Log = battle,
             }));
         }
 

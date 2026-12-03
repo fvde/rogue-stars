@@ -41,6 +41,13 @@ namespace RogueStars.Client.Screens
                 .Spot("alien_1", 90, 1290).Spot("alien_2", 215, 1340).Spot("alien_3", 100, 1490).Spot("player", 380, 1500)
                 .Spot("boss", 790, 900).Spot("enemy_ally_1", 528, 1122).Spot("enemy_ally_2", 936, 1182)
                 .Spot("sidekick_1", 81, 1131).Spot("sidekick_2", 200, 1100),
+            // the Arena's mirror arena (owner 2026-12-03): the worms face each other on the floor, five platforms a side (the three
+            // lower ones for the aliens, the two upper ones for the drones, their centres)
+            [StarArena] = new Layout { WormScale = 0.85f }
+                .Spot("player", 330, 1200).Spot("alien_1", 220, 1010).Spot("alien_2", 160, 880).Spot("alien_3", 150, 760)
+                .Spot("sidekick_1", 140, 548).Spot("sidekick_2", 130, 440)
+                .Spot("enemy_player", 750, 1200).Spot("enemy_alien_1", 860, 1010).Spot("enemy_alien_2", 900, 880).Spot("enemy_alien_3", 915, 760)
+                .Spot("enemy_sidekick_1", 930, 548).Spot("enemy_sidekick_2", 940, 440),
             // the 2026-12-02 delivery (owner): every other biome and the bonus Deep Space (fights outside regular levels); spots from
             // its placement guide, checked on the art and moved onto the ledges / platforms where the guide floated them (feet at the
             // surface; on the boss stagings the aliens left and right of the worm, the third in front of it)
@@ -129,6 +136,11 @@ namespace RogueStars.Client.Screens
             return "enemy_" + (index % 3 + 1);
         }
 
-        public static bool Airborne(string spot) => spot.StartsWith("sidekick_");
+        public static bool Airborne(string spot) => spot.StartsWith("sidekick_") || spot.StartsWith(EnemySide + "sidekick_");
+
+        /// <summary>The Arena's mirror arena (owner 2026-12-03): both worms on the floor, their sidekicks on their side's platforms.</summary>
+        public const string StarArena = "battle_star_arena_pvp";
+        /// <summary>Prefix of the opponent's spots in a duel ("enemy_player", "enemy_alien_1", "enemy_sidekick_1").</summary>
+        public const string EnemySide = "enemy_";
     }
 }

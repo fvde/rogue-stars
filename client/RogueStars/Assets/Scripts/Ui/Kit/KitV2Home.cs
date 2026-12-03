@@ -193,6 +193,9 @@ namespace RogueStars.Client.UiKit
         private static readonly Dictionary<string, Rect> _lastNav = new Dictionary<string, Rect>();
         private static string _lastNavActive;
 
+        /// <summary>The open tab of the nav built last (a screen shown again compares its own with it).</summary>
+        public static string LastNavActive => _lastNavActive;
+
         /// <summary>Seconds of the nav's switch animation.</summary>
         public const float NavSwitchTime = 0.35f;
 

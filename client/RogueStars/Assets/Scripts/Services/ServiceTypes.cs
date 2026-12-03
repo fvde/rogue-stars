@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
+using RogueStars.Rules.Systems;
 
 namespace RogueStars.Client.Services
 {
@@ -65,6 +66,8 @@ namespace RogueStars.Client.Services
         public long PointsDelta;
         public long Points;
         public ArenaOpponent Opponent;
+        /// <summary>The fight itself (the server's deterministic duel, "log"; offline: simulated on device): the arena plays it back.</summary>
+        public BattleResult Log;
     }
 
     [Serializable]

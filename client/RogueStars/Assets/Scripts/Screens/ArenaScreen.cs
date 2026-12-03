@@ -59,11 +59,13 @@ namespace RogueStars.Client.Screens
                 new SideTabs.Tab("0", "Fight", SideTabs.Icon("icon_arena", "attack")),
                 new SideTabs.Tab("1", "Ranking", SideTabs.Icon("icon_leaderboard", "leaderboard")),
                 new SideTabs.Tab("2", "Medals", SideTabs.Icon("icon_arena_medals", "shop")),
+                new SideTabs.Tab("3", "Rewards", SideTabs.Icon("icon_rewards", "gift")), // its own tab (owner 2026-12-03)
             };
             _rail = SideTabs.Build(Root, body, tabs, _tab.ToString(), id => { _tab = int.Parse(id); Rebuild(); }, _rail);
             if (_tab == 2) { MedalShop(body); return; }
             if (_error != null) Ui.Label(body, Fmt.Humanize(_error), Theme.FontSmall, Theme.Bad);
-            if (_tab == 0) Opponents(body); else { Board(body); WeeklyRewards(body); }
+            if (_tab == 3) { WeeklyRewards(body); return; }
+            if (_tab == 0) Opponents(body); else Board(body);
             Ui.Button(body, "Refresh", Load);
         }
 
@@ -93,13 +95,20 @@ namespace RogueStars.Client.Screens
                 _fighting = false;
                 if (!r.Ok) { Session.Error(Fmt.Humanize(r.Error)); Rebuild(); return; }
                 var o = r.Value;
-                Modal(o.Won ? "Victory!" : "Defeat", b =>
+                void Result() => Modal(o.Won ? "Victory!" : "Defeat", b =>
                 {
                     KitMeta.TitleBanner(b, o.Won ? KitRun.Success : KitRun.NoLuck, o.Won ? "VICTORY" : "DEFEAT", 620, "ResultBanner", 44);
                     Ui.Label(b, "vs " + Fmt.PlayerName(o.Opponent?.DisplayName ?? opp.DisplayName), Theme.FontNormal, Theme.Text, TextAnchor.MiddleCenter);
                     Ui.Label(b, (o.PointsDelta >= 0 ? "+" : "") + o.PointsDelta + " points → " + o.Points, Theme.FontLarge, o.Won ? Theme.Good : Theme.Bad, TextAnchor.MiddleCenter);
                 });
                 Load();
+                // the duel plays on the Star Arena first (owner 2026-12-03), then the result
+                if (o.Log != null && o.Log.Fighters != null && o.Log.Fighters.Count > 0)
+                {
+                    var playback = new BattlePlaybackScreen(o.Log) { Closed = Result };
+                    App.Router.Push(playback);
+                }
+                else Result();
             });
         }
 
@@ -114,6 +123,9 @@ namespace RogueStars.Client.Screens
             face.color = tint;
             Ui.Stretch(face.rectTransform, size * 0.1f, size * 0.08f, size * 0.1f, size * 0.12f);
         }
+
+        /// <summary>Open the weekly rewards tab.</summary>
+        public void ShowRewards() { _tab = 3; Rebuild(); }
 
         /// <summary>Open the arena (medal) shop tab.</summary>
         public void ShowShop() { _tab = 2; Rebuild(); }

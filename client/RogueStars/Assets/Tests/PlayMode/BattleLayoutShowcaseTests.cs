@@ -85,6 +85,22 @@ namespace RogueStars.Client.PlayTests
                 _app.Router.Reset(new HubScreen());
                 yield return Wait(0.2f);
             }
+            // an Arena duel (owner 2026-12-03): the opponent's worm and aliens mirror the player's on the Star Arena
+            {
+                _svc.DevSetFlag(Features.DevUnlockAllFlag, true);
+                _svc.State.Wallet.Add(Currencies.ArenaTickets, 5);
+                RogueStars.Client.Services.ArenaFightOutcome duel = null;
+                _svc.ArenaOpponents(r => _svc.ArenaFight(r.Value[0].PlayerId, f => duel = f.Value));
+                var playback = new BattlePlaybackScreen(duel.Log);
+                _app.Router.Push(playback);
+                yield return Wait(0.3f);
+                yield return Shot("battle_star_arena_pvp_a");
+                yield return Wait(2.0f);
+                yield return Shot("battle_star_arena_pvp_b");
+                playback.PlayAll();
+                playback.Continue();
+                yield return Wait(0.3f);
+            }
             // a fight outside the regular levels: the Deep Space
             foreach (bool boss in new[] { false, true })
             {

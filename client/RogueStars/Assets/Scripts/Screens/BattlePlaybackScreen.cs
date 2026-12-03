@@ -202,7 +202,9 @@ namespace RogueStars.Client.Screens
             // the run's level (its last battle plays after the run closed: the summary's level); no level → Deep Space
             string levelId = State?.Run?.Active?.LevelId ?? (_ctx != null && _ctx.InRun ? State?.Run?.LastSummary?.LevelId : null);
             var lvl = levelId != null ? Content?.RunLevel(levelId) : null;
-            string layoutId = BattleLayouts.BackgroundId(lvl?.Biome, bossFight);
+            // a duel against another player's worm (the Arena, owner 2026-12-03): the mirror Star Arena
+            _pvp = _battle.Fighters.Exists(f => f.Side == BattleSide.Enemy && f.Role == CombatRole.Worm);
+            string layoutId = _pvp ? BattleLayouts.StarArena : BattleLayouts.BackgroundId(lvl?.Biome, bossFight);
             var layoutArt = ArtCatalog.SliceBattle(layoutId);
             _layout = layoutArt != null ? BattleLayouts.For(layoutId) : null;
             LayoutId = _layout != null ? layoutId : null;
@@ -233,7 +235,7 @@ namespace RogueStars.Client.Screens
                 var side = f.Side == BattleSide.Player ? players : enemies;
                 _views.Add(Fighter(f, side.IndexOf(f), side.Count));
             }
-            _hero = _views.Find(v => v.Info.Role == CombatRole.Worm) ?? _views.Find(v => v.Info.Side == BattleSide.Player);
+            _hero = _views.Find(v => v.Info.Role == CombatRole.Worm && v.Info.Side == BattleSide.Player) ?? _views.Find(v => v.Info.Side == BattleSide.Player);
             _fx = KitV2.Place(d, "BattleFx", 0, StageCenterY - StageH / 2, KitV2.DesignWidth, StageH);
             var mount = _views.Find(v => v.Info.Role == CombatRole.Mount);
             if (mount != null && _hero != null && _hero.Info.Role == CombatRole.Worm) SeatOnMount(_hero, mount.Info.Id);
@@ -619,9 +621,10 @@ namespace RogueStars.Client.Screens
             root.sizeDelta = ViewSize;
             // the worm always takes the hero spot; anything else that ends up last on the player side (a summon) a companion spot
             bool playerSide = f.Side == BattleSide.Player;
-            bool sidekick = playerSide && (f.Role == CombatRole.Alien || f.Role == CombatRole.Summon);
+            // a duel: the opponent's worm and sidekicks mirror the player's (its own side of the Star Arena)
+            bool sidekick = (playerSide || _pvp) && (f.Role == CombatRole.Alien || f.Role == CombatRole.Summon);
             bool worm = f.Role == CombatRole.Worm;
-            v.Home = worm ? StagePosition(BattleSide.Player, 0, 1)
+            v.Home = worm ? StagePosition(f.Side, 0, 1)
                 : sidekick ? CompanionPosition(SidekickOrdinal(f))
                 : playerSide && index == count - 1 ? CompanionPosition(index) : StagePosition(f.Side, index, count);
             if (sidekick) root.localScale = Vector3.one * SidekickScale;
@@ -633,9 +636,10 @@ namespace RogueStars.Client.Screens
                 // the layout's spot: the worm on "player", sidekicks on the alien / airborne spots, the boss on "boss", the rest on the enemy spots
                 int ally = 0;
                 if (!playerSide) foreach (var o in _battle.Fighters) { if (o == f) break; if (o.Side != BattleSide.Player && o.Role != CombatRole.Boss) ally++; }
-                string spot = worm ? "player" : playerSide ? BattleLayouts.SidekickSpot(SidekickOrdinal(f))
+                string side = playerSide ? "" : BattleLayouts.EnemySide;
+                string spot = worm ? side + "player" : sidekick ? side + BattleLayouts.SidekickSpot(SidekickOrdinal(f))
                     : BattleLayouts.EnemySpot(_layout, _layout.Boss ? ally : index, count, f.Role == CombatRole.Boss);
-                v.Home = LayoutHome(spot, root.localScale.x, worm ? WormSpriteSize : playerSide ? AlienSpriteSize : EnemySpriteSize);
+                v.Home = LayoutHome(spot, root.localScale.x, worm ? WormSpriteSize : sidekick ? AlienSpriteSize : EnemySpriteSize);
             }
             root.anchoredPosition = v.Home;
             v.Root = root;
@@ -703,7 +707,11 @@ namespace RogueStars.Client.Screens
             v.SpriteImage = body;
             // the worm's art faces left but the enemies stand on the right: it starts turned to them and follows its target (Face)
             v.MirrorsWorm = worm && hero != null;
-            if (v.MirrorsWorm) SetFlip(v, WormFacing.Flip(StagePosition(BattleSide.Player, 0, 1).x, StagePosition(BattleSide.Enemy, 0, 1).x, false));
+            if (v.MirrorsWorm)
+                SetFlip(v, player ? WormFacing.Flip(StagePosition(BattleSide.Player, 0, 1).x, StagePosition(BattleSide.Enemy, 0, 1).x, false)
+                    : WormFacing.Flip(StagePosition(BattleSide.Enemy, 0, 1).x, StagePosition(BattleSide.Player, 0, 1).x, false));
+            // the opponent's aliens face the player (their art faces right)
+            if (!player && sidekick && hero != null) srt.localScale = new Vector3(-1, 1, 1);
             v.SpriteColor = body.color;
             // the player's worm is the rigged worm in the hero's costume (a skin without a rig costume keeps its sprite and the code animation: UiWormRig.ShowsRig)
             if (hero != null && worm && player && UiWormRig.ShowsRig(PlayerHeroId)) v.Rig = UiWormRig.Attach(body, PlayerHeroId);
@@ -1972,9 +1980,18 @@ namespace RogueStars.Client.Screens
         /// <summary>The end panel's Continue button: back to the run.</summary>
         public void Continue() => Close();
 
+        /// <summary>Called once the playback closes (the Arena shows its result then).</summary>
+        public System.Action Closed;
+
+        /// <summary>True for a duel against another player's worm (both sides have a worm and sidekicks).</summary>
+        public bool Pvp => _pvp;
+        private bool _pvp;
+
         private void Close()
         {
             if (App.Router.Current == this) App.Router.Pop();
+            var done = Closed; Closed = null;
+            done?.Invoke();
         }
     }
 
