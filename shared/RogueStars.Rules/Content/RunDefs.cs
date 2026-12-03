@@ -867,10 +867,12 @@ namespace RogueStars.Rules.Content
         /// Gentle ramp for new players: enemy HP % and ATK % of main levels 1, 2, 3, … (on top of the threat curve; levels
         /// past the list are unchanged). Level 1 (the tutorial run) is played without parts, shops or
         /// Mythics, level 2 without shops, and worm levels unlock with level 3 (GDD §16 level unlocks), so the first levels are
-        /// eased the most; levels 1–3 should almost never be lost (EarlyLevelBalanceTests).
+        /// eased the most; levels 1–3 should almost never be lost with the free parts equipped (EarlyLevelBalanceTests).
+        /// Only levels 1–3 are eased (owner 2026-12-03: the early game was trivial): a player who equips nothing and spends
+        /// nothing first loses on run 2–3 (60 seeds: 28 on run 2, 25 on run 3, 7 on run 4, none on run 1).
         /// </summary>
-        public List<double> EarlyLevelEnemyHpPct = new List<double> { -70, -60, -50, -48, -46, -42, -38, -34, -28, -22, -14, -7 };
-        public List<double> EarlyLevelEnemyAtkPct = new List<double> { -50, -42, -35, -35, -32, -30, -27, -24, -18, -12, -8, -4 };
+        public List<double> EarlyLevelEnemyHpPct = new List<double> { -70, -30, -15 };
+        public List<double> EarlyLevelEnemyAtkPct = new List<double> { -50, -20, -10 };
 
         public double EarlyHpPct(int level) => level >= 1 && level <= EarlyLevelEnemyHpPct.Count ? EarlyLevelEnemyHpPct[level - 1] : 0;
         public double EarlyAtkPct(int level) => level >= 1 && level <= EarlyLevelEnemyAtkPct.Count ? EarlyLevelEnemyAtkPct[level - 1] : 0;
