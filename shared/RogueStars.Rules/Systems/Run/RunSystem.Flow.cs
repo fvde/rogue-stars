@@ -469,9 +469,37 @@ namespace RogueStars.Rules.Systems
             while (clock && run.Mode != RunMode.Burrow && run.MinibossesSpawned < at.Count && run.Awakening >= at[run.MinibossesSpawned] - 1e-9)
             {
                 run.MinibossesSpawned++;
-                run.PendingAmbushes++;
-                ctx.Emit("run_miniboss_coming", run.MinibossesSpawned.ToString());
+                // a loop: the miniboss appears on the next slot ahead (the worm meets it there); else (or no free slot) it attacks after the move
+                int slot = run.Shape == BoardShape.Loop ? SpawnOnSlot(run) : -1;
+                if (slot < 0) run.PendingAmbushes++;
+                ctx.Emit("run_miniboss_coming", run.MinibossesSpawned.ToString(), slot.ToString());
             }
+        }
+
+        /// <summary>
+        /// A loop's miniboss appears on the next miniboss slot ahead of the worm (owner 2026-12-03), replacing what was there; the
+        /// slot is on the trunk, so the worm cannot pass it by. Returns the tile, or −1 when no slot is free.
+        /// </summary>
+        public static int SpawnOnSlot(ActiveRun run)
+        {
+            int pos = run.Position, n = run.Tiles.Count;
+            for (int step = 0; step < n; step++)
+            {
+                var t = run.Tiles[pos];
+                if (t.Next.Count == 0) return -1;
+                int next = t.Next[0];
+                foreach (int k in t.Next) if (run.Tiles[k].Y == 0) { next = k; break; } // keep to the trunk
+                pos = next;
+                var cand = run.Tiles[pos];
+                if (pos == run.Position) break;
+                if (!cand.MinibossSlot || cand.TileId == "miniboss" && !cand.Cleared) continue;
+                cand.TileId = "miniboss";
+                cand.Cleared = false;
+                cand.TimesResolved = 0;
+                cand.Fixed = true;
+                return pos;
+            }
+            return -1;
         }
 
         /// <summary>A miniboss of the awakening clock attacks (after the move). Win: a mythic choice.</summary>

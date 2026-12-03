@@ -28,6 +28,8 @@ namespace RogueStars.Client.World.Terrain
         public List<SceneGroup> Groups = new List<SceneGroup>();
         public List<CritterKind> Critters = new List<CritterKind>();
         public string Sky, Smoke, Ember, Glow, Splash, Ash, Flame;
+        /// <summary>The boss's dramatic sunrise (WorldBoard.StartBossIntro): blood red on lava.</summary>
+        public Color Dawn = new Color(1f, 0.2f, 0.08f);
         /// <summary>The ground textures (terrain shader): basalt, ash, cliff, crust, lava, path.</summary>
         public string Basalt, AshTex, Cliff, Crust, LavaTex, PathTex;
 
@@ -53,12 +55,12 @@ namespace RogueStars.Client.World.Terrain
             set.Groups.Add(new SceneGroup { Name = "crack", Ids = new[] { "decal_crater", "decal_fissure", "bonus_crater" }, MinSize = 1.6f, MaxSize = 3.4f, Flat = true, Fx = SceneFx.Embers, Weight = (d, lava, slope) => slope < 0.15f && d > 3 ? 1.2f : 0 });
             set.Groups.Add(new SceneGroup { Name = "volcano", Ids = new[] { "prop_volcano_small" }, MinSize = 3.5f, MaxSize = 5.5f, Fx = SceneFx.Volcano, Weight = (d, lava, slope) => d > 9 && d < 45 && slope < 0.3f ? 0.25f : 0 });
 
-            set.Critters.Add(new CritterKind { Id = "creature_boar", Size = 1.4f, Speed = 1.5f, DashSpeed = 4.5f, Gait = CritterGait.Trot, StepHz = 5.5f, Bob = 0.07f, Count = 3 });
+            set.Critters.Add(new CritterKind { Id = "creature_boar", View = CritterView.Side, Size = 1.4f, Speed = 1.5f, DashSpeed = 4.5f, Gait = CritterGait.Trot, StepHz = 5.5f, Bob = 0.07f, Count = 3 });
             set.Critters.Add(new CritterKind { Id = "creature_beetle", Size = 0.9f, Speed = 0.9f, Gait = CritterGait.Scuttle, StepHz = 11, Bob = 0.025f, Count = 4 });
             set.Critters.Add(new CritterKind { Id = "crab_step_a", Size = 0.85f, Speed = 1.3f, Gait = CritterGait.Bursts, StepHz = 9, Bob = 0.04f, Count = 3 });
             set.Critters.Add(new CritterKind { Id = "creature_crab_alt", Size = 1.0f, Speed = 1.1f, Gait = CritterGait.Bursts, StepHz = 8, Bob = 0.04f, Count = 2 });
             set.Critters.Add(new CritterKind { Id = "creature_golem", Size = 2.1f, Speed = 0.45f, Gait = CritterGait.Stomp, StepHz = 1.6f, Bob = 0.12f, Count = 2 });
-            set.Critters.Add(new CritterKind { Id = "creature_salamander", Size = 0.75f, Speed = 0.6f, DashSpeed = 4.2f, Gait = CritterGait.Darts, StepHz = 14, Bob = 0.02f, Count = 4 });
+            set.Critters.Add(new CritterKind { Id = "creature_salamander", View = CritterView.Side, Size = 0.75f, Speed = 0.6f, DashSpeed = 4.2f, Gait = CritterGait.Darts, StepHz = 14, Bob = 0.02f, Count = 4 });
             set.Critters.Add(new CritterKind { Id = "bat_wings_up", Size = 0.9f, Speed = 3.2f, Gait = CritterGait.Flap, StepHz = 7, Bob = 0.25f, MinAlt = 2.5f, MaxAlt = 5.5f, Count = 3 });
             set.Critters.Add(new CritterKind { Id = "creature_bat_alt", Size = 1.1f, Speed = 2.8f, Gait = CritterGait.Flap, StepHz = 6, Bob = 0.3f, MinAlt = 3f, MaxAlt = 6.5f, Count = 2 });
             set.Critters.Add(new CritterKind { Id = "creature_flying_insect", Size = 0.7f, Speed = 1.6f, Gait = CritterGait.Buzz, StepHz = 24, Bob = 0.15f, MinAlt = 1.0f, MaxAlt = 2.6f, Count = 4 });

@@ -30,6 +30,8 @@ Shader "RogueStars/PlanetTerrain"
     float4 _Tiles, _Tiles2;
     float _PlanetR, _HazeFar;
     fixed4 _AmbientColor, _GlowColor, _Haze;
+    float _RsNight; // 0 day .. 1 night (WorldBoard's sun cycle; a global, never a material property)
+    float3 Ambient() { return _AmbientColor.rgb * lerp(float3(1, 1, 1), float3(0.32, 0.4, 0.75), _RsNight); }
     struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float2 uv2 : TEXCOORD1; float2 uv3 : TEXCOORD2; fixed4 color : COLOR; };
 
     // the strip point (t, h, s) on the planet and its normal, object space
@@ -103,8 +105,8 @@ Shader "RogueStars/PlanetTerrain"
                 UNITY_LIGHT_ATTENUATION(atten, i, i.wpos);
                 float sun = saturate(dot(n, normalize(_WorldSpaceLightPos0.xyz))) * atten;
                 float up = saturate(normalize(i.sn).y);
-                float3 c = col * (_AmbientColor.rgb * (0.6 + 0.4 * up) * i.light.x + _LightColor0.rgb * sun);
-                c += col * _GlowColor.rgb * i.light.y * 0.8;
+                float3 c = col * (Ambient() * (0.6 + 0.4 * up) * i.light.x + _LightColor0.rgb * sun);
+                c += col * _GlowColor.rgb * i.light.y * (0.8 + 0.6 * _RsNight); // the lava's own light shows more at night
                 c = lerp(c, lavaCol * 1.1, lava);
                 c = lerp(c, _Haze.rgb, saturate(i.dist / _HazeFar) * 0.6);
                 return fixed4(c, 1);

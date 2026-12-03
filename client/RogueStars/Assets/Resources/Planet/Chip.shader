@@ -15,6 +15,7 @@ Shader "RogueStars/Chip"
     #include "AutoLight.cginc"
     #include "Lighting.cginc"
     sampler2D _MainTex; fixed4 _Face, _Rim, _Ambient, _Tint;
+    float _RsNight; // 0 day .. 1 night (WorldBoard's sun cycle; a global, never a material property)
     struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; float2 uv2 : TEXCOORD1; };
     fixed3 Albedo(float2 uv, float face)
     {
@@ -44,7 +45,7 @@ Shader "RogueStars/Chip"
                 float3 n = normalize(i.n);
                 UNITY_LIGHT_ATTENUATION(atten, i, i.wpos);
                 float sun = saturate(dot(n, normalize(_WorldSpaceLightPos0.xyz)) * 0.7 + 0.3) * atten;
-                fixed3 c = Albedo(i.uv, i.face) * (_Ambient.rgb + _LightColor0.rgb * sun) * _Tint.rgb;
+                fixed3 c = Albedo(i.uv, i.face) * (_Ambient.rgb * lerp(float3(1, 1, 1), float3(0.32, 0.4, 0.75), _RsNight) + _LightColor0.rgb * sun) * _Tint.rgb;
                 return fixed4(c, 1);
             }
             ENDCG

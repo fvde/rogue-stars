@@ -167,13 +167,22 @@ namespace RogueStars.Client.PlayTests
             yield return Wait(0.3f);
             yield return Shot("lava_close");
             // the sun low in the morning, then at noon: real shadows long, then short
-            WorldBoard.SunTime = WorldBoard.SunCycle * 0.75f;
+            WorldBoard.SunTime = WorldBoard.DayLength * 0.1f;
             yield return Wait(0.3f);
             yield return Shot("lava_close_morning");
-            WorldBoard.SunTime = 0;
+            WorldBoard.SunTime = WorldBoard.DayLength * 0.5f;
             yield return Wait(0.3f);
             yield return Shot("lava_close_noon");
+            WorldBoard.SunTime = WorldBoard.DayLength + 30;
+            yield return Wait(0.3f);
+            yield return Shot("lava_close_night");
             WorldBoard.SunTime = null;
+            screen.World.GlobeCloser = 1;
+            screen.World.StartBossIntro();
+            yield return Wait(WorldBoard.IntroLength * 0.6f);
+            yield return Shot("lava_dawn_rising");
+            yield return Wait(WorldBoard.IntroLength * 0.45f);
+            yield return Shot("lava_dawn");
             screen.World.GlobeCloser = 1;
             WorldBoard.GroundSync = false;
             while (_app.Router.Current is RunScreen) { _app.Router.Pop(); yield return null; }

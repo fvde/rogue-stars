@@ -117,6 +117,9 @@ namespace RogueStars.Rules.Systems
         /// stretch of LevelDef.BoardLength tiles (loop: once round), on tiles every path passes; the rest from the pool with a
         /// mix per stretch (RunTuning.SegmentThemes; RunTile.Segment = the stretch).
         /// </summary>
+        /// <summary>Miniboss slots on a loop.</summary>
+        public const int MinibossSlots = 3;
+
         public static Board GenerateShaped(ContentDb content, LevelDef level, Rng rng, ActiveRun run, BoardShape shape)
         {
             var t = content.RunTuning;
@@ -207,6 +210,24 @@ namespace RogueStars.Rules.Systems
             foreach (var x in main) if (!inArm.Contains(x.Id)) onTrunk.Add(x.Id);
             onTrunk.Remove(start.Id);
             onTrunk.Remove(main[n - 1].Id); // fixed: the arena; loop: the tile before the campsite stays a plain tile
+            if (loop)
+            {
+                // three miniboss slots spread round the loop's trunk (owner 2026-12-03): big tiles the awakening clock's minibosses
+                // appear on (RunSystem.SpawnOnSlot)
+                for (int k = 1; k <= MinibossSlots; k++)
+                {
+                    int want = (int)Math.Round(k / (double)(MinibossSlots + 1) * n);
+                    for (int dd = 0; dd < n; dd++)
+                    {
+                        int idx = dd % 2 == 0 ? want + dd / 2 : want - (dd + 1) / 2;
+                        if (idx <= 0 || idx >= n - 1 || !onTrunk.Contains(main[idx].Id) || main[idx].MinibossSlot) continue;
+                        // never right next to another slot or a fork (a big tile needs room)
+                        if (main[idx - 1].MinibossSlot || main[idx + 1].MinibossSlot || main[idx].Next.Count > 1 || main[idx - 1].Next.Count > 1) continue;
+                        main[idx].MinibossSlot = true;
+                        break;
+                    }
+                }
+            }
             int lairs = 0;
             int segments = 0;
             foreach (var x in b.Tiles) segments = Math.Max(segments, x.Segment + 1);

@@ -188,6 +188,42 @@ public class ShapedBoardTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>
+    /// Owner 2026-12-03: a loop has three miniboss slots on its trunk (never a fork arm); when the clock calls a miniboss it
+    /// appears on the next slot ahead of the worm.
+    /// </summary>
+    [Fact]
+    public void LoopsHaveThreeMinibossSlots_TheClockFillsTheNextOneAhead()
+    {
+        var c = new ContentDb();
+        var e = RunTestKit.Engine(RunTestKit.Strong(), c);
+        var level = c.MainLevel(1)!;
+        level.Shape = BoardShape.Loop;
+        for (long seed = 1; seed <= 6; seed++)
+        {
+            var s = RunTestKit.StartRun(e, level.Id, seed);
+            var run = s.Run.Active!;
+            var slots = run.Tiles.Where(t => t.MinibossSlot).ToList();
+            Assert.Equal(RunBoard.MinibossSlots, slots.Count);
+            Assert.All(slots, t => Assert.Equal(0, t.Y)); // on the trunk: every way passes it
+            Assert.All(slots, t => Assert.True(run.Tiles.All(o => o.Next.Count < 2 || !o.Next.Contains(t.Id) || o.Next.All(k => k == t.Id)), "never a fork's arm"));
+            int got = RunSystem.SpawnOnSlot(run);
+            Assert.True(got >= 0);
+            Assert.True(run.Tiles[got].MinibossSlot);
+            Assert.Equal("miniboss", run.Tiles[got].TileId);
+            // the nearest slot ahead along the way
+            int pos = run.Position, firstAhead = -1;
+            for (int k = 0; k < run.Tiles.Count && firstAhead < 0; k++)
+            {
+                pos = run.Tiles[pos].Next.First(n => run.Tiles[n].Y == 0);
+                if (run.Tiles[pos].MinibossSlot) firstAhead = pos;
+            }
+            Assert.Equal(firstAhead, got);
+            int second = RunSystem.SpawnOnSlot(run);
+            Assert.NotEqual(got, second); // a slot holding a miniboss is taken
+        }
+    }
+
     [Fact]
     public void FixedPathsDraftNoAwakeningSkills()
     {

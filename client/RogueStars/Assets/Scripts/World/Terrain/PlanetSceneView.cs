@@ -191,6 +191,19 @@ namespace RogueStars.Client.World.Terrain
             card.flipX = flip;
         }
 
+        /// <summary>A critter's shadow card in its own frame: side-view art along its heading (nose first), front-view art across it.</summary>
+        public static void FaceHeading(SpriteRenderer card, Transform root, Vector3 n, Vector3 heading, CritterView view)
+        {
+            if (card == null) return;
+            var h = Vector3.ProjectOnPlane(heading, n);
+            if (h.sqrMagnitude < 1e-6f) return;
+            h.Normalize();
+            // a card's right (its art's +x) = Cross(up, forward): forward = Cross(heading, n) puts the art's right along the heading
+            var forward = view == CritterView.Side ? Vector3.Cross(h, n) : h;
+            card.transform.rotation = root.rotation * Quaternion.LookRotation(forward, n);
+            card.flipX = false;
+        }
+
         private static Light Lamp(Transform parent, Vector3 pos, float range, int layer)
         {
             var go = new GameObject("Lamp") { layer = layer };
@@ -198,9 +211,9 @@ namespace RogueStars.Client.World.Terrain
             go.transform.localPosition = pos;
             var l = go.AddComponent<Light>();
             l.type = LightType.Point;
-            l.color = new Color(1f, 0.46f, 0.14f);
+            l.color = new Color(1f, 0.3f, 0.08f); // a deep red-orange: lava's own light (owner 2026-12-03: stronger, redder)
             l.range = range;
-            l.intensity = 1.4f;
+            l.intensity = 2.4f;
             l.shadows = LightShadows.None;
             l.cullingMask = 1 << layer;
             l.renderMode = LightRenderMode.ForcePixel;
@@ -352,9 +365,11 @@ namespace RogueStars.Client.World.Terrain
                 if (near && cr.Fx == null)
                 {
                     cr.Fx = VolcanoFx(cr.Pos + cr.N * 0.5f, cr.N, cr.Size * 0.25f, "CraterFx");
-                    cr.Lamp = Lamp(cr.Fx.transform, cr.Pos + cr.N * 2.5f, 14 + cr.Size, _layer); // the crater's lava lights the slopes
+                    cr.Lamp = Lamp(cr.Fx.transform, cr.Pos + cr.N * 2.5f, 22 + cr.Size * 1.5f, _layer); // the crater's lava lights the slopes
+                    Glow(cr.Fx.transform, cr.Pos + cr.N * 1.5f, 9 + cr.Size * 0.6f);
                 }
-                if (cr.Lamp != null) cr.Lamp.intensity = 1.6f + 0.3f * Mathf.Sin(Time.time * 2.3f + cr.Size);
+                if (cr.Lamp != null) cr.Lamp.intensity = 3.2f + 0.5f * Mathf.Sin(Time.time * 2.3f + cr.Size);
+                if (cr.Fx != null) { var g = cr.Fx.transform.Find("Glow"); if (g != null) g.localRotation = Quaternion.LookRotation(fwd, cr.N); }
                 if (!near && cr.Fx != null) { Kill(cr.Fx); cr.Fx = null; }
                 if (cr.Fx != null) fx++;
             }
@@ -383,8 +398,9 @@ namespace RogueStars.Client.World.Terrain
             b.Sr.transform.localRotation = Quaternion.AngleAxis(b.Flip ? c.Tilt : -c.Tilt, fwd) * rot;
             b.Sr.transform.localScale = new Vector3(b.BaseScale * c.ScaleX, b.BaseScale * c.ScaleY, 1);
             b.Sr.color = Color.Lerp(Color.white, Haze, Mathf.Clamp01(((pos - camPos).magnitude - 35) / 150) * 0.6f);
-            // its real shadow: the silhouette, as it moves and squashes, turned to the sun (a flyer's falls on the ground below it)
-            FaceSun(b.Card, _rootFrame, n, _sunNow, b.Flip);
+            // its real shadow: the silhouette as it moves and squashes, turned the way the critter faces (owner 2026-12-03): side-view
+            // art (its nose to the right) stands in the plane of its heading, nose forward; front-view art across it
+            FaceHeading(b.Card, _rootFrame, n, dir, c.Kind.View);
         }
 
         // ---- particles ------------------------------------------------------------------------------------------------------
@@ -493,13 +509,14 @@ namespace RogueStars.Client.World.Terrain
                 case SceneFx.Volcano:
                     Smoke(go.transform, pc.Pos + pc.N * sz * 0.85f, pc.N, sz * 0.45f, 2.5f, "Smoke");
                     Embers(go.transform, pc.Pos + pc.N * sz * 0.8f, pc.N, 0.3f, 4, "Embers");
-                    pc.Lamp = Lamp(go.transform, pc.Pos + pc.N * sz * 0.9f, 8 + sz * 2, _layer);
+                    pc.Lamp = Lamp(go.transform, pc.Pos + pc.N * sz * 0.9f, 12 + sz * 3, _layer);
+                    Glow(go.transform, pc.Pos + pc.N * sz * 0.85f, sz * 1.8f);
                     break;
                 case SceneFx.Embers: Embers(go.transform, pc.Pos + pc.N * 0.1f, pc.N, sz * 0.35f, 1.5f, "Embers"); break;
                 case SceneFx.Splash:
                     Splash(go.transform, pc.Pos + pc.N * 0.1f, pc.N, sz * 0.25f, Random.Range(1.8f, 4f), "Splash");
-                    Glow(go.transform, pc.Pos + pc.N * 0.4f, sz * 1.0f);
-                    pc.Lamp = Lamp(go.transform, pc.Pos + pc.N * 0.8f, 4 + sz * 2, _layer); // the pool lights its surroundings
+                    Glow(go.transform, pc.Pos + pc.N * 0.4f, sz * 2.2f);
+                    pc.Lamp = Lamp(go.transform, pc.Pos + pc.N * 0.9f, 6 + sz * 3, _layer); // the pool lights its surroundings
                     break;
                 case SceneFx.Glow: Glow(go.transform, pc.Pos + pc.N * sz * 0.4f, sz * 1.5f); break;
             }
@@ -520,14 +537,14 @@ namespace RogueStars.Client.World.Terrain
 
         private void AnimateFx(Piece pc, Vector3 fwd, float dt)
         {
-            if (pc.Lamp != null) pc.Lamp.intensity = 1.3f + 0.25f * Mathf.Sin(Time.time * 3.1f + pc.Phase) + 0.1f * Mathf.Sin(Time.time * 7.7f + pc.Phase * 2);
+            if (pc.Lamp != null) pc.Lamp.intensity = 2.4f + 0.45f * Mathf.Sin(Time.time * 3.1f + pc.Phase) + 0.2f * Mathf.Sin(Time.time * 7.7f + pc.Phase * 2);
             var glow = pc.Fx.transform.Find("Glow");
             if (glow == null) return;
             pc.Phase += dt * 1.7f;
             glow.localRotation = Quaternion.LookRotation(fwd, pc.N);
             var mr = glow.GetComponent<MeshRenderer>();
             mr.GetPropertyBlock(_mpb);
-            _mpb.SetColor("_Color", new Color(1, 0.62f, 0.3f, 0.35f + 0.2f * Mathf.Sin(pc.Phase)));
+            _mpb.SetColor("_Color", new Color(1, 0.36f, 0.12f, 0.55f + 0.2f * Mathf.Sin(pc.Phase))); // a red bloom round the light
             mr.SetPropertyBlock(_mpb);
         }
 

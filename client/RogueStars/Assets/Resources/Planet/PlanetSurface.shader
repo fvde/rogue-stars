@@ -16,6 +16,7 @@ Shader "RogueStars/PlanetSurface"
     #include "AutoLight.cginc"
     #include "Lighting.cginc"
     sampler2D _MainTex; float4 _MainTex_ST; fixed4 _Color, _Ambient; float _Cutoff;
+    float _RsNight; // 0 day .. 1 night (WorldBoard's sun cycle; a global, never a material property)
     ENDCG
     SubShader
     {
@@ -46,7 +47,7 @@ Shader "RogueStars/PlanetSurface"
                 float3 n = normalize(i.n) * (facing > 0 ? 1 : -1);
                 UNITY_LIGHT_ATTENUATION(atten, i, i.wpos);
                 float sun = saturate(dot(n, normalize(_WorldSpaceLightPos0.xyz))) * atten;
-                c.rgb *= _Ambient.rgb + _LightColor0.rgb * sun;
+                c.rgb *= _Ambient.rgb * lerp(float3(1, 1, 1), float3(0.32, 0.4, 0.75), _RsNight) + _LightColor0.rgb * sun;
                 c.a = 1;
                 return c;
             }

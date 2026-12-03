@@ -14,6 +14,7 @@ Shader "RogueStars/SceneSprite"
     #include "UnityCG.cginc"
     #include "Lighting.cginc"
     sampler2D _MainTex; float _Pull; fixed4 _Ambient;
+    float _RsNight; // 0 day .. 1 night (WorldBoard's sun cycle; a global, never a material property)
     struct appdata { float4 vertex : POSITION; float2 uv : TEXCOORD0; fixed4 color : COLOR; };
     struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; fixed4 color : COLOR; float3 wpos : TEXCOORD1; float3 up : TEXCOORD2; };
     v2f vert (appdata v)
@@ -47,7 +48,7 @@ Shader "RogueStars/SceneSprite"
                 fixed4 c = tex2D(_MainTex, i.uv) * i.color;
                 clip(c.a - 0.02);
                 float sun = saturate(dot(normalize(i.up), normalize(_WorldSpaceLightPos0.xyz)) * 0.6 + 0.4);
-                c.rgb *= _Ambient.rgb + _LightColor0.rgb * sun * 0.75;
+                c.rgb *= _Ambient.rgb * lerp(float3(1, 1, 1), float3(0.32, 0.4, 0.75), _RsNight) + _LightColor0.rgb * sun * 0.75;
                 return c;
             }
             ENDCG

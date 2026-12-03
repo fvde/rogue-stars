@@ -22,6 +22,9 @@ namespace RogueStars.Client.World.Terrain
         Buzz,
     }
 
+    /// <summary>How a critter's art shows it: from the side with its nose to the right, or from the front.</summary>
+    public enum CritterView { Side, Front }
+
     /// <summary>A critter species of a biome (PlanetScenery.SceneSet.Critters).</summary>
     public sealed class CritterKind
     {
@@ -35,6 +38,8 @@ namespace RogueStars.Client.World.Terrain
         public float MinAlt, MaxAlt;
         /// <summary>How many roam a map (spread along the path).</summary>
         public int Count;
+        /// <summary>The art's view (its shadow follows it): side (nose right) or front.</summary>
+        public CritterView View = CritterView.Front;
         public bool Flies => MaxAlt > 0;
     }
 

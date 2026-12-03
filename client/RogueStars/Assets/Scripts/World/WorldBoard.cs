@@ -490,16 +490,15 @@ namespace RogueStars.Client.World
             float horizon = Mathf.Sqrt(Mathf.Max(0, camR * camR - ground * ground));
             Cam.farClipPlane = Mathf.Max(300, horizon * 1.15f + 60);
             // the sun (real lighting, owner 2026-12-03) moves across the sky in the local frame: across, up, along the equator at the spot
-            var sunStrip = SunAt(SunTime ?? Time.time);
+            SunState(SunTime ?? Time.time, out var sunStrip, out var sunCol, out float sunInt, out float night, out float shadowK);
             float slon = focusLon, slat = (focus.x - focus.y) * GlobeH / GlobeRadius;
             var eLon = Mathf.Cos(slon) * EqV - Mathf.Sin(slon) * EqU;
             var eLat = (-Mathf.Sin(slat) * (Mathf.Cos(slon) * EqU + Mathf.Sin(slon) * EqV) + Mathf.Cos(slat) * Pole).normalized;
             _sunWorld = (sunStrip.x * eLat + sunStrip.y * sn + sunStrip.z * eLon).normalized;
             Shader.SetGlobalVector("_RsSunDir", _sunWorld);
             _sun.transform.localRotation = Quaternion.LookRotation(-_sunWorld, sn);
-            float sunElev = Mathf.Asin(Mathf.Clamp(sunStrip.y, -1, 1)) * Mathf.Rad2Deg;
-            _sun.color = Color.Lerp(new Color(1f, 0.58f, 0.34f), new Color(1f, 0.94f, 0.84f), Mathf.InverseLerp(18, 55, sunElev)); // low sun: orange
-            _sun.intensity = Mathf.Lerp(0.95f, 1.25f, Mathf.InverseLerp(18, 55, sunElev));
+            _sun.color = sunCol; _sun.intensity = sunInt; _sun.shadowStrength = shadowK;
+            Shader.SetGlobalFloat("_RsNight", night);
             if (_scene != null)
             {
                 _scene.SetRadius(ground);
@@ -571,10 +570,12 @@ namespace RogueStars.Client.World
                     var slab = Slab(view);
                     slab.SetActive(front);
                     FadeSlab(slab, fade);
-                    slab.transform.localPosition = pos;
+                    bool big = BigTile(view.Id) > 1;
+                    slab.transform.localPosition = pos - n * (big ? 0.06f : 0); // a platform a little under its neighbours' tiles
                     slab.transform.localRotation = Quaternion.LookRotation(ey, n) * Quaternion.Euler(0, -view.Turn, 0);
                 }
             }
+            LoopBossPlatform(camFwd);
         }
 
         private Vector3 _sunWorld = new Vector3(0.3f, 0.8f, -0.5f);
@@ -724,19 +725,95 @@ namespace RogueStars.Client.World
         /// <summary>Tests and captures: the sun held at this moment of its cycle (null: it moves).</summary>
         public static float? SunTime;
 
-        /// <summary>Seconds for the sun to cross the sky and back.</summary>
-        public const float SunCycle = 240;
+        /// <summary>The day (sunrise to sunset) and the night that follows (seconds; owner 2026-12-03: three minutes, then one).</summary>
+        public const float DayLength = 180, NightLength = 60, SunCycle = DayLength + NightLength;
+        /// <summary>The boss's dawn: the sun sets fast, a moment of night, then a dramatic sunrise in the biome's colour (seconds).</summary>
+        public const float IntroSet = 1.4f, IntroNight = 0.7f, IntroRise = 2.3f, IntroLength = IntroSet + IntroNight + IntroRise;
+        private float _introStart = -1;
+        private Vector3 _introFrom;
+        /// <summary>The worm's jump into the loop's middle during the boss's dawn (seconds after the intro starts, and long).</summary>
+        public const float JumpAt = IntroSet + IntroNight + 0.2f, JumpTime = 1.0f;
 
         /// <summary>
-        /// The sun in the local frame (strip axes: across, up, along) at <paramref name="time"/>: it swings from behind-left over
-        /// the left to ahead-left and back, rising to ~50° at noon and setting to ~20° at both ends (never under the horizon).
+        /// Before the boss fight (owner 2026-12-03): the standard sun sets in fast forward, night falls for a moment, then a dramatic
+        /// sun rises (blood red on lava; per biome). On a loop the worm jumps into the middle to the boss meanwhile.
         /// </summary>
+        public void StartBossIntro()
+        {
+            if (_introStart >= 0) return;
+            SunState(SunTime ?? Time.time, out _introFrom, out _, out _, out _, out _);
+            _introStart = Time.time;
+        }
+
+        public bool BossIntroDone => _introStart >= 0 && Time.time - _introStart >= IntroLength;
+        public bool BossIntroRunning => _introStart >= 0;
+
+        private static Vector3 Sky(float azDeg, float elDeg)
+        {
+            float az = azDeg * Mathf.Deg2Rad, el = Mathf.Max(elDeg, 2) * Mathf.Deg2Rad; // the light never comes from under the ground
+            return new Vector3(-Mathf.Cos(el) * Mathf.Cos(az), Mathf.Sin(el), Mathf.Cos(el) * Mathf.Sin(az)).normalized;
+        }
+
+        private static readonly Vector3 MoonDir = Sky(35, 38);
+        public static readonly Color MoonColor = new Color(0.55f, 0.66f, 1f);
+
+        /// <summary>
+        /// The light in the local frame (strip axes: across, up, along) at <paramref name="time"/>: the sun rises on one side,
+        /// arcs to ~58° and sets on the other in <see cref="DayLength"/> (warm and orange low down), then <see cref="NightLength"/>
+        /// of moonlight (cool, soft shadows, the ambient dimmed: <paramref name="night"/> 1); the boss's dawn overrides it.
+        /// </summary>
+        private void SunState(float time, out Vector3 dir, out Color color, out float intensity, out float night, out float shadow)
+        {
+            if (_introStart >= 0)
+            {
+                float t = Time.time - _introStart;
+                var dawn = (RogueStars.Client.World.Terrain.PlanetSurfaceSpec.For(_globeBiome)?.Scenery?.Dawn) ?? new Color(1f, 0.22f, 0.1f);
+                if (t < IntroSet)
+                {
+                    // the day's sun sinks to the horizon where it is
+                    float k = t / IntroSet;
+                    var flat = new Vector3(_introFrom.x, 0, _introFrom.z).normalized;
+                    dir = Vector3.Slerp(_introFrom, (flat + Vector3.up * 0.03f).normalized, k);
+                    color = Color.Lerp(new Color(1f, 0.85f, 0.7f), new Color(1f, 0.45f, 0.25f), k);
+                    intensity = Mathf.Lerp(1.15f, 0.2f, k); night = k * 0.8f; shadow = 0.8f;
+                    return;
+                }
+                if (t < IntroSet + IntroNight)
+                {
+                    dir = MoonDir; color = MoonColor; intensity = 0.25f; night = 1; shadow = 0.4f;
+                    return;
+                }
+                float r = Mathf.Clamp01((t - IntroSet - IntroNight) / IntroRise);
+                float e = r * r * (3 - 2 * r);
+                dir = Sky(-95, Mathf.Lerp(-2, 24, e)); // from the horizon to a low, long-shadowed dawn
+                color = Color.Lerp(dawn * 0.6f, dawn, e);
+                intensity = Mathf.Lerp(0.3f, 1.45f, e); night = 1 - e * 0.85f; shadow = 0.9f;
+                return;
+            }
+            float c = Mathf.Repeat(time, SunCycle);
+            if (c < DayLength)
+            {
+                float u = c / DayLength;
+                float el = 62 * Mathf.Sin(u * Mathf.PI) - 4; // under the horizon for a moment at both ends
+                dir = Sky(Mathf.Lerp(-100, 100, u), el);
+                float up = Mathf.InverseLerp(-4, 10, el);
+                color = Color.Lerp(new Color(1f, 0.5f, 0.26f), new Color(1f, 0.94f, 0.84f), Mathf.InverseLerp(5, 40, el));
+                intensity = Mathf.Lerp(0.25f, 1.25f, up) * Mathf.Lerp(0.85f, 1, Mathf.InverseLerp(10, 50, el));
+                night = 1 - up;
+                shadow = Mathf.Lerp(0.4f, 0.82f, up);
+                if (el < 0) { dir = MoonDir; color = Color.Lerp(MoonColor, color, up); intensity = Mathf.Max(intensity, 0.3f); }
+                return;
+            }
+            dir = MoonDir; color = MoonColor; intensity = 0.42f; night = 1; shadow = 0.5f;
+        }
+
+        /// <summary>Tests: the sun's direction at a moment of the day (strip frame), no boss intro.</summary>
         public static Vector3 SunAt(float time)
         {
-            float k = 0.5f + 0.5f * Mathf.Sin(time * 2 * Mathf.PI / SunCycle); // 0 .. 1 across the sky
-            float az = Mathf.Lerp(-65, 65, k) * Mathf.Deg2Rad;
-            float el = Mathf.Lerp(20, 50, Mathf.Sin(k * Mathf.PI)) * Mathf.Deg2Rad;
-            return new Vector3(-Mathf.Cos(el) * Mathf.Cos(az), Mathf.Sin(el), Mathf.Cos(el) * Mathf.Sin(az)).normalized;
+            float c = Mathf.Repeat(time, SunCycle);
+            if (c >= DayLength) return MoonDir;
+            float u = c / DayLength, el = 62 * Mathf.Sin(u * Mathf.PI) - 4;
+            return el < 0 ? MoonDir : Sky(Mathf.Lerp(-100, 100, u), el);
         }
 
         private static bool _qualitySet;
@@ -766,6 +843,55 @@ namespace RogueStars.Client.World
                 _qualitySet = false;
                 QualitySettings.shadows = _qShadows; QualitySettings.shadowResolution = _qRes; QualitySettings.shadowDistance = _qDistance;
                 QualitySettings.shadowCascades = _qCascades; QualitySettings.pixelLightCount = _qPixelLights;
+            }
+        }
+
+        private GameObject _bossPlatform;
+        /// <summary>The loop's middle on the path grid (the boss's platform), or null.</summary>
+        private Vector2? _loopCentre;
+
+        /// <summary>
+        /// A loop's boss stands on a big platform in the loop's middle (owner 2026-12-03); during the boss's dawn the worm jumps
+        /// onto it, landing in front of the boss.
+        /// </summary>
+        private void LoopBossPlatform(Vector3 camFwd)
+        {
+            var run = _lastRun;
+            _loopCentre = null;
+            if (run == null || run.Shape != BoardShape.Loop || run.BossId == null || run.Tiles.Count == 0) { if (_bossPlatform != null) _bossPlatform.SetActive(false); return; }
+            RunBoard.Centre(run.Tiles, out double cx, out double cy);
+            var c = new Vector2((float)cx, (float)cy);
+            _loopCentre = c;
+            GroundFrame(c, out var pos, out var n, out var ex, out var ey);
+            if (_bossPlatform == null)
+            {
+                TileView any = null; foreach (var tv in _tiles.Values) if (tv.Art != null) { any = tv; break; }
+                if (any == null) return;
+                _bossPlatform = new GameObject("BossPlatform") { layer = GroundLayer };
+                _bossPlatform.transform.SetParent(Root.transform, false);
+                float inner = float.MaxValue;
+                foreach (var t in run.Tiles) inner = Mathf.Min(inner, Vector2.Distance(new Vector2((float)t.PosX, (float)t.PosY), c));
+                float side = Mathf.Clamp((inner * 2 - 1.6f) * 0.75f, 2.2f, 4.2f) * GlobeCell; // fills the loop's middle, never touches the path
+                _bossPlatform.AddComponent<MeshFilter>().sharedMesh = SlabMesh(any.Art, side);
+                var mr = _bossPlatform.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = SlabMaterial(any.Art.texture);
+            }
+            _bossPlatform.SetActive(true);
+            _bossPlatform.transform.localPosition = pos;
+            _bossPlatform.transform.localRotation = Quaternion.LookRotation(ey, n);
+            // the worm's jump into the middle during the boss's dawn
+            if (_introStart >= 0 && Token != null)
+            {
+                float u = Mathf.Clamp01((Time.time - _introStart - JumpAt) / JumpTime);
+                if (u <= 0) return;
+                bool hasF = _flat.TryGetValue(Token, out var tf);
+                var from = GridOf(hasF ? (Vector2)tf.Pos : (Vector2)Token.localPosition);
+                var land = c + (from - c).normalized * 1.4f; // in front of the boss
+                var g = Vector2.Lerp(from, land, u * u * (3 - 2 * u));
+                GroundFrame(g, out var p, out var gn, out _, out _);
+                var bent = p + gn * (0.02f + 2.6f * Mathf.Sin(u * Mathf.PI)); // an arc
+                Token.localPosition = bent;
+                if (hasF) { tf.BentPos = bent; _flat[Token] = tf; }
             }
         }
 
@@ -1036,10 +1162,24 @@ namespace RogueStars.Client.World
             if (_slabRoot == null) { var r = new GameObject("GlobeTiles") { layer = GroundLayer }; r.transform.SetParent(Root.transform, false); _slabRoot = r.transform; }
             go = new GameObject("Slab:" + view.Id) { layer = GroundLayer };
             go.transform.SetParent(_slabRoot, false);
-            go.AddComponent<MeshFilter>().sharedMesh = SlabMesh(view.Art, view.Size * GlobeCell);
+            go.AddComponent<MeshFilter>().sharedMesh = SlabMesh(view.Art, view.Size * GlobeCell * BigTile(view.Id));
             go.AddComponent<MeshRenderer>().sharedMaterial = SlabMaterial(view.Art.texture);
             _slabs[view.Go] = go;
             return go;
+        }
+
+        /// <summary>
+        /// How much bigger a tile's slab is (owner 2026-12-03): a miniboss lair or slot and the boss's arena are wide platforms the
+        /// (mini)boss stands on, seen from afar; the path's own tiles run onto their edges.
+        /// </summary>
+        public const float BigTileScale = 2.1f;
+
+        private float BigTile(int tileId)
+        {
+            var run = _lastRun;
+            if (run == null || tileId < 0 || tileId >= run.Tiles.Count) return 1;
+            var t = run.Tiles[tileId];
+            return t.MinibossSlot || t.TileId == "miniboss" || t.TileId == "boss_gate" ? BigTileScale : 1;
         }
 
         private static readonly Dictionary<Texture, Material> SlabMats = new Dictionary<Texture, Material>();
@@ -2051,6 +2191,7 @@ namespace RogueStars.Client.World
         /// </summary>
         private void LoopMinibosses(ActiveRun run, ContentDb content, float cx, float cy, float lit)
         {
+            if (run.Tiles.Exists(t => t.MinibossSlot)) return; // they appear on the loop's miniboss slots now (owner 2026-12-03)
             var level = content.RunLevel(run.LevelId);
             if (level == null || !level.ClockMinibosses) return;
             int waiting = Mathf.Max(0, content.RunTuning.LoopMinibossAtMeter.Count - run.MinibossesSpawned);

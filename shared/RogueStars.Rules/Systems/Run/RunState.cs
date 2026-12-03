@@ -137,6 +137,11 @@ namespace RogueStars.Rules.Systems
         /// <summary>Extra enemy strength % on this tile (campfire light, boss actions).</summary>
         public double BonusPct;
         public bool Fixed;
+        /// <summary>
+        /// A loop's miniboss slot (owner 2026-12-03): one of three big tiles along the loop's trunk (never on a fork arm, so no path
+        /// skips it); when the awakening clock calls a miniboss it appears on the next slot ahead of the worm, replacing the tile.
+        /// </summary>
+        public bool MinibossSlot;
         public int TimesResolved;
         /// <summary>Resolved (fight won, pickup taken, event decided): kept on the board as it was, drawn cleared.</summary>
         public bool Cleared;

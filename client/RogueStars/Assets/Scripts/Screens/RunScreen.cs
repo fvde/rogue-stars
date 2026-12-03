@@ -459,7 +459,7 @@ namespace RogueStars.Client.Screens
                 _anim.Call(() =>
                 {
                     var r = State?.Run.Active;
-                    if (!_auto && r != null && r.Phase == RunPhase.Encounter && r.EncounterKind == "boss" && Session.InFlight == 0) Run(new RunEncounter());
+                    if (!_auto && r != null && r.Phase == RunPhase.Encounter && r.EncounterKind == "boss" && Session.InFlight == 0 && BossIntroGate(r)) Run(new RunEncounter());
                 });
             }
             if (run.Shape == BoardShape.Loop && run.Phase == RunPhase.Encounter && run.EncounterKind == "ambush" && _world?.Boss != null)
@@ -488,7 +488,7 @@ namespace RogueStars.Client.Screens
                 _anim.Call(() =>
                 {
                     var r = State?.Run.Active;
-                    if (!_auto && r != null && r.Phase == RunPhase.Encounter && r.EncounterKind == "boss" && Session.InFlight == 0) Run(new RunEncounter());
+                    if (!_auto && r != null && r.Phase == RunPhase.Encounter && r.EncounterKind == "boss" && Session.InFlight == 0 && BossIntroGate(r)) Run(new RunEncounter());
                 });
             }
             _anim.Mark(SkipMark); // a tap on the dice finishes everything before this at once
@@ -1289,7 +1289,7 @@ namespace RogueStars.Client.Screens
                 {
                     var r = State.Run.Active;
                     if (r != null && r.Phase == RunPhase.AwaitRoll) RollNow(r);
-                    else if (r != null && r.Phase == RunPhase.Encounter) Run(new RunEncounter());
+                    else if (r != null && r.Phase == RunPhase.Encounter && BossIntroGate(r)) Run(new RunEncounter());
                     else if (r != null && r.Phase == RunPhase.ChooseBranch) { ReturnCamera(); Rebuild(); } // the camera eases back to the fork
                     else if (r != null) { _decisionKey = null; ShowOutcomeOrDecision(r); }
                 }
@@ -1415,7 +1415,20 @@ namespace RogueStars.Client.Screens
             _fightWait += dt;
             if (_fightWait < FightStartGrace) return;
             _fightWait = 0;
-            Run(new RunEncounter());
+            if (BossIntroGate(run)) Run(new RunEncounter());
+        }
+
+        /// <summary>
+        /// The boss fight waits for its dawn on the planet board (owner 2026-12-03): the sun sets in fast forward, night, a blood-red
+        /// sunrise, and on a loop the worm jumps into the middle to the boss. False while it plays (it starts it); the fight then
+        /// starts by itself (<see cref="StartWaitingFight"/>).
+        /// </summary>
+        private bool BossIntroGate(ActiveRun r)
+        {
+            if (r == null || r.EncounterKind != "boss" || _world == null || !_world.Globe) return true;
+            if (_world.BossIntroDone) return true;
+            _world.StartBossIntro();
+            return false;
         }
 
         /// <summary>Seconds an idle board waits before it starts a waiting boss / miniboss fight itself.</summary>
@@ -1462,7 +1475,7 @@ namespace RogueStars.Client.Screens
             _autoTimer = 0;
             // Auto starts the fights it meets too (owner: "actually start battle automatically"): a miniboss of the clock
             // and the boss. Manual play keeps the Fight! / Fight Boss! tap; every decision still waits for the player.
-            if (run.Phase == RunPhase.Encounter) Run(new RunEncounter(), r => { if (!r.Ok) StopAuto(); });
+            if (run.Phase == RunPhase.Encounter) { if (BossIntroGate(run)) Run(new RunEncounter(), r => { if (!r.Ok) StopAuto(); }); }
             else Run(new RunRoll(), r => { if (!r.Ok) StopAuto(); });
         }
 
