@@ -1431,6 +1431,33 @@ namespace RogueStars.Client.Screens
             return false;
         }
 
+        /// <summary>
+        /// The boss's dawn has the screen to itself (owner 2026-12-03: "the UI must be hidden"): everything over the board (HUD,
+        /// boss rail, overlays, controls) fades out with the intro's camera pull and comes back after it.
+        /// </summary>
+        private readonly Dictionary<Transform, CanvasGroup> _introHidden = new Dictionary<Transform, CanvasGroup>();
+
+        private void HideForBossIntro()
+        {
+            if (_holder == null || _world == null) return;
+            float w = _world.Globe ? _world.IntroWeight : 0;
+            if (w <= 0 && _introHidden.Count == 0) return;
+            for (int i = 0; i < _holder.childCount; i++)
+            {
+                var c = _holder.GetChild(i);
+                if (c.name == "BoardView" || _introHidden.ContainsKey(c) || w <= 0) continue;
+                var cg = c.GetComponent<CanvasGroup>();
+                _introHidden[c] = cg != null ? cg : c.gameObject.AddComponent<CanvasGroup>();
+            }
+            foreach (var kv in _introHidden)
+            {
+                if (kv.Value == null) continue;
+                kv.Value.alpha = 1 - w;
+                kv.Value.blocksRaycasts = w < 0.5f;
+            }
+            if (w <= 0) _introHidden.Clear();
+        }
+
         /// <summary>Seconds an idle board waits before it starts a waiting boss / miniboss fight itself.</summary>
         public const float FightStartGrace = 0.6f;
 
@@ -1449,6 +1476,7 @@ namespace RogueStars.Client.Screens
             StepCamera(dt);
             StepPreRoll(dt);
             SyncBoardBook();
+            HideForBossIntro();
             if (_toResult && !Animating && App.Router.Current == this)
             {
                 _toResult = false;
@@ -2131,12 +2159,14 @@ namespace RogueStars.Client.Screens
             RectTransform pane = null;
             Modal("Skills", b =>
             {
-                // Draft / Permanent / Stats (owner 2026-12-03): drafted run skills apart from gear, hero, mount and alien skills
-                Kit.TabChips(b, new[] { "Draft", "Permanent", "Stats" }, 0, i => FillSkillsBook(pane, run, i), 84);
+                // Skills / Stats; inside Skills a small icon switches drafted (book) and permanent (equipment) skills (owner 2026-12-03)
+                Kit.TabChips(b, new[] { "Skills", "Stats" }, 0, i => FillSkillsBook(pane, run, i), 84);
                 pane = Ui.Column(b, 0, 0, null, "BookPane");
                 FillSkillsBook(pane, run, 0);
             });
         }
+
+        private bool _bookPermanent;
 
         private void FillSkillsBook(RectTransform pane, ActiveRun run, int tab)
         {
@@ -2145,7 +2175,20 @@ namespace RogueStars.Client.Screens
             // the modal's title, tabs, Close button and padding take about 560 px; the rest scrolls
             float layer = App.ModalLayer != null ? App.ModalLayer.rect.height : 0;
             float max = Mathf.Max(640, layer - 560);
-            Ui.ScrollingColumn(pane, max, b => { if (tab == 2) SkillsBookStats(b, run); else if (tab == 1) SkillsBookPermanent(b, run); else SkillsBookSkills(b, run); });
+            if (tab == 0)
+            {
+                // the switch: what is listed, as a small icon at the right (a tap shows the other set)
+                var bar = Ui.Row(pane, 96, 0, null, 0, "BookSwitchRow");
+                bar.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleRight;
+                bar.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+                var sw = Ui.Button(bar, "", () => { _bookPermanent = !_bookPermanent; FillSkillsBook(pane, run, 0); }, new Color(0.16f, 0.12f, 0.3f, 0.9f), 96, 96, true, 20);
+                sw.name = "BookSwitch";
+                var ic = Ui.Panel(sw.transform, Color.white, "BookSwitchIcon");
+                ic.sprite = _bookPermanent ? (Kit3Art.Get(Kit3Art.Icons + "equip") ?? Kit3Art.Get(Kit3Art.Icons + "inventory")) : HudArt.Icon("book");
+                ic.preserveAspect = true; ic.raycastTarget = false;
+                Ui.Stretch(ic.rectTransform, 14, 14, 14, 14);
+            }
+            Ui.ScrollingColumn(pane, max - (tab == 0 ? 96 : 0), b => { if (tab == 1) SkillsBookStats(b, run); else if (_bookPermanent) SkillsBookPermanent(b, run); else SkillsBookSkills(b, run); });
             // the frame hugs a short tab (ScrollingColumn caps only the preferred height; its min stays the cap)
             var le = pane.GetChild(pane.childCount - 1).GetComponent<LayoutElement>();
             if (le != null) le.minHeight = le.preferredHeight;

@@ -99,9 +99,28 @@ namespace RogueStars.Client.App
         private static bool IsNewToday(GameState s, ContentDb c, long now, string tabId)
         {
             // the Shop tab itself is always there (its offers need no unlock): NEW on the day a pull section opens
-            if (tabId == ShopTab) return UnlockedToday(s, c, now, Features.PartPulls) || UnlockedToday(s, c, now, Features.AlienPulls) || UnlockedToday(s, c, now, Features.Blueprints);
+            if (tabId == ShopTab) return ShopNewToday(s, c, now);
             string feature = tabId == "worm" ? Features.Parts : tabId == "city" ? Features.AlienSquad : tabId == "aliens" ? Features.Aliens : null;
             return feature != null && UnlockedToday(s, c, now, feature);
+        }
+
+        /// <summary>
+        /// A pull section opened today and the Shop's Portal has not been looked at since (owner 2026-12-03: the Shop's "!" must point
+        /// at a rail entry: the Portal carries it too, and both go once the Portal was opened; ShopScreen marks it).
+        /// </summary>
+        public static bool ShopNewToday(GameState s, ContentDb c, long now)
+        {
+            bool fresh = UnlockedToday(s, c, now, Features.PartPulls) || UnlockedToday(s, c, now, Features.AlienPulls) || UnlockedToday(s, c, now, Features.Blueprints);
+            if (!fresh) return false;
+            int seen = -1;
+            try { seen = UnityEngine.PlayerPrefs.GetInt("shop_portal_seen_day", -1); } catch { }
+            return seen != (int)GameClock.DayIndex(c, now);
+        }
+
+        /// <summary>The Portal was opened today (the "new" marker goes).</summary>
+        public static void ShopPortalSeen(ContentDb c, long now)
+        {
+            try { UnityEngine.PlayerPrefs.SetInt("shop_portal_seen_day", (int)GameClock.DayIndex(c, now)); UnityEngine.PlayerPrefs.Save(); } catch { }
         }
 
         private static bool UnlockedToday(GameState s, ContentDb c, long now, string feature)

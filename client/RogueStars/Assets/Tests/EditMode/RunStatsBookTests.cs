@@ -125,7 +125,7 @@ namespace RogueStars.Client.Tests
             }
             Assert.That(FindNamed(book, "Stat:LifeSteal"), Is.Not.Null);
 
-            FindNamed(book, "Tab:Draft").GetComponent<Button>().onClick.Invoke();
+            FindNamed(book, "Tab:Skills").GetComponent<Button>().onClick.Invoke();
             Assert.That(FindNamed(book, "Skill:" + run.Skills[run.Skills.Count - 1]), Is.Not.Null, "back to the skills");
             Assert.That(FindNamed(book, "StatGroup:Core"), Is.Null);
         }

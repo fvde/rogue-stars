@@ -176,10 +176,14 @@ namespace RogueStars.Client.Screens
         private void LockButton(RectTransform box, PartItem p, bool locked)
         {
             string uid = p.Uid;
-            var b = Ui.Button(box, "", () =>
+            Button b = null;
+            b = Ui.Button(box, "", () =>
             {
                 PartLocks.Set(State.PlayerId, uid, !locked);
-                Run(new PartLock { Uid = uid, Locked = !locked }, _ => { Reopen(uid); Refresh(); });
+                // only the button changes (owner 2026-12-03: the whole panel reloaded); the grid behind updates in place
+                if (b != null) Ui.DestroyGo(b.gameObject);
+                LockButton(box, p, !locked);
+                Run(new PartLock { Uid = uid, Locked = !locked }, _ => Refresh());
             }, locked ? BtnYellow : BtnGrey, 84, 84, true, 36);
             b.name = "PartLock";
             var rt = (RectTransform)b.transform;

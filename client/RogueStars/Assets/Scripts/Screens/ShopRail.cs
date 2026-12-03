@@ -49,6 +49,7 @@ namespace RogueStars.Client.Screens
             switch (section)
             {
                 case Portal:
+                    if (HubLayout.ShopNewToday(s, c, now)) return true; // a pull section opened today
                     foreach (var t in ShopScreen.PullSections(s, c))
                         if (s.Gacha.FreePulls(t) > 0 || AdPullLeft(s, c, t, now)) return true;
                     return false;

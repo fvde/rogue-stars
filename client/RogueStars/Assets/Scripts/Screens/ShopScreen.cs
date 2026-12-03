@@ -97,7 +97,7 @@ namespace RogueStars.Client.Screens
 
         private void BuildContent(RectTransform body)
         {
-            if (_section == ShopRail.Portal) { BuildPortal(body); return; }
+            if (_section == ShopRail.Portal) { HubLayout.ShopPortalSeen(Content, Now); BuildPortal(body); return; }
             // G7: store / offline hints are for developers only
             if (Debug.isDebugBuild) Note(body, !Session.IsOnline ? "Offline mode: purchases complete instantly with dev receipts." : "Store: " + Session.Store.Name + ".").name = "DevHint";
             switch (_section)

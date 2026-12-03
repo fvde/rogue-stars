@@ -409,12 +409,22 @@ namespace RogueStars.Client.Screens
             return list;
         }
 
-        /// <summary>Switches the skill area's tab (tests; the tab chips).</summary>
+        /// <summary>The skill area's switch: a small pill right in the speed row showing what is listed (book: drafted, equipment: permanent).</summary>
+        private void SkillTabToggle(RectTransform d, float rowY)
+        {
+            const float size = 112;
+            var pill = KitV2.HudPill(d, KitV2.DesignWidth - 27 - size, rowY, size, size, "SkillTabToggle", 0.8f).rectTransform;
+            var icon = SkillTab == 0 ? HudArt.Icon("book") : (Kit3Art.Get(Kit3Art.Icons + "equip") ?? Kit3Art.Get(Kit3Art.Icons + "inventory"));
+            KitV2.Icon(pill, icon, 18, 18, size - 36, size - 36, "SkillTabIcon");
+            KitV2.Tap(pill, () => ShowSkillTab(SkillTab == 0 ? 1 : 0));
+        }
+
+        /// <summary>Switches the skill area's tab (tests; the switch).</summary>
         public void ShowSkillTab(int tab)
         {
             SkillTab = tab;
             if (_skillHostD == null) return;
-            foreach (var name in new[] { "SkillStrip", "SkillTabs", "SkillFireLayer" })
+            foreach (var name in new[] { "SkillStrip", "SkillTabToggle", "SkillFireLayer" })
             {
                 var old = name == "SkillFireLayer" ? Root.Find(name) : _skillHostD.Find(name);
                 if (old != null) Ui.DestroyGo(old.gameObject);
@@ -438,10 +448,9 @@ namespace RogueStars.Client.Screens
             float top = dimTop + (rowY - dimTop >= SkillGap + 2 * step ? SkillGap : CompactSkillGap) - 10;
             float bottom = rowY - 24;
             // Draft / Permanent (owner 2026-12-03): drafted run skills apart from the gear, hero, mount and alien ones
-            var tabHost = KitV2.Place(d, "SkillTabs", 240, top - 20, 600, 72);
-            Kit.TabChips(tabHost, new[] { "Draft", "Permanent" }, SkillTab, i => { if (i != SkillTab) ShowSkillTab(i); }, 72);
-            if (tabHost.childCount > 0) Ui.Stretch((RectTransform)tabHost.GetChild(0));
-            top += 66;
+            // Draft / Permanent (owner 2026-12-03): one small icon at the right end of the speed row, no text, a tap switches; the
+            // book = the drafted skills, the equipment glyph = the permanent ones (gear, hero, mount, aliens)
+            SkillTabToggle(d, rowY);
             var grid = KitV2.Place(d, "SkillStrip", 0, top, KitV2.DesignWidth, bottom - top);
             _skillGrid = grid;
             var view = Ui.Rect(grid, "SkillViewport");

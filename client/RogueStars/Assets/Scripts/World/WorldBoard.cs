@@ -522,12 +522,21 @@ namespace RogueStars.Client.World
             // edge is seen at EdgeAngle and the planet fills the screen up to Fill
             GlobeLens();
             var focus = GridOf(_flatCentre);
+            float introW = IntroWeight, roar = IntroRoar;
+            if (introW > 0 && Boss != null)
+            {
+                var bossG = GridOf(_flat.TryGetValue(Boss, out var bfl) ? (Vector2)bfl.Pos : (Vector2)Boss.localPosition);
+                focus = Vector2.Lerp(focus, bossG, IntroFocus * introW);
+            }
             float focusLon = GlobeLon(focus);
             GroundFrame(focus, out var spot, out var sn, out var sx, out var sy);
             var ahead = Quaternion.AngleAxis(GlobeYaw, sn) * (sx + sy).normalized;
             float elev = (90 - GlobeCamera.TopAngle) * Mathf.Deg2Rad, pitch = _globeSolution.Pitch * Mathf.Deg2Rad;
-            float dist = _globeCamDistance * GlobeCloser;
+            float dist = _globeCamDistance * Mathf.Min(GlobeCloser, Mathf.Lerp(1, IntroZoom, introW));
             var camPos = spot + (Mathf.Sin(elev) * sn - Mathf.Cos(elev) * ahead) * dist;
+            if (roar > 0) // the ground shakes as the boss roars
+                camPos += (Mathf.PerlinNoise(Time.time * 23, 0.3f) - 0.5f) * 0.5f * roar * Vector3.Cross(sn, ahead).normalized
+                        + (Mathf.PerlinNoise(0.7f, Time.time * 23) - 0.5f) * 0.4f * roar * sn;
             var fwd = Mathf.Cos(pitch) * ahead - Mathf.Sin(pitch) * sn;
             var up = Mathf.Sin(pitch) * ahead + Mathf.Cos(pitch) * sn;
             Cam.transform.localPosition = camPos;
@@ -605,7 +614,7 @@ namespace RogueStars.Client.World
                 var pn = Vector3.ProjectOnPlane(n, camFwd);
                 float lean = pn.sqrMagnitude > 1e-6f ? Mathf.Clamp(Vector3.SignedAngle(camUp, pn, camFwd), -35, 35) : 0;
                 f.BentRot = Quaternion.LookRotation(camFwd, Quaternion.AngleAxis(lean, camFwd) * camUp) * f.Rot;
-                f.BentScale = front ? f.Scale : Vector3.zero;
+                f.BentScale = front ? f.Scale * (t == Boss ? 1 + 0.35f * roar : 1) : Vector3.zero;
                 t.localPosition = f.BentPos;
                 t.localRotation = f.BentRot;
                 t.localScale = f.BentScale;
@@ -692,7 +701,8 @@ namespace RogueStars.Client.World
             lamp.range = worm ? 5f : 8f;
             // brighter when the scene is dark (night, the boss's dawn): it is what makes them stand out
             float dark = Shader.GetGlobalFloat("_RsNight");
-            lamp.intensity = (worm ? 1.0f : 1.6f) + dark * (worm ? 1.4f : 2.0f) + (worm ? 0 : 0.25f * Mathf.Sin(Time.time * 2.1f));
+            lamp.intensity = (worm ? 1.0f : 1.6f) + dark * (worm ? 1.4f : 2.0f) + (worm ? 0 : 0.25f * Mathf.Sin(Time.time * 2.1f) + 6f * IntroRoar);
+            if (!worm) lamp.range = 8f + 6f * IntroWeight; // the boss lights up its platform through its dawn
             lamp.transform.localPosition = (t == Token ? t.localPosition : pos) + n * height;
         }
         private readonly Dictionary<Transform, MeshRenderer> _chips = new Dictionary<Transform, MeshRenderer>();
@@ -882,6 +892,37 @@ namespace RogueStars.Client.World
         public bool BossIntroDone => _introStart >= 0 && Time.time - _introStart >= IntroLength;
         public bool BossIntroRunning => _introStart >= 0;
 
+        /// <summary>The camera's pull to the boss during its dawn (owner 2026-12-03: "slightly zoom into the boss"): share of the designed distance, and the focus's share of the way to the boss.</summary>
+        public const float IntroZoom = 0.62f, IntroFocus = 0.7f;
+
+        /// <summary>
+        /// 0..1: how far the boss's dawn has taken over the camera: eases in over the sunset, holds, and eases back out over a
+        /// second after the fight would have started (the board comes back behind a won fight on a loop).
+        /// </summary>
+        public float IntroWeight
+        {
+            get
+            {
+                if (_introStart < 0) return 0;
+                float t = Time.time - _introStart;
+                float inK = Mathf.Clamp01(t / IntroSet), outK = Mathf.Clamp01((t - IntroLength - 0.5f) / 1f);
+                float w = Mathf.Min(inK, 1 - outK);
+                return w * w * (3 - 2 * w);
+            }
+        }
+
+        /// <summary>The boss's roar as the blood-red sun rises: a punch in size (1 = normal), 0 outside it.</summary>
+        private float IntroRoar
+        {
+            get
+            {
+                if (_introStart < 0) return 0;
+                float u = (Time.time - _introStart - IntroSet - IntroNight - 0.15f) / 1.1f;
+                if (u <= 0 || u >= 1) return 0;
+                return Mathf.Sin(u * Mathf.PI) * (1 + 0.25f * Mathf.Sin(u * 38)); // swells with a shudder
+            }
+        }
+
         private static Vector3 Sky(float azDeg, float elDeg)
         {
             float az = azDeg * Mathf.Deg2Rad, el = Mathf.Max(elDeg, 2) * Mathf.Deg2Rad; // the light never comes from under the ground
@@ -1024,7 +1065,16 @@ namespace RogueStars.Client.World
             GroundFrame(c, out var pos, out var n, out var ex, out var ey);
             if (_bossPlatform == null)
             {
-                TileView any = null; foreach (var tv in _tiles.Values) if (tv.Art != null) { any = tv; break; }
+                // the plain path's art (the most common one): the first tile is the start tile, whose art has a crystal on it
+                // (owner 2026-12-03: "the boss tile may not get background assets")
+                var counts = new Dictionary<Sprite, int>();
+                TileView any = null; int best = 0;
+                foreach (var tv in _tiles.Values)
+                {
+                    if (tv.Art == null) continue;
+                    counts.TryGetValue(tv.Art, out int k); counts[tv.Art] = ++k;
+                    if (k > best) { best = k; any = tv; }
+                }
                 if (any == null) return;
                 _bossPlatform = new GameObject("BossPlatform") { layer = GroundLayer };
                 _bossPlatform.transform.SetParent(Root.transform, false);
