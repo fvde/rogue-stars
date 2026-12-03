@@ -15,6 +15,8 @@ namespace RogueStars.Client.World
     {
         public CityWorld World;
         private void Update() { if (World != null && !World.Disposed) World.Tick(Mathf.Min(0.1f, Time.unscaledDeltaTime)); }
+        // the planet's mirrors follow everything the diorama and the screen did this frame
+        private void LateUpdate() { if (World != null && !World.Disposed) World.PlanetPass(); }
     }
 
     /// <summary>
@@ -25,7 +27,7 @@ namespace RogueStars.Client.World
     /// texture (<see cref="CityTerrain"/>); buildings, the plaza's fire and saucer, features, lamps, walkers and FX are pooled
     /// sprites within <see cref="SpriteBudget"/>. Walkers and FX stop while the screen is hidden (its root goes inactive).
     /// </summary>
-    public sealed class CityWorld
+    public sealed partial class CityWorld
     {
         public const int Layer = 29;
         /// <summary>Zoom stops (view width in world units): overview and edit (one step in); pinches stay within Min..Max. Owner 2026-11-29: the overview was too far away (was 12.5 / 9 / 6 / 24).</summary>
@@ -152,6 +154,7 @@ namespace RogueStars.Client.World
             Sim.Delivered += OnDelivered;
             Sim.Social += OnSocial;
             Sim.PairDistance = 0.5f;
+            BuildPlanet();
         }
 
         private SpriteRenderer CamChild(string name, int order, Sprite sprite)
@@ -206,6 +209,7 @@ namespace RogueStars.Client.World
 
         private void ApplyWidth()
         {
+            if (PlanetOn) { PlaceCamera(); return; }
             Cam.orthographicSize = Width / Cam.aspect / 2;
             float vh = ViewHeight;
             foreach (var sr in new[] { _vignette, _night })
@@ -216,12 +220,13 @@ namespace RogueStars.Client.World
             }
         }
 
-        public float ViewHeight => Cam.orthographicSize * 2;
-        public Vector2 CameraCentre => Cam.transform.localPosition;
+        public float ViewHeight => PlanetOn ? Width / Mathf.Max(0.1f, Cam.aspect) : Cam.orthographicSize * 2;
+        public Vector2 CameraCentre => PlanetOn ? _viewCentre : (Vector2)Cam.transform.localPosition;
 
         public void SetView(Vector2 centre, float width)
         {
-            Cam.transform.localPosition = new Vector3(centre.x, centre.y, -50);
+            if (PlanetOn) _viewCentre = centre;
+            else Cam.transform.localPosition = new Vector3(centre.x, centre.y, -50);
             width = Mathf.Clamp(width, MinWidth, MaxWidth);
             if (Mathf.Abs(width - Width) < 1e-5f) return;
             Width = width;
@@ -239,6 +244,7 @@ namespace RogueStars.Client.World
         /// <summary>A world point in an overlay of <paramref name="size"/> anchored like the view (top-left origin, y down).</summary>
         public Vector2 ToOverlay(Vector2 local, Vector2 size)
         {
+            if (PlanetOn) return PlanetToOverlay(local, size);
             var c = CameraCentre;
             float hw = Width / 2, hh = ViewHeight / 2;
             float vx = (local.x - c.x + hw) / Width, vy = (local.y - c.y + hh) / ViewHeight;
@@ -248,6 +254,7 @@ namespace RogueStars.Client.World
         /// <summary>The world point under an overlay point (the <see cref="ToOverlay"/> convention: top-left origin, y negative downward).</summary>
         public Vector2 FromOverlay(Vector2 px, Vector2 size)
         {
+            if (PlanetOn) return PlanetFromOverlay(px, size);
             var c = CameraCentre;
             float vx = px.x / Mathf.Max(1, size.x), vy = 1 + px.y / Mathf.Max(1, size.y);
             return new Vector2(c.x - Width / 2 + vx * Width, c.y - ViewHeight / 2 + vy * ViewHeight);
@@ -317,10 +324,12 @@ namespace RogueStars.Client.World
             TerrainBakes++;
             var kinds = Kinds(s, c, g);
             var shadows = new List<RectInt>();
-            foreach (var it in g.Items) shadows.Add(new RectInt(it.X, it.Y, it.W, it.H));
+            if (!PlanetOn) foreach (var it in g.Items) shadows.Add(new RectInt(it.X, it.Y, it.W, it.H)); // the planet throws real shadows
             var bounds = CityTerrain.Bounds(kinds, g.W, g.H, Pos);
             LandBounds = Rect.MinMaxRect(bounds.xMin + 1.5f, bounds.yMin + 1f, bounds.xMax - 1.5f, bounds.yMax - 1f);
+            CityTerrain.Walls = !PlanetOn;
             var cv = CityTerrain.Paint(kinds, g.W, g.H, Pos, shadows, bounds);
+            CityTerrain.Walls = true;
             _terrainTex = cv.ToTexture("CityTerrain", _terrainTex);
             _terrain.sprite = Sprite.Create(_terrainTex, new Rect(0, 0, cv.W, cv.H), Vector2.zero, CityTerrain.Ppu, 0, SpriteMeshType.FullRect);
             _terrain.transform.localPosition = bounds.min;
@@ -328,6 +337,7 @@ namespace RogueStars.Client.World
             _gridTex = gv.ToTexture("CityGrid", _gridTex);
             _grid.sprite = Sprite.Create(_gridTex, new Rect(0, 0, gv.W, gv.H), Vector2.zero, CityTerrain.GridPpu, 0, SpriteMeshType.FullRect);
             _grid.transform.localPosition = bounds.min;
+            LayPlanetMaps(new Rect(bounds.min, _terrain.sprite.bounds.size));
         }
 
         private void SyncPlaza(ContentDb c)
@@ -844,6 +854,7 @@ namespace RogueStars.Client.World
 
         public void SetTime(long nowMs)
         {
+            _lastNow = nowMs;
             float d = CityDayNight.Darkness(nowMs);
             bool flip = (d > 0.5f) != (Darkness > 0.5f);
             Darkness = d;
@@ -1385,6 +1396,7 @@ namespace RogueStars.Client.World
             if (_terrainTex != null) UnityEngine.Object.DestroyImmediate(_terrainTex);
             if (_gridTex != null) UnityEngine.Object.DestroyImmediate(_gridTex);
             if (_outlineMat != null) UnityEngine.Object.DestroyImmediate(_outlineMat);
+            DisposePlanet();
             if (Root != null) Destroy(Root);
         }
     }

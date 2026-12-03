@@ -539,8 +539,64 @@ def biome_3d_cat(biome_id):
               "cartoon style and outline of samples/. Every asset has its own canvas size in manifest.json.")
 
 
+def req_city_3d():
+    """The City as a 3D planet (owner 2026-12-03): a flat, raw planet like the cutscenes; kept simple, the buildings carry the look."""
+    T, D, P, F = "ground texture", "decal", "standing prop", "particle texture"
+    tex = "seamless TILEABLE square texture seen straight from above (orthographic), soft even light, no baked shadows, no objects"
+    dec = "seen straight from above, transparent edges that fade into the ground (it is laid onto the planet surface)"
+    prop = "standing 2D cut-out, transparent background, seen in a three-quarter view from about 30° above, base at the bottom centre"
+    fxs = "soft particle sprite, transparent background, centred, mostly light / greyscale so the game can tint it"
+    out = [
+        ("tex_ground", "Raw planet ground", T, [1024, 1024], "the raw ground of the home planet as in the cutscenes (references/): dusty ochre-violet soil with small pebbles, flat and calm. " + tex),
+        ("tex_ground2", "Ground variation", T, [1024, 1024], "the same raw ground with darker patches, fine cracks and scattered small stones, to break up the repeat. " + tex),
+        ("tex_land", "Settled land", T, [1024, 1024], "the city's built-up land: packed, levelled earth with faint tyre and footprint marks, a little lighter and tidier than the raw ground (buildings stand on it). " + tex),
+        ("tex_street", "Street", T, [1024, 1024], "the city's streets and paths: worn flagstones / packed gravel the aliens walk on, readable against the settled land. " + tex),
+        ("tex_wild", "Unopened land", T, [1024, 1024], "the land around the city not yet opened for building: rough rubble, boulders half buried, darker and wilder (it reads as \"not yours yet\"). " + tex),
+        ("tex_cliff", "Rock wall", T, [1024, 1024], "a low rock wall / crater rim of the raw planet, for slopes. " + tex),
+        ("decal_crater", "Crater", D, [1024, 1024], "a shallow round impact crater with a raised rim. " + dec),
+        ("decal_scorch", "Scorch", D, [1024, 1024], "a scorched burn mark on the ground (the crash). " + dec),
+    ]
+    for k in range(1, 5):
+        out.append(("prop_rock_%d" % k, "Rock %d" % k, P, [512, 512], "a raw planet rock or boulder (variant %d, each clearly different), the same ochre-violet stone. " % k + prop))
+    for k in range(1, 3):
+        out.append(("prop_spire_%d" % k, "Rock spire %d" % k, P, [1024, 1024], "a tall thin rock spire on the planet's edge (variant %d). " % k + prop))
+    for k in range(1, 3):
+        out.append(("prop_crystal_%d" % k, "Glow crystal %d" % k, P, [512, 512], "a small cluster of softly glowing cyan crystals growing from the ground (variant %d): a light source at night. " % k + prop))
+    out += [("fx_dust", "Dust puff", F, [256, 256], "a soft round puff of dust. " + fxs),
+            ("fx_glow", "Soft glow", F, [256, 256], "a soft ROUND glow, brightest in the middle, fading evenly to fully transparent at the edges; a disc, NOT a star or sparkle. " + fxs),
+            ("sky_city", "Sky", "sky", [1080, 2400], "the sky above the home planet: deep violet with a soft nebula and stars, a moon; portrait, the lower half fading darker (the planet covers it)."),
+            ("concept_city_planet", "Concept: the 3D City", "concept", [1080, 2400],
+             "the TARGET LOOK, portrait 1080×2400, no UI: the camera looks down at about 45° at the City on the gently curved, flat raw planet: "
+             "the plaza with the crashed saucer and campfire in the middle, buildings (samples/) standing on the settled land, streets between "
+             "them, aliens walking, the rough unopened land around, rocks and a spire at the edge, the sky above the horizon at the top fifth. "
+             "Real lighting: a warm sun with long soft shadows; windows and crystals glow. Lower third darker (the game's UI covers it).")]
+    return [{"id": i, "name": n, "kind": k, "size": sz, "visual": v} for i, n, k, sz, v in out]
+
+
+def city_3d_samples():
+    art = os.path.join(REPO, "client/RogueStars/Assets/Art/Resources/Art")
+    files = ["City/Buildings/bp_city_plaza.png", "City/Buildings/bp_laboratory.png", "City/Buildings/bp_biomass_farm.png", "City/Buildings/bp_forge.png",
+             "City/Buildings/bp_grain_farm.png", "City/Buildings/bp_command_spire.png", "Story/Crash/pod_relaxed.png", "Lava3D/boulder_05.png",
+             "Lava3D/decal_lava_pool.png", "Aliens/alien_blorp.png"]
+    return [os.path.join(art, f) for f in files if os.path.exists(os.path.join(art, f))]
+
+
+def city_3d_refs():
+    art = os.path.join(REPO, "client/RogueStars/Assets/Art/Resources/Art")
+    refs = [os.path.join(art, "Story/Crash/ground.png"), os.path.join(art, "Story/City/valley.png"), os.path.join(ROOT, "refs/lava_3d_approved.png")]
+    return [r for r in refs if os.path.exists(r)]
+
+
 # ---------------------------------------------------------------- categories
 CATS = {
+    "city_3d_planet": dict(title="The City as a 3D planet (ground and a few props)", samples=city_3d_samples, max_samples=12, req=req_city_3d,
+        size=[1024, 1024], anchor="per asset (see kind)", refs=city_3d_refs, rework=False,
+        notes="The City becomes a 3D planet like the run levels (references/style/lava_3d_approved.png shows a run level in the game): the camera "
+              "looks down at about 45° at a gently curved planet, real moving sun, real shadows. It is a FLAT, RAW planet like the cutscene grounds "
+              "(references/style/ground.png, valley.png), calm and simple: most of the look comes from the buildings (samples/), which stand on it "
+              "as 2D cut-outs. Ground textures are seamless, straight from above, fully OPAQUE; decals lie flat and fade at their edges; props "
+              "stand upright, three-quarter view, base at the bottom centre. Particles are soft sprites the game tints; the glow is a ROUND disc. "
+              "Match the cartoon style and outline of samples/. Every asset has its own canvas size in manifest.json."),
     **{"%s_3d_level" % b: biome_3d_cat(b) for b in ("toxic_swamp", "shipwreck", "gas_giant", "cloud_islands")},
     "lava_3d_level": dict(title="3D run level: Lava Fields (all assets)", samples=lava_samples, max_samples=20, req=req_lava_3d, size=[1024, 1024], anchor="per asset (see kind)",
         refs=lambda: [os.path.join(ROOT, "refs/current_3d_board_lava.png")] if os.path.exists(os.path.join(ROOT, "refs/current_3d_board_lava.png")) else [],

@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using RogueStars.Client.App;
 using RogueStars.Client.Screens;
+using RogueStars.Client.UiKit;
 using RogueStars.Client.World;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
@@ -73,7 +74,7 @@ namespace RogueStars.Client.Tests
             // one entry for the camp: the tab "Camp" with the saucer art
             var tab = Btn(hub.Root, "Tab:city");
             Assert.That(tab, Is.Not.Null, "the camp tab shows from level 6");
-            Assert.That(tab.GetComponentsInChildren<Image>(true).First(i => i.name == "Icon").sprite, Is.SameAs(CityArt.Saucer()), "the crashed saucer");
+            Assert.That(tab.GetComponentsInChildren<Image>(true).First(i => i.name == "Icon").sprite, Is.SameAs(ArtCatalog.SliceMarker("rest")), "a campsite (the campfire marker), not the crashed saucer");
             Assert.That(HubLayout.Tabs(S, C).First(e => e.Id == "city").Icon, Is.EqualTo(HubLayout.CampIcon));
         }
 

@@ -483,6 +483,9 @@ namespace RogueStars.Client.World
         /// Paints the land. <paramref name="kinds"/>: per cell; <paramref name="shadows"/>: footprints (x, y, w, h) that cast a soft
         /// shadow. Cells are painted back to front, so a front cell's top covers the cliff of the one behind it.
         /// </summary>
+        /// <summary>The iso cliff walls under open edges (false on the 3D planet: the map lies flat, the walls would show as bands).</summary>
+        public static bool Walls = true;
+
         public static CityCanvas Paint(CellKind[] kinds, int w, int h, Func<float, float, Vector2> pos, IList<RectInt> shadows, Rect bounds)
         {
             var cv = new CityCanvas(bounds, Ppu);
@@ -498,8 +501,8 @@ namespace RogueStars.Client.World
                     var c = Corners(pos, x, y);
                     bool rubble = k == CellKind.Rubble || k == CellKind.RubbleOpen;
                     // cliff walls under the open front edges: x+1 → the lower-right face, y+1 → the lower-left face
-                    if (!Solid(x + 1, y)) Wall(cv, c[1], c[2], WallRightTop, WallRightLow, rubble ? RubbleLip : GrassLip);
-                    if (!Solid(x, y + 1)) Wall(cv, c[2], c[3], WallLeftTop, WallLeftLow, rubble ? RubbleLip : GrassLip);
+                    if (Walls && !Solid(x + 1, y)) Wall(cv, c[1], c[2], WallRightTop, WallRightLow, rubble ? RubbleLip : GrassLip);
+                    if (Walls && !Solid(x, y + 1)) Wall(cv, c[2], c[3], WallLeftTop, WallLeftLow, rubble ? RubbleLip : GrassLip);
                     bool alt = ((x + y) & 1) == 0;
                     switch (k)
                     {

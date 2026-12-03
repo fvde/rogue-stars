@@ -21,7 +21,7 @@ namespace RogueStars.Client.App
             public string Glyph;
             /// <summary>ScreenCatalog id opened by the entry (null = none, e.g. the Planet tab itself).</summary>
             public string ScreenId;
-            /// <summary>Hub icon id (<c>tab_&lt;id&gt;</c> by default; the camp tab shows the crashed saucer, "camp").</summary>
+            /// <summary>Hub icon id (<c>tab_&lt;id&gt;</c> by default; the camp tab shows a campsite, "camp").</summary>
             public string Icon;
             /// <summary>A nav tab whose feature is not unlocked yet (shown locked in its place).</summary>
             public bool Locked;
@@ -31,7 +31,7 @@ namespace RogueStars.Client.App
         }
 
         public const string PlanetTab = "planet";
-        /// <summary>The camp tab's icon id: the crashed saucer (art from <c>CityArt.Saucer</c>).</summary>
+        /// <summary>The camp tab's icon id: a campsite (the run's campfire marker: a pot over the fire; owner 2026-12-03, was the crashed saucer).</summary>
         public const string CampIcon = "camp";
         /// <summary>The Shop tab (pulls and offers in one screen, owner 2026-11-27) and its icon (the hub's shop stall).</summary>
         public const string ShopTab = "shop";
@@ -72,10 +72,10 @@ namespace RogueStars.Client.App
             return level > 0 ? label + " unlocks at level " + level : label + " unlocks later";
         }
 
-        /// <summary>The nav icon of a tab: the kit's <c>icon_&lt;id&gt;</c> when present, else the hub icon (the camp: the crashed saucer).</summary>
+        /// <summary>The nav icon of a tab: the kit's <c>icon_&lt;id&gt;</c> when present, else the hub icon (the camp: a campsite).</summary>
         public static UnityEngine.Sprite TabIcon(Entry e)
         {
-            if (e.Icon == CampIcon) return World.CityArt.Saucer();
+            if (e.Icon == CampIcon) return UiKit.ArtCatalog.SliceMarker("rest") ?? World.CityArt.Saucer();
             string kit = e.Id == ShopTab ? "icon_shop" : e.Id == PlanetTab ? "icon_planet" : e.Id == "city" ? "icon_city" : null;
             if (e.Id == "aliens") return UiKit.KitArt.Get("icon_aliens") ?? UiKit.ArtCatalog.Alien("alien_blorp") ?? World.ScreenArt.HubIcon(e.Icon); // no kit icon yet: an alien
             return (kit != null ? UiKit.KitArt.Get(kit) : null) ?? World.ScreenArt.HubIcon(e.Icon);
