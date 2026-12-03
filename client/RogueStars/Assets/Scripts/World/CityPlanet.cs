@@ -7,32 +7,29 @@ using UnityEngine.Rendering;
 namespace RogueStars.Client.World
 {
     /// <summary>
-    /// The City as a 3D planet (owner 2026-12-03: "convert it into a planet like the other levels ... proper lighting, 3d
-    /// everything ... a way more flat raw planet like in the cutscenes"). The flat iso diorama stays the source of truth — its
-    /// sync, walkers, marks, ghosts, FX and every screen call are unchanged — but it is no longer drawn: each frame
-    /// (<see cref="PlanetPass"/>) its sprites are mirrored onto a gently curved planet, lit by a moving sun, throwing real
-    /// shadows, under a perspective camera.
-    /// <para>The iso is an orthographic look at a ground plane with depth squashed by 2 (<see cref="CityIso"/>: StepY = StepX / 2),
-    /// so a flat point (x, y) is the ground point (x, 2y) of that plane (<see cref="PlaneOf"/>); the plane is bent onto the planet
-    /// (<see cref="Ground"/>). Standing sprites stand upright facing the camera with their bottom edge on the ground point under
-    /// it; the camera looks down at <see cref="ViewElevation"/>°, about the angle the 2 : 1 art is drawn for, so the art reads as
-    /// before. Flat things (the land map, the build grid, edit marks) lie on the ground.</para>
+    /// The City is built natively on a 3D planet (owner 2026-12-03: "build the city natively on the 3d planet ... the city may
+    /// visually only exist in 3d; the core logic remains untouched"). Its map coordinates (<see cref="CityWorld.Pos"/>, the
+    /// rules' grid through the City's 2 : 1 iso) stay the city's logic space; every visual is made on the planet where it
+    /// belongs: a map point (x, y) is the ground point (x, 2y) of the city's plane (<see cref="PlaneOf"/>: the iso is an
+    /// orthographic look at that plane with depth squashed by 2), bent onto a gently curved raw planet (<see cref="Ground"/>).
+    /// <para>Standing things (buildings, aliens, lamps, features, the plaza, FX) stand upright with their bottom edge on their
+    /// ground point (<see cref="Place"/>), turned to the camera's view there, lit by the sun (<see cref="Lit"/>), throwing real
+    /// shadows (<see cref="Caster"/>); flat things (edit marks) lie on the ground (<see cref="PlaceFlat"/>); the land map and the
+    /// build grid are curved meshes. The camera looks down at <see cref="ViewElevation"/>°, about the angle the 2 : 1 art is
+    /// drawn for. Per frame only the light moves (<see cref="PlanetPass"/>: the sun, the shadows turned to it).</para>
     /// </summary>
     public sealed partial class CityWorld
     {
-        /// <summary>The City on its planet (false: the flat diorama, kept for comparison).</summary>
-        public static bool Planet = System.Environment.GetEnvironmentVariable("CITY_FLAT") == null;
-        public const int PlanetLayer = 26;
         /// <summary>The planet's radius (world units; the city spans about 34 across): a flat, calm curve.</summary>
         public const float PlanetRadius = 45f;
         /// <summary>The camera's angle over the ground (degrees) and its vertical lens.</summary>
         public const float ViewElevation = 32f, PlanetFov = 30f;
         public static readonly Color SpaceColour = new Color32(0x1A, 0x14, 0x30, 255);
 
-        private sealed class Mirror
+        private sealed class ShadowCaster
         {
-            public SpriteRenderer Sr, Card;
-            public Transform T, ShadowAt;
+            public SpriteRenderer Src, Card;
+            public Transform Holder, At;
         }
 
         private GameObject _planetRoot, _sphere;
@@ -44,28 +41,23 @@ namespace RogueStars.Client.World
         private Vector2 _viewCentre;
         private long _lastNow;
         private Vector3 _sunLocal = new Vector3(0.3f, 0.8f, -0.4f);
-        private readonly Dictionary<SpriteRenderer, Mirror> _mirrors = new Dictionary<SpriteRenderer, Mirror>();
-        private readonly List<SpriteRenderer> _sources = new List<SpriteRenderer>();
-        private readonly HashSet<SpriteRenderer> _seen = new HashSet<SpriteRenderer>();
-        private readonly List<SpriteRenderer> _gone = new List<SpriteRenderer>();
+        private readonly List<ShadowCaster> _casters = new List<ShadowCaster>();
         private MaterialPropertyBlock _mpb;
-
-        private bool PlanetOn => Planet && _planetRoot != null;
 
         // ---- the planet's geometry ---------------------------------------------------------------------------------------
 
-        /// <summary>A flat (iso, board-local) point on the city's ground plane: (x, 2y), the plaza's centre at (0, 0).</summary>
+        /// <summary>A map point on the city's ground plane: (x, 2y), the plaza's centre at (0, 0).</summary>
         public Vector2 PlaneOf(Vector2 flat) => new Vector2(flat.x - _planeOrigin.x, 2 * (flat.y - _planeOrigin.y));
 
-        /// <summary>The flat point of a ground-plane point (inverse of <see cref="PlaneOf"/>).</summary>
+        /// <summary>The map point of a ground-plane point (inverse of <see cref="PlaneOf"/>).</summary>
         public Vector2 FlatOfPlane(Vector2 uv) => new Vector2(uv.x + _planeOrigin.x, uv.y / 2 + _planeOrigin.y);
 
         private static readonly Vector3 Centre = new Vector3(0, -PlanetRadius, 0);
 
         /// <summary>
-        /// The planet's surface at ground-plane point <paramref name="uv"/> (Root-local; the plaza at the top of the planet):
-        /// its position (<paramref name="lift"/> above the ground), normal and the plane's east (+u) and north (+v, away from the
-        /// camera) directions there.
+        /// The planet's surface at ground-plane point <paramref name="uv"/> (Root-local; the plaza on top of the planet): its
+        /// position (<paramref name="lift"/> above the ground), normal and the plane's east (+u) and north (+v, away from the
+        /// camera) there.
         /// </summary>
         public static void Ground(Vector2 uv, float lift, out Vector3 pos, out Vector3 n, out Vector3 east, out Vector3 north)
         {
@@ -85,21 +77,102 @@ namespace RogueStars.Client.World
             return new Vector2(lon * PlanetRadius, lat * PlanetRadius);
         }
 
+        /// <summary>The planet's surface (Root-local) under a map point, <paramref name="lift"/> above it.</summary>
+        public Vector3 OnGround(Vector2 flat, float lift = 0)
+        {
+            Ground(PlaneOf(flat), lift, out var p, out _, out _, out _);
+            return p;
+        }
+
+        /// <summary>The camera's view direction over a ground point (its elevation, looking away from the viewer).</summary>
+        private static Vector3 ViewAt(Vector3 n, Vector3 north)
+        {
+            float el = ViewElevation * Mathf.Deg2Rad;
+            return (north * Mathf.Cos(el) - n * Mathf.Sin(el)).normalized;
+        }
+
+        // ---- placing things ------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// Stands <paramref name="t"/> on the planet at map point <paramref name="flat"/>: upright on the ground's normal, turned
+        /// to the camera's view there, the bottom edge of <paramref name="main"/> (its sprite, scaled, in t's own space; null: t's
+        /// origin) on the ground point under it, <paramref name="lift"/> above the ground. Children keep their offsets (up = up).
+        /// </summary>
+        public void Place(Transform t, Vector2 flat, SpriteRenderer main, float lift = 0)
+        {
+            var a = BottomOf(t, main);
+            Ground(PlaneOf(flat + a), 0, out var pos, out var n, out _, out var north);
+            var dir = ViewAt(n, north);
+            var rot = Quaternion.LookRotation(dir, Vector3.ProjectOnPlane(n, dir).normalized);
+            t.localRotation = rot;
+            t.localPosition = pos + rot * new Vector3(-a.x, lift - a.y, 0);
+        }
+
+        /// <summary>The bottom edge's middle of a holder's main sprite, in the holder's parent units (scale applied).</summary>
+        private static Vector2 BottomOf(Transform t, SpriteRenderer main)
+        {
+            if (main == null || main.sprite == null) return Vector2.zero;
+            var b = main.sprite.bounds;
+            float cx = main.flipX ? -b.center.x : b.center.x;
+            if (main.transform == t) return new Vector2(cx * t.localScale.x, b.min.y * t.localScale.y);
+            var lt = main.transform;
+            var local = (Vector2)lt.localPosition + new Vector2(cx * lt.localScale.x, b.min.y * lt.localScale.y);
+            return Vector2.Scale(local, t.localScale);
+        }
+
+        /// <summary>Lays <paramref name="t"/> flat on the ground at a map point (its sprite's x across, y away from the camera).</summary>
+        public void PlaceFlat(Transform t, Vector2 flat, float lift)
+        {
+            Ground(PlaneOf(flat), lift, out var p, out var n, out _, out var north);
+            t.localPosition = p;
+            t.localRotation = Quaternion.LookRotation(-n, north);
+        }
+
+        /// <summary>A sprite lit by the City's sun and moon (glows and FX stay as they are: their own light).</summary>
+        private void Lit(SpriteRenderer sr)
+        {
+            if (sr == null || _litSprite == null) return;
+            sr.sharedMaterial = _litSprite;
+            sr.shadowCastingMode = ShadowCastingMode.Off;
+            sr.receiveShadows = false;
+        }
+
+        /// <summary>A lit sprite that shines itself (the lamps, the fire): never darker than its art.</summary>
+        private void SelfLight(SpriteRenderer sr)
+        {
+            if (sr == null) return;
+            sr.GetPropertyBlock(_mpb);
+            _mpb.SetFloat("_SelfLight", 1);
+            sr.SetPropertyBlock(_mpb);
+        }
+
+        /// <summary>
+        /// A real shadow for a standing sprite: its silhouette on an invisible card standing on the holder's ground point, turned
+        /// to the sun every frame (<see cref="PlanetPass"/>).
+        /// </summary>
+        private void Caster(SpriteRenderer src, Transform holder)
+        {
+            if (src == null || holder == null) return;
+            var at = new GameObject("Shadow:" + holder.name) { layer = Layer };
+            at.transform.SetParent(_planetRoot.transform, false);
+            var card = PlanetSceneView.ShadowCard(at.transform, src.sprite, Layer);
+            _casters.Add(new ShadowCaster { Src = src, Card = card, Holder = holder, At = at.transform });
+        }
+
         // ---- building the planet -------------------------------------------------------------------------------------------
 
         private void BuildPlanet()
         {
-            if (!Planet || _planetRoot != null) return;
             _planeOrigin = FootprintCentre(_c.CityTuning.PlazaX, _c.CityTuning.PlazaY, _c.CityTuning.PlazaSize, _c.CityTuning.PlazaSize);
             _viewCentre = _planeOrigin;
-            _planetRoot = new GameObject("Planet") { layer = PlanetLayer };
+            _planetRoot = new GameObject("Planet") { layer = Layer };
             _planetRoot.transform.SetParent(Root.transform, false);
             _mpb = new MaterialPropertyBlock();
 
             // the raw planet: a big sphere under the city (its art package's ground, else a generated stand-in)
             _sphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             _sphere.name = "RawPlanet";
-            _sphere.layer = PlanetLayer;
+            _sphere.layer = Layer;
             var col = _sphere.GetComponent<Collider>(); if (col != null) Gone(col);
             _sphere.transform.SetParent(_planetRoot.transform, false);
             _sphere.transform.localPosition = Centre;
@@ -114,22 +187,21 @@ namespace RogueStars.Client.World
             mr.shadowCastingMode = ShadowCastingMode.Off;
             mr.receiveShadows = true;
 
-            // the city's land map (land, streets, plaza, rubble; baked like before) and the build grid on curved meshes
+            // the city's land map (land, streets, plaza, rubble) and the build grid: curved meshes on the planet
             _landMat = new Material(shader) { name = "city_land" };
             _landMat.SetFloat("_Cutoff", 0.5f);
             _land = MeshChild("Land", _landMat);
-            _gridMat = new Material(shader) { name = "city_grid", color = new Color(1f, 1f, 1f, 1f) };
+            _gridMat = new Material(shader) { name = "city_grid", color = Color.white };
             _gridMat.SetFloat("_Cutoff", 0.25f);
             _gridMesh = MeshChild("BuildGrid", _gridMat);
-            _gridMesh.shadowCastingMode = ShadowCastingMode.Off;
             _gridMesh.gameObject.SetActive(false);
 
             // the sun (the city's own day and night: CityDayNight)
-            var sunGo = new GameObject("Sun") { layer = PlanetLayer };
+            var sunGo = new GameObject("Sun") { layer = Layer };
             sunGo.transform.SetParent(_planetRoot.transform, false);
             _sun = sunGo.AddComponent<Light>();
             _sun.type = LightType.Directional;
-            _sun.cullingMask = 1 << PlanetLayer;
+            _sun.cullingMask = 1 << Layer;
             _sun.shadows = LightShadows.Soft;
             _sun.shadowStrength = 0.8f;
             _sun.shadowBias = 0.05f; _sun.shadowNormalBias = 0.3f;
@@ -137,12 +209,10 @@ namespace RogueStars.Client.World
             var sh = Resources.Load<Shader>("Planet/BoardSprite");
             if (sh != null) _litSprite = new Material(sh) { name = "city_sprite_lit" };
 
-            // the camera: a perspective lens over the planet; the flat diorama (Layer) is not drawn any more
             Cam.orthographic = false;
             Cam.fieldOfView = PlanetFov;
             Cam.nearClipPlane = 0.3f;
             Cam.farClipPlane = 400;
-            Cam.cullingMask = 1 << PlanetLayer;
             Cam.backgroundColor = SpaceColour;
             Cam.clearFlags = CameraClearFlags.SolidColor;
             WorldBoard.RealLightQuality(true);
@@ -151,7 +221,7 @@ namespace RogueStars.Client.World
 
         private MeshRenderer MeshChild(string name, Material mat)
         {
-            var go = new GameObject(name) { layer = PlanetLayer };
+            var go = new GameObject(name) { layer = Layer };
             go.transform.SetParent(_planetRoot.transform, false);
             go.AddComponent<MeshFilter>().sharedMesh = new Mesh { name = name };
             var mr = go.AddComponent<MeshRenderer>();
@@ -172,7 +242,6 @@ namespace RogueStars.Client.World
                 for (int x = 0; x < S; x++)
                 {
                     float u = x / (float)S * Mathf.PI * 2, v = y / (float)S * Mathf.PI * 2;
-                    // tileable blotches (sums of whole waves), and a hashed speck
                     float k = 0.5f + 0.25f * Mathf.Sin(u * 2 + Mathf.Sin(v * 3)) * Mathf.Cos(v * 2) + 0.15f * Mathf.Sin(u * 5 + v * 3);
                     uint h = (uint)(x * 73856093 ^ y * 19349663); h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
                     float speck = (h & 255) < 10 ? -0.1f : (h & 255) > 248 ? 0.07f : 0;
@@ -184,15 +253,13 @@ namespace RogueStars.Client.World
             return tex;
         }
 
-        /// <summary>The land map and the build grid laid on the planet: a curved patch over the baked textures' rect.</summary>
-        private void LayPlanetMaps(Rect flatRect)
+        /// <summary>The land map and the build grid laid on the planet: curved patches over their textures' map rects.</summary>
+        private void LayPlanetMaps(Rect land, Rect grid)
         {
-            if (!PlanetOn) return;
             _landMat.mainTexture = _terrainTex;
             _gridMat.mainTexture = _gridTex;
-            Patch(_land.GetComponent<MeshFilter>().sharedMesh, flatRect, 0.02f);
-            var gridRect = _grid.sprite != null ? new Rect(flatRect.min, _grid.sprite.bounds.size) : flatRect;
-            Patch(_gridMesh.GetComponent<MeshFilter>().sharedMesh, gridRect, 0.05f);
+            Patch(_land.GetComponent<MeshFilter>().sharedMesh, land, 0.02f);
+            Patch(_gridMesh.GetComponent<MeshFilter>().sharedMesh, grid, 0.05f);
         }
 
         private void Patch(Mesh mesh, Rect flat, float lift)
@@ -226,31 +293,25 @@ namespace RogueStars.Client.World
 
         // ---- camera ---------------------------------------------------------------------------------------------------------
 
-        private Vector3 _camFwd = Vector3.forward, _camUp = Vector3.up;
-
         /// <summary>
         /// The camera over the view's centre: <see cref="ViewElevation"/>° above the ground, looking away from the viewer (+v),
         /// as far back as the view's <see cref="Width"/> asks (the width shown at the centre).
         /// </summary>
         private void PlaceCamera()
         {
-            if (!PlanetOn) return;
+            if (_planetRoot == null) return;
             Ground(PlaneOf(_viewCentre), 0, out var focus, out var n, out _, out var north);
-            float el = ViewElevation * Mathf.Deg2Rad;
-            var dir = (north * Mathf.Cos(el) - n * Mathf.Sin(el)).normalized;
+            var dir = ViewAt(n, north);
             float hfov = 2 * Mathf.Atan(Mathf.Tan(PlanetFov * Mathf.Deg2Rad / 2) * Mathf.Max(0.1f, Cam.aspect));
             float dist = Width / 2 / Mathf.Tan(hfov / 2);
             Cam.fieldOfView = PlanetFov;
             Cam.transform.localPosition = focus - dir * dist;
             Cam.transform.localRotation = Quaternion.LookRotation(dir, Vector3.ProjectOnPlane(n, dir).normalized);
-            _camFwd = dir;
-            _camUp = Cam.transform.localRotation * Vector3.up;
         }
 
         private Vector2 PlanetToOverlay(Vector2 local, Vector2 size)
         {
-            Ground(PlaneOf(local), 0, out var p, out _, out _, out _);
-            var vp = Cam.WorldToViewportPoint(Root.transform.TransformPoint(p));
+            var vp = Cam.WorldToViewportPoint(Root.transform.TransformPoint(OnGround(local)));
             return new Vector2(vp.x * size.x, -(1 - vp.y) * size.y);
         }
 
@@ -271,8 +332,9 @@ namespace RogueStars.Client.World
         // ---- light ----------------------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// The sun over the city by its own clock (CityDayNight: 12 minutes of day, dusk, 5 of night, dawn): it rises in the east,
-        /// arcs over and sets in the west; at night the moon lights the city coolly and the lamps and windows glow.
+        /// The sun over the city by its own clock (CityDayNight: 12 minutes of day, dusk, 5 of night, dawn): a readable sun 35° to
+        /// 60° up, arcing over the back of the city from the back-left to the back-right, so the shadows fall towards the viewer
+        /// where they show; the moon stands back-right at 40° and the lamps and windows glow.
         /// </summary>
         private void PlanetLight()
         {
@@ -281,8 +343,6 @@ namespace RogueStars.Client.World
             float day = CityDayNight.DayMs + CityDayNight.DuskMs;
             float u = Mathf.Clamp01(t / day);
             float dark = Darkness;
-            // a readable sun for a city (not a sunrise at the horizon): 35° to 60° up, arcing over the back of the city from the
-            // back-left to the back-right, so the shadows fall towards the viewer where they show; the moon stands back-right at 40°
             float el = Mathf.Lerp(35 + 25 * Mathf.Sin(u * Mathf.PI), 40, dark);
             float az = dark > 0.5f ? 30 : Mathf.Lerp(-70, 70, u);
             Ground(PlaneOf(_viewCentre), 0, out _, out var n, out var east, out var north);
@@ -300,112 +360,40 @@ namespace RogueStars.Client.World
             WorldBoard.RealLightQuality(true);
         }
 
-        // ---- the mirror pass ------------------------------------------------------------------------------------------------
-
         /// <summary>
-        /// Every frame after the diorama moved: each of its sprites shown on the planet (pooled mirrors), standing ones upright
-        /// with their bottom edge on the ground and a real shadow, glows and FX unlit, edit marks flat on the ground.
+        /// Per frame only the light moves: the sun by the clock, every shadow card on its holder's ground point turned to it
+        /// (its silhouette's bottom edge on the ground), the build grid with build mode.
         /// </summary>
         public void PlanetPass()
         {
-            if (!PlanetOn || Disposed) return;
-            PlaceCamera();
+            if (_planetRoot == null || Disposed) return;
             PlanetLight();
-            if (_gridMesh != null) _gridMesh.gameObject.SetActive(_edit);
-            _sources.Clear();
-            _content.GetComponentsInChildren(true, _sources);
-            _seen.Clear();
-            var origin = (Vector2)_content.position;
-            foreach (var sr in _sources)
+            if (_gridMesh != null && _gridMesh.gameObject.activeSelf != _edit) _gridMesh.gameObject.SetActive(_edit);
+            for (int i = _casters.Count - 1; i >= 0; i--)
             {
-                if (sr == _terrain || sr == _grid) continue;
-                _seen.Add(sr);
-                if (!_mirrors.TryGetValue(sr, out var m)) _mirrors[sr] = m = NewMirror(sr);
-                bool show = sr.enabled && sr.gameObject.activeInHierarchy && sr.sprite != null && sr.color.a > 0.002f;
-                if (m.T.gameObject.activeSelf != show) m.T.gameObject.SetActive(show);
-                if (m.ShadowAt != null && m.ShadowAt.gameObject.activeSelf != show) m.ShadowAt.gameObject.SetActive(show);
-                if (!show) continue;
-                var mr = m.Sr;
-                mr.sprite = sr.sprite;
-                mr.color = sr.color;
-                mr.flipX = sr.flipX; mr.flipY = sr.flipY;
-                mr.sortingOrder = sr.sortingOrder;
-                var scale = sr.transform.lossyScale;
-                var pivot = (Vector2)sr.transform.position - origin;
-                if (sr.name == "Mark")
+                var c = _casters[i];
+                if (c.Src == null || c.Holder == null)
                 {
-                    // flat on the ground: the iso diamond un-squashed (depth × 2)
-                    Ground(PlaneOf(pivot), 0.06f, out var p, out var n, out _, out var north);
-                    m.T.localPosition = p;
-                    m.T.localRotation = Quaternion.LookRotation(-n, north);
-                    m.T.localScale = new Vector3(scale.x, scale.y * 2, 1);
+                    if (c.At != null) Destroy(c.At.gameObject);
+                    _casters.RemoveAt(i);
                     continue;
                 }
-                // standing: its bottom edge's middle on the ground under it, upright, facing the camera
-                var b = sr.bounds;
-                var anchor = new Vector2(b.center.x, b.min.y) - origin;
-                Ground(PlaneOf(anchor), 0, out var g, out var gn, out _, out _);
-                var upr = Vector3.ProjectOnPlane(gn, _camFwd);
-                var rot = Quaternion.LookRotation(_camFwd, upr.sqrMagnitude > 1e-6f ? upr.normalized : _camUp);
-                var off = pivot - anchor;
-                m.T.localRotation = rot;
-                m.T.localScale = new Vector3(scale.x, scale.y, 1);
-                m.T.localPosition = g + rot * new Vector3(off.x, off.y, 0);
-                if (m.Card != null)
-                {
-                    // the shadow stands on the ground point itself: the silhouette's bottom edge there, turned to the sun
-                    m.ShadowAt.localPosition = g;
-                    m.Card.sprite = sr.sprite;
-                    m.Card.transform.localScale = new Vector3(scale.x, scale.y, 1);
-                    PlanetSceneView.FaceSun(m.Card, Root.transform, gn, _sunLocal, sr.flipX);
-                    var sb = sr.sprite.bounds;
-                    float cx = sr.flipX ? -sb.center.x : sb.center.x;
-                    m.Card.transform.localPosition = m.Card.transform.localRotation * new Vector3(-cx * scale.x, -sb.min.y * scale.y, 0);
-                }
+                bool show = c.Src.enabled && c.Src.gameObject.activeInHierarchy && c.Src.sprite != null && c.Src.color.a > 0.5f;
+                if (c.At.gameObject.activeSelf != show) c.At.gameObject.SetActive(show);
+                if (!show) continue;
+                // the ground point under the holder: its main sprite's bottom edge (Place put it there)
+                var a = BottomOf(c.Holder, c.Src);
+                var ground = c.Holder.localPosition + c.Holder.localRotation * new Vector3(a.x, a.y, 0);
+                var gn = (ground - Centre).normalized;
+                c.At.localPosition = Centre + gn * PlanetRadius;
+                c.Card.sprite = c.Src.sprite;
+                var sc = c.Src.transform.lossyScale;
+                c.Card.transform.localScale = new Vector3(sc.x, sc.y, 1);
+                PlanetSceneView.FaceSun(c.Card, Root.transform, gn, _sunLocal, c.Src.flipX);
+                var sb = c.Src.sprite.bounds;
+                float cx = c.Src.flipX ? -sb.center.x : sb.center.x;
+                c.Card.transform.localPosition = c.Card.transform.localRotation * new Vector3(-cx * sc.x, -sb.min.y * sc.y, 0);
             }
-            // mirrors of sprites that are gone
-            _gone.Clear();
-            foreach (var kv in _mirrors) if (kv.Key == null || !_seen.Contains(kv.Key)) _gone.Add(kv.Key);
-            foreach (var k in _gone)
-            {
-                if (_mirrors[k].T != null) Destroy(_mirrors[k].T.gameObject);
-                if (_mirrors[k].ShadowAt != null) Destroy(_mirrors[k].ShadowAt.gameObject);
-                _mirrors.Remove(k);
-            }
-        }
-
-        /// <summary>Glows, sparks, dust and confetti: light of their own (unlit, no shadow).</summary>
-        private static bool Unlit(SpriteRenderer sr) => sr.name.Contains("Glow") || sr.name == "Fx" || sr.sortingOrder >= 31000 && sr.name != "Body" && sr.name != "Sprite";
-
-        /// <summary>What throws a real shadow: the buildings, the aliens, the features, the lamps, the plaza's pieces.</summary>
-        private static bool CastsShadow(SpriteRenderer sr) => !Unlit(sr) && sr.name != "Mark" && sr.name != "Scaffold" && sr.name != "Carry" && sr.name != "Hat";
-
-        private Mirror NewMirror(SpriteRenderer sr)
-        {
-            var go = new GameObject("3D:" + sr.name) { layer = PlanetLayer };
-            go.transform.SetParent(_planetRoot.transform, false);
-            var mr = go.AddComponent<SpriteRenderer>();
-            mr.shadowCastingMode = ShadowCastingMode.Off;
-            mr.receiveShadows = false;
-            bool unlit = Unlit(sr);
-            if (unlit || _litSprite == null) mr.sharedMaterial = sr.sharedMaterial;
-            else
-            {
-                mr.sharedMaterial = _litSprite;
-                mr.GetPropertyBlock(_mpb);
-                // the windows' glow, the lamps' and the fire's light are their own
-                _mpb.SetFloat("_SelfLight", sr.name == "Lamp" || sr.name == "Fire" ? 1 : 0);
-                mr.SetPropertyBlock(_mpb);
-            }
-            var m = new Mirror { Sr = mr, T = go.transform };
-            if (sr.name != "Mark" && CastsShadow(sr))
-            {
-                var at = new GameObject("ShadowAt") { layer = PlanetLayer };
-                at.transform.SetParent(_planetRoot.transform, false); // the planet's frame: shown, hidden and destroyed with its mirror
-                m.ShadowAt = at.transform;
-                m.Card = PlanetSceneView.ShadowCard(at.transform, sr.sprite, PlanetLayer);
-            }
-            return m;
         }
 
         /// <summary>Destroys a component or asset (immediately outside play mode: the edit-mode tests build the City too).</summary>
@@ -420,7 +408,7 @@ namespace RogueStars.Client.World
             if (_planetRoot == null) return;
             foreach (var mat in new[] { _landMat, _gridMat, _sphereMat, _litSprite }) if (mat != null) Gone(mat);
             if (_rawGround != null && _rawGround.name == "city_raw_ground") Gone(_rawGround);
-            _mirrors.Clear();
+            _casters.Clear();
             WorldBoard.RealLightQuality(false);
         }
     }

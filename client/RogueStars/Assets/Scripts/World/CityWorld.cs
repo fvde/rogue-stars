@@ -29,7 +29,8 @@ namespace RogueStars.Client.World
     /// </summary>
     public sealed partial class CityWorld
     {
-        public const int Layer = 29;
+        /// <summary>The City's render layer: its planet (camera, sun, every object).</summary>
+        public const int Layer = 26;
         /// <summary>Zoom stops (view width in world units): overview and edit (one step in); pinches stay within Min..Max. Owner 2026-11-29: the overview was too far away (was 12.5 / 9 / 6 / 24).</summary>
         public const float OverviewWidth = 9f, EditWidth = 6.5f, MinWidth = 4.5f, MaxWidth = 20f;
         public const int SpriteBudget = 180;
@@ -89,14 +90,13 @@ namespace RogueStars.Client.World
         private readonly Transform _content;
         private readonly int _gw, _gh;
         private readonly ContentDb _c;
-        private SpriteRenderer _terrain, _grid, _night, _vignette, _fire, _fireGlow, _saucer, _plaza, _drill, _ghostBody;
+        private SpriteRenderer _fire, _fireGlow, _saucer, _plaza, _drill, _ghostBody;
         /// <summary>Sorting order of the plaza art: above the terrain and the edit grid, under the edit marks and everything standing.</summary>
         public const int PlazaOrder = -29985;
         /// <summary>The plaza art (null: the code-drawn stand-ins, the campfire and the saucer).</summary>
         public SpriteRenderer PlazaArt => _plaza;
         private Texture2D _terrainTex, _gridTex;
         private string _terrainKey;
-        private float _gridAlpha = 0.15f;
         private readonly Dictionary<string, BuildingView> _buildings = new Dictionary<string, BuildingView>();
         private readonly List<SpriteRenderer> _features = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _lamps = new List<SpriteRenderer>();
@@ -110,7 +110,7 @@ namespace RogueStars.Client.World
         private readonly Dictionary<string, BuildingView> _last = new Dictionary<string, BuildingView>();
         private bool _firstWalkerSync = true;
         private float _sparkClock, _dustClock, _fireClock;
-        private Vector2 _drillFrom, _drillTo;
+        private Vector2 _drillFrom, _drillTo, _drillAt;
         private float _drillT = 1;
         private bool _drillHome;
         private readonly List<int> _flashCells = new List<int>();
@@ -133,7 +133,6 @@ namespace RogueStars.Client.World
             camGo.transform.SetParent(Root.transform, false);
             camGo.transform.localPosition = new Vector3(0, 0, -50);
             Cam = camGo.AddComponent<Camera>();
-            Cam.orthographic = true;
             Cam.cullingMask = 1 << Layer;
             Cam.clearFlags = CameraClearFlags.SolidColor;
             Cam.backgroundColor = new Color32(0x24, 0x1C, 0x3E, 255);
@@ -143,29 +142,12 @@ namespace RogueStars.Client.World
             Cam.allowHDR = false;
             Cam.allowMSAA = false;
             Cam.enabled = Application.isPlaying && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
-            _night = CamChild("Night", 32000, CityArt.Square());
-            _night.color = new Color(0.05f, 0.07f, 0.26f, 0);
-            _vignette = CamChild("Vignette", 32700, IsoArt.Vignette());
-            var holder = new GameObject("Content") { layer = Layer };
-            holder.transform.SetParent(Root.transform, false);
-            _content = holder.transform;
-            _terrain = Sr("Terrain", null, Vector2.zero, -30000);
-            _grid = Sr("Grid", null, Vector2.zero, -29990);
+            // the City lives on its planet (CityPlanet): every object is made there, nothing flat is drawn
+            BuildPlanet();
+            _content = _planetRoot.transform;
             Sim.Delivered += OnDelivered;
             Sim.Social += OnSocial;
             Sim.PairDistance = 0.5f;
-            BuildPlanet();
-        }
-
-        private SpriteRenderer CamChild(string name, int order, Sprite sprite)
-        {
-            var go = new GameObject(name) { layer = Layer };
-            go.transform.SetParent(Cam.transform, false);
-            go.transform.localPosition = new Vector3(0, 0, 10);
-            var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = sprite;
-            sr.sortingOrder = order;
-            return sr;
         }
 
         // ---- projection ----------------------------------------------------------------------------------------------------
@@ -207,30 +189,18 @@ namespace RogueStars.Client.World
             return Target;
         }
 
-        private void ApplyWidth()
-        {
-            if (PlanetOn) { PlaceCamera(); return; }
-            Cam.orthographicSize = Width / Cam.aspect / 2;
-            float vh = ViewHeight;
-            foreach (var sr in new[] { _vignette, _night })
-            {
-                if (sr == null || sr.sprite == null) continue;
-                var b = sr.sprite.bounds.size;
-                sr.transform.localScale = new Vector3(Width * 1.02f / b.x, vh * 1.02f / b.y, 1);
-            }
-        }
+        private void ApplyWidth() => PlaceCamera();
 
-        public float ViewHeight => PlanetOn ? Width / Mathf.Max(0.1f, Cam.aspect) : Cam.orthographicSize * 2;
-        public Vector2 CameraCentre => PlanetOn ? _viewCentre : (Vector2)Cam.transform.localPosition;
+        /// <summary>The view's height (map units) at its centre: the width over the screen's aspect.</summary>
+        public float ViewHeight => Width / Mathf.Max(0.1f, Cam.aspect);
+        /// <summary>The map point the camera looks at.</summary>
+        public Vector2 CameraCentre => _viewCentre;
 
         public void SetView(Vector2 centre, float width)
         {
-            if (PlanetOn) _viewCentre = centre;
-            else Cam.transform.localPosition = new Vector3(centre.x, centre.y, -50);
-            width = Mathf.Clamp(width, MinWidth, MaxWidth);
-            if (Mathf.Abs(width - Width) < 1e-5f) return;
-            Width = width;
-            ApplyWidth();
+            _viewCentre = centre;
+            Width = Mathf.Clamp(width, MinWidth, MaxWidth);
+            PlaceCamera();
         }
 
         /// <summary>A centre clamped to the land's bounds.</summary>
@@ -244,20 +214,13 @@ namespace RogueStars.Client.World
         /// <summary>A world point in an overlay of <paramref name="size"/> anchored like the view (top-left origin, y down).</summary>
         public Vector2 ToOverlay(Vector2 local, Vector2 size)
         {
-            if (PlanetOn) return PlanetToOverlay(local, size);
-            var c = CameraCentre;
-            float hw = Width / 2, hh = ViewHeight / 2;
-            float vx = (local.x - c.x + hw) / Width, vy = (local.y - c.y + hh) / ViewHeight;
-            return new Vector2(vx * size.x, -(1 - vy) * size.y);
+            return PlanetToOverlay(local, size);
         }
 
         /// <summary>The world point under an overlay point (the <see cref="ToOverlay"/> convention: top-left origin, y negative downward).</summary>
         public Vector2 FromOverlay(Vector2 px, Vector2 size)
         {
-            if (PlanetOn) return PlanetFromOverlay(px, size);
-            var c = CameraCentre;
-            float vx = px.x / Mathf.Max(1, size.x), vy = 1 + px.y / Mathf.Max(1, size.y);
-            return new Vector2(c.x - Width / 2 + vx * Width, c.y - ViewHeight / 2 + vy * ViewHeight);
+            return PlanetFromOverlay(px, size);
         }
 
         // ---- sync with the state --------------------------------------------------------------------------------------------
@@ -269,8 +232,6 @@ namespace RogueStars.Client.World
             Routes.Ensure(s, c);
             var g = Routes.Grid;
             BakeIfChanged(s, c, g);
-            _gridAlpha = edit ? 0.4f : 0.15f;
-            if (_grid != null) _grid.color = new Color(1, 1, 1, _gridAlpha);
             SyncPlaza(c);
             SyncFeatures(s, c, g);
             SyncBuildings(s, c, g);
@@ -323,21 +284,19 @@ namespace RogueStars.Client.World
             _terrainKey = key;
             TerrainBakes++;
             var kinds = Kinds(s, c, g);
-            var shadows = new List<RectInt>();
-            if (!PlanetOn) foreach (var it in g.Items) shadows.Add(new RectInt(it.X, it.Y, it.W, it.H)); // the planet throws real shadows
+            var shadows = new List<RectInt>(); // none painted: the buildings throw real shadows on the planet
             var bounds = CityTerrain.Bounds(kinds, g.W, g.H, Pos);
             LandBounds = Rect.MinMaxRect(bounds.xMin + 1.5f, bounds.yMin + 1f, bounds.xMax - 1.5f, bounds.yMax - 1f);
-            CityTerrain.Walls = !PlanetOn;
+            CityTerrain.Walls = false; // the map lies flat on the planet: no iso walls
             var cv = CityTerrain.Paint(kinds, g.W, g.H, Pos, shadows, bounds);
             CityTerrain.Walls = true;
             _terrainTex = cv.ToTexture("CityTerrain", _terrainTex);
-            _terrain.sprite = Sprite.Create(_terrainTex, new Rect(0, 0, cv.W, cv.H), Vector2.zero, CityTerrain.Ppu, 0, SpriteMeshType.FullRect);
-            _terrain.transform.localPosition = bounds.min;
+
             var gv = CityTerrain.Grid(kinds, g.W, g.H, Pos, bounds);
             _gridTex = gv.ToTexture("CityGrid", _gridTex);
-            _grid.sprite = Sprite.Create(_gridTex, new Rect(0, 0, gv.W, gv.H), Vector2.zero, CityTerrain.GridPpu, 0, SpriteMeshType.FullRect);
-            _grid.transform.localPosition = bounds.min;
-            LayPlanetMaps(new Rect(bounds.min, _terrain.sprite.bounds.size));
+            // the land map and the build grid lie on the planet (curved meshes over the baked textures' map rect)
+            LayPlanetMaps(new Rect(bounds.min, new Vector2(cv.W / CityTerrain.Ppu, cv.H / CityTerrain.Ppu)),
+                new Rect(bounds.min, new Vector2(gv.W / CityTerrain.GridPpu, gv.H / CityTerrain.GridPpu)));
         }
 
         private void SyncPlaza(ContentDb c)
@@ -355,18 +314,19 @@ namespace RogueStars.Client.World
                 // over the fire cell), drawn just above the terrain so walkers and buildings stand on it
                 var holder = new GameObject("Plaza") { layer = Layer };
                 holder.transform.SetParent(_content, false);
-                holder.transform.localPosition = FootprintCentre(t.PlazaX, t.PlazaY, t.PlazaSize, t.PlazaSize);
                 var go = new GameObject("Sprite") { layer = Layer };
                 go.transform.SetParent(holder.transform, false);
                 _plaza = go.AddComponent<SpriteRenderer>();
+                Lit(_plaza);
                 _plaza.sortingOrder = PlazaOrder;
                 FitBuilding(_plaza, plaza, true, t.PlazaSize, t.PlazaSize);
+                Place(holder.transform, FootprintCentre(t.PlazaX, t.PlazaY, t.PlazaSize, t.PlazaSize), _plaza);
+                Caster(_plaza, holder.transform);
                 return;
             }
             _fire = Standing("Fire", CityArt.Fire(), fire, 1.25f, 1.3f, Order(t.FireX, t.FireY) + 5);
             _saucer = Standing("Saucer", CityArt.Saucer(), Pos(t.PlazaX + 0.1f, t.PlazaY + 0.1f), 2.0f, 1.3f, Order(t.PlazaX, t.PlazaY) + 4);
-            PropFx.Apply(_fire, PropFx.LookOfSprite(_fire.sprite));
-            PropFx.Apply(_saucer, PropFx.LookOfSprite(_saucer.sprite));
+            SelfLight(_fire);
         }
 
         private void SyncFeatures(GameState s, ContentDb c, CityGrid g)
@@ -381,7 +341,6 @@ namespace RogueStars.Client.World
                     bool dug = s.City.DugPatches.Contains(p.Id);
                     var sr = Standing("Feature:" + f.Kind, sprite, Pos(f.X, f.Y), 1.3f, f.Kind == "crystal" ? 1.5f : 1.2f, Order(f.X, f.Y) + 5);
                     if (!dug) sr.color = new Color(0.62f, 0.58f, 0.7f, 1);
-                    PropFx.Apply(sr, PropFx.LookOfSprite(sprite));
                     _features.Add(sr);
                 }
         }
@@ -412,14 +371,16 @@ namespace RogueStars.Client.World
                 bool spriteChanged = v.Sprite != sprite;
                 if (refit)
                 {
-                    v.Go.transform.localPosition = foot;
                     if (v.Body == null)
                     {
                         var bodyGo = new GameObject("Body") { layer = Layer };
                         bodyGo.transform.SetParent(v.Go.transform, false);
                         v.Body = bodyGo.AddComponent<SpriteRenderer>();
+                        Lit(v.Body);
+                        Caster(v.Body, v.Go.transform);
                     }
                     v.Height = FitBuilding(v.Body, sprite, CityArt.HasOwnArt(it.Def), it.W, it.H, flip);
+                    Place(v.Go.transform, foot, v.Body);
                     v.Body.sortingOrder = order;
                     v.Sprite = sprite;
                     v.Foot = foot;
@@ -428,7 +389,6 @@ namespace RogueStars.Client.World
                 v.Rect = new RectInt(it.X, it.Y, it.W, it.H);
                 v.Built = b.Level >= 1;
                 // a finished building moves (per blueprint: sway, glow pulse, smoke); a site under construction stays still
-                if (v.Built && (v.Fx == null || spriteChanged)) v.Fx = PropFx.Apply(v.Body, PropFx.LookOfBuilding(it.Def?.Id));
                 v.Active = CitySystem.IsActive(s, c, b);
                 bool timer = b.TimerId != null;
                 if (timer && v.Scaffold == null)
@@ -438,6 +398,7 @@ namespace RogueStars.Client.World
                     v.Scaffold.gameObject.layer = Layer;
                     v.Scaffold.transform.SetParent(v.Go.transform, false);
                     v.Scaffold.sprite = CityArt.Scaffold(size);
+                    Lit(v.Scaffold);
                     var sb = v.Scaffold.sprite.bounds.size;
                     float k = Mathf.Min(fpW * 0.95f / sb.x, height * 1.05f / sb.y);
                     v.Scaffold.transform.localScale = new Vector3(k, k, 1);
@@ -482,6 +443,8 @@ namespace RogueStars.Client.World
             while (_lamps.Count < cells.Count)
             {
                 var lamp = Sr("Lamp", CityArt.Lamp(false), Vector2.zero, 0);
+                Lit(lamp); SelfLight(lamp);
+                Caster(lamp, lamp.transform);
                 var glow = Sr("LampGlow", CityArt.Glow(), Vector2.zero, 32105);
                 glow.transform.localScale = Vector3.one * 0.9f;
                 _lamps.Add(lamp);
@@ -495,11 +458,11 @@ namespace RogueStars.Client.World
                 int cell = cells[i];
                 float x = cell % _gw + 0.38f, y = cell / _gw - 0.38f;
                 var p = Pos(x, y);
-                _lamps[i].transform.localPosition = p;
                 float sh = 0.75f / Mathf.Max(0.01f, _lamps[i].sprite.bounds.size.y);
                 _lamps[i].transform.localScale = new Vector3(sh, sh, 1);
+                Place(_lamps[i].transform, p, _lamps[i]);
                 _lamps[i].sortingOrder = Order(x, y) + 6;
-                _lampGlows[i].transform.localPosition = p + new Vector2(0, 0.62f);
+                Place(_lampGlows[i].transform, p, null, 0.62f); // its glow round the lamp's head
             }
         }
 
@@ -532,7 +495,7 @@ namespace RogueStars.Client.World
             if (_drill == null) _drill = Standing("DrillBot", CityArt.DrillBot(), at, 1.0f, 0.9f, 0);
             var holder = _drill.transform.parent;
             holder.gameObject.SetActive(true);
-            if (_drillTo != at && _drillT >= 1) { _drillTo = at; _drillFrom = at; holder.localPosition = at; }
+            if (_drillTo != at && _drillT >= 1) { _drillTo = at; _drillFrom = at; _drillAt = at; Place(holder, at, _drill); }
         }
 
         /// <summary>Dig day: the drill bot drives from the plaza to the patch.</summary>
@@ -545,7 +508,8 @@ namespace RogueStars.Client.World
             _drillFrom = _lastFire;
             _drillTo = at;
             _drillT = Application.isPlaying ? 0 : 1;
-            _drill.transform.parent.localPosition = Application.isPlaying ? _drillFrom : _drillTo;
+            _drillAt = Application.isPlaying ? _drillFrom : _drillTo;
+            Place(_drill.transform.parent, _drillAt, _drill);
         }
 
         public Vector2 PatchCentre(CityPatchDef p)
@@ -723,10 +687,14 @@ namespace RogueStars.Client.World
                 v.Go.transform.SetParent(_content, false);
                 v.Body = new GameObject("Body") { layer = Layer }.AddComponent<SpriteRenderer>();
                 v.Body.transform.SetParent(v.Go.transform, false);
+                Lit(v.Body);
+                Caster(v.Body, v.Go.transform);
                 v.Carry = new GameObject("Carry") { layer = Layer }.AddComponent<SpriteRenderer>();
                 v.Carry.transform.SetParent(v.Go.transform, false);
+                Lit(v.Carry);
                 v.Hat = new GameObject("Hat") { layer = Layer }.AddComponent<SpriteRenderer>();
                 v.Hat.transform.SetParent(v.Go.transform, false);
+                Lit(v.Hat);
                 v.Hat.sprite = CityArt.Eggshell();
             }
             v.Go.SetActive(true);
@@ -761,10 +729,10 @@ namespace RogueStars.Client.World
                 v.Go.SetActive(true);
                 var p = w.Pos;
                 // a lane offset across the walking direction keeps two walkers on one street apart
-                var world = Pos(p.x + w.Lane, p.y - w.Lane) + new Vector2(0, 0.02f);
+                var world = Pos(p.x + w.Lane, p.y - w.Lane);
                 float bob = Application.isPlaying ? Mathf.Abs(Mathf.Sin(Time.unscaledTime * 7 + w.Phase)) * 0.04f : 0;
                 float lift = w.Hop * 0.22f + (w.State == WalkerState.Walking ? bob : 0);
-                v.Go.transform.localPosition = world + new Vector2(0, lift);
+                Place(v.Go.transform, world, null, lift); // its feet on the ground point (the body's bottom is the holder's origin)
                 int order = Order(p.x, p.y) + 7;
                 v.Body.sortingOrder = order;
                 // face by screen direction while moving; social / cheer face the partner (sim FacingLeft = owner x)
@@ -858,7 +826,6 @@ namespace RogueStars.Client.World
             float d = CityDayNight.Darkness(nowMs);
             bool flip = (d > 0.5f) != (Darkness > 0.5f);
             Darkness = d;
-            if (_night != null) _night.color = new Color(0.04f, 0.06f, 0.22f, 0.62f * d);
             bool lit = d > 0.3f;
             for (int i = 0; i < _lamps.Count; i++)
             {
@@ -894,11 +861,12 @@ namespace RogueStars.Client.World
                 if (_drillT < 1)
                 {
                     _drillT = Mathf.Min(1, _drillT + dt / 2.2f);
-                    holder.localPosition = Vector2.Lerp(_drillFrom, _drillTo, Mathf.SmoothStep(0, 1, _drillT));
+                    _drillAt = Vector2.Lerp(_drillFrom, _drillTo, Mathf.SmoothStep(0, 1, _drillT));
                     if (_drillT >= 1 && _drillHome) { _drillHome = false; holder.gameObject.SetActive(false); }
                 }
-                else holder.localPosition = _drillTo + new Vector2(Mathf.Sin(_fireClock * 30) * 0.02f, 0);
-                var g = ToGrid(holder.localPosition);
+                else _drillAt = _drillTo + new Vector2(Mathf.Sin(_fireClock * 30) * 0.02f, 0);
+                Place(holder, _drillAt, _drill);
+                var g = ToGrid(_drillAt);
                 _drill.sortingOrder = Order(g.x, g.y) + 8;
                 _dustClock += dt;
                 if (_drillT >= 1 && _dustClock > 0.45f)
@@ -977,8 +945,9 @@ namespace RogueStars.Client.World
             sr.gameObject.SetActive(true);
             sr.sprite = ring ? CityArt.TileRing() : CityArt.Tile();
             sr.color = color;
-            sr.transform.localPosition = Pos(x, y);
-            sr.transform.localScale = new Vector3(ring ? 1 : 0.94f, ring ? 1 : 0.94f, 1);
+            float k = ring ? 1 : 0.94f;
+            sr.transform.localScale = new Vector3(k, k * 2, 1); // the iso diamond un-squashed: a square cell on the ground
+            PlaceFlat(sr.transform, Pos(x, y), 0.06f);
             sr.sortingOrder = ring ? -29970 : -29980;
         }
 
@@ -1006,8 +975,8 @@ namespace RogueStars.Client.World
             if (_ghostBody == null) _ghostBody = Standing("Ghost", CityArt.Building(def), foot, 1, 1, 0);
             var holder = _ghostBody.transform.parent;
             holder.gameObject.SetActive(true);
-            holder.localPosition = foot;
             FitBuilding(_ghostBody, CityArt.Building(def), CityArt.HasOwnArt(def), w, h, Mirrored(def, w, h));
+            Place(holder, foot, _ghostBody);
             _ghostBody.sortingOrder = 31500;
             _ghostBody.color = ok ? new Color(1, 1, 1, 0.82f) : new Color(1, 0.7f, 0.7f, 0.7f);
         }
@@ -1021,7 +990,7 @@ namespace RogueStars.Client.World
             if (v.Scaffold != null)
             {
                 var sc = v.Scaffold;
-                var fx = Spawn("sprite", (Vector2)v.Go.transform.localPosition, new Vector2(0, -0.6f), 0.5f, 1, 1, Color.white, v.Order + 2);
+                var fx = Spawn("sprite", v.Foot, new Vector2(0, -0.6f), 0.5f, 1, 1, Color.white, v.Order + 2);
                 if (fx != null) { fx.Sr.sprite = sc.sprite; fx.Sr.transform.localScale = sc.transform.localScale; fx.S0 = fx.S1 = sc.transform.localScale.x; fx.Gravity = 4; }
                 sc.gameObject.SetActive(false);
             }
@@ -1130,10 +1099,9 @@ namespace RogueStars.Client.World
                 ? CityArt.SocialBubble(kind.Substring(7)) : CityArt.Fx(kind);
             sr.sortingOrder = order;
             sr.color = color;
-            sr.transform.localPosition = at;
-            sr.transform.localRotation = Quaternion.identity;
             float scale = s0;
             sr.transform.localScale = new Vector3(scale, scale, 1);
+            Place(sr.transform, at, null);
             var fx = new Fx { Sr = sr, P = at, V = vel, Life = life, S0 = s0, S1 = s1, C = color, Gravity = 1.2f };
             _fx.Add(fx);
             if (!Application.isPlaying) { } // edit mode: they stay until the next tick (tests count them)
@@ -1162,11 +1130,11 @@ namespace RogueStars.Client.World
                 float k = f.T / f.Life;
                 f.V.y -= f.Gravity * dt;
                 f.P += f.V * dt;
-                f.Sr.transform.localPosition = f.P;
                 float pop = k < 0.15f ? Mathf.Lerp(0.6f, 1.1f, k / 0.15f) : 1;
                 float s = Mathf.Lerp(f.S0, f.S1, k) * pop;
                 f.Sr.transform.localScale = new Vector3(s, s, 1);
-                if (f.Spin != 0) f.Sr.transform.localRotation = Quaternion.Euler(0, 0, f.Spin * f.T);
+                Place(f.Sr.transform, f.P, null);
+                if (f.Spin != 0) f.Sr.transform.localRotation *= Quaternion.Euler(0, 0, f.Spin * f.T);
                 f.Sr.color = new Color(f.C.r, f.C.g, f.C.b, f.C.a * (k > 0.6f ? 1 - (k - 0.6f) / 0.4f : 1));
             }
         }
@@ -1256,10 +1224,10 @@ namespace RogueStars.Client.World
                     var line = _outlines[used++];
                     line.gameObject.SetActive(true);
                     float x0 = r.x - 0.5f, y0 = r.y - 0.5f, x1 = r.x + r.width - 0.5f, y1 = r.y + r.height - 0.5f;
-                    line.SetPosition(0, Pos(x0, y0));
-                    line.SetPosition(1, Pos(x1, y0));
-                    line.SetPosition(2, Pos(x1, y1));
-                    line.SetPosition(3, Pos(x0, y1));
+                    line.SetPosition(0, OnGround(Pos(x0, y0), 0.08f));
+                    line.SetPosition(1, OnGround(Pos(x1, y0), 0.08f));
+                    line.SetPosition(2, OnGround(Pos(x1, y1), 0.08f));
+                    line.SetPosition(3, OnGround(Pos(x0, y1), 0.08f));
                 }
             }
             for (int i = used; i < _outlines.Count; i++) _outlines[i].gameObject.SetActive(false);
@@ -1271,10 +1239,10 @@ namespace RogueStars.Client.World
         {
             var go = new GameObject(name) { layer = Layer };
             go.transform.SetParent(_content, false);
-            go.transform.localPosition = pos;
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
             sr.sortingOrder = order;
+            Place(go.transform, pos, null);
             return sr;
         }
 
@@ -1283,12 +1251,14 @@ namespace RogueStars.Client.World
         {
             var holder = new GameObject(name) { layer = Layer };
             holder.transform.SetParent(_content, false);
-            holder.transform.localPosition = foot;
             var go = new GameObject("Sprite") { layer = Layer };
             go.transform.SetParent(holder.transform, false);
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sortingOrder = order;
+            Lit(sr);
             FitStanding(sr, sprite, maxW, maxH);
+            Place(holder.transform, foot, sr);
+            if (name != "Ghost") Caster(sr, holder.transform);
             return sr;
         }
 

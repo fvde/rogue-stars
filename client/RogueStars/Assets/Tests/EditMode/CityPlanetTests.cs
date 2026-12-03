@@ -14,7 +14,7 @@ namespace RogueStars.Client.Tests
     {
         private CityWorld _world;
 
-        [SetUp] public void SetUp() { Assert.That(CityWorld.Planet, Is.True, "the City is a planet"); _world = new CityWorld(new ContentDb()); }
+        [SetUp] public void SetUp() => _world = new CityWorld(new ContentDb());
         [TearDown] public void TearDown() => _world.Dispose();
 
         [Test]
