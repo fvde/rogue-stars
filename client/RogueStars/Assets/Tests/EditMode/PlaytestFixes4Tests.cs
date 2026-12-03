@@ -113,15 +113,18 @@ namespace RogueStars.Client.Tests
             _f.App.Router.Push(new RunScreen());
             var screen = (RunScreen)_f.App.Router.Current;
             var seen = new List<string>();
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 5; i++)
             {
                 var chip = Find(screen.Root, "SpeedChip");
-                Assert.That(Find(chip, "SpeedText").GetComponent<TMP_Text>().text, Is.EqualTo(PlaySpeed.Label(RunScreen.BoardSpeed)));
-                seen.Add(PlaySpeed.Label(RunScreen.BoardSpeed));
+                // paused (owner 2026-12-03): the pause glyph instead of the speed
+                Assert.That(Find(chip, "PauseGlyph").gameObject.activeSelf, Is.EqualTo(PlaySpeed.Paused));
+                Assert.That(Find(chip, "SpeedText").gameObject.activeSelf, Is.EqualTo(!PlaySpeed.Paused));
+                if (!PlaySpeed.Paused) Assert.That(Find(chip, "SpeedText").GetComponent<TMP_Text>().text, Is.EqualTo(PlaySpeed.Label(RunScreen.BoardSpeed)));
+                seen.Add(PlaySpeed.Paused ? "pause" : PlaySpeed.Label(RunScreen.BoardSpeed));
                 chip.GetComponent<Button>().onClick.Invoke();
             }
             bool pass = ShopSystem.HasBattleSpeed3(S, C, _f.Clock.NowMs);
-            Assert.That(seen, Is.EqualTo(pass ? new[] { "x1", "x2", "x3", "x0.5" } : new[] { "x1", "x2", "x0.5", "x1" }), "x3 with the monthly pass (one setting with battles)");
+            Assert.That(seen, Is.EqualTo(pass ? new[] { "x1", "x2", "x3", "pause", "x0.5" } : new[] { "x1", "x2", "pause", "x0.5", "x1" }), "x3 with the monthly pass, then pause (one setting with battles)");
             while (RunScreen.BoardSpeed != 1f) Find(screen.Root, "SpeedChip").GetComponent<Button>().onClick.Invoke();
             Assert.That(RunScreen.BoardSpeed, Is.EqualTo(1f), "and back to x1");
         }

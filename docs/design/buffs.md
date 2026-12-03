@@ -8,12 +8,14 @@ Owner 2026-12-03: "Buffs need to have an icon (if in doubt from the source skill
   from its `Buff` log entry until its `BuffExpired` entry (BattleSimulator: `RemoveBuff` logs it; primed one-shots log it
   when used, `PrimedBuff` in its Stacks).
 - Icon: the source skill's own icon, else what carries the skill (part icon, alien portrait, hero skin; `SkillArt.Of`).
-- One icon per source skill and stat, its amounts added up: "+10%" (two Quicksilver stacks), "+3", a primed next hit
-  "+100%", sure crits "×2".
+- One icon per source skill and stat with its number of stacks (owner 2026-12-03: how long each stack lasts is tracked
+  per stack, not shown): "2" for two Quicksilver stacks, a primed next hit "1", sure crits "2". A tap shows the source
+  skill (SkillTooltip).
+- Kit counters of the worm and its mount (the mount's charge or coil, a hero's counter or timer) show as buffs on the
+  worm too, with their value, while above 0.
 - The HUD's ATK / DEF read the same list (exact end, no more estimated durations).
 
-Not on the row (they have their own display): Guard / Block (guard chip), shields (the bar), kit counters (the kit HUD:
-mount charge, Noodle Knot timer …), statuses (debuffs, the row above). One-offs logged as a Buff without a lasting effect
+Not on the row (they have their own display): Guard / Block (guard chip), shields (the bar), statuses (debuffs, the row above). One-offs logged as a Buff without a lasting effect
 (extra turns, in-battle coins, rider attacks) show only their popup. Mounts give no stat buffs (their kits work through
 counters and volleys).
 

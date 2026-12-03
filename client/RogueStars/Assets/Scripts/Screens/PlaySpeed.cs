@@ -47,8 +47,20 @@ namespace RogueStars.Client.Screens
         /// <summary>The speed in effect: <see cref="Current"/>, ×3 only when <paramref name="allowFastest"/> (the monthly pass).</summary>
         public static float Allowed(bool allowFastest) => Valid(Current, allowFastest);
 
-        /// <summary>One tap on the speed button: the next speed of the shared setting (×3 only when allowed).</summary>
-        public static float Cycle(bool allowFastest) => Current = Next(Allowed(allowFastest), allowFastest);
+        /// <summary>
+        /// Paused (owner 2026-12-03): the speed button's last stop after the fastest speed, shown with the pause glyph; board
+        /// animation, auto roll and battle playback stand still until the next tap (×0.5). Not kept between sessions.
+        /// </summary>
+        public static bool Paused { get; set; }
+
+        /// <summary>One tap on the speed button: ×0.5 → ×1 → ×2 → ×3 (when allowed) → paused → ×0.5. Returns the speed (unchanged while paused).</summary>
+        public static float Cycle(bool allowFastest)
+        {
+            if (Paused) { Paused = false; return Current = Slowest; }
+            float now = Allowed(allowFastest), next = Next(now, allowFastest);
+            if (next <= now) { Paused = true; return now; } // past the fastest: pause
+            return Current = next;
+        }
 
         /// <summary>The speed after <paramref name="current"/>; ×3 is skipped while <paramref name="allowFastest"/> is false.</summary>
         public static float Next(float current, bool allowFastest)
@@ -71,7 +83,7 @@ namespace RogueStars.Client.Screens
             return speed >= Fastest && !allowFastest ? 2f : speed;
         }
 
-        /// <summary>"x0.5", "x1", "x2", "x3".</summary>
+        /// <summary>"x0.5", "x1", "x2", "x3" (the chip shows the pause glyph instead while <see cref="Paused"/>).</summary>
         public static string Label(float speed) => speed < 1f ? "x" + speed.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) : "x" + Mathf.RoundToInt(speed);
 
         /// <summary>
@@ -95,7 +107,30 @@ namespace RogueStars.Client.Screens
             text.rectTransform.anchorMin = text.rectTransform.anchorMax = new Vector2(0.68f, 0.5f);
             text.rectTransform.sizeDelta = new Vector2(120 * s, 60 * s);
             text.enableAutoSizing = true; text.fontSizeMin = 20; text.fontSizeMax = (int)(46 * s);
+            // the standard pause glyph: two upright bars, centred, in place of the icon and the speed
+            var glyph = Ui.Rect(chip.transform, "PauseGlyph");
+            glyph.anchorMin = glyph.anchorMax = new Vector2(0.5f, 0.5f); glyph.sizeDelta = new Vector2(48 * s, 56 * s);
+            foreach (float bx in new[] { -13f, 13f })
+            {
+                var bar = Ui.RoundPanel(glyph, Color.white, 5 * s, "Bar");
+                bar.raycastTarget = false;
+                bar.rectTransform.anchorMin = bar.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                bar.rectTransform.sizeDelta = new Vector2(16 * s, 56 * s);
+                bar.rectTransform.anchoredPosition = new Vector2(bx * s, 0);
+            }
+            Show(text, current);
             return text;
+        }
+
+        /// <summary>The chip shows <paramref name="speed"/> ("x2"), or the pause glyph while <see cref="Paused"/>.</summary>
+        public static void Show(TMP_Text text, float speed)
+        {
+            if (text == null) return;
+            text.text = Label(speed);
+            var chip = text.transform.parent;
+            text.gameObject.SetActive(!Paused);
+            var icon = chip.Find("SpeedIcon"); if (icon != null) icon.gameObject.SetActive(!Paused);
+            var glyph = chip.Find("PauseGlyph"); if (glyph != null) glyph.gameObject.SetActive(Paused);
         }
     }
 }

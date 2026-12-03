@@ -87,7 +87,7 @@ namespace RogueStars.Client.Tests
             button.GetComponent<Button>().onClick.Invoke();
             Assert.That(PlaySpeed.Current, Is.EqualTo(battle.Speed), "one setting");
             Assert.That(Find(button, "SpeedText").GetComponent<TMP_Text>().text, Is.EqualTo(battle.SpeedLabel));
-            while (!Mathf.Approximately(battle.Speed, 0.5f)) battle.CycleSpeed();
+            while (!Mathf.Approximately(battle.Speed, 0.5f) || PlaySpeed.Paused) battle.CycleSpeed();
             float half = battle.StepSeconds;
             _f.App.Router.Pop();
             RunScreen.BoardSpeed = 2f;

@@ -405,7 +405,7 @@ namespace RogueStars.Client.Screens
 
             _anim = UiSequence.On(Root.gameObject);
             _anim.Clear();
-            _anim.Speed = Mathf.Max(0.25f, BoardSpeed);
+            _anim.Speed = PlaySpeed.Paused ? 0 : Mathf.Max(0.25f, BoardSpeed);
             bool moving = path.Count > 1 && _world?.Token != null;
             if (moving) LastPopups.Clear();
             if (moving || rolled) ReturnCamera(); // a roll / a new move: the view eases back to the worm
@@ -1376,7 +1376,7 @@ namespace RogueStars.Client.Screens
         public void CycleSpeed()
         {
             PlaySpeed.Cycle(ShopSystem.HasBattleSpeed3(State, Content, Now));
-            if (_anim != null) _anim.Speed = BoardSpeed;
+            if (_anim != null) _anim.Speed = PlaySpeed.Paused ? 0 : BoardSpeed; // paused: the board stands still
             Rebuild();
         }
 
@@ -1540,6 +1540,7 @@ namespace RogueStars.Client.Screens
                 return;
             }
             UpdateCoach();
+            if (PlaySpeed.Paused) return; // the speed button's pause: no fight starts, no auto roll
             StartWaitingFight(dt);
             if (!_auto) return;
             var run = State.Run.Active;

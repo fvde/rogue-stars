@@ -50,6 +50,7 @@ namespace RogueStars.Client.Screens
             public RectTransform Chips;
             /// <summary>The worm's buff row under its status row (owner 2026-12-03: buffs always visible on the worm); null for others.</summary>
             public RectTransform Buffs;
+            public CanvasGroup BuffGroup;
             public CanvasGroup Group;
             public double HpNow, ShieldNow, RageNow;
             public readonly Dictionary<StatusId, int> Statuses = new Dictionary<StatusId, int>();
@@ -174,7 +175,7 @@ namespace RogueStars.Client.Screens
         /// </summary>
         protected override void Build(RectTransform body)
         {
-            if (_built) { _next = 0; _views.Clear(); _feedLines.Clear(); SkillFires.Clear(); _fireCounts.Clear(); _heroBuffs.Clear(); _roundNow = 0; }
+            if (_built) { _next = 0; _views.Clear(); _feedLines.Clear(); SkillFires.Clear(); _fireCounts.Clear(); _heroBuffs.Clear(); _heroCounters.Clear(); _roundNow = 0; }
             _built = true;
             if (_battle == null) { Note(body, "No battle to show."); return; }
             var bl = body.GetComponent<VerticalLayoutGroup>();
@@ -346,7 +347,7 @@ namespace RogueStars.Client.Screens
 
         private void RefreshSpeed()
         {
-            if (_speedText != null) _speedText.text = SpeedLabel;
+            if (_speedText != null) PlaySpeed.Show(_speedText, _speed);
         }
 
         private void ToggleLog()
@@ -485,6 +486,7 @@ namespace RogueStars.Client.Screens
                 tileRt.anchorMin = tileRt.anchorMax = new Vector2(0, 1);
                 tileRt.anchoredPosition = new Vector2(cx, -cy);
                 var tip = SkillTip.Of(t.SkillId, t.Level);
+                _skillLevels[t.SkillId] = t.Level;
                 SkillTileView.Tappable(tileRt, Content, () => tip); // tap = the full text (owner playtest 0.1.224)
                 _skillTiles[t.SkillId] = tileRt;
             }
@@ -813,6 +815,10 @@ namespace RogueStars.Client.Screens
                 // its buffs: a second row under the statuses, moved and scaled with them
                 var buffs = Ui.Rect(chips, "Buffs");
                 buffs.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                // tappable (the tooltip) although the bar stack under it lets taps through
+                var bg = buffs.gameObject.AddComponent<CanvasGroup>();
+                bg.ignoreParentGroups = true; bg.blocksRaycasts = true; bg.interactable = true;
+                v.BuffGroup = bg;
                 buffs.anchorMin = new Vector2(0, 0); buffs.anchorMax = new Vector2(1, 0); buffs.pivot = new Vector2(0.5f, 1);
                 buffs.sizeDelta = new Vector2(0, StatusChipSize); buffs.anchoredPosition = new Vector2(0, -BarGap);
                 var bh = buffs.gameObject.AddComponent<HorizontalLayoutGroup>();
@@ -989,6 +995,7 @@ namespace RogueStars.Client.Screens
                 bool on = v.Root.gameObject.activeSelf;
                 if (v.Stack.gameObject.activeSelf != on) v.Stack.gameObject.SetActive(on);
                 if (v.Group != null) v.StackGroup.alpha = v.Group.alpha;
+                if (v.BuffGroup != null) v.BuffGroup.alpha = v.StackGroup.alpha; // its own group ignores the stack's fade
             }
         }
 
@@ -996,8 +1003,9 @@ namespace RogueStars.Client.Screens
         {
             SyncBars();
             var rig = _hero?.Rig?.Actor;
-            if (rig != null) { rig.Paused = Paused; rig.Speed = RigSpeed; }
-            if (_battle == null || Root == null || Paused) return;
+            bool held = Paused || PlaySpeed.Paused; // the pause menu, or the speed button's pause
+            if (rig != null) { rig.Paused = held; rig.Speed = RigSpeed; }
+            if (_battle == null || Root == null || held) return;
             _fires.Tick(dt); // skill tiles play their queued fires, also after the last entry
             if (_autoClose >= 0)
             {
@@ -1210,6 +1218,12 @@ namespace RogueStars.Client.Screens
                     break;
                 }
                 case BattleAction.KitCounter:
+                    // the worm's and its mount's charge counters show as buffs on the worm too (owner 2026-12-03)
+                    if (actor != null && actor.Info.Side == BattleSide.Player && (actor.Info.Role == CombatRole.Mount || actor == _hero) && e.SkillId != null)
+                    {
+                        _heroCounters[e.SkillId] = e.Amount;
+                        if (_hero != null && _hero != actor && _hero != target) Refresh(_hero, rageMax, animate);
+                    }
                     if (actor != null && actor.Info.Role == CombatRole.Mount) { SetMountHud(e.Round, e); break; }
                     if (_kitHero != null) { _kitHero.text = KitCounterText(e); KitHud.Add(_kitHero.text); }
                     break;
@@ -1803,7 +1817,11 @@ namespace RogueStars.Client.Screens
             var parts = new List<string>();
             foreach (var kv in v.Statuses) parts.Add(kv.Key + ":" + kv.Value);
             parts.Add("guard:" + v.Guards + ":" + v.GuardPct);
-            if (v.Buffs != null) foreach (var b in _heroBuffs) parts.Add("b:" + b.SkillId + ":" + (int)b.Stat + ":" + b.Flat + ":" + b.Pct + ":" + (int)b.Primed + ":" + b.Count);
+            if (v.Buffs != null)
+            {
+                foreach (var b in _heroBuffs) parts.Add("b:" + b.SkillId + ":" + (int)b.Stat + ":" + (int)b.Primed + ":" + b.Count);
+                foreach (var kv in _heroCounters) parts.Add("k:" + kv.Key + ":" + kv.Value);
+            }
             string key = string.Join(",", parts);
             if (key == v.ChipKey) return;
             v.ChipKey = key;
@@ -1888,6 +1906,10 @@ namespace RogueStars.Client.Screens
         }
 
         private readonly List<ShownBuff> _heroBuffs = new List<ShownBuff>();
+        /// <summary>The worm's and its mount's kit counters (skill → value: a charge, a coil, Starfall hits, a timer); shown while above 0.</summary>
+        private readonly Dictionary<string, long> _heroCounters = new Dictionary<string, long>();
+        /// <summary>The worm's skill levels from the battle's skill strip (a buff's tooltip shows its source at its level).</summary>
+        private readonly Dictionary<string, int> _skillLevels = new Dictionary<string, int>();
         private int _roundNow;
 
         /// <summary>The worm's buffs right now (tests).</summary>
@@ -1972,9 +1994,10 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>
-        /// The worm's buff icons (one per skill and stat, its amounts added up): the source skill's icon (else the part / alien /
-        /// hero that gives it, SkillArt) on a green disc, with the amount ("+15%", "+3") or, for a primed buff, what it does
-        /// ("+100%", sure crits "×3").
+        /// The worm's buff icons (owner 2026-12-03): one per source skill and stat with its number of stacks (how long each lasts is
+        /// tracked per stack, not shown), then its kit counters (the mount's charge, a hero's counter) with their value. Icon: the
+        /// source skill's (else the part / alien / hero / mount that gives it, SkillArt) on a green disc; a tap shows the source
+        /// skill (SkillTooltip).
         /// </summary>
         private void BuffChips(FighterView v)
         {
@@ -1983,23 +2006,27 @@ namespace RogueStars.Client.Screens
             {
                 string key = b.SkillId + ":" + (b.Primed != PrimedBuff.None ? "p" + (int)b.Primed : ((int)b.Stat).ToString());
                 int at = groups.FindIndex(g => g.Key == key);
-                if (at < 0) { groups.Add(new KeyValuePair<string, ShownBuff>(key, new ShownBuff { SkillId = b.SkillId, Stat = b.Stat, Flat = b.Flat, Pct = b.Pct, Primed = b.Primed, Count = b.Count, Value = b.Value })); continue; }
-                var g0 = groups[at].Value;
-                g0.Flat += b.Flat; g0.Pct += b.Pct; g0.Count += b.Count;
+                // a stat buff counts its stacks (entries); a primed one its charges (sure crits keep their count)
+                int stacks = b.Primed == PrimedBuff.None ? 1 : b.Count;
+                if (at < 0) groups.Add(new KeyValuePair<string, ShownBuff>(key, new ShownBuff { SkillId = b.SkillId, Count = stacks }));
+                else groups[at].Value.Count += stacks;
             }
-            foreach (var g in groups)
-            {
-                var b = g.Value;
-                string text = b.Primed == PrimedBuff.SureCrit ? "×" + b.Count
-                    : b.Primed != PrimedBuff.None ? "+" + Fmt.Num(b.Value) + "%"
-                    : b.Pct != 0 ? (b.Pct > 0 ? "+" : "") + Fmt.Num(b.Pct) + "%" : (b.Flat > 0 ? "+" : "") + Fmt.Num(b.Flat);
-                var icon = SkillArt.Of(Content, b.SkillId) ?? HudArt.Icon("power");
-                var chip = StatusIcon(v.Buffs, icon, text, Theme.Hex(0x9CFF7A), "Buff:" + g.Key);
-                var disc = KitV2.Place(chip, "BuffDisc", -4, -4, StatusChipSize + 8, StatusChipSize + 8);
-                var di = disc.gameObject.AddComponent<Image>();
-                di.sprite = UiShapes.Circle; di.color = new Color(0.25f, 0.85f, 0.35f, 0.45f); di.raycastTarget = false;
-                disc.SetAsFirstSibling();
-            }
+            foreach (var g in groups) BuffChip(v, g.Value.SkillId, g.Value.Count, "Buff:" + g.Key);
+            foreach (var kv in _heroCounters)
+                if (kv.Value > 0) BuffChip(v, kv.Key, kv.Value, "Buff:counter:" + kv.Key);
+        }
+
+        private void BuffChip(FighterView v, string skillId, long count, string name)
+        {
+            var icon = SkillArt.Of(Content, skillId) ?? HudArt.Icon("power");
+            var chip = StatusIcon(v.Buffs, icon, count.ToString(), Theme.Hex(0x9CFF7A), name);
+            var disc = KitV2.Place(chip, "BuffDisc", -4, -4, StatusChipSize + 8, StatusChipSize + 8);
+            var di = disc.gameObject.AddComponent<Image>();
+            di.sprite = UiShapes.Circle; di.color = new Color(0.25f, 0.85f, 0.35f, 0.45f); di.raycastTarget = false;
+            disc.SetAsFirstSibling();
+            if (skillId == null) return;
+            int level = _skillLevels.TryGetValue(skillId, out var lv) ? lv : 1;
+            SkillTileView.Tappable(chip, Content, () => SkillTip.Of(skillId, level)); // tap: the skill that gave it
         }
 
         private void RefreshHero()
