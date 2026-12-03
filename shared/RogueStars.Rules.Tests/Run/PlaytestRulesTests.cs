@@ -397,14 +397,17 @@ public class PlaytestRulesTests(ITestOutputHelper output)
     // ---- 5. XP: one level-up per battle --------------------------------------------------------------------------
 
     [Fact]
-    public void BigBattle_GivesOneLevelUp_TheCarryPaysOnePerRoll()
+    public void ACombat_GivesOneLevelUp_TheCarryWaitsForTheNextCombat_NeverARoll()
     {
+        // run XP redesign (owner 2026-12-03): combats only, 100 per encounter; one level per combat, the carry pays at the
+        // next combat — a roll never levels
         var e = RunTestKit.Engine(RunTestKit.Strong());
         var c = e.Content;
         var s = RunTestKit.StartRun(e);
         var run = s.Run.Active!;
         run.MinibossesSpawned = c.RunTuning.MinibossAtMeter.Count;
-        RunTestKit.LineBoard(run, Enumerable.Repeat("elite", 14).ToArray());       // an elite fight: 18+ XP, need 3 at level 1
+        run.Xp = 200; // with the fight's 100: enough for two levels, only one is paid
+        RunTestKit.LineBoard(run, Enumerable.Repeat("elite", 14).ToArray());
         var r = RunTestKit.Exec(e, ref s, new RunRoll());
         Assert.True(r.Ok);
         Assert.Equal(1, r.Events.Count(x => x.Type == "run_level_up"));
@@ -412,18 +415,32 @@ public class PlaytestRulesTests(ITestOutputHelper output)
         Assert.Equal(2, run.Level);
         Assert.Equal(RunPhase.Draft, run.Phase);
         Assert.Equal(1, run.PendingDrafts);
-        // the carry is kept (up to two more levels' worth) and paid one level per roll
-        Assert.Equal(RunSystem.XpNeeded(c, 2) + RunSystem.XpNeeded(c, 3) - 1, run.Xp);
+        Assert.InRange(run.Xp, 200, 250); // the carry is kept (200 + the encounter's 100–150, minus level 1's 100)
+        Assert.True(RunSystem.XpNeeded(c, 2) <= run.Xp, "enough for the next level already");
         Assert.True(RunTestKit.Exec(e, ref s, new RunDraftPick { SkillId = run.DraftOffer[0] }).Ok);
         run = s.Run.Active!;
         RunTestKit.LineBoard(run, Enumerable.Repeat("empty", 14).ToArray());
         r = RunTestKit.Exec(e, ref s, new RunRoll());
-        Assert.Equal(1, r.Events.Count(x => x.Type == "run_level_up"));
+        Assert.Equal(0, r.Events.Count(x => x.Type == "run_level_up"));  // no level-up on a roll
+        Assert.Equal(2, s.Run.Active!.Level);
+        run = s.Run.Active!;
+        RunTestKit.LineBoard(run, Enumerable.Repeat("enemy_1", 14).ToArray());
+        r = RunTestKit.Exec(e, ref s, new RunRoll());
+        Assert.True(r.Ok, r.Error);
+        Assert.True(r.Events.Count(x => x.Type == "run_level_up") == 1, $"the next combat pays it: phase {s.Run.Active?.Phase} xp {s.Run.Active?.Xp} level {s.Run.Active?.Level} events {string.Join(",", r.Events.Select(x => x.Type))}");
         Assert.Equal(3, s.Run.Active!.Level);
         var info = RunSystem.LevelInfo(c, s.Run.Active);
-        Assert.Equal(3, info.Level);
         Assert.Equal(RunSystem.XpNeeded(c, 3), info.XpNeeded);
         Assert.Equal(s.Run.Active.Xp, info.Xp);
+    }
+
+    /// <summary>The level curve (owner 2026-12-03): 100, 150, 200, then +10 a level; a combat pays 100 / 125 / 150 for 1 / 2 / 3+ enemies.</summary>
+    [Fact]
+    public void XpCurve_AndEncounterXp()
+    {
+        var c = new ContentDb();
+        Assert.Equal(new[] { 100, 150, 200, 210, 220, 230 }, Enumerable.Range(1, 6).Select(l => RunSystem.XpNeeded(c, l)).ToArray());
+        Assert.Equal(new[] { 100, 125, 150, 150 }, new[] { 1, 2, 3, 4 }.Select(n => RunSystem.EncounterXp(c, n)).ToArray());
     }
 
     [Fact]
@@ -439,7 +456,7 @@ public class PlaytestRulesTests(ITestOutputHelper output)
                 Assert.True(r.Ok);
                 Assert.True(r.Events.Count(x => x.Type == "run_level_up") <= 1, $"seed {seed}: several level-ups in one step");
             }
-            Assert.InRange(s.Run.LastSummary.Level, 6, 18); // 16: both miniboss lairs always stop the worm and pay their fight XP (0.1.308); 18: rage attacks (2026-12-02) shift the seeded runs
+            Assert.InRange(s.Run.LastSummary.Level, 2, 8); // run XP redesign (2026-12-03): 100 a combat, 100/150/200/+10 a level: ~3–4 level-ups a run
         }
     }
 

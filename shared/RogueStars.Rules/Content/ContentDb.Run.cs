@@ -392,10 +392,10 @@ namespace RogueStars.Rules.Content
             var d3 = RunTile("debuff_hp", "Withering Field", TileCategory.StatDebuff, TileValence.Negative); d3.Stat = StatId.Hp; d3.Value = -4;
             // Ordinary tiles pay in-run resources only (coins, XP, HP, buffs). Account loot comes from the level's completion
             // rewards and a few risky opportunities per run (guarded Treasure Pods, events; RunTuning.MaxAccountLootOffersPerRun).
-            var sup = RunTile("loot", "Supply Cache", TileCategory.Pickup, TileValence.Positive); sup.Coins = 30; sup.Value = 3;
-            sup.Text = "Run coins and XP.";
-            var rich = RunTile("loot_rich", "Rich Supply Cache", TileCategory.Pickup, TileValence.Positive); rich.Coins = 60; rich.Value = 6;
-            rich.Text = "Lots of run coins and XP.";
+            var sup = RunTile("loot", "Supply Cache", TileCategory.Pickup, TileValence.Positive); sup.Coins = 30;
+            sup.Text = "Run coins.";
+            var rich = RunTile("loot_rich", "Rich Supply Cache", TileCategory.Pickup, TileValence.Positive); rich.Coins = 60;
+            rich.Text = "Lots of run coins.";
             var pod = RunTile("treasure", "Treasure Pod", TileCategory.Treasure, TileValence.Special); pod.EventId = "treasure_pod";
             pod.Text = "A guarded reward chest.";
             RunTile("event", "Strange Signal", TileCategory.Event, TileValence.Special);
@@ -521,10 +521,10 @@ namespace RogueStars.Rules.Content
                 RunOpt("Leave", "Nothing happens.", RunNothing));
             RunEvent("meteor_shower", "Meteor Shower", "Meteors streak across the sky!", 0, 2,
                 RunOpt("Take shelter", "Lose 30 coins of time.", RunOut(1, "You wait it out.", RunFx(RunEffectKind.Coins, -30))),
-                RunOpt("Run through it", "60%: unharmed with 20 coins. 40%: lose 20% HP.",
-                    RunOut(60, "You dodge every rock and grab a few coins.", RunFx(RunEffectKind.Coins, 20)), RunOut(40, "Ouch!", RunFx(RunEffectKind.DamagePct, 20))));
+                RunOpt("Run through it", "60%: unharmed with " + EventCoins.Small + " coins. 40%: lose 20% HP.",
+                    RunOut(60, "You dodge every rock and grab a few coins.", RunFx(RunEffectKind.Coins, EventCoins.Small)), RunOut(40, "Ouch!", RunFx(RunEffectKind.DamagePct, 20))));
             RunEvent("lost_explorer", "Lost Explorer", "A lost explorer worm asks for help.", 1, 3,
-                RunOpt("Help them (lose 10% HP)", "+60 coins.", RunOut(1, "Grateful, they share their coins.", RunFx(RunEffectKind.DamagePct, 10), RunFx(RunEffectKind.Coins, 60))),
+                RunOpt("Help them (lose 10% HP)", EventCoins.Text(EventCoins.Medium), RunOut(1, "Grateful, they share their coins.", RunFx(RunEffectKind.DamagePct, 10), RunFx(RunEffectKind.Coins, EventCoins.Medium))),
                 RunOpt("Ignore them", "Nothing happens.", RunNothing));
             RunEvent("gravity_well", "Gravity Well", "A swirling gravity well pulls loot from deep space.", 1, 2.5,
                 RunOpt("Dive in", "2 reward chests. The boss awakens 15% faster for the rest of the run.",
@@ -553,7 +553,7 @@ namespace RogueStars.Rules.Content
                 RunOpt("Claim it", "Gain a Legendary+ skill. -15% max HP for the run.", RunOut(1, "Power at a price.", RunSkillFx(Rarity.Legendary), RunStatFx(StatId.Hp, -15))),
                 RunOpt("Leave it", "Nothing happens.", RunNothing));
             RunEvent("training_dummy", "Training Grounds", "Old training machines still work.", 0, 2.5,
-                RunOpt("Train", "Gain 25 XP.", RunOut(1, "You feel sharper.", RunFx(RunEffectKind.Xp, 25))),
+                RunOpt("Train", EventCoins.Text(EventCoins.Small), RunOut(1, "You feel sharper.", RunFx(RunEffectKind.Coins, EventCoins.Small))),
                 RunOpt("Spar with an elite", "Battle an elite for +6% ATK.", RunOut(1, "Elite beaten!", RunFx(RunEffectKind.Battle, 0, "elite"), RunStatFx(StatId.Atk, 6))));
             RunEvent("boss_scout", "Boss Scout", "One of the boss's scouts is watching you.", 0, 2,
                 RunOpt("Chase it down", "Battle; awakening −20.", RunOut(1, "The scout is silenced.", RunFx(RunEffectKind.Battle, 0, "enemy"), RunFx(RunEffectKind.Meter, -20))),

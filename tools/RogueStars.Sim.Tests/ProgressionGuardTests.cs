@@ -146,7 +146,7 @@ public class ProgressionGuardTests
             // was 27–35 at 3.6 meter points per roll (×0.8). Lower bound 21.5 → 21 (plates removed, 2026-11-27): seed 1 Active F2P
             // 21.59 → 21.41 by RNG shift alone; seeds 1–6 average 21.7 before and after (seed 2 was 21.35 before).
             Assert.InRange(boss.Average(x => x.Rolls), 21, 28);
-            Assert.InRange(boss.Average(x => x.Drafts), 8, 12);
+            Assert.InRange(boss.Average(x => x.Drafts), 2.5, 6); // run XP redesign (owner 2026-12-03): ~3.7 drafts a run (was ~10)
             Assert.True(r.RunLog.Max(x => x.LootOffers) <= 3, r.Profile + ": more than 3 account-loot opportunities in a run");
             Assert.InRange(r.RunLog.Where(x => x.Mode != RunMode.Burrow).Average(x => x.LootOffers), 0.5, 2);
         }
@@ -163,14 +163,14 @@ public class ProgressionGuardTests
         {
             var runs = r.RunLog.Where(x => x.Mode != RunMode.Burrow).ToList();
             var boss = runs.Where(x => x.BossReached).ToList();
-            Assert.InRange(boss.Average(x => x.BuildGains), 20, 40);
+            Assert.InRange(boss.Average(x => x.BuildGains), 14, 40); // same redesign: ~18 gains, most from shops and Mythic choices
             Assert.InRange(boss.Average(x => x.ShopSkills + x.ShopPerks + x.ShopHeals), 10, 20);
             // two minibosses per run (playtest 0.1.308; early levels have none). 1.5 → 1.3 with parts v2: the weaker mid-game bot replays the
             // first level (no minibosses) more often between frontier attempts (Active F2P seed 1: 88 of 347 boss runs, was ~51 of 365)
             Assert.InRange(boss.Average(x => x.MythicPicks), 1.3, 2);
             // the board itself (mini-games excluded: GAME tiles add their own ~0.5 min, GDD §3.6)
             // (8.5: mini-game prizes add shop visits / skill-roll drafts on the board too)
-            Assert.InRange(runs.Average(x => x.Minutes - x.Minigames * SimPlayer.MinigameSec / 60.0), 3, 8.5); // 3 (was 4): owner 2026-11-27, runs 20% shorter + dice 0.9 s // the player's battle speed: ×2 free, ×3 with the pass
+            Assert.InRange(runs.Average(x => x.Minutes - x.Minigames * SimPlayer.MinigameSec / 60.0), 2.5, 8.5); // 2.5 (was 3: run XP redesign 2026-12-03, ~3 draft screens a run instead of ~10, runs at 2.97 min); 3 (was 4): owner 2026-11-27, runs 20% shorter + dice 0.9 s // the player's battle speed: ×2 free, ×3 with the pass
             Assert.InRange(runs.Average(x => x.Minutes), 3, 9);
             Assert.True(boss.Average(x => x.CoinsSpent) <= boss.Average(x => x.CoinsEarned), r.Profile + ": shops spend in-run coins only");
         }

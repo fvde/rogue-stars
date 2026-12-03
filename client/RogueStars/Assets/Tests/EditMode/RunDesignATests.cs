@@ -90,7 +90,7 @@ namespace RogueStars.Client.Tests
         public void TopHud_ShowsLevelHpAtkDefCogAndCoins_NoAppHeader()
         {
             var run = StartRun();
-            run.Xp = 1; // below level 1's need (XpBase 2 since the shorter runs of 2026-11-27)
+            run.Xp = 1; // below level 1's need (100 since the run XP redesign of 2026-12-03)
             run.Coins = 418;
             var screen = Open();
             Assert.That(screen.HeaderHeight, Is.EqualTo(0), "the HUD replaces the app header");

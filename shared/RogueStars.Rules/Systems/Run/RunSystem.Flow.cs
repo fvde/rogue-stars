@@ -237,7 +237,7 @@ namespace RogueStars.Rules.Systems
             if (def.Category == TileCategory.Pickup)
             {
                 AddCoins(run, def.Coins);
-                if (def.Value > 0) AddXp(ctx, run, (int)def.Value); // supply caches: run XP
+                // supply caches pay coins only: run XP comes from combats (2026-12-03)
             }
             Consume(ctx.Content, run, tile, def);
         }
@@ -673,9 +673,22 @@ namespace RogueStars.Rules.Systems
 
         private static void RewardsFor(ContentDb c, List<CombatantSpec> enemies, int tileLevel, out int xp, out long coins)
         {
-            xp = 0; coins = c.RunTuning.CoinsPerEnemyLevel * tileLevel;
+            coins = c.RunTuning.CoinsPerEnemyLevel * tileLevel;
             foreach (var e in enemies)
-                if (c.Enemies.TryGetValue(e.Id, out var d)) { xp += d.Xp; coins += d.Coins; }
+                if (c.Enemies.TryGetValue(e.Id, out var d)) coins += d.Coins;
+            xp = EncounterXp(c, enemies.Count);
+        }
+
+        /// <summary>
+        /// The XP a won combat of <paramref name="enemies"/> enemies pays before skills: RunTuning.XpPerEncounter, +25% for two,
+        /// +50% for three or more (per encounter, not per enemy; owner 2026-12-03). Minibosses and the boss pay none (OnBattleWin).
+        /// </summary>
+        public static int EncounterXp(ContentDb c, int enemies)
+        {
+            var t = c.RunTuning;
+            var pct = t.XpEnemyCountPct;
+            double more = pct == null || pct.Length == 0 ? 0 : pct[Math.Max(0, Math.Min(pct.Length - 1, enemies - 1))];
+            return (int)Math.Round(t.XpPerEncounter * (1 + more / 100.0));
         }
 
         /// <summary>Plague (lab Mythic): its threshold (stacks per opening stack) if the run owns it, else 0.</summary>
@@ -776,6 +789,7 @@ namespace RogueStars.Rules.Systems
             GainCoins(run, coins);
             HealWorm(c, run, c.RunTuning.HealAfterBattlePct);
             RunTriggers(ctx, run, TriggerKind.OnBattleWon, null);
+            if (IsMinibossFight(kind) || kind == "boss") return; // their reward is the Mythic choice / the run itself: no XP
             double xpGain = BattleSimulator.FinalStats(WormSpec(c, run), c).Value(StatId.XpGain);
             AddXp(ctx, run, (int)Math.Round(xp * (1 + xpGain / 100.0)));
         }
@@ -853,9 +867,9 @@ namespace RogueStars.Rules.Systems
         // ---- xp, loot, heal -------------------------------------------------------------------
 
         /// <summary>
-        /// Adds run XP. One grant (a battle, a pickup, an event outcome) gives at most ONE level-up (playtest: a big battle gave
-        /// four level-ups / drafts at once). The overflow carries (at most RunTuning.XpBankLevels further levels' worth, the rest
-        /// is lost) and is paid out one level per roll (<see cref="LevelUpFromBank"/>) or by the next grant.
+        /// Adds run XP (combats only, OnBattleWin). One combat gives at most ONE level-up (playtest: a big battle gave four
+        /// level-ups / drafts at once). The overflow carries (at most RunTuning.XpBankLevels further levels' worth, the rest is
+        /// lost) into the next combat: levels only ever come right after a fight (owner 2026-12-03: no level-up on a roll).
         /// </summary>
         private static void AddXp(CommandContext ctx, ActiveRun run, int amount)
         {
@@ -881,7 +895,14 @@ namespace RogueStars.Rules.Systems
         }
 
         /// <summary>Run XP needed to go from <paramref name="level"/> to the next level (HUD "XP n/needed").</summary>
-        public static int XpNeeded(ContentDb c, int level) => Math.Max(1, c.RunTuning.XpBase + c.RunTuning.XpPerLevel * (Math.Max(1, level) - 1));
+        public static int XpNeeded(ContentDb c, int level)
+        {
+            var t = c.RunTuning;
+            level = Math.Max(1, level);
+            if (t.XpLevels.Count == 0) return Math.Max(1, t.XpPerEncounter);
+            if (level <= t.XpLevels.Count) return t.XpLevels[level - 1];
+            return t.XpLevels[t.XpLevels.Count - 1] + t.XpStepAfter * (level - t.XpLevels.Count);
+        }
 
         /// <summary>
         /// Daily Biomass surge (RunTuning.DailyBiomassBonusRuns / Mult): the first N won Normal/Overcharged runs of the
@@ -1622,7 +1643,6 @@ namespace RogueStars.Rules.Systems
                         else run.BossStatPct += e.Value;
                         break;
                     case RunEffectKind.Meter: AddAwakening(ctx, run, e.Value); break;
-                    case RunEffectKind.Xp: AddXp(ctx, run, (int)e.Value); break;
                     case RunEffectKind.Danger: run.Danger = Math.Max(0, run.Danger + (int)e.Value); break;
                     case RunEffectKind.AwakenRatePct: run.AwakeningReductionPct -= e.Value; break;
                     case RunEffectKind.StrengthenEnemies:

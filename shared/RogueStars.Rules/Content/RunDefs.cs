@@ -545,16 +545,31 @@ namespace RogueStars.Rules.Content
     }
 
     /// <summary>Run-wide tunables (dice, xp, draft, danger, revive...).</summary>
+    /// <summary>
+    /// The coin rewards events give (owner 2026-12-03: "Reward Small, Middle and Large, fixed, given by the different
+    /// events"): every event that pays coins pays one of these three; costs and losses are not rewards and keep their own sums.
+    /// </summary>
+    public static class EventCoins
+    {
+        public const long Small = 40, Medium = 80, Large = 120;
+        public static string Text(long amount) => "+" + amount + " coins.";
+    }
+
     [Serializable]
     public sealed class RunTuning
     {
         /// <summary>
-        /// Run XP needed for the next level: XpBase + XpPerLevel × (level − 1) (RunSystem.XpNeeded). One XP grant (a battle, a
-        /// pickup, an event outcome) gives at most one level-up; the overflow carries (up to XpBankLevels more levels' worth)
-        /// and pays one level per roll, see RunSystem.AddXp. 2 + 1 per level (was 3 + 1): the 20% shorter runs of 2026-11-27
-        /// (~23 rolls, ~20% fewer fights) still give ~10 drafts.
+        /// Run XP (owner 2026-12-03 redesign): only combats pay it, per encounter, not per enemy — XpPerEncounter, +25% with two
+        /// enemies, +50% with three or more (XpEnemyCountPct), then the XP-gain skills; minibosses (their Mythic choice) and the
+        /// boss pay none. The levels need XpLevels (100, 150, 200), then XpStepAfter more each (210, 220, …): the first fight
+        /// always levels, the second level is not sure after the second. One combat gives at most one level; the overflow carries
+        /// (up to XpBankLevels more levels' worth) into the next combat — levels only ever come right after a fight.
         /// </summary>
-        public int XpBase = 2, XpPerLevel = 1;
+        public int XpPerEncounter = 100;
+        /// <summary>% more XP for an encounter of 2, 3+ enemies (index = enemies − 1).</summary>
+        public double[] XpEnemyCountPct = { 0, 25, 50 };
+        public List<int> XpLevels = new List<int> { 100, 150, 200 };
+        public int XpStepAfter = 10;
         /// <summary>Synergies every player has from the start (the others unlock by campaign level: CampaignDef.SignatureUnlocks). Poison = Radiation.</summary>
         public List<SkillFamily> StarterSynergies = new List<SkillFamily> { SkillFamily.Fire, SkillFamily.Poison, SkillFamily.Bleed, SkillFamily.Combo };
         /// <summary>Owned skills the campfire's Train offers (run UI glitches #16): the lowest levels first (RunSystem.TrainChoices).</summary>
@@ -570,7 +585,7 @@ namespace RogueStars.Rules.Content
         /// <summary>% chance that a miniboss's Mythic choice offers an unowned signature in place of one Mythic.</summary>
         public double SignatureMythicChancePct = 25;
         /// <summary>Run coins the Resonance event pays instead of a signature.</summary>
-        public long ResonanceCoins = 120;
+        public long ResonanceCoins = EventCoins.Large;
         public int XpBankLevels = 2;
         /// <summary>Run coins at run start: the level's cheapest shop skill price + this margin (RunSystem.StartCoins), so the first shop always allows a purchase.</summary>
         public long StartCoinsMargin = 30;
@@ -871,8 +886,8 @@ namespace RogueStars.Rules.Content
         /// Only levels 1–3 are eased (owner 2026-12-03: the early game was trivial): a player who equips nothing and spends
         /// nothing first loses on run 2–3 (60 seeds: 28 on run 2, 27 on run 3, 5 later, none on run 1).
         /// </summary>
-        public List<double> EarlyLevelEnemyHpPct = new List<double> { -70, -30, -20 };
-        public List<double> EarlyLevelEnemyAtkPct = new List<double> { -50, -20, -12 };
+        public List<double> EarlyLevelEnemyHpPct = new List<double> { -70, -30, -30 };
+        public List<double> EarlyLevelEnemyAtkPct = new List<double> { -50, -20, -18 };
 
         public double EarlyHpPct(int level) => level >= 1 && level <= EarlyLevelEnemyHpPct.Count ? EarlyLevelEnemyHpPct[level - 1] : 0;
         public double EarlyAtkPct(int level) => level >= 1 && level <= EarlyLevelEnemyAtkPct.Count ? EarlyLevelEnemyAtkPct[level - 1] : 0;

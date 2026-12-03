@@ -96,7 +96,7 @@ public class RunLengthTests(ITestOutputHelper output)
         Assert.InRange(avg, 21.5, 27);
         Assert.True(rolls.Max() <= e.Content.RunLevel(id).MaxRolls);
         // 8 → 7 (owner playtest 2026-12-02): mini-games no longer pay skill rolls (coins only), measured 7.6
-        Assert.InRange(avgDrafts, 7, 12);
+        Assert.InRange(avgDrafts, 2, 6); // run XP redesign (owner 2026-12-03): ~3–4 level-ups a run (was ~10)
     }
 
     [Fact]

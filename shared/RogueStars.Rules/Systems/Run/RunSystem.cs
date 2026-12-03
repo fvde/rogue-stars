@@ -301,7 +301,6 @@ namespace RogueStars.Rules.Systems
             // full meter at 99 for ever, so with Calm Mind the boss only came at the roll limit.
             RunTriggers(ctx, run, TriggerKind.OnRoll, null);
             run.AwakenAfterMove = boss != null; // the boss's pace lands after the move (Continue), not before its encounter
-            LevelUpFromBank(ctx, run); // carried XP pays one level per roll (never several at once)
             run.StepsLeft = sum;
             Continue(ctx, run);
         }

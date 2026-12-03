@@ -218,7 +218,7 @@ namespace RogueStars.Client.Tests
                 Assert.That(popups.TrueForAll(p => !string.IsNullOrEmpty(p.Text)), Is.True, def.Id);
             }
             Assert.That(RunPresentation.Landing(C, run, new RunTile { TileId = "buff_atk" }, false, null)[0].Text, Is.EqualTo("+6% ATK"));
-            Assert.That(RunPresentation.Landing(C, run, new RunTile { TileId = "loot" }, false, null).ConvertAll(p => p.Text), Is.EqualTo(new[] { "+30 coins", "+3 XP" })); // supply cache 30 (was 25: shorter runs, 2026-11-27)
+            Assert.That(RunPresentation.Landing(C, run, new RunTile { TileId = "loot" }, false, null).ConvertAll(p => p.Text), Is.EqualTo(new[] { "+30 coins" })); // supply cache 30 coins, no XP (run XP only from combats, 2026-12-03)
             Assert.That(RunPresentation.Landing(C, run, new RunTile { TileId = "enemy_1" }, true, null)[0].Kind, Is.EqualTo(PopupKind.Fight));
 
             foreach (OutcomeKind k in Enum.GetValues(typeof(OutcomeKind)))
@@ -285,7 +285,7 @@ namespace RogueStars.Client.Tests
             var hud = RunPresentation.Hud(C, run);
             Assert.That(hud.Atk, Is.GreaterThan(0));
             Assert.That(hud.MaxHp, Is.EqualTo(run.WormMaxHp));
-            Assert.That(hud.XpNeed, Is.EqualTo(C.RunTuning.XpBase + C.RunTuning.XpPerLevel * (run.Level - 1)));
+            Assert.That(hud.XpNeed, Is.EqualTo(RunSystem.XpNeeded(C, run.Level)));
             string text = screen.HudText;
             Assert.That(text, Does.Contain("ATK " + Fmt.Num(Math.Round(hud.Atk))));
             Assert.That(text, Does.Contain("DEF " + Fmt.Num(Math.Round(hud.Def))));

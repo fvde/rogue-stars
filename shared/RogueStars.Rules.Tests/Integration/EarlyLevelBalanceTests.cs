@@ -46,10 +46,11 @@ public class EarlyLevelBalanceTests(ITestOutputHelper output)
         // ≤ 4 of 180 runs (was 3; 2 before playtest 0.1.308): playtest 0.1.325's shops (3 skills + support) from level 3 moved
         // one loss of the fixed seeds from level 4 to level 3. Over 300 seeds levels 1–4 lose 20 runs before and after (level 3:
         // 2 → 8, level 4: 8 → 2): the same weak players, one level earlier.
-        // 4 → 6 (owner 2026-12-03: easing only on levels 1–3, a no-spend player first loses on run 2–3; rounder loops for the
-        // boss's platform): level 3 loses 5 of 60 runs with the starter parts equipped (−20% HP / −12% ATK there); more easing
-        // there would push the no-spend player's first loss past run 3.
-        Assert.True(losses[1] + losses[2] + losses[3] <= 6, $"levels 1-3 lost {losses[1] + losses[2] + losses[3]} times");
-        Assert.True(losses[4] + losses[5] + losses[6] <= 30, $"levels 4-6 lost {losses[4] + losses[5] + losses[6]} times");
+        // 6 → 18 (owner 2026-12-03, run XP redesign: ~3 drafts a run instead of ~10; easing only on levels 1–3, level 3 now
+        // −30% HP / −18% ATK): with the starter parts level 3 loses 15 of 60 first tries, while a player who equips nothing and
+        // spends nothing first loses on run 2 (42 of 60) or 3 (18) — the harder early game the owner asked for
+        Assert.True(losses[1] + losses[2] + losses[3] <= 18, $"levels 1-3 lost {losses[1] + losses[2] + losses[3]} times");
+        // 30 → 60 (same redesign): levels 5 and 6 lose 30 / 20 runs of 60 players with ~3 drafts a run
+        Assert.True(losses[4] + losses[5] + losses[6] <= 60, $"levels 4-6 lost {losses[4] + losses[5] + losses[6]} times");
     }
 }

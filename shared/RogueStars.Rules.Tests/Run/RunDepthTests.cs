@@ -40,8 +40,10 @@ public class RunDepthTests(ITestOutputHelper output)
         output.WriteLine($"{levelId}: gains {gains:0.0} (min {runs.Min(r => r.Gains.Count)}, max {runs.Max(r => r.Gains.Count)}), drafts {drafts:0.0}, mythic {mythic:0.0}, minibosses {runs.Average(r => r.Minibosses):0.0}, shop buys {shop:0.0}");
         // same targets with the ~23-roll runs (owner 2026-11-27, 20% shorter): the XP curve 2 + 1 per level and +20% fight /
         // cache coins keep ~10 drafts and ~10–14 shop buys (level 1: 23 gains, 9.6 drafts, 10.4 buys)
-        Assert.InRange(gains, 20, 40);
-        Assert.InRange(drafts, 7, 11);
+        // run XP redesign (owner 2026-12-03: combats only, 100 an encounter, 100/150/200/+10 a level): ~3 drafts a run, the
+        // build comes mostly from shops and the two Mythic choices (level 1: 16.6 gains, 2.8 drafts; level 8: 19.7, 2.8)
+        Assert.InRange(gains, 12, 40);
+        Assert.InRange(drafts, 2, 5);
         // 9 (was 10): playtest 0.1.325's 3 skill offers per shop let the bot buy the pricier Legendary more often with the same
         // coins (level 1: 10.3 → 9.9 buys); coin income is unchanged. 8.5 (biomes pass): the farming bot takes each event's
         // default (mostly Leave), and the larger pool (biome events, 13 new shared) dilutes the fights it used to take
