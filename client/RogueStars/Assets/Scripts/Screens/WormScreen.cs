@@ -61,43 +61,19 @@ namespace RogueStars.Client.Screens
         protected override bool InventoryIncludesEquipped => false;
         protected override string ActiveMainTab => "worm";
 
-        private string _topKey;
-
         public void SetTab(WormTab tab) { _tab = tab; Refresh(); }
         /// <summary>The tab the screen opens on (before it is shown; Levels falls back to Parts while worm levels are locked).</summary>
         public WormTab StartTab { set => _tab = value; }
 
-        protected override void BuildHeaderExtras(RectTransform header) => _topKey = null;
+        /// <summary>The shared resource bar lives in this screen's top bar (as on the home); the screen only picks its currencies.</summary>
+        public override RectTransform ResourceBarHost => KitTopDesign;
 
-        /// <summary>The three currencies of the top bar: Ore and Diamonds, plus Metal on Parts / Biomass on Levels.</summary>
-        /// <summary>The top bar's pills: the Parts tab adds Gear Cores and Awakening Cores (owner 2026-12-03), Levels shows Biomass.</summary>
+        /// <summary>The bar's currencies per tab: Parts adds Gear Cores and Awakening Cores (owner 2026-12-03), Levels shows Biomass.</summary>
         public string[] TopCurrencies => _tab == WormTab.Parts
             ? new[] { Currencies.Ore, Currencies.Metal, Currencies.GearCores, RogueStars.Rules.Systems.ProgressionCurrencies.PartAwakenCores, Currencies.Diamonds }
             : new[] { Currencies.Ore, _tab == WormTab.Levels ? Currencies.Biomass : Currencies.Metal, Currencies.Diamonds };
 
-        private void TopBar()
-        {
-            var cur = TopCurrencies;
-            var kb = new System.Text.StringBuilder();
-            foreach (var c in cur) kb.Append(c).Append(':').Append(State.Wallet.Get(c)).Append(',');
-            var key = kb.ToString();
-            var top = KitTopDesign;
-            if (key == _topKey || top == null) return;
-            _topKey = key;
-            Ui.Clear(top);
-            KitV2.Box(top, "topbar", 0, 0, 1080, TopBarDesign, KitV2.Navy, 1, 0, null, null, "Bar");
-            KitV2.Box(top, "topbar_edge", 0, TopBarDesign - 8, 1080, 8, KitV2.Ink, 1, 0, null, null, "Edge");
-            if (cur.Length <= 3)
-            {
-                float[] x = { 377, 616, 852 }, w = { 219, 214, 207 };
-                for (int i = 0; i < cur.Length; i++) ResourcePill.Build(top, App, cur[i], x[i], 128, w[i]);
-                return;
-            }
-            // more pills: one row over the whole width
-            const float left = 16, gap = 12;
-            float pw = (1080 - 2 * left - gap * (cur.Length - 1)) / cur.Length;
-            for (int i = 0; i < cur.Length; i++) ResourcePill.Build(top, App, cur[i], left + i * (pw + gap), 128, pw);
-        }
+        public override List<string> BarCurrencies() => new List<string>(TopCurrencies);
 
         private static readonly Dictionary<StatId, (string abbr, Color color)> StatLook = new Dictionary<StatId, (string, Color)>
         {
@@ -113,7 +89,7 @@ namespace RogueStars.Client.Screens
             if (vl != null && (vl.padding.left != 0 || vl.spacing != 0)) { vl.padding = new RectOffset(0, 0, 0, 0); vl.spacing = 0; }
             var loadout = Session.Engine.BuildLoadout(State, Now);
             if (_tab == WormTab.Levels && !Session.IsUnlocked(Features.WormLevel)) _tab = WormTab.Parts;
-            TopBar();
+            App.Bar.Rebuild(); // the shared bar, in this screen's top bar
 
             var stageWrap = Part(body, "stage", "", b =>
             {
