@@ -118,6 +118,10 @@ namespace RogueStars.Client.PlayTests
         [UnityTest, Timeout(600000)]
         public IEnumerator PlanetSwampSurface() => BiomeSurface("toxic_swamp", "swamp");
 
+        /// <summary>The shipwreck's first main level, the same stills.</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator PlanetShipwreckSurface() => BiomeSurface("shipwreck", "shipwreck");
+
         private IEnumerator BiomeSurface(string biome, string prefix)
         {
             SceneManager.LoadScene("Main");

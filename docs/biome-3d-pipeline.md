@@ -31,7 +31,7 @@ The pack comes back as a zip of approved, cut-out PNGs (the art session does QC)
 
 ## 2. Import
 
-Copy the PNGs to `client/RogueStars/Assets/Art/Resources/Art/<Biome>3D/` (lava: `Lava3D/`, swamp: `ToxicSwamp3D/`).
+Copy the PNGs to `client/RogueStars/Assets/Art/Resources/Art/<Biome>3D/` (lava: `Lava3D/`, swamp: `ToxicSwamp3D/`, shipwreck: `Shipwreck3D/`).
 `Editor/ArtImportSettings` sets up every `Art/<Name>3D/` folder by name (no change needed):
 
 - `tex_*`: textures, repeat, mip-mapped, trilinear, aniso 4, ≤ 1024, ASTC 6×6;
@@ -39,9 +39,11 @@ Copy the PNGs to `client/RogueStars/Assets/Art/Resources/Art/<Biome>3D/` (lava: 
 - `sky_*`: a sprite, no mips;
 - everything else: sprites, mip-mapped, ≤ 512, standing ones pivoted on their ground contact (`SpriteContact`), decals centred.
 
-Ground textures often come back not quite seamless: `python3 tools/art/seamless.py <folder>` cross-fades every `tex_*`
+Ground textures often come back not quite seamless: `uv run -q --with pillow --with numpy python -I tools/art/seamless.py <in.png> <out.png>`, once per `tex_*` (from the
+unpacked pack into the biome folder), cross-fades it
 over its own wrap and writes it at 1024 (check one tiled 3×3 before and after). A pack may miss groups (the swamp had no
-shards or columns): leave the group out of the scene set, never borrow another biome's art.
+shards or columns): leave the group out of the scene set, never borrow another biome's art. A pack may also substitute (the shipwreck's README: an energy orb for the glow
+disc, a dish / pylon / crane for columns and trees): map them by role, the glow must still be round.
 
 ## 3. The scene set (what goes where)
 
@@ -102,5 +104,5 @@ its gait. It stands on the highest ground under its footprint and is drawn a lit
 
 - `PlanetSurfaceGenTests` (EditMode): flat only under the path, scenery rules, critters roaming 90 s per species.
 - `PlanetBoardShowcaseTests` (PlayMode, without -nographics): one line per biome on the shared `BiomeSurface(biome, prefix)`
-  (`PlanetLavaSurface`, `PlanetSwampSurface`): stills by day, close, night, side and the boss's dawn — add the new biome's
+  (`PlanetLavaSurface`, `PlanetSwampSurface`, `PlanetShipwreckSurface`): stills by day, close, night, side and the boss's dawn — add the new biome's
   line and look at every shot.

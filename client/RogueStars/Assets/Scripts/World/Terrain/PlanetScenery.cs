@@ -44,6 +44,44 @@ namespace RogueStars.Client.World.Terrain
         public static readonly SceneSet Lava = BuildLava();
         /// <summary>The toxic swamp (owner's approved pack, 2026-12-03).</summary>
         public static readonly SceneSet ToxicSwamp = BuildToxicSwamp();
+        public static readonly SceneSet Shipwreck = BuildShipwreck();
+
+        /// <summary>
+        /// The shipwreck (owner's approved pack, 2026-12-03): rust-orange scrap ground, steel plating, purple plasma in the channels.
+        /// The pack's substitutes (README): the round energy orb is the glow disc, oil / scrap / impact decals, dish, pylon and crane
+        /// as the tall pieces, dust as the drifting particle; its particle art comes coloured (tints white).
+        /// </summary>
+        private static SceneSet BuildShipwreck()
+        {
+            var plasma = new Color(0.78f, 0.35f, 1f);
+            var set = new SceneSet
+            {
+                Folder = "Art/Shipwreck3D/", Sky = "sky_shipwreck", Smoke = "fx_smoke", Ember = "fx_spark", Glow = "fx_energy_orb", Splash = "fx_metal_chip", Ash = "fx_dust", Flame = "fx_lightning",
+                Basalt = "tex_ground", AshTex = "tex_ground2", Cliff = "tex_cliff", Crust = "tex_crust", LavaTex = "tex_liquid", PathTex = "tex_path",
+                Dawn = new Color(1f, 0.55f, 0.2f), LightColor = plasma, GlowColor = new Color(0.72f, 0.3f, 1f, 1), Bloom = new Color(0.75f, 0.35f, 1f, 1),
+                SmokeTint = Color.white, EmberTint = Color.white, DriftTint = Color.white,
+            };
+            // weights: (d = distance to the path, wet = plasma near, slope = steepness)
+            set.Groups.Add(new SceneGroup { Name = "debris", Ids = new[] { "prop_boulder_1", "prop_boulder_2", "prop_boulder_3", "prop_boulder_4", "prop_boulder_5", "prop_boulder_6" }, MinSize = 0.9f, MaxSize = 2.0f, Weight = (d, wet, slope) => slope > 0.15f ? 3.5f : 2.2f });
+            set.Groups.Add(new SceneGroup { Name = "core", Ids = new[] { "prop_light_1", "prop_light_2", "prop_light_3", "prop_light_4", "prop_light_5", "prop_light_6" }, MinSize = 0.9f, MaxSize = 1.7f, Fx = SceneFx.Glow, Weight = (d, wet, slope) => wet > 0.15f ? 2.6f : 0.7f });
+            set.Groups.Add(new SceneGroup { Name = "pipes", Ids = new[] { "prop_vent_1", "prop_vent_2", "prop_vent_3", "prop_vent_4" }, MinSize = 1.2f, MaxSize = 2.1f, Fx = SceneFx.Smoke, Weight = (d, wet, slope) => slope < 0.3f ? 1.3f : 0.2f });
+            set.Groups.Add(new SceneGroup { Name = "flora", Ids = new[] { "prop_flora_1", "prop_flora_2", "prop_flora_3", "prop_flora_4", "prop_flora_5", "prop_flora_6" }, MinSize = 0.8f, MaxSize = 1.5f, Weight = (d, wet, slope) => slope < 0.3f ? (d < 14 ? 3.5f : 2.2f) : 0.3f });
+            set.Groups.Add(new SceneGroup { Name = "plates", Ids = new[] { "prop_shards_1", "prop_shards_2", "prop_shards_3" }, MinSize = 1.0f, MaxSize = 1.9f, Weight = (d, wet, slope) => slope > 0.2f ? 2.4f : 0.8f });
+            set.Groups.Add(new SceneGroup { Name = "tower", Ids = new[] { "prop_satellite_dish", "prop_communication_pylon", "prop_salvage_crane" }, MinSize = 2.4f, MaxSize = 3.6f, Weight = (d, wet, slope) => slope < 0.25f && d > 5 ? 0.7f : 0 });
+            set.Groups.Add(new SceneGroup { Name = "wreck", Ids = new[] { "prop_landmark" }, MinSize = 4.5f, MaxSize = 6f, Fx = SceneFx.Smoke, Weight = (d, wet, slope) => d > 12 && d < 45 && slope < 0.2f ? 0.12f : 0 });
+            set.Groups.Add(new SceneGroup { Name = "oil", Ids = new[] { "decal_oil_spill" }, MinSize = 1.8f, MaxSize = 3.2f, Flat = true, Weight = (d, wet, slope) => slope < 0.12f && d > 3.5f ? 0.9f : 0 });
+            set.Groups.Add(new SceneGroup { Name = "scrap", Ids = new[] { "decal_scrap", "decal_impact" }, MinSize = 1.6f, MaxSize = 3.2f, Flat = true, Fx = SceneFx.Embers, Weight = (d, wet, slope) => slope < 0.15f && d > 3 ? 1.2f : 0 });
+
+            set.Critters.Add(new CritterKind { Id = "creature_scrap_rat", View = CritterView.Side, Size = 0.85f, Speed = 1.2f, DashSpeed = 4.0f, Gait = CritterGait.Bursts, StepHz = 9, Bob = 0.04f, Count = 4 });
+            set.Critters.Add(new CritterKind { Id = "creature_lizard", View = CritterView.Side, FacesLeft = true, Size = 0.9f, Speed = 0.6f, DashSpeed = 4.2f, Gait = CritterGait.Darts, StepHz = 14, Bob = 0.02f, Count = 3 });
+            set.Critters.Add(new CritterKind { Id = "creature_centipede", View = CritterView.Side, Size = 0.9f, Speed = 0.7f, Gait = CritterGait.Scuttle, StepHz = 14, Bob = 0.01f, Count = 2 });
+            set.Critters.Add(new CritterKind { Id = "creature_snail", View = CritterView.Side, FacesLeft = true, Size = 0.8f, Speed = 0.25f, Gait = CritterGait.Scuttle, StepHz = 2, Bob = 0.01f, Count = 3 });
+            set.Critters.Add(new CritterKind { Id = "creature_beetle", Size = 0.8f, Speed = 0.9f, Gait = CritterGait.Scuttle, StepHz = 11, Bob = 0.025f, Count = 3 });
+            set.Critters.Add(new CritterKind { Id = "creature_crab", Size = 0.9f, Speed = 1.2f, Gait = CritterGait.Bursts, StepHz = 9, Bob = 0.04f, Count = 3 });
+            set.Critters.Add(new CritterKind { Id = "creature_wasp", View = CritterView.Side, Size = 0.8f, Speed = 2.2f, Gait = CritterGait.Buzz, StepHz = 26, Bob = 0.12f, MinAlt = 1.0f, MaxAlt = 2.8f, Count = 3 });
+            set.Critters.Add(new CritterKind { Id = "creature_bat", Size = 0.9f, Speed = 3.0f, Gait = CritterGait.Flap, StepHz = 7, Bob = 0.25f, MinAlt = 2.5f, MaxAlt = 5.5f, Count = 3 });
+            return set;
+        }
 
         /// <summary>
         /// The swamp: bog mud, mossy peat and slime channels; glowing mushrooms light the slime's edges, gas vents bubble,

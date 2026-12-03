@@ -610,6 +610,13 @@ namespace RogueStars.Client.World.Terrain
                 Biome = "toxic_swamp", Scenery = SceneSet.ToxicSwamp, PlateauHeight = 2.4f, TerraceStep = 0.9f, NearRelief = 0.45f, Rubble = 0.18f,
                 ChannelScale = 44, ChannelWidth = 2.6f, ChannelDepth = 0.55f, Craters = 2, VolcanoEvery = 0,
             },
+            // the shipwreck (owner's approved pack, 2026-12-03): a wreck field — mid plateaus with sharp terraces, lots of rubble,
+            // narrow plasma channels, impact craters, no volcanoes
+            new PlanetSurfaceSpec
+            {
+                Biome = "shipwreck", Scenery = SceneSet.Shipwreck, PlateauHeight = 4f, TerraceStep = 1.2f, NearRelief = 0.55f, Rubble = 0.36f,
+                ChannelScale = 52, ChannelWidth = 1.3f, ChannelDepth = 0.8f, Craters = 5, VolcanoEvery = 0,
+            },
         };
 
         public static PlanetSurfaceSpec For(string biome) => Array.Find(All, s => s.Biome == biome);
