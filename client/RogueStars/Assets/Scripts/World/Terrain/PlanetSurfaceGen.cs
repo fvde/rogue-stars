@@ -21,7 +21,7 @@ namespace RogueStars.Client.World.Terrain
     /// vertex against a sun fixed in the local frame (the planet is lit alike wherever the worm is): cast shadows, ambient
     /// occlusion and the glow of nearby lava.
     /// </para>
-    /// <para>Vertex = (t, h, s); colour = (lava, cliff, crust, sun shadow 0..1 lit); uv0 = (s, t) / 4; uv1 = (ambient occlusion, lava glow); uv2.x = the path's bed (1 on it).</para>
+    /// <para>Vertex = (t, h, s); colour = (lava, cliff, crust, unused: the sun is real and moves); uv0 = (s, t) / 4; uv1 = (ambient occlusion, lava glow); uv2.x = the path's bed (1 on it).</para>
     /// </summary>
     public static class PlanetSurfaceGen
     {
@@ -76,12 +76,7 @@ namespace RogueStars.Client.World.Terrain
             var sun = spec.Sun.normalized;
             res.ShadowAt = (s, t) => coarse.Shadow(s, t, field.Height(s, t) + 0.6f, sun);
             res.GlowAt = coarse.Glow;
-            // the flat art casts no shadow of its own: each standing piece and each path tile throws a soft one, baked into the ground
-            var casters = new Casters(sun);
-            if (spec.Scenery != null)
-                foreach (var p in res.Scenery)
-                    if (!spec.Scenery.Groups[p.Group].Flat) casters.Add(p.S, p.T, p.Size, p.Size * 0.75f);
-            foreach (var t in tiles) casters.Add(t.x, t.y, spec.TileRise, 1.2f);
+            Casters casters = null; // real shadows now (the shadow map); PlanetSurfaceGen.Casters stays for tools and tests
 
             for (int cy = ct0; cy <= ct1; cy++)
                 for (int cx = cs0; cx <= cs1; cx++)
@@ -120,7 +115,7 @@ namespace RogueStars.Client.World.Terrain
                     var nrm = new Vector3(-(H(x, y + 1) - H(x, y - 1)) / (2 * step), 1, -(H(x + 1, y) - H(x - 1, y)) / (2 * step)).normalized;
                     var m = masks[i];
                     m.g = Mathf.Max(m.g, Mathf.InverseLerp(0.85f, 0.55f, nrm.y)); // cliffs: steeper than ~30°
-                    m.a = coarse.Shadow(s, t, hh, sun) * casters.Light(s, t);
+                    m.a = 1; // the sun moves (real lighting, owner 2026-12-03): its shadows come from the shadow map, not baked
                     c.Vertices[i] = new Vector3(t, hh, s);
                     c.Normals[i] = nrm;
                     c.Uv[i] = new Vector2(s, t) / 4;
@@ -178,6 +173,22 @@ namespace RogueStars.Client.World.Terrain
                 ov += p.Vertices.Length; ot += p.Triangles.Length;
             }
             return m;
+        }
+
+        /// <summary>The box round a ground mesh once bent onto the planet of <paramref name="radius"/> (as the terrain shader does).</summary>
+        public static Bounds BentBounds(Mesh mesh, float radius)
+        {
+            var v = mesh.vertices;
+            if (v.Length == 0) return new Bounds();
+            Vector3 lo = Vector3.one * float.MaxValue, hi = Vector3.one * float.MinValue;
+            for (int i = 0; i < v.Length; i++)
+            {
+                float lon = v[i].z / radius, lat = Mathf.Clamp(v[i].x / radius, -1.45f, 1.45f), r = radius + v[i].y;
+                var p = new Vector3(Mathf.Cos(lat) * Mathf.Sin(lon), Mathf.Sin(lat), Mathf.Cos(lat) * Mathf.Cos(lon)) * r;
+                lo = Vector3.Min(lo, p); hi = Vector3.Max(hi, p);
+            }
+            var b = new Bounds(); b.SetMinMax(lo, hi);
+            return b;
         }
 
         public static Mesh ToMesh(ChunkData c, string name)

@@ -92,7 +92,7 @@ namespace RogueStars.Client.Tests
             foreach (var c in r.Chunks) { foreach (var col in c.Colors) { lava = Mathf.Max(lava, col.r); shade = Mathf.Min(shade, col.a); } foreach (var u in c.Uv2) glow = Mathf.Max(glow, u.y); }
             Assert.Greater(lava, 0.9f, "molten lava somewhere");
             Assert.Greater(glow, 0.5f, "lava lights the ground near it");
-            Assert.Less(shade, 0.3f, "something casts a shadow");
+            // shadows are real now (the moving sun's shadow map), no longer baked into the ground
         }
 
         [Test]

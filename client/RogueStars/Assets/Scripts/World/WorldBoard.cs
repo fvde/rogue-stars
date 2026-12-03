@@ -33,7 +33,8 @@ namespace RogueStars.Client.World
     public sealed class WorldLifetime : MonoBehaviour
     {
         public Action OnGone;
-        private void OnDestroy() => OnGone?.Invoke();
+        private void OnDestroy() { OnGone?.Invoke(); WorldBoard.RealLightQuality(false); }
+
     }
 
     /// <summary>Runs the board's curved-world pass after every other update, right before the board camera draws.</summary>
@@ -331,13 +332,16 @@ namespace RogueStars.Client.World
                     go.transform.SetParent(Root.transform, false);
                     go.AddComponent<MeshFilter>();
                     var mr = go.AddComponent<MeshRenderer>();
-                    mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
                     _groundChunks.Add(mr);
                 }
                 var r = _groundChunks[i];
                 r.gameObject.SetActive(true);
                 r.GetComponent<MeshFilter>().sharedMesh = meshes[i];
                 r.sharedMaterial = mat;
+                r.shadowCastingMode = ShadowCastingMode.On; r.receiveShadows = true;
+                // its real bounds on the planet (the shader bends it): the sun fits its shadow map round the casters, and a
+                // huge box spread the shadow depth so thin that no shadow showed
+                meshes[i].bounds = RogueStars.Client.World.Terrain.PlanetSurfaceGen.BentBounds(meshes[i], radius);
             }
             for (int i = meshes.Length; i < _groundChunks.Count; i++) _groundChunks[i].gameObject.SetActive(false);
             Debug.Log("[Planet] ground: " + meshes.Length + " chunks in " + _ground.Seconds.ToString("0.00") + " s");
@@ -439,6 +443,11 @@ namespace RogueStars.Client.World
                 _sun.intensity = 1.25f;
                 _sun.color = new Color(1f, 0.96f, 0.9f);
                 _sun.cullingMask = 1 << GroundLayer;
+                // real shadows (owner 2026-12-03): soft, the casters' bias tuned for the stand-ins and the bent ground
+                _sun.shadows = LightShadows.Soft;
+                _sun.shadowStrength = 0.82f;
+                _sun.shadowBias = 0.06f; _sun.shadowNormalBias = 0.3f;
+                RealLightQuality(true);
                 // the ground camera draws the globe and the slabs first; the board camera then draws the standing sprites over
                 // them (colour kept, depth cleared): pieces stand on the tiles like on the flat board, never sunk into them
                 var gcGo = new GameObject("GlobeGroundCamera") { layer = GroundLayer };
@@ -480,17 +489,21 @@ namespace RogueStars.Client.World
             float camR = (camPos - GlobeCentre).magnitude;
             float horizon = Mathf.Sqrt(Mathf.Max(0, camR * camR - ground * ground));
             Cam.farClipPlane = Mathf.Max(300, horizon * 1.15f + 60);
-            // the sun is fixed in the local frame (the ground's baked light uses the same): across, up, along the equator at the spot
-            var sunStrip = (RogueStars.Client.World.Terrain.PlanetSurfaceSpec.For(_globeBiome) ?? DefaultSunSpec).Sun.normalized;
+            // the sun (real lighting, owner 2026-12-03) moves across the sky in the local frame: across, up, along the equator at the spot
+            var sunStrip = SunAt(SunTime ?? Time.time);
             float slon = focusLon, slat = (focus.x - focus.y) * GlobeH / GlobeRadius;
             var eLon = Mathf.Cos(slon) * EqV - Mathf.Sin(slon) * EqU;
             var eLat = (-Mathf.Sin(slat) * (Mathf.Cos(slon) * EqU + Mathf.Sin(slon) * EqV) + Mathf.Cos(slat) * Pole).normalized;
             _sunWorld = (sunStrip.x * eLat + sunStrip.y * sn + sunStrip.z * eLon).normalized;
             Shader.SetGlobalVector("_RsSunDir", _sunWorld);
+            _sun.transform.localRotation = Quaternion.LookRotation(-_sunWorld, sn);
+            float sunElev = Mathf.Asin(Mathf.Clamp(sunStrip.y, -1, 1)) * Mathf.Rad2Deg;
+            _sun.color = Color.Lerp(new Color(1f, 0.58f, 0.34f), new Color(1f, 0.94f, 0.84f), Mathf.InverseLerp(18, 55, sunElev)); // low sun: orange
+            _sun.intensity = Mathf.Lerp(0.95f, 1.25f, Mathf.InverseLerp(18, 55, sunElev));
             if (_scene != null)
             {
                 _scene.SetRadius(ground);
-                _scene.Tick(Time.deltaTime, camPos, Cam.transform.localRotation, focusLon * GlobeRadius, (focus.x - focus.y) * GlobeH);
+                _scene.Tick(Time.deltaTime, camPos, Cam.transform.localRotation, focusLon * GlobeRadius, (focus.x - focus.y) * GlobeH, _sunWorld);
             }
             _groundCam.targetTexture = Cam.targetTexture;
             _groundCam.transform.localPosition = camPos;
@@ -503,12 +516,8 @@ namespace RogueStars.Client.World
             Flybys(camPos);
 
             DropOrphanSlabs();
-            if (_blobs.Count > 0)
-                foreach (var dead in _blobs.Where(kv => kv.Key == null).Select(kv => kv).ToList())
-                {
-                    if (dead.Value != null) Destroy(dead.Value.gameObject);
-                    _blobs.Remove(dead.Key);
-                }
+            foreach (var dead in _cards.Where(kv => kv.Key == null).Select(kv => kv).ToList()) _cards.Remove(dead.Key);
+            foreach (var dead in _chips.Where(kv => kv.Key == null).Select(kv => kv).ToList()) { if (dead.Value != null) Destroy(dead.Value.gameObject); _chips.Remove(dead.Key); }
             var root = _content.transform;
             var camFwd = Cam.transform.localRotation * Vector3.forward;
             var camUp = Cam.transform.localRotation * Vector3.up;
@@ -552,7 +561,7 @@ namespace RogueStars.Client.World
                 _flat[t] = f;
                 // a tile: its 2D block and plates give way to a real slab lying on the ground (and its plate on top)
                 bool isTile = tiles.TryGetValue(t.gameObject, out var view);
-                if (_ground != null) ContactShadow(t, pos, n, front, fade, isTile ? view : null);
+                if (_ground != null) ShadowProxy(t, pos, n, front, isTile ? view : null, camFwd);
                 if (isTile && view.Art != null)
                 {
                     if (view.Base != null) view.Base.enabled = false;
@@ -570,53 +579,194 @@ namespace RogueStars.Client.World
 
         private Vector3 _sunWorld = new Vector3(0.3f, 0.8f, -0.5f);
         private static readonly RogueStars.Client.World.Terrain.PlanetSurfaceSpec DefaultSunSpec = new RogueStars.Client.World.Terrain.PlanetSurfaceSpec();
-        private readonly Dictionary<Transform, MeshRenderer> _blobs = new Dictionary<Transform, MeshRenderer>();
-        private static Mesh _blobMesh;
-        private static Material _blobMat;
+
+        private readonly Dictionary<Transform, SpriteRenderer> _cards = new Dictionary<Transform, SpriteRenderer>();
+        private readonly Dictionary<Transform, MeshRenderer> _chips = new Dictionary<Transform, MeshRenderer>();
+        private MeshRenderer _wormProxy;
+        private static readonly Dictionary<Sprite, Mesh> ChipMeshes = new Dictionary<Sprite, Mesh>();
+        private static readonly Dictionary<Texture, Material> ChipMats = new Dictionary<Texture, Material>();
+        private static Material _solidCard;
 
         /// <summary>
-        /// A soft contact shadow on the ground under a standing piece (owner 2026-12-03: pieces floated): as wide as the piece,
-        /// stretched away from the local sun. Tiles get one under their marker when it stands up.
+        /// A board piece's REAL shadow (owner 2026-12-03): the worm throws a rough solid stand-in's (a capsule along the ground's
+        /// normal), any other standing piece its sprite's silhouette turned to the sun (PlanetSceneView.ShadowCard); a tile's marker
+        /// becomes a little 3D chip with its icon on the face, lit, casting and receiving shadows (<see cref="MarkerChip"/>).
         /// </summary>
-        private void ContactShadow(Transform t, Vector3 pos, Vector3 n, bool front, float fade, TileView view)
+        private void ShadowProxy(Transform t, Vector3 pos, Vector3 n, bool front, TileView view, Vector3 camFwd)
         {
-            float w = 0;
+            if (view != null) { MarkerChip(view, n, front, camFwd); return; }
+            // the painted 2D contact shadows give way to the real ones
+            foreach (var sr in t.GetComponentsInChildren<SpriteRenderer>(false))
+                if (sr.name == "Shadow" || sr.name == "Core") sr.enabled = false;
+            if (t == Token)
+            {
+                if (TokenShadow != null) TokenShadow.gameObject.SetActive(false);
+                if (_wormProxy == null)
+                {
+                    var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                    go.name = "WormShadow"; go.layer = GroundLayer;
+                    var col = go.GetComponent<Collider>(); if (col != null) UnityEngine.Object.Destroy(col);
+                    go.transform.SetParent(Root.transform, false);
+                    _wormProxy = go.GetComponent<MeshRenderer>();
+                    if (_solidCard == null) { _solidCard = new Material(Resources.Load<Shader>("Planet/ShadowCard")) { mainTexture = Texture2D.whiteTexture, name = "shadow_solid" }; }
+                    _wormProxy.sharedMaterial = _solidCard;
+                    _wormProxy.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                }
+                _wormProxy.gameObject.SetActive(front);
+                _wormProxy.transform.localPosition = pos + n * 0.55f;
+                _wormProxy.transform.localRotation = Quaternion.FromToRotation(Vector3.up, n);
+                _wormProxy.transform.localScale = new Vector3(0.55f, 0.55f, 0.55f); // a capsule 1.1 high, 0.55 wide: the worm's rough body
+                return;
+            }
+            SpriteRenderer main = null; float area = 0;
             foreach (var sr in t.GetComponentsInChildren<SpriteRenderer>(false))
             {
-                if (!sr.enabled || sr.sprite == null || sr.color.a < 0.05f) continue;
-                if (view != null && (sr == view.Base || sr == view.Top)) continue;
-                w = Mathf.Max(w, sr.bounds.size.x);
+                if (!sr.enabled || sr.sprite == null || sr.gameObject.layer == GroundLayer || sr.name == "Shadow" || sr.name == "Core") continue;
+                var b = sr.bounds.size; if (b.x * b.y > area) { area = b.x * b.y; main = sr; }
             }
-            _blobs.TryGetValue(t, out var mr);
-            if (w <= 0.05f || !front) { if (mr != null) mr.gameObject.SetActive(false); return; }
-            if (mr == null)
+            _cards.TryGetValue(t, out var card);
+            if (main == null || !front) { if (card != null) card.gameObject.SetActive(false); return; }
+            if (card == null || card.transform.parent != main.transform) { if (card != null) Destroy(card.gameObject); card = RogueStars.Client.World.Terrain.PlanetSceneView.ShadowCard(main.transform, main.sprite, GroundLayer); _cards[t] = card; }
+            card.gameObject.SetActive(true);
+            card.sprite = main.sprite;
+            RogueStars.Client.World.Terrain.PlanetSceneView.FaceSun(card, Root.transform, n, _sunWorld, main.flipX);
+        }
+
+        /// <summary>
+        /// A tile's marker on a little 3D chip (owner 2026-12-03): a stone coin standing on the tile, facing the camera, the icon
+        /// printed on its face, lit by the sun and the lava, casting and receiving shadows. The flat marker sprite and its painted
+        /// shadow hide; the chip follows the marker (its bob, its place) and goes when the marker goes.
+        /// </summary>
+        private void MarkerChip(TileView view, Vector3 n, bool front, Vector3 camFwd)
+        {
+            var m = view.Marker;
+            if (m == null || m.sprite == null) return;
+            _chips.TryGetValue(m.transform, out var chip);
+            bool show = front && m.gameObject.activeInHierarchy;
+            if (view.MarkerShadow != null) view.MarkerShadow.enabled = false;
+            m.enabled = false;
+            if (!show) { if (chip != null) chip.gameObject.SetActive(false); return; }
+            if (chip == null)
             {
-                if (_blobMesh == null)
-                {
-                    _blobMesh = new Mesh { name = "blob" };
-                    _blobMesh.vertices = new[] { new Vector3(-0.5f, 0, -0.5f), new Vector3(0.5f, 0, -0.5f), new Vector3(0.5f, 0, 0.5f), new Vector3(-0.5f, 0, 0.5f) };
-                    _blobMesh.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) };
-                    _blobMesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
-                }
-                if (_blobMat == null) _blobMat = new Material(Resources.Load<Shader>("Planet/BlobShadow"));
-                var go = new GameObject("ContactShadow") { layer = GroundLayer };
+                var go = new GameObject("MarkerChip") { layer = GroundLayer };
                 go.transform.SetParent(Root.transform, false);
-                go.AddComponent<MeshFilter>().sharedMesh = _blobMesh;
-                mr = go.AddComponent<MeshRenderer>();
-                mr.sharedMaterial = _blobMat;
-                mr.shadowCastingMode = ShadowCastingMode.Off;
-                _blobs[t] = mr;
+                go.AddComponent<MeshFilter>();
+                chip = go.AddComponent<MeshRenderer>();
+                chip.shadowCastingMode = ShadowCastingMode.On; chip.receiveShadows = true;
+                _chips[m.transform] = chip;
             }
-            mr.gameObject.SetActive(true);
-            var away = Vector3.ProjectOnPlane(-_sunWorld, n);
-            if (away.sqrMagnitude < 1e-6f) away = Vector3.ProjectOnPlane(Vector3.forward, n);
-            away.Normalize();
-            mr.transform.localPosition = pos + n * 0.01f + away * w * 0.18f;
-            mr.transform.localRotation = Quaternion.LookRotation(away, n);
-            mr.transform.localScale = new Vector3(w * 0.75f, 1, w * 0.95f);
-            mr.GetPropertyBlock(_mpb);
-            _mpb.SetFloat("_Strength", 0.6f * fade);
-            mr.SetPropertyBlock(_mpb);
+            chip.gameObject.SetActive(true);
+            chip.GetComponent<MeshFilter>().sharedMesh = ChipMesh(m.sprite);
+            chip.sharedMaterial = ChipMaterial(m.sprite.texture);
+            // as wide as the icon looks, standing on its foot over the tile (the marker's pivot), facing the camera
+            var size = m.bounds.size; float d = Mathf.Max(size.x, size.y) / Mathf.Max(1e-4f, Root.transform.lossyScale.x) * 0.82f;
+            var foot = Root.transform.InverseTransformPoint(m.transform.position);
+            chip.transform.localPosition = foot + n * (d * 0.5f + 0.04f);
+            chip.transform.localRotation = Quaternion.LookRotation(camFwd, n);
+            chip.transform.localScale = Vector3.one * d;
+        }
+
+        /// <summary>A coin (unit diameter, 0.18 thick) whose front face (−z, uv2.x = 1) shows the sprite.</summary>
+        private static Mesh ChipMesh(Sprite sprite)
+        {
+            if (ChipMeshes.TryGetValue(sprite, out var mesh) && mesh != null) return mesh;
+            const int seg = 24; const float r = 0.5f, half = 0.09f;
+            var tex = sprite.texture; var tr = sprite.textureRect;
+            float side = Mathf.Max(tr.width, tr.height) * 1.12f; // the icon inside the face with a margin
+            var c = tr.center;
+            Vector2 IconUV(float x, float y) => new Vector2((c.x + x * side) / tex.width, (c.y + y * side) / tex.height);
+            var v = new List<Vector3>(); var nrm = new List<Vector3>(); var uv = new List<Vector2>(); var uv2 = new List<Vector2>(); var tri = new List<int>();
+            // front and back faces
+            foreach (var z in new[] { -half, half })
+            {
+                int centre = v.Count; bool front = z < 0;
+                v.Add(new Vector3(0, 0, z)); nrm.Add(new Vector3(0, 0, front ? -1 : 1)); uv.Add(IconUV(0, 0)); uv2.Add(new Vector2(front ? 1 : 0, 0));
+                for (int i = 0; i <= seg; i++)
+                {
+                    float a = i * 2 * Mathf.PI / seg, x = Mathf.Cos(a) * r, y = Mathf.Sin(a) * r;
+                    v.Add(new Vector3(x, y, z)); nrm.Add(new Vector3(0, 0, front ? -1 : 1)); uv.Add(IconUV(x, y)); uv2.Add(new Vector2(front ? 1 : 0, 0));
+                }
+                for (int i = 0; i < seg; i++)
+                {
+                    // Unity's front faces turn clockwise as the viewer sees them: the face towards −z, the back towards +z
+                    if (front) { tri.Add(centre); tri.Add(centre + 2 + i); tri.Add(centre + 1 + i); }
+                    else { tri.Add(centre); tri.Add(centre + 1 + i); tri.Add(centre + 2 + i); }
+                }
+            }
+            // the rim
+            int rim = v.Count;
+            for (int i = 0; i <= seg; i++)
+            {
+                float a = i * 2 * Mathf.PI / seg; var dir = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0);
+                v.Add(dir * r + new Vector3(0, 0, -half)); nrm.Add(dir); uv.Add(Vector2.zero); uv2.Add(Vector2.zero);
+                v.Add(dir * r + new Vector3(0, 0, half)); nrm.Add(dir); uv.Add(Vector2.zero); uv2.Add(Vector2.zero);
+            }
+            for (int i = 0; i < seg; i++)
+            {
+                int a0 = rim + i * 2, b0 = a0 + 2;
+                tri.Add(a0); tri.Add(b0); tri.Add(a0 + 1); tri.Add(b0); tri.Add(b0 + 1); tri.Add(a0 + 1); // facing out
+            }
+            mesh = new Mesh { name = "chip_" + sprite.name };
+            mesh.SetVertices(v); mesh.SetNormals(nrm); mesh.SetUVs(0, uv); mesh.SetUVs(1, uv2); mesh.SetTriangles(tri, 0);
+            mesh.RecalculateBounds();
+            return ChipMeshes[sprite] = mesh;
+        }
+
+        private static Material ChipMaterial(Texture tex)
+        {
+            if (ChipMats.TryGetValue(tex, out var m) && m != null) return m;
+            m = new Material(Resources.Load<Shader>("Planet/Chip")) { mainTexture = tex, name = "chip_" + tex.name };
+            return ChipMats[tex] = m;
+        }
+
+        // ---- real lighting (owner 2026-12-03) ---------------------------------------------------------------------------------
+
+        /// <summary>Tests and captures: the sun held at this moment of its cycle (null: it moves).</summary>
+        public static float? SunTime;
+
+        /// <summary>Seconds for the sun to cross the sky and back.</summary>
+        public const float SunCycle = 240;
+
+        /// <summary>
+        /// The sun in the local frame (strip axes: across, up, along) at <paramref name="time"/>: it swings from behind-left over
+        /// the left to ahead-left and back, rising to ~50° at noon and setting to ~20° at both ends (never under the horizon).
+        /// </summary>
+        public static Vector3 SunAt(float time)
+        {
+            float k = 0.5f + 0.5f * Mathf.Sin(time * 2 * Mathf.PI / SunCycle); // 0 .. 1 across the sky
+            float az = Mathf.Lerp(-65, 65, k) * Mathf.Deg2Rad;
+            float el = Mathf.Lerp(20, 50, Mathf.Sin(k * Mathf.PI)) * Mathf.Deg2Rad;
+            return new Vector3(-Mathf.Cos(el) * Mathf.Cos(az), Mathf.Sin(el), Mathf.Cos(el) * Mathf.Sin(az)).normalized;
+        }
+
+        private static bool _qualitySet;
+        private static ShadowQuality _qShadows; private static ShadowResolution _qRes; private static float _qDistance; private static int _qCascades, _qPixelLights;
+
+        /// <summary>
+        /// While a planet board is open: soft shadows over the visible ground (two cascades, ~80 units) and enough pixel lights for
+        /// the lava pools and volcanoes near the camera; the device's own settings come back when it closes.
+        /// </summary>
+        internal static void RealLightQuality(bool on)
+        {
+            if (on && !_qualitySet)
+            {
+                _qualitySet = true;
+                _qShadows = QualitySettings.shadows; _qRes = QualitySettings.shadowResolution; _qDistance = QualitySettings.shadowDistance;
+                _qCascades = QualitySettings.shadowCascades; _qPixelLights = QualitySettings.pixelLightCount;
+                QualitySettings.shadows = ShadowQuality.All;
+                QualitySettings.shadowResolution = ShadowResolution.High;
+                QualitySettings.shadowDistance = 85;
+                QualitySettings.shadowCascades = 2;
+                QualitySettings.shadowCascade2Split = 0.3f;
+                QualitySettings.shadowProjection = ShadowProjection.StableFit;
+                QualitySettings.pixelLightCount = 6;
+            }
+            else if (!on && _qualitySet)
+            {
+                _qualitySet = false;
+                QualitySettings.shadows = _qShadows; QualitySettings.shadowResolution = _qRes; QualitySettings.shadowDistance = _qDistance;
+                QualitySettings.shadowCascades = _qCascades; QualitySettings.pixelLightCount = _qPixelLights;
+            }
         }
 
         /// <summary>How deep a tile sinks under the worm (world units; a slab is 0.35 deep), and its spring (stiffness, damping share).</summary>

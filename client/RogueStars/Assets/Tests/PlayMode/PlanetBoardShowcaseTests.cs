@@ -166,6 +166,14 @@ namespace RogueStars.Client.PlayTests
             screen.World.GlobeYaw = 0; screen.World.GlobeCloser = 0.5f;
             yield return Wait(0.3f);
             yield return Shot("lava_close");
+            // the sun low in the morning, then at noon: real shadows long, then short
+            WorldBoard.SunTime = WorldBoard.SunCycle * 0.75f;
+            yield return Wait(0.3f);
+            yield return Shot("lava_close_morning");
+            WorldBoard.SunTime = 0;
+            yield return Wait(0.3f);
+            yield return Shot("lava_close_noon");
+            WorldBoard.SunTime = null;
             screen.World.GlobeCloser = 1;
             WorldBoard.GroundSync = false;
             while (_app.Router.Current is RunScreen) { _app.Router.Pop(); yield return null; }

@@ -17,12 +17,12 @@ namespace RogueStars.Client.World.Terrain
         private sealed class Piece
         {
             public ScenePiece P; public SceneGroup G; public SpriteRenderer Sr; public MeshRenderer Blob;
-            public Vector3 Pos, N, ES; public GameObject Fx; public float Phase; public bool Shown; public Color Light = Color.white;
+            public Vector3 Pos, N, ES; public GameObject Fx; public float Phase; public bool Shown; public SpriteRenderer Card; public Light Lamp;
         }
 
-        private sealed class Beast { public Critter C; public SpriteRenderer Sr; public MeshRenderer Blob; public float BaseScale; public bool Flip; }
+        private sealed class Beast { public Critter C; public SpriteRenderer Sr; public MeshRenderer Blob; public SpriteRenderer Card; public float BaseScale; public bool Flip; }
 
-        private sealed class Crater { public Vector3 Pos, N; public float Size; public GameObject Fx; }
+        private sealed class Crater { public Vector3 Pos, N; public float Size; public GameObject Fx; public Light Lamp; }
 
         private readonly Transform _root;
         private readonly int _layer;
@@ -160,21 +160,52 @@ namespace RogueStars.Client.World.Terrain
             return sr;
         }
 
+        public static readonly Color SunTint = new Color(1f, 0.95f, 0.88f, 1), ShadeTint = new Color(0.52f, 0.42f, 0.58f, 1);
+
+        private static Material _cardMat;
+
         /// <summary>
-        /// The light on a standing sprite (owner 2026-12-03: lighting): the ground's sunlight where it stands (a cast shadow darkens
-        /// it), the glow of lava near it (warmer), hazier with distance.
+        /// The invisible stand-in that throws a flat sprite's REAL shadow (owner 2026-12-03): the same silhouette (alpha cut out),
+        /// turned towards the sun every frame (<see cref="FaceSun"/>), casting only.
         /// </summary>
-        private Color Lit(float s, float t, float dist)
+        public static SpriteRenderer ShadowCard(Transform under, Sprite art, int layer)
         {
-            float sun = _r.ShadowAt != null ? _r.ShadowAt(s, t) : 1;
-            float glow = _r.GlowAt != null ? _r.GlowAt(s, t) : 0;
-            var c = Color.Lerp(ShadeTint, SunTint, sun);
-            c += new Color(0.35f, 0.14f, 0.02f, 0) * glow;
-            c = new Color(Mathf.Min(1, c.r), Mathf.Min(1, c.g), Mathf.Min(1, c.b), 1);
-            return Color.Lerp(c, Haze, Mathf.Clamp01((dist - 35) / 150) * 0.6f);
+            if (_cardMat == null) { var sh = Resources.Load<Shader>("Planet/ShadowCard"); if (sh != null) _cardMat = new Material(sh) { name = "shadow_card" }; }
+            var go = new GameObject("ShadowCard") { layer = layer };
+            go.transform.SetParent(under, false);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = art;
+            if (_cardMat != null) sr.sharedMaterial = _cardMat;
+            sr.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+            sr.receiveShadows = false;
+            return sr;
         }
 
-        public static readonly Color SunTint = new Color(1f, 0.95f, 0.88f, 1), ShadeTint = new Color(0.52f, 0.42f, 0.58f, 1);
+        /// <summary>Turns a shadow card (board-root frame) to face the sun: its silhouette, upright on the ground's normal.</summary>
+        public static void FaceSun(SpriteRenderer card, Transform root, Vector3 n, Vector3 sun, bool flip)
+        {
+            if (card == null) return;
+            var towards = Vector3.ProjectOnPlane(sun, n);
+            if (towards.sqrMagnitude < 1e-6f) towards = Vector3.ProjectOnPlane(Vector3.forward, n);
+            card.transform.rotation = root.rotation * Quaternion.LookRotation(towards.normalized, n);
+            card.flipX = flip;
+        }
+
+        private static Light Lamp(Transform parent, Vector3 pos, float range, int layer)
+        {
+            var go = new GameObject("Lamp") { layer = layer };
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            var l = go.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = new Color(1f, 0.46f, 0.14f);
+            l.range = range;
+            l.intensity = 1.4f;
+            l.shadows = LightShadows.None;
+            l.cullingMask = 1 << layer;
+            l.renderMode = LightRenderMode.ForcePixel;
+            return l;
+        }
 
         // ---- the surface ---------------------------------------------------------------------------------------------------
 
@@ -233,8 +264,8 @@ namespace RogueStars.Client.World.Terrain
             sr.transform.localScale = new Vector3(k, k, 1);
             sr.flipX = p.Flip;
             var pc = new Piece { P = p, G = g, Sr = sr, Phase = (p.S * 7.1f + p.T * 3.3f) % 6.28f };
-            // its shadow is baked into the ground (PlanetSurfaceGen.Casters); its light from where it stands
-            pc.Light = Lit(p.S, p.T, 0);
+            // its real shadow: the silhouette turned to the sun (lying pieces throw none)
+            if (!g.Flat) pc.Card = ShadowCard(sr.transform, art, _layer);
             _pieces.Add(pc);
         }
 
@@ -268,9 +299,7 @@ namespace RogueStars.Client.World.Terrain
                     var c2 = new Critter(kind, home, seed + n * 31);
                     var sr = Sprite("Critter:" + kind.Id, art, 0.3f + kind.Size * 0.3f);
                     float k = kind.Size / Mathf.Max(0.01f, VisibleSize(kind.Id).y);
-                    var b = new Beast { C = c2, Sr = sr, BaseScale = k, Blob = Blob("CritterShadow") };
-                    float w = VisibleSize(kind.Id).x * k;
-                    b.Blob.transform.localScale = new Vector3(w * 0.8f, 1, Mathf.Max(0.3f, w * 0.4f));
+                    var b = new Beast { C = c2, Sr = sr, BaseScale = k, Card = ShadowCard(sr.transform, art, _layer) };
                     _beasts.Add(b);
                     n++;
                 }
@@ -286,8 +315,13 @@ namespace RogueStars.Client.World.Terrain
         /// One frame: pieces face the camera (shown within <see cref="ShowRange"/>, hazier with distance), particles live near it,
         /// the ash drifts round the worm's spot, critters near it roam. Camera and spot in the board root's frame.
         /// </summary>
-        public void Tick(float dt, Vector3 camPos, Quaternion camRot, float spotS, float spotT)
+        private Vector3 _sunNow = Vector3.up;
+        private Transform _rootFrame;
+
+        public void Tick(float dt, Vector3 camPos, Quaternion camRot, float spotS, float spotT, Vector3 sun)
         {
+            _sunNow = sun;
+            _rootFrame = _root.parent;
             var fwd = camRot * Vector3.forward; var right = camRot * Vector3.right;
             int fx = 0;
             foreach (var pc in _pieces)
@@ -306,7 +340,8 @@ namespace RogueStars.Client.World.Terrain
                     pc.Sr.transform.localPosition = pc.Pos;
                     pc.Sr.transform.localRotation = Quaternion.LookRotation(fwd, pc.N);
                 }
-                pc.Sr.color = Color.Lerp(pc.Light, Haze, Mathf.Clamp01((dist - 35) / 150) * 0.6f);
+                pc.Sr.color = Color.Lerp(Color.white, Haze, Mathf.Clamp01((dist - 35) / 150) * 0.6f);
+                if (pc.Card != null) FaceSun(pc.Card, _rootFrame, pc.N, _sunNow, pc.P.Flip);
                 bool near = (dist < FxRange || (pc.G.Fx == SceneFx.Volcano && dist < FxRange * 2)) && pc.G.Fx != SceneFx.None;
                 if (near && fx < 28) { if (pc.Fx == null) MakeFx(pc); fx++; AnimateFx(pc, fwd, dt); }
                 else DropFx(pc);
@@ -314,7 +349,12 @@ namespace RogueStars.Client.World.Terrain
             foreach (var cr in _craters)
             {
                 bool near = (cr.Pos - camPos).magnitude < FxRange * 2.5f;
-                if (near && cr.Fx == null) cr.Fx = VolcanoFx(cr.Pos + cr.N * 0.5f, cr.N, cr.Size * 0.25f, "CraterFx");
+                if (near && cr.Fx == null)
+                {
+                    cr.Fx = VolcanoFx(cr.Pos + cr.N * 0.5f, cr.N, cr.Size * 0.25f, "CraterFx");
+                    cr.Lamp = Lamp(cr.Fx.transform, cr.Pos + cr.N * 2.5f, 14 + cr.Size, _layer); // the crater's lava lights the slopes
+                }
+                if (cr.Lamp != null) cr.Lamp.intensity = 1.6f + 0.3f * Mathf.Sin(Time.time * 2.3f + cr.Size);
                 if (!near && cr.Fx != null) { Kill(cr.Fx); cr.Fx = null; }
                 if (cr.Fx != null) fx++;
             }
@@ -327,7 +367,7 @@ namespace RogueStars.Client.World.Terrain
         {
             var c = b.C;
             bool live = (c.Pos - new Vector2(spotS, spotT)).magnitude < LiveRange;
-            if (b.Sr.gameObject.activeSelf != live) { b.Sr.gameObject.SetActive(live); b.Blob.gameObject.SetActive(live); }
+            if (b.Sr.gameObject.activeSelf != live) b.Sr.gameObject.SetActive(live);
             if (!live) return;
             c.Step(Mathf.Min(dt, 0.1f), _ground);
             float gh = _ground.Height(c.Pos.x, c.Pos.y);
@@ -342,13 +382,9 @@ namespace RogueStars.Client.World.Terrain
             var rot = Quaternion.LookRotation(fwd, n);
             b.Sr.transform.localRotation = Quaternion.AngleAxis(b.Flip ? c.Tilt : -c.Tilt, fwd) * rot;
             b.Sr.transform.localScale = new Vector3(b.BaseScale * c.ScaleX, b.BaseScale * c.ScaleY, 1);
-            b.Sr.color = Lit(c.Pos.x, c.Pos.y, (pos - camPos).magnitude); // walks into a shadow, warms up by the lava
-            Point(c.Pos.x, c.Pos.y, gh + 0.03f, out var gp, out _, out _);
-            b.Blob.transform.localPosition = gp;
-            b.Blob.transform.localRotation = Quaternion.LookRotation(es, n);
-            // a flyer's shadow fades and shrinks with height
-            float fade = c.Kind.Flies ? Mathf.Clamp01(1 - c.Alt / 9f) * 0.6f : 0.75f;
-            b.Blob.GetPropertyBlock(_mpb); _mpb.SetFloat("_Strength", 0.6f * fade); b.Blob.SetPropertyBlock(_mpb);
+            b.Sr.color = Color.Lerp(Color.white, Haze, Mathf.Clamp01(((pos - camPos).magnitude - 35) / 150) * 0.6f);
+            // its real shadow: the silhouette, as it moves and squashes, turned to the sun (a flyer's falls on the ground below it)
+            FaceSun(b.Card, _rootFrame, n, _sunNow, b.Flip);
         }
 
         // ---- particles ------------------------------------------------------------------------------------------------------
@@ -457,9 +493,14 @@ namespace RogueStars.Client.World.Terrain
                 case SceneFx.Volcano:
                     Smoke(go.transform, pc.Pos + pc.N * sz * 0.85f, pc.N, sz * 0.45f, 2.5f, "Smoke");
                     Embers(go.transform, pc.Pos + pc.N * sz * 0.8f, pc.N, 0.3f, 4, "Embers");
+                    pc.Lamp = Lamp(go.transform, pc.Pos + pc.N * sz * 0.9f, 8 + sz * 2, _layer);
                     break;
                 case SceneFx.Embers: Embers(go.transform, pc.Pos + pc.N * 0.1f, pc.N, sz * 0.35f, 1.5f, "Embers"); break;
-                case SceneFx.Splash: Splash(go.transform, pc.Pos + pc.N * 0.1f, pc.N, sz * 0.25f, Random.Range(1.8f, 4f), "Splash"); Glow(go.transform, pc.Pos + pc.N * 0.4f, sz * 1.0f); break;
+                case SceneFx.Splash:
+                    Splash(go.transform, pc.Pos + pc.N * 0.1f, pc.N, sz * 0.25f, Random.Range(1.8f, 4f), "Splash");
+                    Glow(go.transform, pc.Pos + pc.N * 0.4f, sz * 1.0f);
+                    pc.Lamp = Lamp(go.transform, pc.Pos + pc.N * 0.8f, 4 + sz * 2, _layer); // the pool lights its surroundings
+                    break;
                 case SceneFx.Glow: Glow(go.transform, pc.Pos + pc.N * sz * 0.4f, sz * 1.5f); break;
             }
         }
@@ -479,6 +520,7 @@ namespace RogueStars.Client.World.Terrain
 
         private void AnimateFx(Piece pc, Vector3 fwd, float dt)
         {
+            if (pc.Lamp != null) pc.Lamp.intensity = 1.3f + 0.25f * Mathf.Sin(Time.time * 3.1f + pc.Phase) + 0.1f * Mathf.Sin(Time.time * 7.7f + pc.Phase * 2);
             var glow = pc.Fx.transform.Find("Glow");
             if (glow == null) return;
             pc.Phase += dt * 1.7f;
