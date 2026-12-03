@@ -31,24 +31,32 @@ The pack comes back as a zip of approved, cut-out PNGs (the art session does QC)
 
 ## 2. Import
 
-Copy the PNGs to `client/RogueStars/Assets/Art/Resources/Art/<Biome>3D/` (lava: `Lava3D/`). `Editor/ArtImportSettings.Lava3D`
-sets them up by name; widen its folder test for the new folder:
+Copy the PNGs to `client/RogueStars/Assets/Art/Resources/Art/<Biome>3D/` (lava: `Lava3D/`, swamp: `ToxicSwamp3D/`).
+`Editor/ArtImportSettings` sets up every `Art/<Name>3D/` folder by name (no change needed):
 
 - `tex_*`: textures, repeat, mip-mapped, trilinear, aniso 4, ≤ 1024, ASTC 6×6;
 - `fx_*`: textures, clamp, ≤ 256;
 - `sky_*`: a sprite, no mips;
 - everything else: sprites, mip-mapped, ≤ 512, standing ones pivoted on their ground contact (`SpriteContact`), decals centred.
 
+Ground textures often come back not quite seamless: `python3 tools/art/seamless.py <folder>` cross-fades every `tex_*`
+over its own wrap and writes it at 1024 (check one tiled 3×3 before and after). A pack may miss groups (the swamp had no
+shards or columns): leave the group out of the scene set, never borrow another biome's art.
+
 ## 3. The scene set (what goes where)
 
 `Scripts/World/Terrain/PlanetScenery.cs` — a `SceneSet` per biome (`SceneSet.Lava` is the model):
 
 - `Folder`, the texture ids (`Basalt` … `PathTex`), the particle ids, `Sky`, `Dawn` (the colour of the boss's sunrise);
+- its colours (defaults are lava's): `LightColor` (the local lamps), `GlowColor` (the terrain's hazard glow), `Bloom`,
+  and the particle tints `SmokeTint`, `EmberTint`, `DriftTint` (white when the pack's particle art is already coloured, as
+  the swamp's is);
 - `Groups`: each prop group's ids, size range (world units; a tile is 1.35), `Flat` for decals, its `Fx`
   (Smoke, Glow, Embers, Splash, Volcano) and a `Weight(distanceToPath, lavaNear, slope)` that decides where it grows
   (light sources near the hazard, columns and shards on slopes, flora on gentle ground near the path, decals on the flat);
 - `Critters`: id, size, speeds, gait (Trot, Scuttle, Bursts, Stomp, Darts, Flap, Buzz), step rhythm, bounce, flyers'
-  height band, how many, and `View` (Side = the art faces right; Front).
+  height band, how many, and `View` (Side = the art faces right; Front); `FacesLeft` when a side-view critter came back
+  facing left (the swamp's leech).
 
 Add the biome to `PlanetSurfaceSpec.All` with its `SceneSet` (and, if it needs it, its own terrain numbers).
 
@@ -61,8 +69,8 @@ Add the biome to `PlanetSurfaceSpec.All` with its `SceneSet` (and, if it needs i
   Vertex spacing 0.33 near the path, 1 mid, 3.2 far; skirts hide the steps; merged into ~2 meshes.
 - **Landscape** (`Field.Sample`): terraced plateaus with sharp risers, rubble, channels of the hazard liquid (lava rivers),
   craters, volcanoes beside the path. A biome tunes the numbers in its `PlanetSurfaceSpec` (heights, scales, how many
-  volcanoes); a flatter biome (cloud islands) lowers `PlateauHeight` and the volcano height, a watery one (swamp) widens the
-  channels.
+  volcanoes, `VolcanoEvery = 0` for none, as in the swamp); a flatter biome (cloud islands) lowers `PlateauHeight` and the
+  volcano height, a watery one (swamp: `ChannelWidth` 2.6, `ChannelScale` 44) widens the channels.
 - **The path's bed**: flat under every tile and under the whole footprint of the big platforms (miniboss / boss tiles, a
   loop's boss platform: `WorldBoard.GroundPoints`), rising back into the landscape over `BedRamp`.
 - **Baked per vertex**: masks (R hazard liquid, G cliff, B crust), ambient occlusion and the hazard's glow, the bed.
@@ -93,6 +101,6 @@ its gait. It stands on the highest ground under its footprint and is drawn a lit
 ## 7. Check
 
 - `PlanetSurfaceGenTests` (EditMode): flat only under the path, scenery rules, critters roaming 90 s per species.
-- `PlanetBoardShowcaseTests.PlanetLavaSurface` (PlayMode, without -nographics): stills by day, night and the boss's dawn —
-  copy it for the new biome's first level and look at every shot.
-- Make the biome's first main level the testbed (`HubScreen.TestbedBiome`) while it is built.
+- `PlanetBoardShowcaseTests` (PlayMode, without -nographics): one line per biome on the shared `BiomeSurface(biome, prefix)`
+  (`PlanetLavaSurface`, `PlanetSwampSurface`): stills by day, close, night, side and the boss's dawn — add the new biome's
+  line and look at every shot.

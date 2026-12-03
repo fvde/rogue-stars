@@ -30,11 +30,57 @@ namespace RogueStars.Client.World.Terrain
         public string Sky, Smoke, Ember, Glow, Splash, Ash, Flame;
         /// <summary>The boss's dramatic sunrise (WorldBoard.StartBossIntro): blood red on lava.</summary>
         public Color Dawn = new Color(1f, 0.2f, 0.08f);
+        /// <summary>
+        /// The biome's own light (point lights at its pools, vents, volcanoes), the hazard liquid's baked glow, the bloom round a
+        /// light, and the particle tints (smoke, sparks, the drift in the air). Lava's by default; a pack whose particle art is
+        /// already coloured tints them white.
+        /// </summary>
+        public Color LightColor = new Color(1f, 0.3f, 0.08f), GlowColor = new Color(1.0f, 0.42f, 0.10f, 1), Bloom = new Color(1, 0.36f, 0.12f, 1),
+            SmokeTint = new Color(0.62f, 0.55f, 0.62f, 1), EmberTint = new Color(1f, 0.75f, 0.35f, 1), DriftTint = new Color(0.75f, 0.68f, 0.72f, 1);
         /// <summary>The ground textures (terrain shader): basalt, ash, cliff, crust, lava, path.</summary>
         public string Basalt, AshTex, Cliff, Crust, LavaTex, PathTex;
 
         /// <summary>The lava world (owner's approved pack, 2026-12-03).</summary>
         public static readonly SceneSet Lava = BuildLava();
+        /// <summary>The toxic swamp (owner's approved pack, 2026-12-03).</summary>
+        public static readonly SceneSet ToxicSwamp = BuildToxicSwamp();
+
+        /// <summary>
+        /// The swamp: bog mud, mossy peat and slime channels; glowing mushrooms light the slime's edges, gas vents bubble,
+        /// cattails and pitcher plants grow on the flat, mossy rocks and dead trees stand further out, the witch hut far away.
+        /// Its light is a sickly green; the pack's particle art comes coloured (green smoke, purple spores, seeds), so the tints
+        /// are white. No shards or columns came with the pack (skipped by the art session).
+        /// </summary>
+        private static SceneSet BuildToxicSwamp()
+        {
+            var green = new Color(0.55f, 1f, 0.22f);
+            var set = new SceneSet
+            {
+                Folder = "Art/ToxicSwamp3D/", Sky = "sky_toxic_swamp", Smoke = "fx_smoke", Ember = "fx_spark", Glow = "fx_glow", Splash = "fx_splash", Ash = "fx_drift", Flame = "fx_flame",
+                Basalt = "tex_ground", AshTex = "tex_ground2", Cliff = "tex_cliff", Crust = "tex_crust", LavaTex = "tex_liquid", PathTex = "tex_path",
+                Dawn = new Color(0.55f, 1f, 0.2f), LightColor = green, GlowColor = new Color(0.45f, 1f, 0.2f, 1), Bloom = new Color(0.5f, 1f, 0.3f, 1),
+                SmokeTint = Color.white, EmberTint = Color.white, DriftTint = Color.white,
+            };
+            // weights: (d = distance to the path, wet = slime near, slope = steepness)
+            set.Groups.Add(new SceneGroup { Name = "boulder", Ids = new[] { "prop_boulder_1", "prop_boulder_2", "prop_boulder_3", "prop_boulder_4", "prop_boulder_5", "prop_boulder_6" }, MinSize = 0.8f, MaxSize = 1.9f, Weight = (d, wet, slope) => slope > 0.15f ? 3.5f : 2 });
+            set.Groups.Add(new SceneGroup { Name = "mushroom", Ids = new[] { "prop_light_1", "prop_light_2", "prop_light_3", "prop_light_4", "prop_light_5", "prop_light_6" }, MinSize = 0.9f, MaxSize = 1.8f, Fx = SceneFx.Glow, Weight = (d, wet, slope) => wet > 0.15f ? 3f : 0.6f });
+            set.Groups.Add(new SceneGroup { Name = "vent", Ids = new[] { "prop_vent_1", "prop_vent_2", "prop_vent_3", "prop_vent_4" }, MinSize = 1.1f, MaxSize = 2.0f, Fx = SceneFx.Smoke, Weight = (d, wet, slope) => slope < 0.3f ? (wet > 0.1f ? 1.6f : 0.7f) : 0 });
+            set.Groups.Add(new SceneGroup { Name = "flora", Ids = new[] { "prop_flora_1", "prop_flora_2", "prop_flora_3", "prop_flora_4", "prop_flora_5", "prop_flora_6" }, MinSize = 0.8f, MaxSize = 1.6f, Weight = (d, wet, slope) => slope < 0.3f ? (d < 14 ? 5f : 3f) : 0.4f });
+            set.Groups.Add(new SceneGroup { Name = "tree", Ids = new[] { "prop_tree_1", "prop_tree_2" }, MinSize = 2.0f, MaxSize = 3.2f, Weight = (d, wet, slope) => slope < 0.3f && d > 4 ? 1.1f : 0 });
+            set.Groups.Add(new SceneGroup { Name = "hut", Ids = new[] { "prop_landmark" }, MinSize = 3.5f, MaxSize = 4.5f, Fx = SceneFx.Glow, Weight = (d, wet, slope) => d > 12 && d < 45 && slope < 0.2f ? 0.12f : 0 });
+            set.Groups.Add(new SceneGroup { Name = "pool", Ids = new[] { "decal_slime_pool" }, MinSize = 1.8f, MaxSize = 3.4f, Flat = true, Fx = SceneFx.Splash, Weight = (d, wet, slope) => slope < 0.12f && d > 3.5f ? 1.0f : 0 });
+            set.Groups.Add(new SceneGroup { Name = "bog", Ids = new[] { "decal_bog_hole", "decal_toxic_crack" }, MinSize = 1.6f, MaxSize = 3.2f, Flat = true, Fx = SceneFx.Embers, Weight = (d, wet, slope) => slope < 0.15f && d > 3 ? 1.2f : 0 });
+
+            set.Critters.Add(new CritterKind { Id = "creature_frog", View = CritterView.Side, Size = 0.95f, Speed = 1.0f, DashSpeed = 3.6f, Gait = CritterGait.Bursts, StepHz = 4, Bob = 0.12f, Count = 4 });
+            set.Critters.Add(new CritterKind { Id = "creature_slug", View = CritterView.Side, Size = 0.8f, Speed = 0.3f, Gait = CritterGait.Scuttle, StepHz = 2, Bob = 0.01f, Count = 3 });
+            set.Critters.Add(new CritterKind { Id = "creature_leech", View = CritterView.Side, FacesLeft = true, Size = 0.85f, Speed = 0.5f, DashSpeed = 2.2f, Gait = CritterGait.Darts, StepHz = 5, Bob = 0.02f, Count = 2 });
+            set.Critters.Add(new CritterKind { Id = "creature_snake", View = CritterView.Side, Size = 0.9f, Speed = 0.8f, DashSpeed = 3.4f, Gait = CritterGait.Darts, StepHz = 8, Bob = 0.015f, Count = 2 });
+            set.Critters.Add(new CritterKind { Id = "creature_beetle", Size = 0.75f, Speed = 0.9f, Gait = CritterGait.Scuttle, StepHz = 11, Bob = 0.025f, Count = 4 });
+            set.Critters.Add(new CritterKind { Id = "creature_crab", Size = 0.85f, Speed = 1.2f, Gait = CritterGait.Bursts, StepHz = 9, Bob = 0.04f, Count = 3 });
+            set.Critters.Add(new CritterKind { Id = "creature_dragonfly", Size = 0.8f, Speed = 2.2f, Gait = CritterGait.Buzz, StepHz = 26, Bob = 0.12f, MinAlt = 1.0f, MaxAlt = 2.8f, Count = 4 });
+            set.Critters.Add(new CritterKind { Id = "creature_bat", Size = 0.9f, Speed = 3.0f, Gait = CritterGait.Flap, StepHz = 7, Bob = 0.25f, MinAlt = 2.5f, MaxAlt = 5.5f, Count = 3 });
+            return set;
+        }
 
         private static SceneSet BuildLava()
         {

@@ -235,14 +235,14 @@ namespace RogueStars.Client.World.Terrain
             card.flipX = false;
         }
 
-        private static Light Lamp(Transform parent, Vector3 pos, float range, int layer)
+        private Light Lamp(Transform parent, Vector3 pos, float range, int layer)
         {
             var go = new GameObject("Lamp") { layer = layer };
             go.transform.SetParent(parent, false);
             go.transform.localPosition = pos;
             var l = go.AddComponent<Light>();
             l.type = LightType.Point;
-            l.color = new Color(1f, 0.3f, 0.08f); // a deep red-orange: lava's own light (owner 2026-12-03: stronger, redder)
+            l.color = _set.LightColor; // the biome's own light (lava: a deep red-orange, owner 2026-12-03: stronger, redder)
             l.range = range;
             l.intensity = 2.4f;
             l.shadows = LightShadows.None;
@@ -424,7 +424,7 @@ namespace RogueStars.Client.World.Terrain
             var et = new Vector3(-Mathf.Sin(lat) * Mathf.Sin(lon), Mathf.Cos(lat), -Mathf.Sin(lat) * Mathf.Cos(lon)); // across the equator (+t)
             var dir = es * c.Heading.x + et * c.Heading.y;
             float side = Vector3.Dot(dir, right);
-            if (Mathf.Abs(side) > 0.15f) b.Flip = side < 0; // the art looks right: mirrored when walking left on screen
+            if (Mathf.Abs(side) > 0.15f) b.Flip = (side < 0) != b.C.Kind.FacesLeft; // the art looks right (or left: FacesLeft): mirrored to its walking direction
             b.Sr.flipX = b.Flip;
             b.Sr.transform.localPosition = pos;
             var rot = Quaternion.LookRotation(fwd, n);
@@ -433,7 +433,7 @@ namespace RogueStars.Client.World.Terrain
             b.Sr.color = Color.Lerp(Color.white, Haze, Mathf.Clamp01(((pos - camPos).magnitude - 35) / 150) * 0.6f);
             // its real shadow: the silhouette as it moves and squashes, turned the way the critter faces (owner 2026-12-03): side-view
             // art (its nose to the right) stands in the plane of its heading, nose forward; front-view art across it
-            FaceHeading(b.Card, _rootFrame, n, dir, c.Kind.View);
+            FaceHeading(b.Card, _rootFrame, n, c.Kind.FacesLeft ? -dir : dir, c.Kind.View); // a left-looking art's right is its tail
         }
 
         // ---- particles ------------------------------------------------------------------------------------------------------
@@ -478,7 +478,7 @@ namespace RogueStars.Client.World.Terrain
             m.startSpeed = new ParticleSystem.MinMaxCurve(0.5f * size, 0.9f * size);
             m.startSize = new ParticleSystem.MinMaxCurve(0.6f * size, 1.1f * size);
             m.startRotation = new ParticleSystem.MinMaxCurve(0, 6.28f);
-            m.startColor = new Color(0.62f, 0.55f, 0.62f, 1);
+            m.startColor = _set.SmokeTint;
             var e = ps.emission; e.rateOverTime = rate;
             var col = ps.colorOverLifetime; col.enabled = true; col.color = Fade(Color.white, 0.75f);
             var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, 0.6f, 1, 2.4f));
@@ -495,7 +495,7 @@ namespace RogueStars.Client.World.Terrain
             m.startSpeed = new ParticleSystem.MinMaxCurve(0.8f, 1.8f);
             m.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.26f);
             m.startRotation = new ParticleSystem.MinMaxCurve(0, 6.28f);
-            m.startColor = new Color(1f, 0.75f, 0.35f, 1);
+            m.startColor = _set.EmberTint;
             var shape = ps.shape; shape.radius = spread; shape.angle = 25;
             var e = ps.emission; e.rateOverTime = rate;
             var col = ps.colorOverLifetime; col.enabled = true; col.color = Fade(Color.white, 1);
@@ -577,7 +577,8 @@ namespace RogueStars.Client.World.Terrain
             glow.localRotation = Quaternion.LookRotation(fwd, pc.N);
             var mr = glow.GetComponent<MeshRenderer>();
             mr.GetPropertyBlock(_mpb);
-            _mpb.SetColor("_Color", new Color(1, 0.36f, 0.12f, 0.55f + 0.2f * Mathf.Sin(pc.Phase))); // a red bloom round the light
+            var bloom = _set.Bloom; bloom.a = 0.55f + 0.2f * Mathf.Sin(pc.Phase);
+            _mpb.SetColor("_Color", bloom); // the bloom round the light, in the biome's colour
             mr.SetPropertyBlock(_mpb);
         }
 
@@ -600,7 +601,7 @@ namespace RogueStars.Client.World.Terrain
                 m.startSpeed = new ParticleSystem.MinMaxCurve(0.3f, 0.7f);
                 m.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.13f);
                 m.startRotation = new ParticleSystem.MinMaxCurve(0, 6.28f);
-                m.startColor = new Color(0.75f, 0.68f, 0.72f, 1);
+                m.startColor = _set.DriftTint;
                 var shape = _ash.shape; shape.shapeType = ParticleSystemShapeType.Box; shape.scale = new Vector3(46, 46, 6);
                 var e = _ash.emission; e.rateOverTime = 26;
                 var col = _ash.colorOverLifetime; col.enabled = true; col.color = Fade(Color.white, 0.8f);

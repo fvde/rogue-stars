@@ -40,6 +40,8 @@ namespace RogueStars.Client.World.Terrain
         public int Count;
         /// <summary>The art's view (its shadow follows it): side (nose right) or front.</summary>
         public CritterView View = CritterView.Front;
+        /// <summary>The art looks left (most look right): mirrored the other way round.</summary>
+        public bool FacesLeft;
         public bool Flies => MaxAlt > 0;
     }
 

@@ -440,7 +440,7 @@ namespace RogueStars.Client.World.Terrain
                 var rng = new System.Random(seed);
                 _off = new Vector3((float)rng.NextDouble() * 1000, (float)rng.NextDouble() * 1000, (float)rng.NextDouble() * 1000);
                 // volcanoes all along the path, alternating sides, beside the camera's band: one always in view
-                if (tiles.Count > 0)
+                if (tiles.Count > 0 && s.VolcanoEvery > 0)
                 {
                     float s0 = float.MaxValue, s1 = float.MinValue;
                     foreach (var p in tiles) { s0 = Mathf.Min(s0, p.x); s1 = Mathf.Max(s1, p.x); }
@@ -600,7 +600,17 @@ namespace RogueStars.Client.World.Terrain
         /// <summary>The biome's scenery set (null: bare ground).</summary>
         public SceneSet Scenery;
 
-        public static readonly PlanetSurfaceSpec[] All = { new PlanetSurfaceSpec { Biome = "lava", Scenery = SceneSet.Lava } };
+        public static readonly PlanetSurfaceSpec[] All =
+        {
+            new PlanetSurfaceSpec { Biome = "lava", Scenery = SceneSet.Lava },
+            // the swamp (owner's approved pack, 2026-12-03): low and wet — gentle mounds instead of plateaus, wide slime channels,
+            // a few bog craters, no volcanoes (VolcanoEvery 0)
+            new PlanetSurfaceSpec
+            {
+                Biome = "toxic_swamp", Scenery = SceneSet.ToxicSwamp, PlateauHeight = 2.4f, TerraceStep = 0.9f, NearRelief = 0.45f, Rubble = 0.18f,
+                ChannelScale = 44, ChannelWidth = 2.6f, ChannelDepth = 0.55f, Craters = 2, VolcanoEvery = 0,
+            },
+        };
 
         public static PlanetSurfaceSpec For(string biome) => Array.Find(All, s => s.Biome == biome);
     }

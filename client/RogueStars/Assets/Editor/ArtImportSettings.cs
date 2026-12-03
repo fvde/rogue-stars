@@ -113,7 +113,7 @@ namespace RogueStars.Client.Editor
         /// </summary>
         private bool Lava3D(TextureImporter ti)
         {
-            if (!assetPath.Contains("/Art/Lava3D/")) return false;
+            if (!System.Text.RegularExpressions.Regex.IsMatch(assetPath, "/Art/[A-Za-z]+3D/")) return false; // every biome's 3D pack (Lava3D, ToxicSwamp3D, …)
             string id = System.IO.Path.GetFileNameWithoutExtension(assetPath);
             if (id.StartsWith("tex_") || id.StartsWith("fx_"))
             {
@@ -130,7 +130,7 @@ namespace RogueStars.Client.Editor
             ti.textureType = TextureImporterType.Sprite;
             ti.spriteImportMode = SpriteImportMode.Single;
             ti.alphaIsTransparency = true;
-            bool sky = id == "sky_lava";
+            bool sky = id.StartsWith("sky_");
             ti.mipmapEnabled = !sky;
             ti.maxTextureSize = sky ? 2048 : 512;
             var s = new TextureImporterSettings();

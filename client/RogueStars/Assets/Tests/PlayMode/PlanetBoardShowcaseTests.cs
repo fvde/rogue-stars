@@ -112,7 +112,13 @@ namespace RogueStars.Client.PlayTests
         /// the sphere; stills at camera pitches 25° / 45° / 65° over the path and one looking along it to the side.
         /// </summary>
         [UnityTest, Timeout(600000)]
-        public IEnumerator PlanetLavaSurface()
+        public IEnumerator PlanetLavaSurface() => BiomeSurface("lava", "lava");
+
+        /// <summary>The toxic swamp's first main level, the same stills (docs/biome-3d-pipeline.md, step 7).</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator PlanetSwampSurface() => BiomeSurface("toxic_swamp", "swamp");
+
+        private IEnumerator BiomeSurface(string biome, string prefix)
         {
             SceneManager.LoadScene("Main");
             yield return null;
@@ -130,8 +136,8 @@ namespace RogueStars.Client.PlayTests
             var c = _svc.Content;
             RunScreen.Planet = true;
             LevelDef level = null;
-            for (int n = 2; n <= 400 && level == null; n++) { var l = c.MainLevel(n); if (l == null) break; if (l.Biome == "lava") level = l; }
-            Assert.That(level, Is.Not.Null, "a lava main level");
+            for (int n = 2; n <= 400 && level == null; n++) { var l = c.MainLevel(n); if (l == null) break; if (l.Biome == biome) level = l; }
+            Assert.That(level, Is.Not.Null, "a " + biome + " main level");
             for (int k = 1; k <= level.Number; k++)
                 _svc.State.Run.Levels[c.MainLevelId(k)] = new LevelProgress { Cleared = k < level.Number, Clears = 1 };
             _svc.State.Wallet.Add(Currencies.Stamina, 500);
@@ -148,7 +154,7 @@ namespace RogueStars.Client.PlayTests
             foreach (Transform t in screen.World.Root.transform) if (t.name == "GroundChunk" && t.gameObject.activeSelf) chunks++;
             Debug.Log("[Planet] lava level " + level.Number + " radius " + screen.World.GlobeRadius.ToString("0.0") + " ground chunks " + chunks);
             Assert.That(chunks, Is.GreaterThan(0), "the lava ground is laid");
-            yield return Shot("lava_default");
+            yield return Shot(prefix + "_default");
             var sol = GlobeCamera.Current();
             Debug.Log("[Planet] camera: R/d " + sol.RadiusPerDistance.ToString("0.00") + " pitch " + sol.Pitch.ToString("0.0") + " spot at " + (sol.SpotOnScreen * 100).ToString("0") + "%");
             foreach (var (edge, fill, fov) in new[] { (30f, 0.8f, 40f), (35f, 0.7f, 40f), (35f, 0.8f, 30f), (35f, 0.8f, 55f) })
@@ -156,34 +162,34 @@ namespace RogueStars.Client.PlayTests
                 GlobeCamera.EdgeAngle = edge; GlobeCamera.Fill = fill; GlobeCamera.VerticalFov = fov;
                 screen.Rebuild();
                 yield return Wait(0.5f);
-                yield return Shot("lava_e" + edge + "_f" + (fill * 100) + "_v" + fov);
+                yield return Shot(prefix + "_e" + edge + "_f" + (fill * 100) + "_v" + fov);
             }
             GlobeCamera.EdgeAngle = 20; GlobeCamera.Fill = 0.8f; GlobeCamera.VerticalFov = 40;
             screen.Rebuild();
             yield return Wait(0.5f);
             screen.World.GlobeYaw = 70;
             yield return Wait(0.3f);
-            yield return Shot("lava_side");
+            yield return Shot(prefix + "_side");
             screen.World.GlobeYaw = 0; screen.World.GlobeCloser = 0.5f;
             yield return Wait(0.3f);
-            yield return Shot("lava_close");
+            yield return Shot(prefix + "_close");
             // the sun low in the morning, then at noon: real shadows long, then short
             WorldBoard.SunTime = WorldBoard.DayLength * 0.1f;
             yield return Wait(0.3f);
-            yield return Shot("lava_close_morning");
+            yield return Shot(prefix + "_close_morning");
             WorldBoard.SunTime = WorldBoard.DayLength * 0.5f;
             yield return Wait(0.3f);
-            yield return Shot("lava_close_noon");
+            yield return Shot(prefix + "_close_noon");
             WorldBoard.SunTime = WorldBoard.DayLength + 30;
             yield return Wait(0.3f);
-            yield return Shot("lava_close_night");
+            yield return Shot(prefix + "_close_night");
             WorldBoard.SunTime = null;
             screen.World.GlobeCloser = 1;
             screen.World.StartBossIntro();
             yield return Wait(WorldBoard.IntroLength * 0.6f);
-            yield return Shot("lava_dawn_rising");
+            yield return Shot(prefix + "_dawn_rising");
             yield return Wait(WorldBoard.IntroLength * 0.45f);
-            yield return Shot("lava_dawn");
+            yield return Shot(prefix + "_dawn");
             screen.World.GlobeCloser = 1;
             WorldBoard.GroundSync = false;
             while (_app.Router.Current is RunScreen) { _app.Router.Pop(); yield return null; }
