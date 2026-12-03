@@ -141,7 +141,9 @@ public class ShapedBoardTests(ITestOutputHelper output)
             Dump(level, seed, shape, b);
         }
         output.WriteLine($"{level.Id} look {look} {shape} dice {dice}: forks {string.Join(",", forkCounts)}");
-        Assert.True(forkCounts.Average() >= (shape == BoardShape.Loop ? 1 : 3), "too few splits");
+        // side paths hold at least RunTrack.MinArm tiles (owner 2026-12-03): fewer fit, above all on the strict grid's staircases
+        double minSplits = shape == BoardShape.Loop ? (look == 0 ? 0.35 : 1) : (look == 0 ? 0.5 : 1.5);
+        Assert.True(forkCounts.Average() >= minSplits, "too few splits");
     }
 
     /// <summary>ROGUESTARS_BOARD_DUMP=dir: one json per board (tile places, links, ids) for a look at the shapes.</summary>
@@ -200,6 +202,7 @@ public class ShapedBoardTests(ITestOutputHelper output)
         var e = RunTestKit.Engine(RunTestKit.Strong(), c);
         var level = c.MainLevel(1)!;
         level.Shape = BoardShape.Loop;
+        level.ClockMinibosses = true;
         for (long seed = 1; seed <= 6; seed++)
         {
             var s = RunTestKit.StartRun(e, level.Id, seed);
@@ -222,6 +225,22 @@ public class ShapedBoardTests(ITestOutputHelper output)
             Assert.Equal(firstAhead, got);
             int second = RunSystem.SpawnOnSlot(run);
             Assert.NotEqual(got, second); // a slot holding a miniboss is taken
+        }
+    }
+
+    /// <summary>Loops before minibosses unlock (MinibossesFromLevel) get no slots: no empty platforms (owner 2026-12-03).</summary>
+    [Fact]
+    public void LoopsWithoutClockMinibosses_HaveNoSlots()
+    {
+        var c = new ContentDb();
+        var e = RunTestKit.Engine(RunTestKit.Strong(), c);
+        var level = c.MainLevel(1)!;
+        level.Shape = BoardShape.Loop;
+        level.ClockMinibosses = false;
+        for (long seed = 1; seed <= 6; seed++)
+        {
+            var run = RunTestKit.StartRun(e, level.Id, seed).Run.Active!;
+            Assert.DoesNotContain(run.Tiles, t => t.MinibossSlot);
         }
     }
 

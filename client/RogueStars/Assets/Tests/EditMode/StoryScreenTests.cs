@@ -136,6 +136,7 @@ namespace RogueStars.Client.Tests
             s.ActionButton.onClick.Invoke();
             Assert.That(_f.Service.State.Onboarding.Celebrated, Does.Contain(RogueStars.Rules.Systems.Features.WormLevel));
             Assert.That(_f.App.Router.Current, Is.InstanceOf<WormScreen>(), "Feed Worm opens the worm");
+            Assert.That(((WormScreen)_f.App.Router.Current).CurrentTab, Is.EqualTo(WormScreen.WormTab.Levels), "on its Levels tab");
         }
 
         [Test]

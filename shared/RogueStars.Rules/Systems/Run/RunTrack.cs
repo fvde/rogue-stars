@@ -645,13 +645,50 @@ namespace RogueStars.Rules.Systems
                     {
                         if (d.To > hi || Overlaps(t, d)) continue;
                         t.Detours.Add(d);
-                        if (Valid(t) && Clear(t, d)) { placed = true; break; }
+                        if (Clear(t, d) && LaneFits(t, d)) { placed = true; break; } // Valid(t), checked for the new lane only
                         t.Detours.RemoveAt(t.Detours.Count - 1);
                     }
                     if (placed) break;
                 }
             }
             t.Detours.Sort((a, b) => a.From.CompareTo(b.From));
+        }
+
+        /// <summary>
+        /// <see cref="Valid"/> for a track that was valid before <paramref name="d"/> joined it: a new lane only adds links (pairs
+        /// of the old track never get worse), so only pairs with one of the lane's points are checked — the same crowding rule and
+        /// the same "two links apart" exception, without rebuilding the whole graph per candidate.
+        /// </summary>
+        private static bool LaneFits(Track t, Detour d)
+        {
+            int n = t.Main.Count, m = d.Pts.Count;
+            bool Crowd(P a, P b)
+            {
+                double dx = Math.Abs(a.X - b.X), dy = Math.Abs(a.Y - b.Y);
+                return t.Strict ? dx < 1.5 && dy < 1.5 : dx * dx + dy * dy < 1.3 * 1.3;
+            }
+            int M(int i) => t.Closed ? ((i % n) + n) % n : i;
+            for (int k = 0; k < m; k++)
+            {
+                // the main points within two links of lane point k (through the fork or the join)
+                var near = new HashSet<int>();
+                if (k == 0) { near.Add(M(d.From)); near.Add(M(d.From - 1)); near.Add(M(d.From + 1)); }
+                if (k == 1) near.Add(M(d.From));
+                if (k == m - 1) { near.Add(M(d.To)); near.Add(M(d.To - 1)); near.Add(M(d.To + 1)); }
+                if (k == m - 2) near.Add(M(d.To));
+                for (int i = 0; i < n; i++)
+                    if (!near.Contains(i) && Crowd(d.Pts[k], t.Main[i])) return false;
+                for (int j = k + 3; j < m; j++)
+                    if (Crowd(d.Pts[k], d.Pts[j])) return false;
+                foreach (var o in t.Detours)
+                    if (o != d)
+                        foreach (var q in o.Pts)
+                            if (Crowd(d.Pts[k], q)) return false;
+                // a hop's empty middle cell stays clear too
+                for (int i = 1; i < n; i++)
+                    if (t.Jump.Count > i && t.Jump[i] && Crowd(d.Pts[k], (t.Main[i - 1] + t.Main[i]) * 0.5)) return false;
+            }
+            return true;
         }
 
         /// <summary>Splits keep three steps between them.</summary>
@@ -682,7 +719,29 @@ namespace RogueStars.Rules.Systems
             return true;
         }
 
+        /// <summary>
+        /// Every side path holds more than 12 tiles (owner 2026-12-03: with short arms a roll's two targets both lay past the
+        /// rejoin, "BEHIND the two paths").
+        /// </summary>
+        public const int MinArm = 13;
+
         private static IEnumerable<Detour> Candidates(Track t, int from, Rng rng)
+        {
+            if (t.Strict) { foreach (var d in AllCandidates(t, from, rng)) if (d.Pts.Count >= MinArm) yield return d; yield break; }
+            // natural lanes are made one by one (each a resampled curve): the first that fits ends the search
+            foreach (int span in rng.Chance(0.5) ? new[] { 12, 11, 13, 14 } : new[] { 11, 13, 12, 14 })
+            {
+                if (from + span >= t.Main.Count || Overlaps(t, new Detour { From = from, To = from + span })) continue; // before any curve is made
+                foreach (double h0 in new[] { 2.2, 2.7 })
+                    foreach (int side in rng.Chance(0.5) ? new[] { 1, -1 } : new[] { -1, 1 })
+                    {
+                        var bow = Bow(t, from, from + span, side, h0 + rng.NextDouble() * 0.2);
+                        if (bow != null && bow.Pts.Count >= MinArm) yield return bow;
+                    }
+            }
+        }
+
+        private static IEnumerable<Detour> AllCandidates(Track t, int from, Rng rng)
         {
             var list = new List<Detour>();
             if (t.Strict)
@@ -698,29 +757,30 @@ namespace RogueStars.Rules.Systems
                 int a = from + 1 < n ? Dir(from + 1) : -1;
                 int k = 0;
                 while (from + k + 1 < n && Dir(from + k + 1) == a && !Hop(from + k + 1)) k++;
-                // bump: the other arm runs two cells out to either side along 3..6 moves of the straight
-                for (int len = Math.Min(k, 6); len >= 3; len--)
-                    foreach (int side in rng.Chance(0.5) ? new[] { 1, 3 } : new[] { 3, 1 })
-                    {
-                        int p = (a + side) & 3;
-                        var d = new Detour { From = from, To = from + len };
-                        var o = t.Main[from];
-                        var pp = new P(DX[p], DY[p]); var aa = new P(DX[a], DY[a]);
-                        d.Pts.Add(o + pp); d.Pts.Add(o + pp * 2);
-                        for (int i = 1; i <= len; i++) d.Pts.Add(o + pp * 2 + aa * i);
-                        d.Pts.Add(o + pp + aa * len);
-                        list.Add(d);
-                    }
+                // bump: the other arm runs 2..4 cells out to either side along 3..10 moves of the straight
+                for (int len = Math.Min(k, 10); len >= 3; len--)
+                    for (int outN = 2; outN <= 4; outN++)
+                        foreach (int side in rng.Chance(0.5) ? new[] { 1, 3 } : new[] { 3, 1 })
+                        {
+                            int p = (a + side) & 3;
+                            var d = new Detour { From = from, To = from + len };
+                            var o = t.Main[from];
+                            var pp = new P(DX[p], DY[p]); var aa = new P(DX[a], DY[a]);
+                            for (int u = 1; u <= outN; u++) d.Pts.Add(o + pp * u);
+                            for (int i = 1; i <= len; i++) d.Pts.Add(o + pp * outN + aa * i);
+                            for (int u = outN - 1; u >= 1; u--) d.Pts.Add(o + pp * u + aa * len);
+                            list.Add(d);
+                        }
                 // box: a corner after k1 moves along a then k2 along b; the other arm takes b first
                 if (k >= 2)
-                    for (int k1 = Math.Min(k, 5); k1 >= 2; k1--)
+                    for (int k1 = Math.Min(k, 8); k1 >= 2; k1--)
                     {
                         int c = from + k1;
                         if (c + 2 >= n) continue;
                         int b = Dir(c + 1);
                         if (b == a || b == Opp(a)) continue;
                         int k2 = 0;
-                        while (c + k2 + 1 < n && Dir(c + k2 + 1) == b && !Hop(c + k2 + 1) && k2 < 5) k2++;
+                        while (c + k2 + 1 < n && Dir(c + k2 + 1) == b && !Hop(c + k2 + 1) && k2 < 8) k2++;
                         if (k2 < 2) continue;
                         var d = new Detour { From = from, To = c + k2 };
                         var o = t.Main[from];
@@ -728,17 +788,6 @@ namespace RogueStars.Rules.Systems
                         for (int j = 1; j <= k2; j++) d.Pts.Add(o + bb * j);
                         for (int i = 1; i < k1; i++) d.Pts.Add(o + bb * k2 + aa * i);
                         list.Add(d);
-                    }
-            }
-            else
-            {
-                foreach (int span in rng.Chance(0.5) ? new[] { 7, 8, 6, 9 } : new[] { 8, 6, 9, 7 })
-                    foreach (int side in rng.Chance(0.5) ? new[] { 1, -1 } : new[] { -1, 1 })
-                    {
-                        if (from + span >= t.Main.Count) continue;
-                        double h = 1.7 + rng.NextDouble() * 0.5;
-                        var bow = Bow(t, from, from + span, side, h);
-                        if (bow != null) list.Add(bow);
                     }
             }
             return list;
@@ -760,7 +809,9 @@ namespace RogueStars.Rules.Systems
                 var tan = b - a;
                 double l = tan.Len;
                 var nrm = l < 1e-9 ? new P(0, 0) : new P(-tan.Y / l * side, tan.X / l * side);
-                line.Add(basePt + nrm * (h * Math.Sin(Math.PI * f)));
+                // leaves and rejoins steeply, then runs flat beside the track (a plain sine left long lanes crowding the fork)
+                double g = Math.Sin(Math.PI * f);
+                line.Add(basePt + nrm * (h * (1 - Math.Pow(1 - g, 3))));
             }
             double len = 0;
             for (int s = 1; s < line.Count; s++) len += (line[s] - line[s - 1]).Len;

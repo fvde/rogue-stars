@@ -197,7 +197,10 @@ namespace RogueStars.Client.Screens
             {
                 if (App?.Router?.Current != this) return;
                 var target = ScreenCatalog.Find(HubLayout.UnlockAction(Features.WormLevel).ScreenId);
-                if (target != null) App.Router.Replace(target.Create()); else App.Router.Pop();
+                var screen = target?.Create();
+                // "Feed Worm" lands on the worm's Levels tab (owner 2026-12-03)
+                if (screen is WormScreen worm) worm.StartTab = WormScreen.WormTab.Levels;
+                if (screen != null) App.Router.Replace(screen); else App.Router.Pop();
             });
         }
 

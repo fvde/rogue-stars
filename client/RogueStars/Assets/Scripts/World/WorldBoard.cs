@@ -314,9 +314,12 @@ namespace RogueStars.Client.World
         /// <summary>The side of a loop's boss platform (world units): it fills the loop's middle, never touching the path.</summary>
         private static float BossPlatformSide(ActiveRun run, Vector2 centre)
         {
-            float inner = float.MaxValue;
-            foreach (var t in run.Tiles) inner = Mathf.Min(inner, Vector2.Distance(new Vector2((float)t.PosX, (float)t.PosY), centre));
-            return Mathf.Clamp((inner * 2 - 1.6f) * 0.75f, 2.2f, 4.2f) * GlobeCell;
+            // exact (owner 2026-12-03): the platform's corners (half side × √2) stay RunBoard.Padding clear of every tile's reach
+            float room = float.MaxValue;
+            foreach (var t in run.Tiles)
+                room = Mathf.Min(room, Vector2.Distance(new Vector2((float)t.PosX, (float)t.PosY), centre) - (float)(RunBoard.Reach(RunBoard.IsBigTile(t)) + RunBoard.Padding));
+            float side = Mathf.Max(0.8f, room) * 1.41421356f; // the largest square fitting a circle of that radius
+            return Mathf.Min(side, 4.2f) * GlobeCell;
         }
 
         /// <summary>The camera's horizon distance at the designed (furthest) view: the ground's outer band reaches it from the inner band.</summary>
@@ -333,11 +336,13 @@ namespace RogueStars.Client.World
         /// </summary>
         private void StartGround(ActiveRun run)
         {
+            // the run first, on every biome: the big tiles and the loop's boss platform read it (owner 2026-12-03: without a 3D
+            // ground spec — every biome but lava — slots were small and the boss floated without its platform)
+            _lastRun = run;
             var spec = RogueStars.Client.World.Terrain.PlanetSurfaceSpec.For(_globeBiome);
             if (spec == null) { DropGround(); return; }
             float horizon = Mathf.Round(GlobeHorizon() + 10);
             string key = run.RunId + "|" + run.LevelId + "|" + run.Tiles.Count + "|" + _globeA0 + "|" + horizon;
-            _lastRun = run;
             if (_ground != null && _ground.Key == key) return;
             DropGround();
             int seed = (run.RunId ?? "").GetHashCode() ^ (run.LevelId ?? "").GetHashCode();
@@ -621,6 +626,7 @@ namespace RogueStars.Client.World
                 _flat[t] = f;
                 // a tile: its 2D block and plates give way to a real slab lying on the ground (and its plate on top)
                 bool isTile = tiles.TryGetValue(t.gameObject, out var view);
+                if (t == Boss) Grounded(t); // on its platform / arena on every biome, with or without a 3D ground
                 if (_ground != null) ShadowProxy(t, pos, n, front, isTile ? view : null, camFwd);
                 if (isTile && view.Art != null)
                 {
@@ -721,7 +727,6 @@ namespace RogueStars.Client.World
             bool bigTile = view != null && BigTile(view.Id) > 1;
             // the board's sprites take the scene's light; the worm, the bosses and the minibosses carry their own (owner 2026-12-03)
             bool carriesLight = t == Token || t == Boss || bigTile;
-            if (t == Boss) Grounded(t); // it stands on its platform: no hover, no 2D ring plate
             LightPiece(t, carriesLight);
             if (carriesLight) PieceLamp(t, pos, n, front, t == Token ? WormLight : BossLight, t == Token ? 1.3f : 2.2f);
             if (view != null && !bigTile) { MarkerChip(view, n, front, camFwd); return; }
@@ -1065,23 +1070,14 @@ namespace RogueStars.Client.World
             GroundFrame(c, out var pos, out var n, out var ex, out var ey);
             if (_bossPlatform == null)
             {
-                // the plain path's art (the most common one): the first tile is the start tile, whose art has a crystal on it
-                // (owner 2026-12-03: "the boss tile may not get background assets")
-                var counts = new Dictionary<Sprite, int>();
-                TileView any = null; int best = 0;
-                foreach (var tv in _tiles.Values)
-                {
-                    if (tv.Art == null) continue;
-                    counts.TryGetValue(tv.Art, out int k); counts[tv.Art] = ++k;
-                    if (k > best) { best = k; any = tv; }
-                }
-                if (any == null) return;
+                var plain = PlainArt();
+                if (plain == null) return;
                 _bossPlatform = new GameObject("BossPlatform") { layer = GroundLayer };
                 _bossPlatform.transform.SetParent(Root.transform, false);
                 float side = BossPlatformSide(run, c); // fills the loop's middle, never touches the path
-                _bossPlatform.AddComponent<MeshFilter>().sharedMesh = SlabMesh(any.Art, side);
+                _bossPlatform.AddComponent<MeshFilter>().sharedMesh = SlabMesh(plain, side);
                 var mr = _bossPlatform.AddComponent<MeshRenderer>();
-                mr.sharedMaterial = SlabMaterial(any.Art.texture);
+                mr.sharedMaterial = SlabMaterial(plain.texture);
             }
             _bossPlatform.SetActive(true);
             _bossPlatform.transform.localPosition = pos;
@@ -1373,14 +1369,33 @@ namespace RogueStars.Client.World
         }
 
         /// <summary>The tile's slab (built once per tile): its art's top diamond on the top face, the wall strips on the sides.</summary>
+        /// <summary>
+        /// The plain path's art (the most common one) for the big platforms: special tiles' art carries painted props (the start
+        /// tile's crystal, a lair's crystals) and platforms never get background assets (owner 2026-12-03).
+        /// </summary>
+        private Sprite PlainArt()
+        {
+            var counts = new Dictionary<Sprite, int>();
+            Sprite best = null; int most = 0;
+            foreach (var tv in _tiles.Values)
+            {
+                if (tv.Art == null) continue;
+                counts.TryGetValue(tv.Art, out int k); counts[tv.Art] = ++k;
+                if (k > most) { most = k; best = tv.Art; }
+            }
+            return best;
+        }
+
         private GameObject Slab(TileView view)
         {
             if (_slabs.TryGetValue(view.Go, out var go) && go != null) return go;
             if (_slabRoot == null) { var r = new GameObject("GlobeTiles") { layer = GroundLayer }; r.transform.SetParent(Root.transform, false); _slabRoot = r.transform; }
             go = new GameObject("Slab:" + view.Id) { layer = GroundLayer };
             go.transform.SetParent(_slabRoot, false);
-            go.AddComponent<MeshFilter>().sharedMesh = SlabMesh(view.Art, view.Size * GlobeCell * BigTile(view.Id));
-            go.AddComponent<MeshRenderer>().sharedMaterial = SlabMaterial(view.Art.texture);
+            float big = BigTile(view.Id);
+            var art = big > 1 ? PlainArt() ?? view.Art : view.Art;
+            go.AddComponent<MeshFilter>().sharedMesh = SlabMesh(art, view.Size * GlobeCell * big);
+            go.AddComponent<MeshRenderer>().sharedMaterial = SlabMaterial(art.texture);
             _slabs[view.Go] = go;
             return go;
         }
@@ -1389,7 +1404,7 @@ namespace RogueStars.Client.World
         /// How much bigger a tile's slab is (owner 2026-12-03): a miniboss lair or slot and the boss's arena are wide platforms the
         /// (mini)boss stands on, seen from afar; the path's own tiles run onto their edges.
         /// </summary>
-        public const float BigTileScale = 2.1f;
+        public const float BigTileScale = (float)RunBoard.BigTileScale;
 
         private float BigTile(int tileId)
         {
@@ -1776,7 +1791,7 @@ namespace RogueStars.Client.World
         /// <summary>Board-game tiles: a little space between them too (owner, 2026-11-30), so each reads as its own block.</summary>
         // a tile is a little smaller than a cell so neighbours never touch in either mode, curves included (owner playtest
         // 2026-12-01: tiles bled into each other on natural trails); both modes keep one size
-        public const float GridTileScale = 0.88f;
+        public const float GridTileScale = (float)RunBoard.TileSide; // the footprint the board's rules keep clear (RunBoard.Reach)
 
         /// <summary>The gap a jump crosses: a dark chasm on the empty cell between the tile before and <paramref name="t"/>.</summary>
         private void Gap(ActiveRun run, RunTile t)
@@ -2081,7 +2096,8 @@ namespace RogueStars.Client.World
                     BossFocus = Cell((float)cx, (float)cy);
                     PlaceBoss(BossFocus - new Vector2(0, (HoverLift + BossHeight / 2) * bossScale), new Vector2((float)cx, (float)cy));
                     bool awake = run.Awakening >= 100 - 1e-9 || run.Phase == RunPhase.Encounter && run.EncounterKind == "boss";
-                    float lit = awake ? 1f : Mathf.Lerp(0.45f, 0.85f, (float)(run.Awakening / 100.0));
+                    // the planet board lights the scene itself: a sleeping boss is only a touch dimmer there (owner 2026-12-03: it looked dark)
+                    float lit = awake ? 1f : Globe ? Mathf.Lerp(0.85f, 1f, (float)(run.Awakening / 100.0)) : Mathf.Lerp(0.45f, 0.85f, (float)(run.Awakening / 100.0));
                     bossBody.color = new Color(lit, lit, lit, 1);
                     LoopMinibosses(run, content, (float)cx, (float)cy, lit);
                     BossTileDrawn = -1;

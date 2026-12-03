@@ -2160,13 +2160,23 @@ namespace RogueStars.Client.Screens
             Modal("Skills", b =>
             {
                 // Skills / Stats; inside Skills a small icon switches drafted (book) and permanent (equipment) skills (owner 2026-12-03)
-                Kit.TabChips(b, new[] { "Skills", "Stats" }, 0, i => FillSkillsBook(pane, run, i), 84);
+                var tabs = Kit.TabChips(b, new[] { "Skills", "Stats" }, 0, i => FillSkillsBook(pane, run, i), 84);
+                // the switch sits at the end of the tab row (owner 2026-12-03), shown on the Skills tab
+                var row = tabs.Buttons[0].transform.parent;
+                var sw = Ui.Button(row, "", () => { _bookPermanent = !_bookPermanent; FillSkillsBook(pane, run, 0); }, new Color(0.16f, 0.12f, 0.3f, 0.9f), 84, 84, true, 20);
+                sw.name = "BookSwitch";
+                var le = sw.GetComponent<LayoutElement>(); if (le == null) le = sw.gameObject.AddComponent<LayoutElement>();
+                le.minWidth = le.preferredWidth = 84; le.flexibleWidth = 0;
+                _bookSwitchIcon = Ui.Panel(sw.transform, Color.white, "BookSwitchIcon");
+                _bookSwitchIcon.preserveAspect = true; _bookSwitchIcon.raycastTarget = false;
+                Ui.Stretch(_bookSwitchIcon.rectTransform, 12, 12, 12, 12);
                 pane = Ui.Column(b, 0, 0, null, "BookPane");
                 FillSkillsBook(pane, run, 0);
             });
         }
 
         private bool _bookPermanent;
+        private Image _bookSwitchIcon;
 
         private void FillSkillsBook(RectTransform pane, ActiveRun run, int tab)
         {
@@ -2175,20 +2185,15 @@ namespace RogueStars.Client.Screens
             // the modal's title, tabs, Close button and padding take about 560 px; the rest scrolls
             float layer = App.ModalLayer != null ? App.ModalLayer.rect.height : 0;
             float max = Mathf.Max(640, layer - 560);
-            if (tab == 0)
+            if (_bookSwitchIcon != null)
             {
-                // the switch: what is listed, as a small icon at the right (a tap shows the other set)
-                var bar = Ui.Row(pane, 96, 0, null, 0, "BookSwitchRow");
-                bar.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleRight;
-                bar.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-                var sw = Ui.Button(bar, "", () => { _bookPermanent = !_bookPermanent; FillSkillsBook(pane, run, 0); }, new Color(0.16f, 0.12f, 0.3f, 0.9f), 96, 96, true, 20);
-                sw.name = "BookSwitch";
-                var ic = Ui.Panel(sw.transform, Color.white, "BookSwitchIcon");
-                ic.sprite = _bookPermanent ? (Kit3Art.Get(Kit3Art.Icons + "equip") ?? Kit3Art.Get(Kit3Art.Icons + "inventory")) : HudArt.Icon("book");
-                ic.preserveAspect = true; ic.raycastTarget = false;
-                Ui.Stretch(ic.rectTransform, 14, 14, 14, 14);
+                // faded out on Stats (kept in the row: the tabs keep their width)
+                var go = _bookSwitchIcon.transform.parent.gameObject;
+                var cg = go.GetComponent<CanvasGroup>(); if (cg == null) cg = go.AddComponent<CanvasGroup>();
+                cg.alpha = tab == 0 ? 1 : 0; cg.interactable = cg.blocksRaycasts = tab == 0;
+                _bookSwitchIcon.sprite = _bookPermanent ? (Kit3Art.Get(Kit3Art.Icons + "equip") ?? Kit3Art.Get(Kit3Art.Icons + "inventory")) : HudArt.Icon("book");
             }
-            Ui.ScrollingColumn(pane, max - (tab == 0 ? 96 : 0), b => { if (tab == 1) SkillsBookStats(b, run); else if (_bookPermanent) SkillsBookPermanent(b, run); else SkillsBookSkills(b, run); });
+            Ui.ScrollingColumn(pane, max, b => { if (tab == 1) SkillsBookStats(b, run); else if (_bookPermanent) SkillsBookPermanent(b, run); else SkillsBookSkills(b, run); });
             // the frame hugs a short tab (ScrollingColumn caps only the preferred height; its min stays the cap)
             var le = pane.GetChild(pane.childCount - 1).GetComponent<LayoutElement>();
             if (le != null) le.minHeight = le.preferredHeight;

@@ -64,6 +64,8 @@ namespace RogueStars.Client.Screens
         private string _topKey;
 
         public void SetTab(WormTab tab) { _tab = tab; Refresh(); }
+        /// <summary>The tab the screen opens on (before it is shown; Levels falls back to Parts while worm levels are locked).</summary>
+        public WormTab StartTab { set => _tab = value; }
 
         protected override void BuildHeaderExtras(RectTransform header) => _topKey = null;
 

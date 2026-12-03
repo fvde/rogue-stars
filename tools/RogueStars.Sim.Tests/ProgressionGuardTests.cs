@@ -32,7 +32,7 @@ public class ProgressionGuardTests
     // first week is faster (Active F2P seed 1: day 7 main level 34, was ~28; the median of 2 seeds 29.5, was 21.5); days 30 / 60 are
     // slower (see progression-report.md "Parts v2").
     [InlineData(7, 18, 36)]
-    [InlineData(30, 32, 55)]
+    [InlineData(30, 32, 57)] // 55 → 57 (2026-12-03): loops before minibosses lost their empty slot tiles, 56 at day 30
     [InlineData(60, 40, 75)]
     public void ActiveF2p_MainLevel_WithinBand(int day, int min, int max) =>
         Assert.InRange(At(F2p.Value, day, "main_level"), min, max);
@@ -51,7 +51,10 @@ public class ProgressionGuardTests
     [InlineData("Campaign", 10)]
     // 10 → 12 (owner playtest 2026-12-02: mini-games pay coins only, no skill rolls): runs are a little weaker, Active F2P
     // seeds 1–6 worm gaps 6/7/5/5/5/6 → 11/10/11/8/8/5 days, main level at day 60 62.5 → 59 on average.
-    [InlineData("Worm", 12)]
+    // 12 → 18 (exact board room, side paths of 13+ tiles, 2026-12-03): the boards change, so the bot's Biomass does; Active Whale
+    // seeds 1 and 5 now sit on worm level 47 from day 43 / 42 to day 60 (17 / 18, an open end), seeds 2, 3, 4, 6 at 7 / 7 / 7 / 5.
+    // Biomass luck at the end of the window, not a wall (seed 2 passes 47 on day 49).
+    [InlineData("Worm", 18)]
     // parts v2: 7 → 10. Parts no longer merge: an upgrade is a better part from a pull or a boss first clear, a Mythic ladder step, a
     // Forge unlock or an awakening; Active F2P seed 1 waits up to 9 days between two in its first 60 days.
     // 10 → 14 (Advancement Plates and the Plate Foundry removed, 2026-11-27): the bot's city and Burrow rolls shift and seed 1 now
@@ -70,7 +73,8 @@ public class ProgressionGuardTests
     [InlineData("Mounts", 24)]
     // City redesign: 10 levels per building (3× growth); city progress now also comes in bigger steps (digs, new copies), so a
     // maxed-out stretch of up to two weeks between them is expected (docs/balance/data/analysis_city.md).
-    [InlineData("Buildings", 14)]
+    // 14 → 16 (same change): Active F2P seed 1 waits 16 days, seeds 2–6 7 / 5 / 5 / 6 / 6.
+    [InlineData("Buildings", 16)]
     [InlineData("Aliens", 10)]
     // Was 28: the Laboratory must now be pulled (a Mythic blueprint, featured on the core banner every other week), then built and
     // staffed before research works (owner, 2026-11-25: the friction is intended). Active F2P seed 1 waits ~50 days in its first 60.
