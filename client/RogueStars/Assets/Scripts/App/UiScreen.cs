@@ -652,7 +652,7 @@ namespace RogueStars.Client.App
             Live(dia.GetComponentInChildren<TMP_Text>(), () =>
             {
                 var cur = TimerSystem.Get(State, timerId);
-                return Fmt.Num(cur == null ? 0 : TimerSystem.DiamondCost(Content, TimerSystem.Remaining(cur, Now)));
+                return "Complete " + Fmt.Num(cur == null ? 0 : TimerSystem.DiamondCost(Content, TimerSystem.Remaining(cur, Now)));
             });
             int adsLeft = TimerSystem.AdsLeft(t, Content);
             KitShop.PriceButton(row, KitShop.Coins, "−" + Fmt.Pct(Content.TimerTuning.AdReductionPct) + " (" + adsLeft + ")", World.SummonArt.Icon("ad"),
@@ -661,6 +661,12 @@ namespace RogueStars.Client.App
             int free = TimerSystem.FreeSpeedUpsLeft(State, Content, Now);
             KitShop.PriceButton(row, KitShop.Money, "Free (" + free + ")", null, () => Run(new TimerSpeedUp { TimerId = timerId, Method = SpeedUpMethod.Free }),
                 -1, Theme.ButtonHeight, free > 0, "SpeedUp:Free");
+            // three equal buttons that fit any container: no minimum width (a dialog's body would grow to the row's minimum)
+            foreach (Transform b in row)
+            {
+                var le = b.GetComponent<LayoutElement>() ?? b.gameObject.AddComponent<LayoutElement>();
+                le.minWidth = 0; le.preferredWidth = 0; le.flexibleWidth = 1;
+            }
         }
 
         /// <summary>What <see cref="TimerControls"/> shows besides its live texts (part keys); "" without a timer.</summary>

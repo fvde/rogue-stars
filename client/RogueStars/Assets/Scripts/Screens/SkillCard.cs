@@ -26,6 +26,8 @@ namespace RogueStars.Client.Screens
             var brt = (RectTransform)btn.transform;
             Ui.Size(brt, width, height * s, 0, 0);
             brt.sizeDelta = new Vector2(width, height * s);
+            var le = brt.GetComponent<LayoutElement>();
+            if (le != null) le.minWidth = 0; // never widens its container (a dialog's body grows to its widest child's minimum)
             return SliceCards.Face(brt, s, height, spec, onClick, onInfo, null);
         }
 
@@ -81,8 +83,8 @@ namespace RogueStars.Client.Screens
             }
             var tierName = LabTier(def);
             var tierColor = Theme.SkillTierColor(tierName == "Mythic" ? Rarity.Mythic : tierName == "Legendary" ? Rarity.Legendary : Rarity.Common);
-            string body = !string.IsNullOrEmpty(def.Description) ? def.Description : "";
-            if (now > 0) body += (body.Length > 0 ? "\n" : "") + "Now: " + LaboratoryScreen.StatsText(def.Levels[now - 1].Stats);
+            // what it gives now; the next level's increase is the line under it (the per-level description would only repeat it)
+            string body = now > 0 ? "Now: " + LaboratoryScreen.StatsText(def.Levels[now - 1].Stats) : "";
             string up = null;
             if (now < max)
             {

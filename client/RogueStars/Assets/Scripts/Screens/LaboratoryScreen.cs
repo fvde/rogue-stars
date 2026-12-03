@@ -503,9 +503,7 @@ namespace RogueStars.Client.Screens
             foreach (var e in order)
             {
                 var def = Content.LabNode(e.Value);
-                bool met = Met(e);
-                var col = def.RequireAll ? Theme.Gold : Theme.Cream;
-                col = met ? col : new Color(0.55f, 0.58f, 0.75f, 1f);
+                var col = LinkColor; // every link the same colour (owner 2026-12-03)
                 var route = layout.Route(e.Key, e.Value, 0);
                 var edge = Ui.Rect(fills, "Edge:" + e.Key + ">" + e.Value);
                 edge.anchorMin = edge.anchorMax = new Vector2(0, 1); edge.pivot = new Vector2(0, 1); edge.sizeDelta = Vector2.zero;
@@ -523,6 +521,9 @@ namespace RogueStars.Client.Screens
                 dot.rectTransform.sizeDelta = Vector2.one * 16; dot.rectTransform.anchoredPosition = new Vector2(end.x, -end.y);
             }
         }
+
+        /// <summary>The one colour of every connector line.</summary>
+        public static readonly Color LinkColor = new Color(0.78f, 0.74f, 0.9f, 1f);
 
         /// <summary>The dark rim under every connector line.</summary>
         public static readonly Color EdgeOutline = new Color(0.04f, 0.03f, 0.1f, 0.85f);
@@ -871,11 +872,11 @@ namespace RogueStars.Client.Screens
             bool afford = State.Wallet.CanAfford(Currencies.Data, cost);
             Modal(def.Name, b =>
             {
-                Ui.Label(b, (def.Kind == LabNodeKind.Skill ? "Skill node" : "Stat node") + " · " + LaneName(def.Branch) + " · Tier " + def.Tier + " · Lv " + e.Level + "/" + def.Levels.Count,
-                    Theme.FontSmall, NodeColor(def));
-                // the research as THE skill card (owner 2026-12-03): its icon, title and level, its text and the next level's increase
+                // the research as THE skill card (owner 2026-12-03): its icon, title and level, its text and the next level's increase;
+                // nothing else repeats it. As wide as the dialog's content really is (never over its edge)
+                float w = KitV2.DialogWidth - 2 * KitV2.DialogRimV3 - 2 * KitV2.DialogPad; // the dialog's content width
                 var spec = SkillCard.ForLabNode(Content, State, def);
-                SkillCard.Build(b, spec, 780, 280, null, null, "LabCard:" + def.Id); // the dialog's content width
+                SkillCard.Build(b, spec, w, 280, null, null, "LabCard:" + def.Id);
                 if (e.Level < def.Levels.Count && e.ResearchingLevel <= 0)
                     Ui.Label(b, "Cost: " + Fmt.Num(cost) + " Data · " + Fmt.Duration(LaboratorySystem.NextDurationMs(State, Content, def)) + " (you have " + Fmt.Num(State.Wallet.Get(Currencies.Data)) + ")", 22, afford ? Theme.Cream : Theme.Bad).name = "Cost";
                 // requirements, each on its own row
