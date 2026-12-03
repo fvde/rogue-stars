@@ -321,8 +321,86 @@ def req_all_mounts():
     return out
 
 
+def req_lava_3d():
+    """Owner 2026-12-03: the 3D run testbed, the Lava Fields level: every asset the 3D planet board needs (textures for the generated
+    surface, decals, standing props, living creatures in parts for code animation, particles, sky, a target-look concept)."""
+    T, D, P, L, F = "ground texture", "decal", "standing prop", "living creature part", "particle texture"
+    tex = "seamless TILEABLE square texture seen straight from above (orthographic), soft even light, no baked shadows, no objects"
+    dec = "seen straight from above, transparent edges that fade into the ground (it is laid onto the generated surface)"
+    prop = "standing 2D cut-out, transparent background, seen in a three-quarter view from about 30° above (like the board sprites in samples/), feet / base at the bottom centre"
+    part = "a separate cut-out part on its own transparent canvas, three-quarter side view facing RIGHT, so code can chain and animate the parts"
+    fx = "soft particle sprite, transparent background, centred, mostly white / greyscale so the game can tint it (unless a colour is named)"
+    L_ = [
+        ("tex_basalt", "Basalt ground", T, [1024, 1024], "the main ground: black basalt rock with fine cracks and a little grit. " + tex),
+        ("tex_ash", "Ash fields", T, [1024, 1024], "grey-black volcanic ash with soft ripples and small pebbles. " + tex),
+        ("tex_crust", "Glowing crust", T, [1024, 1024], "black-glass lava crust broken into plates, thin glowing orange-red cracks between them. " + tex),
+        ("tex_lava", "Molten lava", T, [1024, 1024], "flowing molten lava, bright orange and ember yellow with darker cooling streaks. " + tex),
+        ("tex_path", "Path stone", T, [1024, 1024], "the run path's surface: warm, worn, lighter stone slabs (clearly readable against the dark ground). " + tex),
+        ("tex_cliff", "Cliff rock", T, [1024, 1024], "a steep basalt cliff face with vertical columns, for slopes and crater walls. " + tex),
+        ("decal_crater", "Crater", D, [1024, 1024], "a round impact crater with a ring of pale ash. " + dec),
+        ("decal_lava_pool", "Lava pool", D, [1024, 1024], "a round pool of molten lava with a crusty black rim. " + dec),
+        ("decal_fissure", "Lava fissure", D, [1024, 512], "a long glowing fissure in the ground, lava visible deep inside. " + dec),
+        ("prop_volcano_small", "Little volcano", P, [1024, 1024], "a little cone volcano, glowing crater on top, lava trickles down one side; NO smoke (the game adds the smoke particles). " + prop),
+        ("prop_volcano_backdrop", "Volcano range", P, [2048, 1024], "a wide range of big volcanoes for the horizon behind the planet's curve, one erupting softly; NO smoke. " + prop),
+        ("prop_basalt_columns", "Basalt columns", P, [1024, 1024], "a cluster of hexagonal basalt columns of different heights. " + prop),
+        ("prop_boulder_a", "Boulder", P, [512, 512], "a single black boulder with a glowing orange vein. " + prop),
+        ("prop_boulder_b", "Rock pile", P, [512, 512], "a small pile of three basalt rocks. " + prop),
+        ("prop_obsidian_shards", "Obsidian shards", P, [512, 512], "sharp black-glass obsidian shards sticking out of the ground, glossy highlights. " + prop),
+        ("prop_charred_tree", "Charred tree", P, [1024, 1024], "a dead charred tree, glowing embers in its cracks. " + prop),
+        ("prop_ore_geyser", "Ore geyser", P, [1024, 1024], "a small lava geyser vent with glowing orange ore nuggets around it (the spurt itself is a particle). " + prop),
+        ("prop_magma_forge", "Magma forge", P, [1024, 1024], "an abandoned stone forge with a lava-filled basin and leather bellows. " + prop),
+        ("prop_fossil_ribs", "Fossil ribs", P, [1024, 1024], "the giant blackened rib cage of an ancient beast half buried in ash. " + prop),
+        ("prop_steam_vent", "Steam vent", P, [512, 512], "a small cracked vent in the ground with a glowing mouth (the steam is a particle). " + prop),
+        ("prop_fire_crystal", "Fire crystal", P, [512, 512], "a glowing orange-red crystal cluster, a light source in the night. " + prop),
+        ("worm_head", "Fire worm: head", L, [512, 512], "the head of a long fire worm crawling across the lava fields: cute but wild, ember eyes, a flaming crest. " + part),
+        ("worm_segment", "Fire worm: body segment", L, [512, 512], "one round body segment of the same fire worm (repeated 5–8 times by the game), glowing seams. " + part),
+        ("worm_tail", "Fire worm: tail", L, [512, 512], "the tail end of the same fire worm, a little flame at the tip. " + part),
+        ("worm_preview", "Fire worm: assembled", L, [1024, 512], "the whole fire worm assembled from the head, 6 segments and the tail, crawling in a gentle S-curve (for review only). " + part),
+        ("bat_wings_up", "Ember bat: wings up", L, [512, 512], "a small ember bat flying, wings up. Same bat as wings down. " + part),
+        ("bat_wings_down", "Ember bat: wings down", L, [512, 512], "the same ember bat, wings down (the game swaps the two). " + part),
+        ("crab_step_a", "Obsidian crab: step A", L, [512, 512], "a small black-glass crab walking, left legs forward (an ambient critter). " + part),
+        ("crab_step_b", "Obsidian crab: step B", L, [512, 512], "the same crab, right legs forward (the game swaps the two). " + part),
+        ("fx_smoke", "Smoke puff", F, [256, 256], "one soft, round smoke puff. " + fx),
+        ("fx_ember", "Ember spark", F, [128, 128], "a tiny glowing ember spark, orange-yellow core. " + fx),
+        ("fx_flame", "Flame", F, [256, 256], "a single flame tongue. " + fx),
+        ("fx_glow", "Soft glow", F, [256, 256], "a soft round glow fading to transparent at the edges. " + fx),
+        ("fx_ash", "Ash flake", F, [128, 128], "a small falling ash flake. " + fx),
+        ("fx_lava_splash", "Lava splash", F, [256, 256], "a small splash of molten lava droplets, orange. " + fx),
+        ("sky_lava", "Lava sky", "sky", [2048, 1024], "the space sky above the lava planet: dark with a red-orange nebula glow and stars, seamless left to right (it wraps around)."),
+        ("atmosphere_rim", "Atmosphere rim", "sky", [1024, 1024], "the planet's hot atmosphere seen at its edge: a soft orange-red ring glow on transparent (drawn around the planet's horizon)."),
+        ("concept_lava_level", "Concept: the 3D lava level", "concept", [1080, 2400],
+         "the TARGET LOOK, portrait 1080×2400, no UI: the game camera looks down at about 45° along the run path that winds over the curved "
+         "lava planet; the worm hero on the light stone path, basalt ground, glowing cracks and lava rivers beside the path, a little volcano "
+         "smoking, the fire worm crawling, embers drifting; the planet's curve and the volcano range at the top against the nebula sky; warm "
+         "rim light from the lava, cool blue from space. Lower third darker (the game's UI covers it)."),
+    ]
+    b = next(x for x in BIO.BIOMES if x["id"] == "lava")
+    return [{"id": i, "name": n, "kind": k, "size": sz, "visual": v, **biome_ctx(b)} for i, n, k, sz, v in L_]
+
+
+def lava_samples():
+    art = os.path.join(REPO, "client/RogueStars/Assets/Art/Resources/Art")
+    files = ["Slice/Battle/battle_lava_side.png", "Slice/Battle/battle_lava_boss.png", "Boards/lava/background.png", "Board/Tiles/lava_01.png",
+             "Board/Tiles/lava_05.png", "Board/Tiles/lava_09.png", "Run/Props/lava_bridge.png", "Enemies/ember_imp.png", "Enemies/magma_slug.png",
+             "Enemies/cinder_hound.png", "Enemies/boss_magma_tyrant.png"]
+    return [os.path.join(art, f) for f in files if os.path.exists(os.path.join(art, f))]
+
+
 # ---------------------------------------------------------------- categories
 CATS = {
+    "lava_3d_level": dict(title="3D run level: Lava Fields (all assets)", samples=lava_samples, max_samples=20, req=req_lava_3d, size=[1024, 1024], anchor="per asset (see kind)",
+        refs=lambda: [os.path.join(ROOT, "refs/current_3d_board_lava.png")] if os.path.exists(os.path.join(ROOT, "refs/current_3d_board_lava.png")) else [],
+        rework=False,
+        notes="The first level of the new 3D run: the run board lies on a small 3D planet the camera looks down on at about 45° (25°–65°), and the "
+              "path winds over the planet's curve. The ground is a generated 3D surface the game textures with the ground textures (seamless, "
+              "straight from above); decals lie flat on it. Props and creatures are 2D cut-outs standing upright on the surface, so draw them in "
+              "the three-quarter view of the board sprites in samples/ (about 30° from above), base at the bottom centre. Creatures come in "
+              "separate parts / frames the game animates gently; particles are soft sprites the game tints and moves. Biome: black basalt, "
+              "lava orange-red, ember yellow; everything here burns. Match the cartoon style and outline of samples/ and references/style/. "
+              "references/style/current_3d_board_lava.png shows the 3D board as it is now (flat, to be replaced). "
+              "Exceptions to the technical defaults: every asset has its own canvas size in manifest.json (size wins over the 1024 default); "
+              "ground textures, the sky and the concept are fully OPAQUE (no transparency); ground textures and the sky must tile seamlessly; "
+              "decals fade to transparent at their edges."),
     "enemies_refine": dict(title="Enemies, elites and bosses: refine all + the missing ones", samples=lambda: in_game_sprites("Enemies"), max_samples=80,
         req=req_all_creatures, size=[512, 512], anchor="bottom-center",
         refs=lambda: in_game_sprites("Aliens", ["alien_nebulisk", "alien_solarch", "alien_voxorr"]),
