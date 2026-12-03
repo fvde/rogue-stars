@@ -67,7 +67,15 @@ namespace RogueStars.Rules.Systems
         // ---- rage attacks (appended) ----
         /// <summary>A rage attack starts: marker before its hits (Actor = the attacker, Target = its first target, SkillId = the RageAttackDef id).</summary>
         RageCast,
+        // ---- buffs on show (appended) ----
+        /// <summary>A buff ended (Actor = Target = its holder, SkillId = the skill that gave it). A stat buff carries its BuffStat /
+        /// BuffPercent / BuffValue as its Buff entry did; a primed buff that was used up has BuffValue 0 and Stacks = its
+        /// <see cref="PrimedBuff"/> (all of that kind are used at once, a sure crit one at a time).</summary>
+        BuffExpired,
     }
+
+    /// <summary>The primed one-shot buffs (parts v2: Empower, SureCrit) a BuffExpired entry names in its Stacks.</summary>
+    public enum PrimedBuff { None, NextHit, NextRage, NextDefIgnore, SureCrit }
 
     /// <summary>
     /// One combatant as input to the simulator. Stats are the base stat block WITHOUT the passive stats of

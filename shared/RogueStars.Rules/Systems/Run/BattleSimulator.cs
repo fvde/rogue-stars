@@ -1114,6 +1114,15 @@ namespace RogueStars.Rules.Systems
             f.BFlat[(int)b.Stat] -= b.Flat;
             f.BPct[(int)b.Stat] -= b.Percent;
             f.Buffs.RemoveAt(i);
+            var e = Log(BattleAction.BuffExpired, f, f, 0);
+            if (e != null) { e.SkillId = b.SkillId; e.BuffStat = b.Stat; e.BuffPercent = b.Percent != 0; e.BuffValue = b.Percent != 0 ? b.Percent : b.Flat; }
+        }
+
+        /// <summary>A primed buff (<see cref="PrimedBuff"/>) was used up: the log says so (the battle screen drops its icon).</summary>
+        private void PrimedUsed(Fighter f, PrimedBuff kind)
+        {
+            var e = Log(BattleAction.BuffExpired, f, f, 0);
+            if (e != null) e.Stacks = (int)kind;
         }
 
         private void TickBuffs()
@@ -1296,9 +1305,9 @@ namespace RogueStars.Rules.Systems
             def.ConsecutiveDodges = 0;
 
             double defIgnore = Math.Max(att.NextDefIgnore, crit ? att.Rules.CritDefIgnorePct : 0);
-            att.NextDefIgnore = 0;
+            if (att.NextDefIgnore > 0) { att.NextDefIgnore = 0; PrimedUsed(att, PrimedBuff.NextDefIgnore); }
             double dmg = ComputeDamage(att, def, StylePct(att.Style, ComboFull(att, kind) ? AttackKind.Basic : kind), 0, crit, kind, false, defIgnore) * mult;
-            if (att.NextHitBonus > 0) { dmg *= 1 + att.NextHitBonus / 100.0; att.NextHitBonus = 0; } // parts v2: "your next hit deals double damage"
+            if (att.NextHitBonus > 0) { dmg *= 1 + att.NextHitBonus / 100.0; att.NextHitBonus = 0; PrimedUsed(att, PrimedBuff.NextHit); } // parts v2: "your next hit deals double damage"
             if (kind == AttackKind.Counter && att.CounterCharge > 0) { dmg *= 1 + att.CounterCharge / 100.0; att.CounterCharge = 0; } // Grudge
             if (att.Role == CombatRole.Worm)
             {

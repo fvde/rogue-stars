@@ -89,19 +89,52 @@ namespace RogueStars.Client.App
         /// </summary>
         public static bool TabBadge(GameState s, ContentDb c, long now, string tabId)
         {
-            if (tabId == "worm" && GearGuide.HasAffordableUpgrade(s, c)) return true;
+            if (tabId == "worm" && (GearGuide.HasAffordableUpgrade(s, c) || WormLevelReady(s, c))) return true;
             if (tabId == ShopTab && !LeftRail(s, c, now).Exists(x => x.Id == "pass") && ShopSystem.PassClaimables(s, c, now).Count > 0) return true;
             if (tabId == ShopTab && Screens.ShopRail.AnyFree(s, c, now)) return true; // a free pull or ad reward waits (owner, 2026-12-01)
             return IsNewToday(s, c, now, tabId);
         }
 
-        /// <summary>A tab's feature was unlocked today (it gets the "!").</summary>
+        /// <summary>The worm can be levelled with the Biomass the player has (Worm tab and its Levels tab, owner 2026-12-03).</summary>
+        public static bool WormLevelReady(GameState s, ContentDb c)
+        {
+            if (!Features.IsUnlocked(s, c, Features.WormLevel)) return false;
+            long cost = WormSystem.NextLevelCost(s, c);
+            return cost >= 0 && s.Wallet.CanAfford(Currencies.Biomass, cost);
+        }
+
+        /// <summary>
+        /// A tab's feature was unlocked today and the tab was not opened since (it gets the "!"; owner 2026-12-03: the Camp and
+        /// Aliens tabs kept it all day with nothing to do: opening the tab is what it asks for).
+        /// </summary>
         private static bool IsNewToday(GameState s, ContentDb c, long now, string tabId)
         {
             // the Shop tab itself is always there (its offers need no unlock): NEW on the day a pull section opens
             if (tabId == ShopTab) return ShopNewToday(s, c, now);
             string feature = tabId == "worm" ? Features.Parts : tabId == "city" ? Features.AlienSquad : tabId == "aliens" ? Features.Aliens : null;
-            return feature != null && UnlockedToday(s, c, now, feature);
+            if (feature == null || !UnlockedToday(s, c, now, feature)) return false;
+            int seen = -1;
+            try { seen = UnityEngine.PlayerPrefs.GetInt("tab_seen_day_" + tabId, -1); } catch { }
+            return seen != (int)GameClock.DayIndex(c, now);
+        }
+
+        /// <summary>Forgets which tabs were opened (tests start clean).</summary>
+        public static void ClearTabsSeen()
+        {
+            try { foreach (var id in new[] { "worm", "city", "aliens" }) UnityEngine.PlayerPrefs.DeleteKey("tab_seen_day_" + id); } catch { }
+        }
+
+        /// <summary>A bottom tab was opened today: its "new today" marker goes.</summary>
+        public static void TabSeen(ContentDb c, long now, string tabId)
+        {
+            if (string.IsNullOrEmpty(tabId)) return;
+            int day = (int)GameClock.DayIndex(c, now);
+            try
+            {
+                if (UnityEngine.PlayerPrefs.GetInt("tab_seen_day_" + tabId, -1) == day) return;
+                UnityEngine.PlayerPrefs.SetInt("tab_seen_day_" + tabId, day); UnityEngine.PlayerPrefs.Save();
+            }
+            catch { }
         }
 
         /// <summary>

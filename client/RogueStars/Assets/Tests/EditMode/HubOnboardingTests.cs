@@ -169,8 +169,9 @@ namespace RogueStars.Client.Tests
 
             Assert.That(Tabs(), Is.EqualTo(AllTabs), "the board nav's order");
             Assert.That(LockedTabs(), Is.EqualTo(new[] { "Tab:city", "Tab:aliens" }));
+            // unlocked today, but the Worm was just opened: its "new today" marker is gone (owner 2026-12-03: no marker without an action)
             var wormTab = Hub.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Tab:worm");
-            Assert.That(wormTab.transform.Find("Badge/Text").GetComponent<TMP_Text>().text, Is.EqualTo(KitV2.BadgeGlyph), "unlocked today: the red \"!\" (no \"NEW\")");
+            Assert.That(wormTab.transform.Find("Badge"), Is.Null, "seen today: no red \"!\"");
             Assert.That(Named(Hub.Root, "GoalText").text, Does.Contain("Equip your starter parts"));
             Assert.That(Hub.ShowPendingUnlock(), Is.False, "nothing pending any more");
         }

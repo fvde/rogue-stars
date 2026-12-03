@@ -109,7 +109,8 @@ namespace RogueStars.Client.Tests
             Assert.That(Child(Named(worm.Root, "Slot:LeftArm").transform, "Level").GetComponent<TMP_Text>().text, Is.EqualTo("Lv.1"));
             // board pieces: top bar with three currencies, power plate, three stat bars, four features, three tabs, the panel header
             foreach (var c in worm.TopCurrencies) Assert.That(Child(worm.Root, "ChipBg:" + c), Is.Not.Null, c); // the shared ResourcePill
-            Assert.That(worm.TopCurrencies, Is.EqualTo(new[] { Currencies.Ore, Currencies.Metal, Currencies.Diamonds }));
+            Assert.That(worm.TopCurrencies, Is.EqualTo(new[] { Currencies.Ore, Currencies.Metal, Currencies.GearCores, RogueStars.Rules.Systems.ProgressionCurrencies.PartAwakenCores, Currencies.Diamonds }),
+                "the Parts tab shows the cores too (owner 2026-12-03)");
             Assert.That(Child(worm.Root, "Power").GetComponent<TMP_Text>().text, Is.EqualTo(Fmt.Num(_f.App.Session.Engine.BuildLoadout(S, _f.App.Session.NowMs).Power)));
             foreach (var st in new[] { StatId.Hp, StatId.Atk, StatId.Def }) Assert.That(Child(worm.Root, "StatBar:" + st), Is.Not.Null);
             foreach (var f in new[] { "heroes", "runes", "mounts", "laboratory" }) Assert.That(Named(worm.Root, "Feature:" + f), Is.Not.Null, f);
@@ -440,6 +441,21 @@ namespace RogueStars.Client.Tests
             Assert.That(worm.ShownParts, Is.EquivalentTo(spares.Except(fed)));
             Assert.That(worm.ShownParts, Is.SupersetOf(guards));
             Assert.That(Child(worm.Root, "InventoryTitle").GetComponent<TMP_Text>().text, Is.EqualTo("Parts · " + (spares.Count - fed.Count)));
+        }
+
+        [Test]
+        public void LevelsTab_HasItsMarker_WhenTheWormCanLevel()
+        {
+            // owner 2026-12-03: enough Biomass for the next worm level and no "!" on the Levels tab
+            S.Wallet.Add(Currencies.Biomass, -S.Wallet.Get(Currencies.Biomass));
+            var worm = OpenWorm();
+            Assert.That(HubLayout.WormLevelReady(S, C), Is.False);
+            Assert.That(Child(Child(worm.Root, "Tab:Levels"), "Badge"), Is.Null, "no Biomass: nothing to do");
+            GrantCurrency(Currencies.Biomass, WormSystem.NextLevelCost(S, C));
+            Assert.That(HubLayout.WormLevelReady(S, C), Is.True);
+            worm.Rebuild();
+            Assert.That(Child(Child(worm.Root, "Tab:Levels"), "Badge"), Is.Not.Null, "a worm level to buy");
+            Assert.That(HubLayout.TabBadge(S, C, _f.App.Session.NowMs, "worm"), Is.True, "and the Worm tab leads there");
         }
 
         [Test]

@@ -233,7 +233,7 @@ namespace RogueStars.Rules.Systems
             if (att.Role != CombatRole.Worm) return false;
             bool sure = false;
             if (att.SureCritTurn == att.Turns && _acting == att) sure = true;
-            if (att.SureCrits > 0) { att.SureCrits--; sure = true; }
+            if (att.SureCrits > 0) { att.SureCrits--; sure = true; PrimedUsed(att, PrimedBuff.SureCrit); }
             var r = att.Rules;
             if (r.NthHitCrit > 0) { att.CritRolls++; if (att.CritRolls % r.NthHitCrit == 0) sure = true; }
             if (r.FirstHitCrit && def != null && !att.CritFirstHit.Contains(def.Index)) sure = true;
@@ -275,7 +275,7 @@ namespace RogueStars.Rules.Systems
             {
                 var area = f.Rules.RageAreaVs != StatusId.None && target.Status(f.Rules.RageAreaVs) != null;
                 double bonus = f.NextRageBonus + f.RageCharge;
-                f.NextRageBonus = 0;
+                if (f.NextRageBonus > 0) { f.NextRageBonus = 0; PrimedUsed(f, PrimedBuff.NextRage); }
                 if (f.RageCharge > 0) { f.RageCharge = 0; }
                 dealt = RageMoves(f, target, asCounter ? 1 : 0, mult * (1 + bonus / 100.0)); // the fighter's rage attack (BattleSimulator.Rage.cs)
                 Fire(f, TriggerKind.OnRageAttack, target, StatusId.None, dealt);

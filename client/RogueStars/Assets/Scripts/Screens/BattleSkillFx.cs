@@ -27,7 +27,7 @@ namespace RogueStars.Client.Screens
         public static SkillFire? FireOf(BattleLogEntry e, BattleResult battle, ContentDb c)
         {
             if (e == null || string.IsNullOrEmpty(e.SkillId) || battle == null) return null;
-            if (e.Action == BattleAction.StatusExpired) return null;
+            if (e.Action == BattleAction.StatusExpired || e.Action == BattleAction.BuffExpired) return null;
             // hero and mount kits: the HUD counters show these; the shot / ability marker plays over the worm, its effects fire the tile
             if (e.Action == BattleAction.KitCounter || e.Action == BattleAction.Volley || e.Action == BattleAction.Mark) return null;
             if (e.Action == BattleAction.Ability) return new SkillFire { SkillId = e.SkillId, Effect = "Ability", Label = (c?.Skill(e.SkillId)?.Name ?? e.SkillId) + " · Ability" };

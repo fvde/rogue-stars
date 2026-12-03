@@ -70,24 +70,33 @@ namespace RogueStars.Client.Screens
         protected override void BuildHeaderExtras(RectTransform header) => _topKey = null;
 
         /// <summary>The three currencies of the top bar: Ore and Diamonds, plus Metal on Parts / Biomass on Levels.</summary>
-        public string[] TopCurrencies => new[] { Currencies.Ore, _tab == WormTab.Levels ? Currencies.Biomass : Currencies.Metal, Currencies.Diamonds };
+        /// <summary>The top bar's pills: the Parts tab adds Gear Cores and Awakening Cores (owner 2026-12-03), Levels shows Biomass.</summary>
+        public string[] TopCurrencies => _tab == WormTab.Parts
+            ? new[] { Currencies.Ore, Currencies.Metal, Currencies.GearCores, RogueStars.Rules.Systems.ProgressionCurrencies.PartAwakenCores, Currencies.Diamonds }
+            : new[] { Currencies.Ore, _tab == WormTab.Levels ? Currencies.Biomass : Currencies.Metal, Currencies.Diamonds };
 
         private void TopBar()
         {
             var cur = TopCurrencies;
-            var key = K(cur[0], State.Wallet.Get(cur[0]), cur[1], State.Wallet.Get(cur[1]), cur[2], State.Wallet.Get(cur[2]));
+            var kb = new System.Text.StringBuilder();
+            foreach (var c in cur) kb.Append(c).Append(':').Append(State.Wallet.Get(c)).Append(',');
+            var key = kb.ToString();
             var top = KitTopDesign;
             if (key == _topKey || top == null) return;
             _topKey = key;
             Ui.Clear(top);
             KitV2.Box(top, "topbar", 0, 0, 1080, TopBarDesign, KitV2.Navy, 1, 0, null, null, "Bar");
             KitV2.Box(top, "topbar_edge", 0, TopBarDesign - 8, 1080, 8, KitV2.Ink, 1, 0, null, null, "Edge");
-            float[] x = { 377, 616, 852 }, w = { 219, 214, 207 };
-            for (int i = 0; i < 3; i++)
+            if (cur.Length <= 3)
             {
-                string c = cur[i];
-                ResourcePill.Build(top, App, c, x[i], 128, w[i]);
+                float[] x = { 377, 616, 852 }, w = { 219, 214, 207 };
+                for (int i = 0; i < cur.Length; i++) ResourcePill.Build(top, App, cur[i], x[i], 128, w[i]);
+                return;
             }
+            // more pills: one row over the whole width
+            const float left = 16, gap = 12;
+            float pw = (1080 - 2 * left - gap * (cur.Length - 1)) / cur.Length;
+            for (int i = 0; i < cur.Length; i++) ResourcePill.Build(top, App, cur[i], left + i * (pw + gap), 128, pw);
         }
 
         private static readonly Dictionary<StatId, (string abbr, Color color)> StatLook = new Dictionary<StatId, (string, Color)>
@@ -132,7 +141,8 @@ namespace RogueStars.Client.Screens
             foreach (var f in feats) fkey.Append(f.Id).Append(f.Unlocked).Append(f.Badge).Append(',');
             Part(stage, "features", fkey.ToString(), c => FeatureBand(c, feats));
             bool levelUnlocked = Session.IsUnlocked(Features.WormLevel);
-            bool partsDot = PartsDot(), levelsDot = levelUnlocked && TalentActionable();
+            // the Levels tab's "!": a worm level or a talent rank the player can pay for (owner 2026-12-03: it had only the talents)
+            bool partsDot = PartsDot(), levelsDot = levelUnlocked && (HubLayout.WormLevelReady(State, Content) || TalentActionable());
             Part(stage, "tabs", K(_tab, levelUnlocked, partsDot, levelsDot), c => Tabs(c, levelUnlocked, partsDot, levelsDot));
 
             switch (_tab)

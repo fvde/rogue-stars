@@ -48,6 +48,8 @@ namespace RogueStars.Client.Screens
             public Vector2 Home;
             public UiBar Hp, Shield, Rage;
             public RectTransform Chips;
+            /// <summary>The worm's buff row under its status row (owner 2026-12-03: buffs always visible on the worm); null for others.</summary>
+            public RectTransform Buffs;
             public CanvasGroup Group;
             public double HpNow, ShieldNow, RageNow;
             public readonly Dictionary<StatusId, int> Statuses = new Dictionary<StatusId, int>();
@@ -806,6 +808,18 @@ namespace RogueStars.Client.Screens
             h.spacing = StatusGap; h.childAlignment = TextAnchor.MiddleCenter;
             h.childControlWidth = true; h.childControlHeight = true; h.childForceExpandWidth = false; h.childForceExpandHeight = false;
             v.Chips = chips;
+            if (worm)
+            {
+                // its buffs: a second row under the statuses, moved and scaled with them
+                var buffs = Ui.Rect(chips, "Buffs");
+                buffs.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                buffs.anchorMin = new Vector2(0, 0); buffs.anchorMax = new Vector2(1, 0); buffs.pivot = new Vector2(0.5f, 1);
+                buffs.sizeDelta = new Vector2(0, StatusChipSize); buffs.anchoredPosition = new Vector2(0, -BarGap);
+                var bh = buffs.gameObject.AddComponent<HorizontalLayoutGroup>();
+                bh.spacing = StatusGap; bh.childAlignment = TextAnchor.MiddleCenter;
+                bh.childControlWidth = true; bh.childControlHeight = true; bh.childForceExpandWidth = false; bh.childForceExpandHeight = false;
+                v.Buffs = buffs;
+            }
             // #30: a shrunk fighter keeps a readable stack (each part grows about its own bottom centre)
             float shrink = root.localScale.x;
             if (shrink > 0 && shrink < MinBarScale)
@@ -1125,6 +1139,9 @@ namespace RogueStars.Client.Screens
                     // a stat buff says what it gave ("+2.5 ATK", owner playtest 2026-12-01: buffs were invisible)
                     if (target != null) Popup(target, BuffText(e), Theme.Good, animate, 32);
                     if (target != null && target == _hero) TrackBuff(e);
+                    break;
+                case BattleAction.BuffExpired:
+                    if (target != null && target == _hero) UntrackBuff(e);
                     break;
                 case BattleAction.SidekickAct:
                     if (actor == null) break;
@@ -1665,7 +1682,7 @@ namespace RogueStars.Client.Screens
                 case BattleAction.Loop: if (e.Actor != e.Target) return; what = who + " loops time back to round " + e.Amount; break;
                 case BattleAction.Heal: case BattleAction.Regen: case BattleAction.LifeSteal: what = (target ?? actor)?.Info.Name + " heals " + Fmt.Num(e.Amount); break;
                 case BattleAction.Shield: what = (target ?? actor)?.Info.Name + " gains " + Fmt.Num(e.Amount) + " shield"; break;
-                case BattleAction.GainRage: case BattleAction.StatusExpired: return;
+                case BattleAction.GainRage: case BattleAction.StatusExpired: case BattleAction.BuffExpired: return;
                 case BattleAction.SidekickAct: what = who + " uses " + AbilityName(e.SkillId, who) + (e.Stacks > 0 ? " (extra action)" : ""); break;
                 case BattleAction.Guard:
                     what = e.Amount > 0 ? who + " guards " + tgt + ": the next hit deals " + e.Amount + "% less" : who + " guards " + tgt + " (" + e.Stacks + (e.Stacks == 1 ? " hit)" : " hits)");
@@ -1786,11 +1803,15 @@ namespace RogueStars.Client.Screens
             var parts = new List<string>();
             foreach (var kv in v.Statuses) parts.Add(kv.Key + ":" + kv.Value);
             parts.Add("guard:" + v.Guards + ":" + v.GuardPct);
+            if (v.Buffs != null) foreach (var b in _heroBuffs) parts.Add("b:" + b.SkillId + ":" + (int)b.Stat + ":" + b.Flat + ":" + b.Pct + ":" + (int)b.Primed + ":" + b.Count);
             string key = string.Join(",", parts);
             if (key == v.ChipKey) return;
             v.ChipKey = key;
-            Ui.Clear(v.Chips);
+            // the statuses go, the worm's buff row stays (it is rebuilt below)
+            for (int i = v.Chips.childCount - 1; i >= 0; i--)
+                if (v.Chips.GetChild(i) != v.Buffs) Ui.DestroyGo(v.Chips.GetChild(i).gameObject);
             if (v.Guards > 0) GuardChip(v.Chips, v.Guards, v.GuardPct);
+            if (v.Buffs != null) { Ui.Clear(v.Buffs); BuffChips(v); }
             foreach (var kv in v.Statuses)
             {
                 // Heat close to its Supernova reads as dangerous: a hot red glow behind the icon, a yellow count, a pulse
@@ -1852,15 +1873,26 @@ namespace RogueStars.Client.Screens
             return copy;
         }
 
-        /// <summary>A stat buff on the worm (from a Buff log entry): which stat, how much, until which round.</summary>
-        private struct LiveBuff { public StatId Stat; public double Flat, Pct; public int Until; }
-        private readonly List<LiveBuff> _heroBuffs = new List<LiveBuff>();
+        /// <summary>
+        /// A buff on the worm, from its Buff log entry until its BuffExpired entry: a stat buff (which stat, how much) or a primed
+        /// one-shot (<see cref="PrimedBuff"/>: next hit / rage attack / defence ignore, sure crits with their count).
+        /// </summary>
+        public sealed class ShownBuff
+        {
+            public string SkillId;
+            public StatId Stat;
+            public double Flat, Pct;
+            public PrimedBuff Primed;
+            public int Count = 1;
+            public double Value;
+        }
+
+        private readonly List<ShownBuff> _heroBuffs = new List<ShownBuff>();
         private int _roundNow;
 
-        /// <summary>
-        /// Records a buff on the worm: the log carries the skill and the amount; the skill's BuffStat effect with that amount
-        /// names the stat and its duration (BattleSimulator: a buff applied in round r ends after round r + duration − 1).
-        /// </summary>
+        /// <summary>The worm's buffs right now (tests).</summary>
+        public IReadOnlyList<ShownBuff> HeroBuffs => _heroBuffs;
+
         /// <summary>"+2.5 ATK" / "+10% DEF" for a stat buff entry, "BUFF" for any other buff.</summary>
         public static string BuffText(BattleLogEntry e)
         {
@@ -1869,28 +1901,65 @@ namespace RogueStars.Client.Screens
             return SkillText.Stat(mod) ?? "BUFF";
         }
 
+        /// <summary>The primed buff a skill's 0-value Buff entry stands for (its Empower / SureCrit effect), else None (a one-off: an extra turn, coins …).</summary>
+        private PrimedBuff PrimedOf(SkillDef skill, out int count)
+        {
+            count = 1;
+            if (skill == null) return PrimedBuff.None;
+            foreach (var t in skill.Triggers)
+            {
+                if (t.Effect == EffectKind.SureCrit && (t.Param == null || !t.Param.Contains("turn"))) { count = Math.Max(1, t.Stacks); return PrimedBuff.SureCrit; }
+                if (t.Effect == EffectKind.Empower)
+                {
+                    string p = t.Param ?? "";
+                    return p.Contains("rage") ? PrimedBuff.NextRage : p.Contains("def") ? PrimedBuff.NextDefIgnore : PrimedBuff.NextHit;
+                }
+            }
+            return PrimedBuff.None;
+        }
+
         private void TrackBuff(BattleLogEntry e)
         {
             if (e.BuffValue != 0)
             {
-                // the exact buff from the log (any skill that buffs a stat, ramping ones too); its duration from the skill's trigger
-                var sk = e.SkillId != null ? Content.Skill(e.SkillId) : null;
-                int dur = 0;
-                if (sk != null) foreach (var t in sk.Triggers) if (t.Effect == EffectKind.BuffStat && t.Stat != null && t.Stat.Stat == e.BuffStat) { dur = t.Duration; break; }
-                _heroBuffs.Add(new LiveBuff { Stat = e.BuffStat, Flat = e.BuffPercent ? 0 : e.BuffValue, Pct = e.BuffPercent ? e.BuffValue : 0, Until = dur > 0 ? e.Round + dur - 1 : int.MaxValue });
+                _heroBuffs.Add(new ShownBuff { SkillId = e.SkillId, Stat = e.BuffStat, Flat = e.BuffPercent ? 0 : e.BuffValue, Pct = e.BuffPercent ? e.BuffValue : 0 });
                 return;
             }
             var skill = e.SkillId != null ? Content.Skill(e.SkillId) : null;
-            if (skill == null) return;
-            SkillTrigger best = null;
-            foreach (var t in skill.Triggers)
+            var kind = PrimedOf(skill, out int count);
+            if (kind == PrimedBuff.None) return;
+            _heroBuffs.Add(new ShownBuff { SkillId = e.SkillId, Primed = kind, Count = count, Value = e.Amount });
+        }
+
+        /// <summary>A buff ended: the stat buff that matches it, or the primed ones of its kind (a sure crit one at a time).</summary>
+        private void UntrackBuff(BattleLogEntry e)
+        {
+            if (e.BuffValue != 0)
             {
-                if (t.Effect != EffectKind.BuffStat || t.Stat == null) continue;
-                if (best == null) best = t;
-                if (Math.Round(t.Stat.Percent != 0 ? t.Stat.Percent : t.Stat.Flat) == e.Amount) { best = t; break; }
+                for (int i = 0; i < _heroBuffs.Count; i++)
+                {
+                    var b = _heroBuffs[i];
+                    if (b.Primed != PrimedBuff.None || b.Stat != e.BuffStat || b.SkillId != e.SkillId) continue;
+                    if (Math.Abs((e.BuffPercent ? b.Pct : b.Flat) - e.BuffValue) > 1e-6) continue;
+                    _heroBuffs.RemoveAt(i);
+                    return;
+                }
+                return;
             }
-            if (best == null) return;
-            _heroBuffs.Add(new LiveBuff { Stat = best.Stat.Stat, Flat = best.Stat.Flat, Pct = best.Stat.Percent, Until = best.Duration > 0 ? e.Round + best.Duration - 1 : int.MaxValue });
+            var kind = (PrimedBuff)e.Stacks;
+            for (int i = _heroBuffs.Count - 1; i >= 0; i--)
+            {
+                var b = _heroBuffs[i];
+                if (b.Primed != kind) continue;
+                if (kind == PrimedBuff.SureCrit)
+                {
+                    // the oldest sure crit goes first
+                    int first = _heroBuffs.FindIndex(x => x.Primed == PrimedBuff.SureCrit);
+                    if (--_heroBuffs[first].Count <= 0) _heroBuffs.RemoveAt(first);
+                    return;
+                }
+                _heroBuffs.RemoveAt(i);
+            }
         }
 
         /// <summary>A HUD stat with the worm's live buffs: (shown + flat) × (1 + percent / 100).</summary>
@@ -1898,8 +1967,39 @@ namespace RogueStars.Client.Screens
         {
             double flat = 0, pct = 0;
             foreach (var b in _heroBuffs)
-                if (b.Stat == stat && _roundNow <= b.Until) { flat += b.Flat; pct += b.Pct; }
+                if (b.Primed == PrimedBuff.None && b.Stat == stat) { flat += b.Flat; pct += b.Pct; }
             return (shown + flat) * (1 + pct / 100.0);
+        }
+
+        /// <summary>
+        /// The worm's buff icons (one per skill and stat, its amounts added up): the source skill's icon (else the part / alien /
+        /// hero that gives it, SkillArt) on a green disc, with the amount ("+15%", "+3") or, for a primed buff, what it does
+        /// ("+100%", sure crits "×3").
+        /// </summary>
+        private void BuffChips(FighterView v)
+        {
+            var groups = new List<KeyValuePair<string, ShownBuff>>();
+            foreach (var b in _heroBuffs)
+            {
+                string key = b.SkillId + ":" + (b.Primed != PrimedBuff.None ? "p" + (int)b.Primed : ((int)b.Stat).ToString());
+                int at = groups.FindIndex(g => g.Key == key);
+                if (at < 0) { groups.Add(new KeyValuePair<string, ShownBuff>(key, new ShownBuff { SkillId = b.SkillId, Stat = b.Stat, Flat = b.Flat, Pct = b.Pct, Primed = b.Primed, Count = b.Count, Value = b.Value })); continue; }
+                var g0 = groups[at].Value;
+                g0.Flat += b.Flat; g0.Pct += b.Pct; g0.Count += b.Count;
+            }
+            foreach (var g in groups)
+            {
+                var b = g.Value;
+                string text = b.Primed == PrimedBuff.SureCrit ? "×" + b.Count
+                    : b.Primed != PrimedBuff.None ? "+" + Fmt.Num(b.Value) + "%"
+                    : b.Pct != 0 ? (b.Pct > 0 ? "+" : "") + Fmt.Num(b.Pct) + "%" : (b.Flat > 0 ? "+" : "") + Fmt.Num(b.Flat);
+                var icon = SkillArt.Of(Content, b.SkillId) ?? HudArt.Icon("power");
+                var chip = StatusIcon(v.Buffs, icon, text, Theme.Hex(0x9CFF7A), "Buff:" + g.Key);
+                var disc = KitV2.Place(chip, "BuffDisc", -4, -4, StatusChipSize + 8, StatusChipSize + 8);
+                var di = disc.gameObject.AddComponent<Image>();
+                di.sprite = UiShapes.Circle; di.color = new Color(0.25f, 0.85f, 0.35f, 0.45f); di.raycastTarget = false;
+                disc.SetAsFirstSibling();
+            }
         }
 
         private void RefreshHero()

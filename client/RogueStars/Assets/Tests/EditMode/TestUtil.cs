@@ -52,6 +52,7 @@ namespace RogueStars.Client.Tests
 
         public AppFixture(bool start = true)
         {
+            HubLayout.ClearTabsSeen(); // the "new today" tab markers start unseen
             Canvas = ClientApp.CreateCanvas("TestCanvas");
             App = ClientApp.Build(Canvas, new ClientSettings { DeviceId = "test", DisplayName = "Tester", ServerUrl = "http://localhost:1" }, Dir);
             Service = new LocalGameService(Dir, "local_test", "Tester", Clock, 42);

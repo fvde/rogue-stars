@@ -327,6 +327,7 @@ namespace RogueStars.Client.App
                 return;
             }
             var entries = HubLayout.Tabs(State, Content);
+            HubLayout.TabSeen(Content, Now, activeTab); // the open tab's "new today" marker goes
             var badges = new List<bool>();
             if (ActiveMainTab != null) App.LastMainTab = ActiveMainTab;
             var key = new System.Text.StringBuilder(activeTab);
