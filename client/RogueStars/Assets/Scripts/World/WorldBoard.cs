@@ -186,6 +186,10 @@ namespace RogueStars.Client.World
         /// <summary>Globe radius (world units), how far above the globe's front the worm's spot sits, the camera's pitch.</summary>
         public float GlobeRadius = 16f, GlobeTilt = 18f, GlobePitch = 36f, GlobeDistance = 24f, GlobeZoom = 1.3f;
         private GameObject _globe;
+        private Mesh _globeSphereMesh;
+        private Material _globeSphereMat;
+        /// <summary>The biome of the board on the globe (its baked surface, PlanetSurfaces).</summary>
+        private string _globeBiome;
         private Light _sun;
         /// <summary>The ground pass (globe, tile slabs, sun) on its own layer and camera, drawn before the standing sprites.</summary>
         public const int GroundLayer = 27;
@@ -226,6 +230,29 @@ namespace RogueStars.Client.World
             _globeA0 = (float)((lo + hi) / 2);
             float length = (float)(hi - lo + 2) * GlobeH;
             GlobeRadius = Mathf.Max(MinGlobeRadius, length / (2 * Mathf.PI * GlobeRingShare));
+        }
+
+        private string _stampedPath;
+
+        /// <summary>
+        /// Flattens the baked planet surface under this board's tiles (PlanetPathMask → the terrain shader): within a tile's reach
+        /// fully flat, fading back into the landscape over another tile.
+        /// </summary>
+        private void StampPath(ActiveRun run)
+        {
+            var surface = RogueStars.Client.World.Terrain.PlanetSurfaces.For(_globeBiome);
+            if (surface.material == null) return;
+            string key = run.RunId + "|" + run.LevelId + "|" + run.Tiles.Count + "|" + GlobeRadius;
+            if (key == _stampedPath) return;
+            _stampedPath = key;
+            var points = new List<Vector2>(run.Tiles.Count);
+            foreach (var t in run.Tiles)
+            {
+                var g = new Vector2((float)t.PosX, (float)t.PosY);
+                points.Add(new Vector2((g.x - g.y) * GlobeH / GlobeRadius, GlobeLon(g)));
+            }
+            var px = RogueStars.Client.World.Terrain.PlanetPathMask.Build(points, GlobeRadius, GlobeCell * 0.85f, GlobeCell * 2f);
+            surface.material.SetTexture("_PathMask", RogueStars.Client.World.Terrain.PlanetPathMask.Upload(px));
         }
 
         /// <summary>Longitude (radians, unwrapped) of a grid point.</summary>
@@ -301,6 +328,8 @@ namespace RogueStars.Client.World
                 var mat = new Material(PlanetShader()) { mainTexture = PlanetTexture(), color = Color.white };
                 mat.SetFloat("_Cutoff", 0f);
                 mat.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Back);
+                _globeSphereMesh = _globe.GetComponent<MeshFilter>().sharedMesh;
+                _globeSphereMat = mat;
                 _globe.GetComponent<MeshRenderer>().sharedMaterial = mat;
                 var sunGo = new GameObject("GlobeSun") { layer = GroundLayer };
                 sunGo.transform.SetParent(Root.transform, false);
@@ -329,7 +358,20 @@ namespace RogueStars.Client.World
             // the sphere sits a little under the pieces' feet (the tile blocks hang below their spot): its surface never clips them
             float ground = GlobeRadius - 0.37f; // just under the tile slabs (0.35 deep)
             _globe.transform.localPosition = GlobeCentre;
-            _globe.transform.localScale = Vector3.one * ground * 2;
+            var surface = RogueStars.Client.World.Terrain.PlanetSurfaces.For(_globeBiome);
+            if (surface.mesh != null)
+            {
+                // the biome's baked landscape: a unit-radius mesh, its flat band under the path
+                _globe.GetComponent<MeshFilter>().sharedMesh = surface.mesh;
+                _globe.GetComponent<MeshRenderer>().sharedMaterial = surface.material;
+                _globe.transform.localScale = Vector3.one * ground;
+            }
+            else
+            {
+                _globe.GetComponent<MeshFilter>().sharedMesh = _globeSphereMesh;
+                _globe.GetComponent<MeshRenderer>().sharedMaterial = _globeSphereMat;
+                _globe.transform.localScale = Vector3.one * ground * 2;
+            }
             // the camera orbits the planet over the worm's spot (the flat camera centre): GlobeView over the ground, looking
             // ahead along the path (grid +X+Y, up the screen as on the flat board)
             var focus = GridOf(_flatCentre);
@@ -1109,9 +1151,10 @@ namespace RogueStars.Client.World
             bool bossWaits = run.BossTile >= 0 && !run.BossFought && run.BossId != null && content.RunBosses.ContainsKey(run.BossId);
             var lairs = Lairs(run, content);
 
-            var biomeTiles = ArtCatalog.BoardTiles(content.RunLevel(run.LevelId)?.Biome);
+            _globeBiome = content.RunLevel(run.LevelId)?.Biome;
+            var biomeTiles = ArtCatalog.BoardTiles(_globeBiome);
             TrailLayout.Prepare(run.Tiles, run.Shape != BoardShape.Endless);
-            if (Globe) PlaceBoard(run);
+            if (Globe) { PlaceBoard(run); StampPath(run); }
             var centre = run.Tiles[Mathf.Clamp(tokenTile, 0, run.Tiles.Count - 1)];
             int cd = Depth(centre);
             var visible = new List<RunTile>();

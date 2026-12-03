@@ -107,6 +107,61 @@ namespace RogueStars.Client.PlayTests
         }
 
         /// <summary>
+        /// The lava testbed's 3D surface (owner 2026-12-03): the first lava main level on the globe, its baked landscape in place of
+        /// the sphere; stills at camera pitches 25° / 45° / 65° over the path and one looking along it to the side.
+        /// </summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator PlanetLavaSurface()
+        {
+            SceneManager.LoadScene("Main");
+            yield return null;
+            yield return null;
+            _app = AppBootstrap.Current;
+            _dir = Path.Combine(Application.temporaryCachePath, "planet_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_dir);
+            _svc = new LocalGameService(_dir, "local_planet", "Wiggles", new ManualClock(T0), 11) { AdsDisabled = true };
+            _app.Start(_svc);
+            _shots = Environment.GetEnvironmentVariable("ROGUESTARS_SHOTS_DIR") ?? Path.Combine(_dir, "shots");
+            Directory.CreateDirectory(_shots);
+            SetupCapture();
+            yield return Wait(0.3f);
+            _svc.DevSetFlag(Features.DevUnlockAllFlag, true);
+            var c = _svc.Content;
+            RunScreen.Planet = true;
+            LevelDef level = null;
+            for (int n = 2; n <= 400 && level == null; n++) { var l = c.MainLevel(n); if (l == null) break; if (l.Biome == "lava") level = l; }
+            Assert.That(level, Is.Not.Null, "a lava main level");
+            for (int k = 1; k <= level.Number; k++)
+                _svc.State.Run.Levels[c.MainLevelId(k)] = new LevelProgress { Cleared = k < level.Number, Clears = 1 };
+            _svc.State.Wallet.Add(Currencies.Stamina, 500);
+            Assert.That(_svc.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Normal }).Ok, Is.True);
+            var run = _svc.State.Run.Active;
+            if (run.Phase == RunPhase.Signature && run.StartSignatures.Count > 0) _app.Session.Run(new RunPickSignature { SignatureId = run.StartSignatures[0] });
+            _app.Router.Push(new RunScreen());
+            yield return Wait(1.2f);
+            var screen = (RunScreen)_app.Router.Current;
+            var globe = screen.World.Root.transform.Find("Globe");
+            Assert.That(globe, Is.Not.Null);
+            var mesh = globe.GetComponent<MeshFilter>().sharedMesh;
+            Debug.Log("[Planet] lava level " + level.Number + " radius " + screen.World.GlobeRadius.ToString("0.0") + " mesh " + mesh.name + " " + mesh.vertexCount);
+            Assert.That(mesh.name, Is.EqualTo("surface_lava"));
+            yield return Shot("lava_default");
+            foreach (float view in new[] { 25f, 45f, 65f })
+            {
+                screen.World.GlobeView = view;
+                yield return Wait(0.3f);
+                yield return Shot("lava_view" + view.ToString("00"));
+            }
+            screen.World.GlobeView = 45; screen.World.GlobeYaw = 70;
+            yield return Wait(0.3f);
+            yield return Shot("lava_side");
+            screen.World.GlobeYaw = 0; screen.World.GlobeDistance = 45;
+            yield return Wait(0.3f);
+            yield return Shot("lava_far");
+            while (_app.Router.Current is RunScreen) { _app.Router.Pop(); yield return null; }
+        }
+
+        /// <summary>
         /// Every kind of board on the planet (owner, 2026-12-01: 0.1.706 was flat on the phone): fixed and loop main levels,
         /// one level per biome, the owner's level 4, Overcharged, the Burrow, the Dark Side (endless). Each one: a still after
         /// it opens, two rolls, a still; fails on any exception and when the globe's ground camera or sphere is missing.

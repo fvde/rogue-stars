@@ -41,6 +41,7 @@ namespace RogueStars.Client.Editor
                     EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
                 ProjectSetup.Apply();
                 if (!File.Exists(Bootstrap.ScenePath)) Bootstrap.CreateScene();
+                PlanetSurfaceBake.BakeAll(); // the 3D board's planet surfaces are generated at build time
 
                 string mode = Env("ROGUESTARS_OUTPUT") ?? (Env("ROGUESTARS_AAB") == "1" ? "aab" : "both");
                 if (mode != "apk" && mode != "aab" && mode != "both") throw new InvalidOperationException("ROGUESTARS_OUTPUT must be apk, aab or both");
