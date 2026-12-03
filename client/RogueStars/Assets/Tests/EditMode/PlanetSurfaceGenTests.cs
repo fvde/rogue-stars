@@ -108,6 +108,61 @@ namespace RogueStars.Client.Tests
             }
         }
 
+        /// <summary>The lava scenery: plenty of it, varied, never on the path's bed, never in the lava, nothing overlapping.</summary>
+        [Test]
+        public void SceneryStandsOffThePath_OutOfTheLava_Varied()
+        {
+            var r = Gen();
+            Assert.Greater(r.Scenery.Count, 80);
+            var groups = new HashSet<int>();
+            foreach (var p in r.Scenery)
+            {
+                groups.Add(p.Group);
+                Assert.GreaterOrEqual(r.PathDistance(p.S, p.T), PlanetScenery.PathClearance - 1e-3f, p.Id);
+                Assert.LessOrEqual(r.LavaAt(p.S, p.T), 0.1f, p.Id + " in lava");
+            }
+            Assert.GreaterOrEqual(groups.Count, 7, "boulders, crystals, vents, flora, obsidian, decals …");
+            for (int i = 0; i < r.Scenery.Count; i++)
+                for (int j = i + 1; j < r.Scenery.Count; j++)
+                {
+                    var a = r.Scenery[i]; var b = r.Scenery[j];
+                    float d = new Vector2(a.S - b.S, a.T - b.T).magnitude;
+                    Assert.Greater(d, 0.3f * Mathf.Min(a.Size, b.Size), a.Id + " on " + b.Id);
+                }
+        }
+
+        /// <summary>Critters roam: they move, stay around home, never step onto the path's bed or into lava; flyers keep their height band.</summary>
+        [Test]
+        public void CrittersRoamBelievably()
+        {
+            var r = Gen();
+            var g = new CritterGround { Height = r.GroundAt, Lava = r.LavaAt, Slope = r.SlopeAt, PathDistance = r.PathDistance };
+            int n = 0;
+            foreach (var kind in SceneSet.Lava.Critters)
+            {
+                // a home off the path: beside the path's middle
+                Vector2 home = Vector2.zero; bool found = false;
+                var probe = new Critter(kind, home, 1);
+                for (float t = 4; t < 30 && !found; t += 0.5f)
+                    foreach (var c in new[] { new Vector2(30, t), new Vector2(30, -t) }) if (!found && probe.CanStand(g, c)) { home = c; found = true; }
+                Assert.True(found, kind.Id + ": a home");
+                var cr = new Critter(kind, home, 7 + n++);
+                float travelled = 0; var last = cr.Pos; int moving = 0;
+                for (int f = 0; f < 60 * 90; f++)
+                {
+                    cr.Step(1 / 60f, g);
+                    travelled += (cr.Pos - last).magnitude; last = cr.Pos;
+                    if (cr.Moving) moving++;
+                    Assert.GreaterOrEqual(r.PathDistance(cr.Pos.x, cr.Pos.y), kind.Flies ? 2.4f : Critter.PathClear - 0.05f, kind.Id + " on the path");
+                    if (!kind.Flies) Assert.LessOrEqual(r.LavaAt(cr.Pos.x, cr.Pos.y), 0.08f + 1e-3f, kind.Id + " in lava");
+                    else Assert.That(cr.Alt, Is.InRange(kind.MinAlt - 1.6f, kind.MaxAlt + 1.6f), kind.Id + " altitude");
+                }
+                Assert.Greater(travelled, 4f, kind.Id + " moves");
+                Assert.Less((cr.Pos - cr.Home).magnitude, Critter.Range + 4, kind.Id + " stays around home");
+                if (!kind.Flies) Assert.Less(moving, 60 * 90, kind.Id + " also rests");
+            }
+        }
+
         /// <summary>The solved camera meets the owner's three numbers and takes the gentle planet.</summary>
         [TestCase(35f, 0.8f, 40f)]
         [TestCase(30f, 0.7f, 50f)]

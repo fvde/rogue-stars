@@ -77,6 +77,13 @@ namespace RogueStars.Client.World.Terrain
 #endif
             m = new Material(_shader) { name = "terrain_" + biome };
             if (_detail != null) m.mainTexture = _detail;
+            var set = PlanetSurfaceSpec.For(biome).Scenery;
+            if (set != null)
+            {
+                // the biome's ground textures (Art/Lava3D tex_*: repeating, mip-mapped)
+                void Tex(string prop, string id) { if (id != null) { var t = Resources.Load<Texture2D>(set.Folder + id); if (t != null) m.SetTexture(prop, t); } }
+                Tex("_Basalt", set.Basalt); Tex("_AshTex", set.AshTex); Tex("_CliffTex", set.Cliff); Tex("_CrustTex", set.Crust); Tex("_LavaTex", set.LavaTex); Tex("_PathTex", set.PathTex);
+            }
             return Mats[biome] = m;
         }
     }

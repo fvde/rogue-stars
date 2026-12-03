@@ -254,6 +254,10 @@ namespace RogueStars.Client.World
         }
 
         private RogueStars.Client.World.Terrain.PlanetGround _ground;
+        private RogueStars.Client.World.Terrain.PlanetSceneView _scene;
+        private ActiveRun _lastRun;
+        /// <summary>The map's living scenery (tests; null without a 3D ground).</summary>
+        public RogueStars.Client.World.Terrain.PlanetSceneView Scenery => _scene;
         private readonly List<MeshRenderer> _groundChunks = new List<MeshRenderer>();
         private bool _groundShown;
         /// <summary>Tests: generate the ground on the calling thread (the board opens with it in place).</summary>
@@ -291,6 +295,7 @@ namespace RogueStars.Client.World
             if (spec == null) { DropGround(); return; }
             float horizon = Mathf.Round(GlobeHorizon() + 10);
             string key = run.RunId + "|" + run.LevelId + "|" + run.Tiles.Count + "|" + _globeA0 + "|" + horizon;
+            _lastRun = run;
             if (_ground != null && _ground.Key == key) return;
             DropGround();
             int seed = (run.RunId ?? "").GetHashCode() ^ (run.LevelId ?? "").GetHashCode();
@@ -302,6 +307,8 @@ namespace RogueStars.Client.World
             _ground?.Dispose();
             _ground = null;
             _groundShown = false;
+            _scene?.Destroy();
+            _scene = null;
             foreach (var r in _groundChunks) if (r != null) r.gameObject.SetActive(false);
         }
 
@@ -334,6 +341,14 @@ namespace RogueStars.Client.World
             }
             for (int i = meshes.Length; i < _groundChunks.Count; i++) _groundChunks[i].gameObject.SetActive(false);
             Debug.Log("[Planet] ground: " + meshes.Length + " chunks in " + _ground.Seconds.ToString("0.00") + " s");
+            // the living scenery (props, particles, critters) of the biome's set on this map's ground
+            var set = _ground.Spec.Scenery;
+            if (set != null && _lastRun != null)
+            {
+                int seed = (_lastRun.RunId ?? "").GetHashCode() ^ (_lastRun.LevelId ?? "").GetHashCode();
+                _scene = new RogueStars.Client.World.Terrain.PlanetSceneView(Root.transform, GroundLayer, set, _ground.Result, radius, TilesST(_lastRun), seed);
+                Debug.Log("[Planet] scenery: " + _scene.PieceCount + " pieces, " + _scene.CritterCount + " critters");
+            }
             return true;
         }
 
@@ -472,6 +487,11 @@ namespace RogueStars.Client.World
             var eLat = (-Mathf.Sin(slat) * (Mathf.Cos(slon) * EqU + Mathf.Sin(slon) * EqV) + Mathf.Cos(slat) * Pole).normalized;
             _sunWorld = (sunStrip.x * eLat + sunStrip.y * sn + sunStrip.z * eLon).normalized;
             Shader.SetGlobalVector("_RsSunDir", _sunWorld);
+            if (_scene != null)
+            {
+                _scene.SetRadius(ground);
+                _scene.Tick(Time.deltaTime, camPos, Cam.transform.localRotation, focusLon * GlobeRadius, (focus.x - focus.y) * GlobeH);
+            }
             _groundCam.targetTexture = Cam.targetTexture;
             _groundCam.transform.localPosition = camPos;
             _groundCam.transform.localRotation = Cam.transform.localRotation;
@@ -664,11 +684,19 @@ namespace RogueStars.Client.World
         private SpriteRenderer _sky;
 
         /// <summary>The home's night sky far behind the globe, filling the ground camera's view.</summary>
+        private string _skyId;
+
         private void NightSky()
         {
+            // the biome's own sky (the lava pack's sky_lava), else the night sky
+            var set = RogueStars.Client.World.Terrain.PlanetSurfaceSpec.For(_globeBiome)?.Scenery;
+            string skyId = set?.Sky != null ? set.Folder + set.Sky : "sky_night";
+            if (_sky != null && _skyId != skyId) { if (Application.isPlaying) Destroy(_sky.gameObject); else UnityEngine.Object.DestroyImmediate(_sky.gameObject); _sky = null; }
             if (_sky == null)
             {
-                var sprite = RogueStars.Client.UiKit.ArtCatalog.HubSceneArt("sky_night");
+                _skyId = skyId;
+                var sprite = set?.Sky != null ? Resources.Load<Sprite>(skyId) : null;
+                if (sprite == null) sprite = RogueStars.Client.UiKit.ArtCatalog.HubSceneArt("sky_night");
                 if (sprite == null) return;
                 var go = new GameObject("NightSky") { layer = GroundLayer };
                 go.transform.SetParent(_groundCam.transform, false);

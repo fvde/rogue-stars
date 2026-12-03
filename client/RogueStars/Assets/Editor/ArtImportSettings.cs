@@ -20,6 +20,7 @@ namespace RogueStars.Client.Editor
             if (!assetPath.StartsWith(ArtRoot)) return;
             var ti = (TextureImporter)assetImporter;
             if (AppIconImport.Handles(assetPath)) { AppIconImport.Configure(ti); return; } // launcher icons: plain textures
+            if (Lava3D(ti)) return;
             ti.textureType = TextureImporterType.Sprite;
             ti.spriteImportMode = SpriteImportMode.Single;
             ti.mipmapEnabled = false;
@@ -105,6 +106,51 @@ namespace RogueStars.Client.Editor
             AndroidAstc(ti, IsBigPicture(assetPath));
         }
 
+        /// <summary>
+        /// The 3D lava level's pack (<c>Art/Lava3D</c>, owner 2026-12-03): the <c>tex_*</c> ground textures repeat (mip-mapped, the
+        /// terrain shader tiles them), the <c>fx_*</c> particle textures plain and small, the sky a big picture; every other piece
+        /// (props, flora, critters, decals) a mip-mapped sprite (seen small at a distance), standing art pivoted on its ground contact.
+        /// </summary>
+        private bool Lava3D(TextureImporter ti)
+        {
+            if (!assetPath.Contains("/Art/Lava3D/")) return false;
+            string id = System.IO.Path.GetFileNameWithoutExtension(assetPath);
+            if (id.StartsWith("tex_") || id.StartsWith("fx_"))
+            {
+                ti.textureType = TextureImporterType.Default;
+                ti.mipmapEnabled = true;
+                ti.alphaIsTransparency = id.StartsWith("fx_");
+                ti.wrapMode = id.StartsWith("tex_") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+                ti.filterMode = FilterMode.Trilinear;
+                ti.anisoLevel = id.StartsWith("tex_") ? 4 : 1;
+                ti.maxTextureSize = id.StartsWith("tex_") ? 1024 : 256;
+                AndroidAstc(ti, id.StartsWith("tex_"));
+                return true;
+            }
+            ti.textureType = TextureImporterType.Sprite;
+            ti.spriteImportMode = SpriteImportMode.Single;
+            ti.alphaIsTransparency = true;
+            bool sky = id == "sky_lava";
+            ti.mipmapEnabled = !sky;
+            ti.maxTextureSize = sky ? 2048 : 512;
+            var s = new TextureImporterSettings();
+            ti.ReadTextureSettings(s);
+            s.spriteMeshType = SpriteMeshType.FullRect;
+            s.spriteAlignment = (int)SpriteAlignment.Center;
+            s.spritePixelsPerUnit = 100;
+            s.filterMode = sky ? FilterMode.Bilinear : FilterMode.Trilinear;
+            s.mipmapEnabled = !sky;
+            bool flat = id.StartsWith("decal_") || id.StartsWith("bonus_pool") || id == "bonus_crater";
+            if (!sky && !flat)
+            {
+                var c = ContactOfFile(assetPath, out int w, out int h);
+                if (c.Valid) { s.spriteAlignment = (int)SpriteAlignment.Custom; s.spritePivot = SpriteContact.Pivot01(c, w, h); }
+            }
+            ti.SetTextureSettings(s);
+            AndroidAstc(ti, sky);
+            return true;
+        }
+
         private static void AndroidAstc(TextureImporter ti, bool big)
         {
             var android = ti.GetPlatformTextureSettings("Android");
@@ -125,7 +171,7 @@ namespace RogueStars.Client.Editor
             || path.EndsWith("/Story/Aliens/stump_overhead.png") || path.EndsWith("/Story/Aliens/stump_side.png") || path.EndsWith("/Story/Aliens/squad.png")
             || path.EndsWith("/Story/City/valley.png") || path.EndsWith("/Art/Pulls/chamber.png");
 
-        /// <summary>Bumped when the import rules change (Unity reimports the art): 2 = ground-contact pivots of standing art (3: footprint x over the lower quarter; 4: the hero worm stands too; 5: mip-mapped small icons).</summary>
+        /// <summary>Bumped when the import rules change (Unity reimports the art): 2 = ground-contact pivots of standing art (3: footprint x over the lower quarter; 4: the hero worm stands too; 5: mip-mapped small icons; the Lava3D pack imports by its own rule).</summary>
         public override uint GetVersion() => 10; // 8: ASTC on Android; 9: icon caps, the worm rig too
 
         /// <summary>Reimports the standing board art (after a change of the contact rules; batch: -executeMethod).</summary>

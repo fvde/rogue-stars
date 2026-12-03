@@ -21,13 +21,13 @@ namespace RogueStars.Client.World.Terrain
     /// vertex against a sun fixed in the local frame (the planet is lit alike wherever the worm is): cast shadows, ambient
     /// occlusion and the glow of nearby lava.
     /// </para>
-    /// <para>Vertex = (t, h, s); colour = (lava, cliff, crust, sun shadow 0..1 lit); uv0 = (s, t) / 4; uv1 = (ambient occlusion, lava glow).</para>
+    /// <para>Vertex = (t, h, s); colour = (lava, cliff, crust, sun shadow 0..1 lit); uv0 = (s, t) / 4; uv1 = (ambient occlusion, lava glow); uv2.x = the path's bed (1 on it).</para>
     /// </summary>
     public static class PlanetSurfaceGen
     {
         public sealed class ChunkData
         {
-            public Vector3[] Vertices; public Vector3[] Normals; public Vector2[] Uv; public Vector2[] Uv2; public Color[] Colors; public int[] Triangles;
+            public Vector3[] Vertices; public Vector3[] Normals; public Vector2[] Uv; public Vector2[] Uv2; public Vector2[] Uv3; public Color[] Colors; public int[] Triangles;
             public float Step;
         }
 
@@ -39,6 +39,12 @@ namespace RogueStars.Client.World.Terrain
             public float InnerBand, OuterBand;
             /// <summary>The ground's height at a strip point (bilinear over the coarse grid; scenery placement).</summary>
             public Func<float, float, float> HeightAt;
+            /// <summary>The exact ground height (the fine field; scenery and critters stand on it).</summary>
+            public Func<float, float, float> GroundAt;
+            /// <summary>Molten lava there (0..1), the ground's steepness (0 flat .. 1 vertical), the distance to the nearest tile.</summary>
+            public Func<float, float, float> LavaAt, SlopeAt, PathDistance;
+            /// <summary>The standing and lying scenery of this map (<see cref="PlanetScenery"/>).</summary>
+            public List<ScenePiece> Scenery = new List<ScenePiece>();
         }
 
         /// <summary>Builds the ground around <paramref name="tiles"/> (tile centres, s / t). Pure: safe on a worker thread.</summary>
@@ -60,6 +66,11 @@ namespace RogueStars.Client.World.Terrain
             // the coarse grid: shadows, occlusion and glow are baked from it
             var coarse = new Grid(res.Area, spec.LightCell, field);
             res.HeightAt = coarse.Height;
+            res.GroundAt = field.Height;
+            res.LavaAt = coarse.Lava;
+            res.SlopeAt = coarse.Slope;
+            res.PathDistance = dist.At;
+            if (spec.Scenery != null) res.Scenery.AddRange(PlanetScenery.Place(spec.Scenery, res, seed, outer));
             var sun = spec.Sun.normalized;
 
             for (int cy = ct0; cy <= ct1; cy++)
@@ -79,7 +90,7 @@ namespace RogueStars.Client.World.Terrain
             int n = Mathf.Max(1, Mathf.RoundToInt(size / step));
             step = size / n;
             int side = n + 1, body = side * side, skirt = 4 * side;
-            var c = new ChunkData { Vertices = new Vector3[body + skirt], Normals = new Vector3[body + skirt], Uv = new Vector2[body + skirt], Uv2 = new Vector2[body + skirt], Colors = new Color[body + skirt], Step = step };
+            var c = new ChunkData { Vertices = new Vector3[body + skirt], Normals = new Vector3[body + skirt], Uv = new Vector2[body + skirt], Uv2 = new Vector2[body + skirt], Uv3 = new Vector2[body + skirt], Colors = new Color[body + skirt], Step = step };
             var h = new float[(side + 2) * (side + 2)];
             var masks = new Color[body];
             // heights with a one-vertex margin (normals across the chunk border match the neighbour's)
@@ -104,6 +115,7 @@ namespace RogueStars.Client.World.Terrain
                     c.Normals[i] = nrm;
                     c.Uv[i] = new Vector2(s, t) / 4;
                     c.Uv2[i] = new Vector2(coarse.Occlusion(s, t, hh), coarse.Glow(s, t));
+                    c.Uv3[i] = new Vector2(f.Bed(s, t), 0); // 1 on the path's bed (its own texture), 0 in the landscape
                     c.Colors[i] = m;
                 }
             var tris = new List<int>(n * n * 6 + n * 24);
@@ -123,7 +135,7 @@ namespace RogueStars.Client.World.Terrain
                 {
                     int src = edge(j);
                     c.Vertices[k] = c.Vertices[src] - new Vector3(0, spec.SkirtDepth, 0);
-                    c.Normals[k] = c.Normals[src]; c.Uv[k] = c.Uv[src]; c.Uv2[k] = c.Uv2[src]; c.Colors[k] = c.Colors[src];
+                    c.Normals[k] = c.Normals[src]; c.Uv[k] = c.Uv[src]; c.Uv2[k] = c.Uv2[src]; c.Uv3[k] = c.Uv3[src]; c.Colors[k] = c.Colors[src];
                     k++;
                 }
                 for (int j = 0; j < n; j++)
@@ -146,12 +158,12 @@ namespace RogueStars.Client.World.Terrain
         {
             int nv = 0, nt = 0;
             foreach (var p in parts) { nv += p.Vertices.Length; nt += p.Triangles.Length; }
-            var m = new ChunkData { Vertices = new Vector3[nv], Normals = new Vector3[nv], Uv = new Vector2[nv], Uv2 = new Vector2[nv], Colors = new Color[nv], Triangles = new int[nt], Step = parts[0].Step };
+            var m = new ChunkData { Vertices = new Vector3[nv], Normals = new Vector3[nv], Uv = new Vector2[nv], Uv2 = new Vector2[nv], Uv3 = new Vector2[nv], Colors = new Color[nv], Triangles = new int[nt], Step = parts[0].Step };
             int ov = 0, ot = 0;
             foreach (var p in parts)
             {
                 Array.Copy(p.Vertices, 0, m.Vertices, ov, p.Vertices.Length); Array.Copy(p.Normals, 0, m.Normals, ov, p.Vertices.Length);
-                Array.Copy(p.Uv, 0, m.Uv, ov, p.Vertices.Length); Array.Copy(p.Uv2, 0, m.Uv2, ov, p.Vertices.Length); Array.Copy(p.Colors, 0, m.Colors, ov, p.Vertices.Length);
+                Array.Copy(p.Uv, 0, m.Uv, ov, p.Vertices.Length); Array.Copy(p.Uv2, 0, m.Uv2, ov, p.Vertices.Length); Array.Copy(p.Uv3, 0, m.Uv3, ov, p.Vertices.Length); Array.Copy(p.Colors, 0, m.Colors, ov, p.Vertices.Length);
                 for (int i = 0; i < p.Triangles.Length; i++) m.Triangles[ot + i] = p.Triangles[i] + ov;
                 ov += p.Vertices.Length; ot += p.Triangles.Length;
             }
@@ -162,7 +174,7 @@ namespace RogueStars.Client.World.Terrain
         {
             var m = new Mesh { name = name };
             if (c.Vertices.Length > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-            m.vertices = c.Vertices; m.normals = c.Normals; m.uv = c.Uv; m.uv2 = c.Uv2; m.colors = c.Colors; m.triangles = c.Triangles;
+            m.vertices = c.Vertices; m.normals = c.Normals; m.uv = c.Uv; m.uv2 = c.Uv2; m.uv3 = c.Uv3; m.colors = c.Colors; m.triangles = c.Triangles;
             m.bounds = new Bounds(Vector3.zero, Vector3.one * 100000); // the shader bends it onto the planet: never cull by the flat bounds
             return m;
         }
@@ -261,6 +273,16 @@ namespace RogueStars.Client.World.Terrain
             }
 
             public float Height(float s, float t) => Bilinear(_h, s, t);
+
+            public float Lava(float s, float t) => Bilinear(_lava, s, t);
+
+            /// <summary>Steepness 0 (flat) .. 1 (vertical) over one grid cell.</summary>
+            public float Slope(float s, float t)
+            {
+                float e = _cell;
+                float gs = (Height(s + e, t) - Height(s - e, t)) / (2 * e), gt = (Height(s, t + e) - Height(s, t - e)) / (2 * e);
+                return 1 - 1 / Mathf.Sqrt(1 + gs * gs + gt * gt);
+            }
 
             /// <summary>1 lit, 0 in a cast shadow (a soft edge): marched towards the sun over the grid.</summary>
             public float Shadow(float s, float t, float h, Vector3 sun)
@@ -361,6 +383,9 @@ namespace RogueStars.Client.World.Terrain
             }
 
             public float Height(float s, float t) { Sample(s, t, out float h, out _); return h; }
+
+            /// <summary>1 on the path's bed (under and right around the tiles), fading to 0 where the landscape takes over.</summary>
+            public float Bed(float s, float t) => 1 - Smooth(_s.BedFlat, _s.BedFlat + _s.BedRamp * 0.6f, _dist.At(s, t));
 
             public void Sample(float s, float t, out float h, out Color mask)
             {
@@ -490,8 +515,10 @@ namespace RogueStars.Client.World.Terrain
         public float VolcanoEvery = 38, VolcanoGap = 16, VolcanoRadius = 14, VolcanoHeight = 13;
         /// <summary>The sun in the local frame, strip coordinates (x across, y up, z along): low, from the left and a little ahead: relief and shadows read from the camera.</summary>
         public Vector3 Sun = new Vector3(-0.8f, 0.45f, 0.25f);
+        /// <summary>The biome's scenery set (null: bare ground).</summary>
+        public SceneSet Scenery;
 
-        public static readonly PlanetSurfaceSpec[] All = { new PlanetSurfaceSpec { Biome = "lava" } };
+        public static readonly PlanetSurfaceSpec[] All = { new PlanetSurfaceSpec { Biome = "lava", Scenery = SceneSet.Lava } };
 
         public static PlanetSurfaceSpec For(string biome) => Array.Find(All, s => s.Biome == biome);
     }

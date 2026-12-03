@@ -1,0 +1,491 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace RogueStars.Client.World.Terrain
+{
+    /// <summary>
+    /// The living scenery of a 3D board's ground (owner 2026-12-03: "put it all together; critters animated, roaming the map in a
+    /// believable way"): the map's placed pieces (<see cref="PlanetScenery"/>) as sprites standing on the curved ground (or lying
+    /// on it), each with a soft contact shadow; smoke from vents and volcanoes, glowing crystals, splashing lava pools, embers over
+    /// fissures and ash drifting through the air (particles only near the camera); and the biome's critters roaming around the
+    /// path (<see cref="Critter"/>). Drawn by the ground camera with depth: hills hide what stands behind them. Positions follow
+    /// the terrain shader's wrap (strip s / t / h onto the planet of radius R, the board root's frame).
+    /// </summary>
+    public sealed class PlanetSceneView
+    {
+        private sealed class Piece
+        {
+            public ScenePiece P; public SceneGroup G; public SpriteRenderer Sr; public MeshRenderer Blob;
+            public Vector3 Pos, N, ES; public GameObject Fx; public float Phase; public bool Shown;
+        }
+
+        private sealed class Beast { public Critter C; public SpriteRenderer Sr; public MeshRenderer Blob; public float BaseScale; public bool Flip; }
+
+        private sealed class Crater { public Vector3 Pos, N; public float Size; public GameObject Fx; }
+
+        private readonly Transform _root;
+        private readonly int _layer;
+        private readonly SceneSet _set;
+        private readonly PlanetSurfaceGen.Result _r;
+        private readonly CritterGround _ground;
+        private readonly List<Piece> _pieces = new List<Piece>();
+        private readonly List<Beast> _beasts = new List<Beast>();
+        private readonly List<Crater> _craters = new List<Crater>();
+        private float _R;
+        private ParticleSystem _ash;
+        private readonly MaterialPropertyBlock _mpb = new MaterialPropertyBlock();
+
+        /// <summary>Pieces and critters show within this distance of the camera; particles within <see cref="FxRange"/>; critters move within <see cref="LiveRange"/> of the worm's spot.</summary>
+        public const float ShowRange = 190, FxRange = 55, LiveRange = 70;
+        public static readonly Color Haze = new Color(0.62f, 0.42f, 0.5f, 1);
+
+        public int PieceCount => _pieces.Count;
+        public int CritterCount => _beasts.Count;
+        public int ActiveFx { get; private set; }
+
+        private static readonly Dictionary<string, Sprite> Sprites = new Dictionary<string, Sprite>();
+        private static readonly Dictionary<string, Vector2> Visible = new Dictionary<string, Vector2>(); // the art's opaque size (world units at scale 1)
+        private static readonly Dictionary<string, Material> Mats = new Dictionary<string, Material>();
+        private static Mesh _quad, _blobMesh;
+        private static Material _blobMat;
+
+        public PlanetSceneView(Transform parent, int layer, SceneSet set, PlanetSurfaceGen.Result r, float radius, IList<Vector2> tiles, int seed)
+        {
+            _set = set; _r = r; _R = radius; _layer = layer;
+            var go = new GameObject("Scenery") { layer = layer };
+            go.transform.SetParent(parent, false);
+            _root = go.transform;
+            _ground = new CritterGround { Height = r.GroundAt, Lava = r.LavaAt, Slope = r.SlopeAt, PathDistance = r.PathDistance };
+            foreach (var p in r.Scenery) AddPiece(p);
+            foreach (var v in r.Volcanoes) _craters.Add(new Crater { Size = v.z });
+            SpawnCritters(tiles, seed);
+            Place();
+        }
+
+        // ---- art -----------------------------------------------------------------------------------------------------------
+
+        private Sprite Art(string id)
+        {
+            if (Sprites.TryGetValue(id, out var s) && s != null) return s;
+            s = Resources.Load<Sprite>(_set.Folder + id);
+            Sprites[id] = s;
+            if (s != null && !Visible.ContainsKey(id))
+            {
+                var o = RogueStars.Client.UiKit.KitArt.OpaqueRect(s);
+                Visible[id] = o.width > 0 ? new Vector2(o.width, o.height) / s.pixelsPerUnit : (Vector2)s.bounds.size;
+            }
+            return s;
+        }
+
+        private Vector2 VisibleSize(string id) => Visible.TryGetValue(id, out var v) ? v : Vector2.one;
+
+        private Material FxMat(string tex, bool additive)
+        {
+            string key = tex + (additive ? "+" : "");
+            if (Mats.TryGetValue(key, out var m) && m != null) return m;
+            var shader = Resources.Load<Shader>("Planet/ParticleSprite");
+            m = new Material(shader) { mainTexture = Resources.Load<Texture2D>(_set.Folder + tex), name = "fx_" + key };
+            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", additive ? (float)BlendMode.One : (float)BlendMode.OneMinusSrcAlpha);
+            return Mats[key] = m;
+        }
+
+        private static Mesh Quad()
+        {
+            if (_quad != null) return _quad;
+            _quad = new Mesh { name = "scene_quad" };
+            _quad.vertices = new[] { new Vector3(-0.5f, -0.5f, 0), new Vector3(0.5f, -0.5f, 0), new Vector3(0.5f, 0.5f, 0), new Vector3(-0.5f, 0.5f, 0) };
+            _quad.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) };
+            _quad.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+            return _quad;
+        }
+
+        private MeshRenderer Blob(string name)
+        {
+            if (_blobMesh == null)
+            {
+                _blobMesh = new Mesh { name = "scene_blob" };
+                _blobMesh.vertices = new[] { new Vector3(-0.5f, 0, -0.5f), new Vector3(0.5f, 0, -0.5f), new Vector3(0.5f, 0, 0.5f), new Vector3(-0.5f, 0, 0.5f) };
+                _blobMesh.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) };
+                _blobMesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+            }
+            if (_blobMat == null) _blobMat = new Material(Resources.Load<Shader>("Planet/BlobShadow"));
+            var go = new GameObject(name) { layer = _layer };
+            go.transform.SetParent(_root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = _blobMesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = _blobMat; mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
+            return mr;
+        }
+
+        private SpriteRenderer Sprite(string name, Sprite art)
+        {
+            var go = new GameObject(name) { layer = _layer };
+            go.transform.SetParent(_root, false);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = art;
+            return sr;
+        }
+
+        // ---- the surface ---------------------------------------------------------------------------------------------------
+
+        /// <summary>A strip point on the planet (the terrain shader's wrap): position, normal, and the along-equator direction.</summary>
+        public void Point(float s, float t, float h, out Vector3 pos, out Vector3 n, out Vector3 es)
+        {
+            float lon = s / _R, lat = Mathf.Clamp(t / _R, -1.45f, 1.45f);
+            float sl = Mathf.Sin(lon), cl = Mathf.Cos(lon), sa = Mathf.Sin(lat), ca = Mathf.Cos(lat);
+            n = new Vector3(ca * sl, sa, ca * cl);
+            pos = n * (_R + h);
+            es = new Vector3(cl, 0, -sl);
+        }
+
+        /// <summary>The planet's radius changed (the camera knobs): everything moves with it.</summary>
+        public void SetRadius(float radius)
+        {
+            if (Mathf.Abs(radius - _R) < 1e-3f) return;
+            _R = radius;
+            Place();
+        }
+
+        private void Place()
+        {
+            foreach (var pc in _pieces)
+            {
+                Point(pc.P.S, pc.P.T, pc.P.H, out pc.Pos, out pc.N, out pc.ES);
+                if (pc.Blob != null)
+                {
+                    pc.Blob.transform.localPosition = pc.Pos + pc.N * 0.02f;
+                    pc.Blob.transform.localRotation = Quaternion.LookRotation(pc.ES, pc.N);
+                }
+                if (pc.G.Flat)
+                {
+                    // lying on the ground, turned at random
+                    var up = Quaternion.AngleAxis(pc.P.Turn, pc.N) * pc.ES;
+                    pc.Sr.transform.localPosition = pc.Pos + pc.N * 0.03f;
+                    pc.Sr.transform.localRotation = Quaternion.LookRotation(-pc.N, up);
+                }
+            }
+            for (int i = 0; i < _craters.Count; i++)
+            {
+                var v = _r.Volcanoes[i];
+                Point(v.x, v.y, _r.GroundAt(v.x, v.y), out var p, out var n, out _);
+                _craters[i].Pos = p; _craters[i].N = n;
+            }
+        }
+
+        private void AddPiece(ScenePiece p)
+        {
+            var g = _set.Groups[p.Group];
+            var art = Art(p.Id);
+            if (art == null) return;
+            var sr = Sprite("Piece:" + p.Id, art);
+            var vis = VisibleSize(p.Id);
+            float k = g.Flat ? p.Size / Mathf.Max(0.01f, vis.x) : p.Size / Mathf.Max(0.01f, vis.y);
+            sr.transform.localScale = new Vector3(k, k, 1);
+            sr.flipX = p.Flip;
+            var pc = new Piece { P = p, G = g, Sr = sr, Phase = (p.S * 7.1f + p.T * 3.3f) % 6.28f };
+            if (!g.Flat && _r.PathDistance(p.S, p.T) < 45)
+            {
+                // a contact shadow as wide as the piece's foot
+                pc.Blob = Blob("Shadow");
+                float w = vis.x * k;
+                pc.Blob.transform.localScale = new Vector3(w * 0.85f, 1, Mathf.Max(0.4f, w * 0.45f));
+            }
+            _pieces.Add(pc);
+        }
+
+        // ---- critters ------------------------------------------------------------------------------------------------------
+
+        /// <summary>Each species' critters spread along the whole path, each living a little to one side of it.</summary>
+        private void SpawnCritters(IList<Vector2> tiles, int seed)
+        {
+            if (tiles.Count == 0) return;
+            var sorted = new List<Vector2>(tiles);
+            sorted.Sort((a, b) => a.x.CompareTo(b.x));
+            var rng = new System.Random(seed ^ 0xC7177E);
+            int n = 0;
+            foreach (var kind in _set.Critters)
+            {
+                var art = Art(kind.Id);
+                if (art == null) continue;
+                for (int i = 0; i < kind.Count; i++)
+                {
+                    float along = (i + (float)rng.NextDouble()) / kind.Count;
+                    var at = sorted[Mathf.Clamp((int)(along * sorted.Count), 0, sorted.Count - 1)];
+                    Vector2 home = at;
+                    var probe = new Critter(kind, at, seed + n * 31);
+                    for (int tries = 0; tries < 24; tries++)
+                    {
+                        float side = rng.NextDouble() < 0.5 ? -1 : 1;
+                        var c = at + new Vector2((float)(rng.NextDouble() * 10 - 5), side * (float)(kind.Flies ? 5 + rng.NextDouble() * 11 : 3.5 + rng.NextDouble() * 10));
+                        if (probe.CanStand(_ground, c)) { home = c; break; }
+                    }
+                    if (!probe.CanStand(_ground, home)) continue;
+                    var c2 = new Critter(kind, home, seed + n * 31);
+                    var sr = Sprite("Critter:" + kind.Id, art);
+                    float k = kind.Size / Mathf.Max(0.01f, VisibleSize(kind.Id).y);
+                    var b = new Beast { C = c2, Sr = sr, BaseScale = k, Blob = Blob("CritterShadow") };
+                    float w = VisibleSize(kind.Id).x * k;
+                    b.Blob.transform.localScale = new Vector3(w * 0.8f, 1, Mathf.Max(0.3f, w * 0.4f));
+                    _beasts.Add(b);
+                    n++;
+                }
+            }
+        }
+
+        /// <summary>The critters (tests).</summary>
+        public IEnumerable<Critter> Critters { get { foreach (var b in _beasts) yield return b.C; } }
+
+        // ---- the frame -----------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// One frame: pieces face the camera (shown within <see cref="ShowRange"/>, hazier with distance), particles live near it,
+        /// the ash drifts round the worm's spot, critters near it roam. Camera and spot in the board root's frame.
+        /// </summary>
+        public void Tick(float dt, Vector3 camPos, Quaternion camRot, float spotS, float spotT)
+        {
+            var fwd = camRot * Vector3.forward; var right = camRot * Vector3.right;
+            int fx = 0;
+            foreach (var pc in _pieces)
+            {
+                float dist = (pc.Pos - camPos).magnitude;
+                bool show = dist < ShowRange;
+                if (show != pc.Shown)
+                {
+                    pc.Shown = show;
+                    pc.Sr.gameObject.SetActive(show);
+                    if (pc.Blob != null) pc.Blob.gameObject.SetActive(show);
+                }
+                if (!show) { DropFx(pc); continue; }
+                if (!pc.G.Flat)
+                {
+                    pc.Sr.transform.localPosition = pc.Pos;
+                    pc.Sr.transform.localRotation = Quaternion.LookRotation(fwd, pc.N);
+                }
+                pc.Sr.color = Color.Lerp(Color.white, Haze, Mathf.Clamp01((dist - 35) / 150) * 0.6f);
+                bool near = (dist < FxRange || (pc.G.Fx == SceneFx.Volcano && dist < FxRange * 2)) && pc.G.Fx != SceneFx.None;
+                if (near && fx < 28) { if (pc.Fx == null) MakeFx(pc); fx++; AnimateFx(pc, fwd, dt); }
+                else DropFx(pc);
+            }
+            foreach (var cr in _craters)
+            {
+                bool near = (cr.Pos - camPos).magnitude < FxRange * 2.5f;
+                if (near && cr.Fx == null) cr.Fx = VolcanoFx(cr.Pos + cr.N * 0.5f, cr.N, cr.Size * 0.25f, "CraterFx");
+                if (!near && cr.Fx != null) { Kill(cr.Fx); cr.Fx = null; }
+                if (cr.Fx != null) fx++;
+            }
+            ActiveFx = fx;
+            AshAround(spotS, spotT);
+            foreach (var b in _beasts) Roam(b, dt, camPos, fwd, right, spotS, spotT);
+        }
+
+        private void Roam(Beast b, float dt, Vector3 camPos, Vector3 fwd, Vector3 right, float spotS, float spotT)
+        {
+            var c = b.C;
+            bool live = (c.Pos - new Vector2(spotS, spotT)).magnitude < LiveRange;
+            if (b.Sr.gameObject.activeSelf != live) { b.Sr.gameObject.SetActive(live); b.Blob.gameObject.SetActive(live); }
+            if (!live) return;
+            c.Step(Mathf.Min(dt, 0.1f), _ground);
+            float gh = _ground.Height(c.Pos.x, c.Pos.y);
+            Point(c.Pos.x, c.Pos.y, gh + c.Alt + c.Lift, out var pos, out var n, out var es);
+            float lat = Mathf.Clamp(c.Pos.y / _R, -1.45f, 1.45f), lon = c.Pos.x / _R;
+            var et = new Vector3(-Mathf.Sin(lat) * Mathf.Sin(lon), Mathf.Cos(lat), -Mathf.Sin(lat) * Mathf.Cos(lon)); // across the equator (+t)
+            var dir = es * c.Heading.x + et * c.Heading.y;
+            float side = Vector3.Dot(dir, right);
+            if (Mathf.Abs(side) > 0.15f) b.Flip = side < 0; // the art looks right: mirrored when walking left on screen
+            b.Sr.flipX = b.Flip;
+            b.Sr.transform.localPosition = pos;
+            var rot = Quaternion.LookRotation(fwd, n);
+            b.Sr.transform.localRotation = Quaternion.AngleAxis(b.Flip ? c.Tilt : -c.Tilt, fwd) * rot;
+            b.Sr.transform.localScale = new Vector3(b.BaseScale * c.ScaleX, b.BaseScale * c.ScaleY, 1);
+            b.Sr.color = Color.Lerp(Color.white, Haze, Mathf.Clamp01(((pos - camPos).magnitude - 35) / 150) * 0.6f);
+            Point(c.Pos.x, c.Pos.y, gh + 0.03f, out var gp, out _, out _);
+            b.Blob.transform.localPosition = gp;
+            b.Blob.transform.localRotation = Quaternion.LookRotation(es, n);
+            // a flyer's shadow fades and shrinks with height
+            float fade = c.Kind.Flies ? Mathf.Clamp01(1 - c.Alt / 9f) * 0.6f : 0.75f;
+            b.Blob.GetPropertyBlock(_mpb); _mpb.SetFloat("_Strength", 0.6f * fade); b.Blob.SetPropertyBlock(_mpb);
+        }
+
+        // ---- particles ------------------------------------------------------------------------------------------------------
+
+        private ParticleSystem Ps(Transform parent, string name, string tex, bool additive, Vector3 pos, Vector3 up, int max)
+        {
+            var go = new GameObject(name) { layer = _layer };
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            go.transform.localRotation = Quaternion.LookRotation(up); // the cone emits along local +Z: the ground's up
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = max;
+            main.playOnAwake = true;
+            main.loop = true;
+            main.gravityModifier = 0;
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = FxMat(tex, additive);
+            r.renderMode = ParticleSystemRenderMode.Billboard;
+            r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 12; shape.radius = 0.2f;
+            return ps;
+        }
+
+        private static ParticleSystem.MinMaxGradient Fade(Color c, float peak)
+        {
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(c, 0), new GradientColorKey(c, 1) },
+                new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(peak, 0.15f), new GradientAlphaKey(peak * 0.6f, 0.6f), new GradientAlphaKey(0, 1) });
+            return new ParticleSystem.MinMaxGradient(g);
+        }
+
+        private void Smoke(Transform parent, Vector3 pos, Vector3 up, float size, float rate, string name)
+        {
+            var ps = Ps(parent, name, _set.Smoke, false, pos, up, 80);
+            var m = ps.main;
+            m.startLifetime = new ParticleSystem.MinMaxCurve(3f, 5f);
+            m.startSpeed = new ParticleSystem.MinMaxCurve(0.5f * size, 0.9f * size);
+            m.startSize = new ParticleSystem.MinMaxCurve(0.6f * size, 1.1f * size);
+            m.startRotation = new ParticleSystem.MinMaxCurve(0, 6.28f);
+            m.startColor = new Color(0.62f, 0.55f, 0.62f, 1);
+            var e = ps.emission; e.rateOverTime = rate;
+            var col = ps.colorOverLifetime; col.enabled = true; col.color = Fade(Color.white, 0.75f);
+            var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, 0.6f, 1, 2.4f));
+            var rot = ps.rotationOverLifetime; rot.enabled = true; rot.z = new ParticleSystem.MinMaxCurve(-0.4f, 0.4f);
+            var noise = ps.noise; noise.enabled = true; noise.strength = 0.25f * size; noise.frequency = 0.3f;
+            ps.Play();
+        }
+
+        private void Embers(Transform parent, Vector3 pos, Vector3 up, float spread, float rate, string name)
+        {
+            var ps = Ps(parent, name, _set.Ember, true, pos, up, 60);
+            var m = ps.main;
+            m.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 2.4f);
+            m.startSpeed = new ParticleSystem.MinMaxCurve(0.8f, 1.8f);
+            m.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.26f);
+            m.startRotation = new ParticleSystem.MinMaxCurve(0, 6.28f);
+            m.startColor = new Color(1f, 0.75f, 0.35f, 1);
+            var shape = ps.shape; shape.radius = spread; shape.angle = 25;
+            var e = ps.emission; e.rateOverTime = rate;
+            var col = ps.colorOverLifetime; col.enabled = true; col.color = Fade(Color.white, 1);
+            var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, 1, 1, 0.3f));
+            var noise = ps.noise; noise.enabled = true; noise.strength = 0.6f; noise.frequency = 0.8f;
+            ps.Play();
+        }
+
+        private void Splash(Transform parent, Vector3 pos, Vector3 up, float spread, float every, string name)
+        {
+            var ps = Ps(parent, name, _set.Splash, false, pos, up, 30);
+            var m = ps.main;
+            m.startLifetime = new ParticleSystem.MinMaxCurve(0.7f, 1.0f);
+            m.startSpeed = new ParticleSystem.MinMaxCurve(2.0f, 3.4f);
+            m.startSize = new ParticleSystem.MinMaxCurve(0.18f, 0.32f);
+            m.startColor = Color.white;
+            var shape = ps.shape; shape.radius = spread; shape.angle = 28;
+            var e = ps.emission; e.rateOverTime = 0;
+            e.SetBursts(new[] { new ParticleSystem.Burst(Random.Range(0f, every), (short)3, (short)6, 0, every) });
+            // falls back to the ground: a force against the ground's up (the emitter's local -Z)
+            var f = ps.forceOverLifetime; f.enabled = true; f.space = ParticleSystemSimulationSpace.Local; f.z = new ParticleSystem.MinMaxCurve(-7f);
+            var col = ps.colorOverLifetime; col.enabled = true; col.color = Fade(Color.white, 1);
+            ps.Play();
+        }
+
+        private GameObject VolcanoFx(Vector3 pos, Vector3 up, float size, string name)
+        {
+            var go = new GameObject(name) { layer = _layer };
+            go.transform.SetParent(_root, false);
+            Smoke(go.transform, pos, up, Mathf.Max(1.2f, size), 2.2f, "Smoke");
+            Embers(go.transform, pos, up, 0.4f * size, 5, "Embers");
+            return go;
+        }
+
+        private void MakeFx(Piece pc)
+        {
+            var go = new GameObject("Fx") { layer = _layer };
+            go.transform.SetParent(_root, false);
+            pc.Fx = go;
+            float sz = pc.P.Size;
+            switch (pc.G.Fx)
+            {
+                case SceneFx.Smoke: Smoke(go.transform, pc.Pos + pc.N * sz * 0.8f, pc.N, Mathf.Max(0.6f, sz * 0.5f), 1.4f, "Smoke"); break;
+                case SceneFx.Volcano:
+                    Smoke(go.transform, pc.Pos + pc.N * sz * 0.85f, pc.N, sz * 0.45f, 2.5f, "Smoke");
+                    Embers(go.transform, pc.Pos + pc.N * sz * 0.8f, pc.N, 0.3f, 4, "Embers");
+                    break;
+                case SceneFx.Embers: Embers(go.transform, pc.Pos + pc.N * 0.1f, pc.N, sz * 0.35f, 1.5f, "Embers"); break;
+                case SceneFx.Splash: Splash(go.transform, pc.Pos + pc.N * 0.1f, pc.N, sz * 0.25f, Random.Range(1.8f, 4f), "Splash"); Glow(go.transform, pc.Pos + pc.N * 0.4f, sz * 1.0f); break;
+                case SceneFx.Glow: Glow(go.transform, pc.Pos + pc.N * sz * 0.4f, sz * 1.5f); break;
+            }
+        }
+
+        /// <summary>A soft additive glow (fx_glow) facing the camera, pulsing with the piece (AnimateFx).</summary>
+        private void Glow(Transform parent, Vector3 pos, float size)
+        {
+            var go = new GameObject("Glow") { layer = _layer };
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            go.transform.localScale = Vector3.one * size;
+            go.AddComponent<MeshFilter>().sharedMesh = Quad();
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = FxMat(_set.Glow, true);
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        private void AnimateFx(Piece pc, Vector3 fwd, float dt)
+        {
+            var glow = pc.Fx.transform.Find("Glow");
+            if (glow == null) return;
+            pc.Phase += dt * 1.7f;
+            glow.localRotation = Quaternion.LookRotation(fwd, pc.N);
+            var mr = glow.GetComponent<MeshRenderer>();
+            mr.GetPropertyBlock(_mpb);
+            _mpb.SetColor("_Color", new Color(1, 0.62f, 0.3f, 0.35f + 0.2f * Mathf.Sin(pc.Phase)));
+            mr.SetPropertyBlock(_mpb);
+        }
+
+        private static void DropFx(Piece pc)
+        {
+            if (pc.Fx == null) return;
+            Kill(pc.Fx);
+            pc.Fx = null;
+        }
+
+        /// <summary>Ash drifting down through the air round the worm's spot.</summary>
+        private void AshAround(float spotS, float spotT)
+        {
+            Point(spotS, spotT, _r.GroundAt(spotS, spotT) + 7, out var pos, out var n, out var es);
+            if (_ash == null)
+            {
+                _ash = Ps(_root, "Ash", _set.Ash, false, pos, -n, 260);
+                var m = _ash.main;
+                m.startLifetime = new ParticleSystem.MinMaxCurve(6, 9);
+                m.startSpeed = new ParticleSystem.MinMaxCurve(0.3f, 0.7f);
+                m.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.13f);
+                m.startRotation = new ParticleSystem.MinMaxCurve(0, 6.28f);
+                m.startColor = new Color(0.75f, 0.68f, 0.72f, 1);
+                var shape = _ash.shape; shape.shapeType = ParticleSystemShapeType.Box; shape.scale = new Vector3(46, 46, 6);
+                var e = _ash.emission; e.rateOverTime = 26;
+                var col = _ash.colorOverLifetime; col.enabled = true; col.color = Fade(Color.white, 0.8f);
+                var noise = _ash.noise; noise.enabled = true; noise.strength = 0.35f; noise.frequency = 0.25f;
+                var rot = _ash.rotationOverLifetime; rot.enabled = true; rot.z = new ParticleSystem.MinMaxCurve(-1.5f, 1.5f);
+                _ash.Play();
+            }
+            _ash.transform.localPosition = pos;
+            _ash.transform.localRotation = Quaternion.LookRotation(-n, es); // emits downwards
+        }
+
+        public void Destroy()
+        {
+            if (_root != null) Kill(_root.gameObject);
+        }
+
+        private static void Kill(GameObject go)
+        {
+            if (go == null) return;
+            if (Application.isPlaying) Object.Destroy(go); else Object.DestroyImmediate(go);
+        }
+    }
+}
