@@ -776,31 +776,10 @@ namespace RogueStars.Client.Screens
         /// signature pick, <see cref="SignaturePick.StartRun"/>); not enough stamina opens the refill; no next level (all
         /// cleared) opens the portal map. The one place the hub starts a run (the campaign rework slots in here).
         /// </summary>
-        /// <summary>
-        /// The 3D run testbed (owner 2026-12-03): on a developer account (the server's dev-tools allowlist) START always launches a
-        /// level of <see cref="TestbedBiome"/> (the highest one unlocked), the biome being made awesome first. Null otherwise.
-        /// </summary>
-        public LevelDef DevTestbedLevel()
-        {
-            if (!TestbedOn || Session?.Service?.DevTools == null || string.IsNullOrEmpty(TestbedBiome)) return null;
-            var frontier = RunSystem.NextMainLevel(State, Content);
-            int top = frontier != null ? frontier.Number : 1;
-            for (int n = top; n >= 1; n--)
-            {
-                var l = Content.MainLevel(n);
-                if (l != null && l.Biome == TestbedBiome && RunSystem.IsLevelUnlocked(State, Content, l.Id, RunMode.Normal)) return l;
-            }
-            return null;
-        }
-
-        /// <summary>The testbed switch and its biome (developer accounts only).</summary>
-        public static bool TestbedOn = true;
-        public const string TestbedBiome = "lava";
-
         public void StartNextLevel()
         {
             if (State.Run.Active != null) { App.Router.Push(new RunScreen()); return; }
-            var next = DevTestbedLevel() ?? RunSystem.NextMainLevel(State, Content);
+            var next = RunSystem.NextMainLevel(State, Content);
             if (next == null || !RunSystem.IsLevelUnlocked(State, Content, next.Id, RunMode.Normal)) { App.Open("portals"); return; }
             var cost = RunSystem.EntryCost(Content, next.Id, RunMode.Normal);
             if (!State.Wallet.CanAfford(cost.Currency, cost.Amount))
