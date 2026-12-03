@@ -157,7 +157,7 @@ namespace RogueStars.Client.PlayTests
                 yield return Wait(0.5f);
                 yield return Shot("lava_e" + edge + "_f" + (fill * 100) + "_v" + fov);
             }
-            GlobeCamera.EdgeAngle = 35; GlobeCamera.Fill = 0.8f; GlobeCamera.VerticalFov = 40;
+            GlobeCamera.EdgeAngle = 20; GlobeCamera.Fill = 0.8f; GlobeCamera.VerticalFov = 40;
             screen.Rebuild();
             yield return Wait(0.5f);
             screen.World.GlobeYaw = 70;

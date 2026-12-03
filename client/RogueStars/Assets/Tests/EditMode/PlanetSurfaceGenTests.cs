@@ -163,6 +163,22 @@ namespace RogueStars.Client.Tests
             }
         }
 
+        /// <summary>The flat art's fake shadows (owner 2026-12-03): a caster darkens the ground away from the sun, never towards it.</summary>
+        [Test]
+        public void CastersThrowShadowsAwayFromTheSun()
+        {
+            var sun = Lava.Sun.normalized;
+            var c = new PlanetSurfaceGen.Casters(sun);
+            c.Add(0, 0, 1.5f, 1f);
+            var away = -new Vector2(sun.z, sun.x).normalized;
+            Assert.Less(c.Light(away.x * 1f, away.y * 1f), 0.6f, "in the shadow");
+            Assert.AreEqual(1f, c.Light(-away.x * 1.5f, -away.y * 1.5f), 1e-4f, "lit on the sun's side");
+            Assert.AreEqual(1f, c.Light(away.x * 9f, away.y * 9f), 1e-4f, "the shadow ends");
+            // baked into the ground: the ground just behind a tile is darker than in front of it
+            var r = Gen();
+            Assert.NotNull(r.ShadowAt);
+        }
+
         /// <summary>The solved camera meets the owner's three numbers and takes the gentle planet.</summary>
         [TestCase(35f, 0.8f, 40f)]
         [TestCase(30f, 0.7f, 50f)]

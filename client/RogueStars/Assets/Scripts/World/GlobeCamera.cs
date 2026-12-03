@@ -7,37 +7,19 @@ namespace RogueStars.Client.World
     /// The 3D run board's camera geometry (owner 2026-12-03), solved for the planet's curvature and the camera's place:
     /// <list type="bullet">
     /// <item>an asset standing straight up on the planet's top point (the worm's spot) is seen at <see cref="TopAngle"/> (45°);</item>
-    /// <item>one at the screen's lower edge at <see cref="EdgeAngle"/> (35°);</item>
+    /// <item>one at the screen's lower edge at <see cref="EdgeAngle"/> (20°);</item>
     /// <item>the planet covers the screen from the bottom to <see cref="Fill"/> (80%) of its height, the sky above.</item>
     /// </list>
     /// Angles are measured between the view ray and the asset's up axis (0° = straight down on it). Nearer ground is always seen
     /// more from above on a convex planet, so the lower edge has the smaller angle. Two setups fit; the gentle one is taken (a
     /// big planet, the camera close to it), never the small, strongly curved one. All in units of the camera's distance to the spot;
-    /// the board scales it by the view width. The dev panel on the run screen changes <see cref="EdgeAngle"/>, <see cref="Fill"/> and
-    /// <see cref="VerticalFov"/> live.
+    /// the board scales it by the view width.
     /// </summary>
     public static class GlobeCamera
     {
         public const float TopAngle = 45f;
-        public static float EdgeAngle = 35f, Fill = 0.8f, VerticalFov = 40f;
-
-        private static bool _loaded;
-
-        /// <summary>The dev panel's last values (PlayerPrefs), once per launch.</summary>
-        public static void Load()
-        {
-            if (_loaded) return;
-            _loaded = true;
-            EdgeAngle = PlayerPrefs.GetFloat("globe_edge", EdgeAngle);
-            Fill = PlayerPrefs.GetFloat("globe_fill", Fill);
-            VerticalFov = PlayerPrefs.GetFloat("globe_fov", VerticalFov);
-        }
-
-        public static void Save()
-        {
-            PlayerPrefs.SetFloat("globe_edge", EdgeAngle); PlayerPrefs.SetFloat("globe_fill", Fill); PlayerPrefs.SetFloat("globe_fov", VerticalFov);
-            PlayerPrefs.Save();
-        }
+        /// <summary>The owner's setup (2026-12-03): edge 20°, the planet to 80% of the screen, a 40° lens.</summary>
+        public static float EdgeAngle = 20f, Fill = 0.8f, VerticalFov = 40f;
 
         public struct Solution
         {
@@ -55,7 +37,6 @@ namespace RogueStars.Client.World
 
         public static Solution Current()
         {
-            Load();
             var key = (EdgeAngle, Fill, VerticalFov);
             if (key.Equals(_key) && _last.Ok) return _last;
             _key = key;

@@ -43,6 +43,8 @@ namespace RogueStars.Client.World.Terrain
             public Func<float, float, float> GroundAt;
             /// <summary>Molten lava there (0..1), the ground's steepness (0 flat .. 1 vertical), the distance to the nearest tile.</summary>
             public Func<float, float, float> LavaAt, SlopeAt, PathDistance;
+            /// <summary>Sunlight at a spot, ~half a unit over the ground (1 lit, 0 in a cast shadow), and the light of lava near it.</summary>
+            public Func<float, float, float> ShadowAt, GlowAt;
             /// <summary>The standing and lying scenery of this map (<see cref="PlanetScenery"/>).</summary>
             public List<ScenePiece> Scenery = new List<ScenePiece>();
         }
@@ -72,6 +74,14 @@ namespace RogueStars.Client.World.Terrain
             res.PathDistance = dist.At;
             if (spec.Scenery != null) res.Scenery.AddRange(PlanetScenery.Place(spec.Scenery, res, seed, outer));
             var sun = spec.Sun.normalized;
+            res.ShadowAt = (s, t) => coarse.Shadow(s, t, field.Height(s, t) + 0.6f, sun);
+            res.GlowAt = coarse.Glow;
+            // the flat art casts no shadow of its own: each standing piece and each path tile throws a soft one, baked into the ground
+            var casters = new Casters(sun);
+            if (spec.Scenery != null)
+                foreach (var p in res.Scenery)
+                    if (!spec.Scenery.Groups[p.Group].Flat) casters.Add(p.S, p.T, p.Size, p.Size * 0.75f);
+            foreach (var t in tiles) casters.Add(t.x, t.y, spec.TileRise, 1.2f);
 
             for (int cy = ct0; cy <= ct1; cy++)
                 for (int cx = cs0; cx <= cs1; cx++)
@@ -80,12 +90,12 @@ namespace RogueStars.Client.World.Terrain
                     float dMin = dist.MinIn(ca, cb, ca + C, cb + C);
                     if (dMin > outer) continue;
                     float step = dMin < spec.NearBand ? spec.NearStep : dMin < spec.MidBand ? spec.MidStep : spec.FarStep;
-                    res.Chunks.Add(BuildChunk(spec, field, coarse, sun, ca, cb, C, step));
+                    res.Chunks.Add(BuildChunk(spec, field, coarse, sun, ca, cb, C, step, casters));
                 }
             return res;
         }
 
-        private static ChunkData BuildChunk(PlanetSurfaceSpec spec, Field f, Grid coarse, Vector3 sun, float sa, float ta, float size, float step)
+        private static ChunkData BuildChunk(PlanetSurfaceSpec spec, Field f, Grid coarse, Vector3 sun, float sa, float ta, float size, float step, Casters casters)
         {
             int n = Mathf.Max(1, Mathf.RoundToInt(size / step));
             step = size / n;
@@ -110,7 +120,7 @@ namespace RogueStars.Client.World.Terrain
                     var nrm = new Vector3(-(H(x, y + 1) - H(x, y - 1)) / (2 * step), 1, -(H(x + 1, y) - H(x - 1, y)) / (2 * step)).normalized;
                     var m = masks[i];
                     m.g = Mathf.Max(m.g, Mathf.InverseLerp(0.85f, 0.55f, nrm.y)); // cliffs: steeper than ~30°
-                    m.a = coarse.Shadow(s, t, hh, sun);
+                    m.a = coarse.Shadow(s, t, hh, sun) * casters.Light(s, t);
                     c.Vertices[i] = new Vector3(t, hh, s);
                     c.Normals[i] = nrm;
                     c.Uv[i] = new Vector2(s, t) / 4;
@@ -177,6 +187,64 @@ namespace RogueStars.Client.World.Terrain
             m.vertices = c.Vertices; m.normals = c.Normals; m.uv = c.Uv; m.uv2 = c.Uv2; m.uv3 = c.Uv3; m.colors = c.Colors; m.triangles = c.Triangles;
             m.bounds = new Bounds(Vector3.zero, Vector3.one * 100000); // the shader bends it onto the planet: never cull by the flat bounds
             return m;
+        }
+
+        // ---- fake shadows of the flat art ----------------------------------------------------------------------------------
+
+        /// <summary>
+        /// The shadows the standing sprites and the path's tiles would cast (they are flat art: owner 2026-12-03, "bake a fake shadow
+        /// into the ground"): each a soft tapering band from its foot away from the sun, as long as the sun's height makes it.
+        /// </summary>
+        public sealed class Casters
+        {
+            private readonly Vector2 _away, _side;
+            private readonly float _lengthPerHeight;
+            private readonly Dictionary<(int, int), List<Vector4>> _cells = new Dictionary<(int, int), List<Vector4>>();
+            private const float Cell = 4;
+            public const float Strength = 0.6f;
+
+            public Casters(Vector3 sun)
+            {
+                var g = new Vector2(sun.z, sun.x); // towards the sun on the ground (s, t)
+                float len = Mathf.Max(1e-3f, g.magnitude);
+                _away = -g / len;
+                _side = new Vector2(-_away.y, _away.x);
+                _lengthPerHeight = Mathf.Clamp(len / Mathf.Max(0.05f, sun.y), 0.5f, 2.5f);
+            }
+
+            public void Add(float s, float t, float height, float width)
+            {
+                var c = new Vector4(s, t, height, width);
+                float reach = height * _lengthPerHeight + width;
+                int x0 = Mathf.FloorToInt((s - reach) / Cell), x1 = Mathf.FloorToInt((s + reach) / Cell);
+                int y0 = Mathf.FloorToInt((t - reach) / Cell), y1 = Mathf.FloorToInt((t + reach) / Cell);
+                for (int y = y0; y <= y1; y++)
+                    for (int x = x0; x <= x1; x++)
+                    {
+                        if (!_cells.TryGetValue((x, y), out var l)) _cells[(x, y)] = l = new List<Vector4>();
+                        l.Add(c);
+                    }
+            }
+
+            /// <summary>1 = no caster's shadow here, down to 1 − <see cref="Strength"/> deep inside one.</summary>
+            public float Light(float s, float t)
+            {
+                if (!_cells.TryGetValue((Mathf.FloorToInt(s / Cell), Mathf.FloorToInt(t / Cell)), out var l)) return 1;
+                float shade = 0;
+                foreach (var c in l)
+                {
+                    var r = new Vector2(s - c.x, t - c.y);
+                    float along = Vector2.Dot(r, _away), across = Mathf.Abs(Vector2.Dot(r, _side));
+                    float length = c.z * _lengthPerHeight, half = c.w * 0.5f;
+                    if (along < -half * 0.6f || along > length + half * 0.5f) continue;
+                    float k = Mathf.Clamp01(along / Mathf.Max(0.01f, length));
+                    float w = half * (1 - 0.45f * k); // narrower towards its tip
+                    float edge = 1 - Smooth(w * 0.55f, w, across);
+                    float ends = (1 - Smooth(length * 0.7f, length + half * 0.5f, along)) * Smooth(-half * 0.6f, -half * 0.1f, along);
+                    shade = Mathf.Max(shade, edge * ends * (1 - 0.35f * k));
+                }
+                return 1 - Strength * shade;
+            }
         }
 
         // ---- the distance to the path -------------------------------------------------------------------------------------
@@ -508,7 +576,9 @@ namespace RogueStars.Client.World.Terrain
         public float Chunk = 16, NearStep = 0.33f, MidStep = 1f, FarStep = 3.2f, NearBand = 14, MidBand = 45;
         public float DistCell = 0.5f, LightCell = 1f, SkirtDepth = 1.5f;
         /// <summary>The path's bed: flat out to BedFlat from a tile centre at BedHeight (above the ground radius: the slabs sit in it), back to the landscape over BedRamp.</summary>
-        public float BedFlat = 0.85f, BedRamp = 3.5f, BedHeight = 0.18f;
+        public float BedFlat = 0.85f, BedRamp = 3.5f, BedHeight = 0.02f;
+        /// <summary>How far a path tile's slab stands out of its bed (its shadow's height).</summary>
+        public float TileRise = 0.33f;
         public float PlateauScale = 24, PlateauHeight = 6f, TerraceStep = 1.3f, NearRelief = 0.6f, Rubble = 0.28f;
         public float ChannelScale = 60, ChannelWidth = 1.6f, ChannelDepth = 0.9f;
         public int Craters = 3;

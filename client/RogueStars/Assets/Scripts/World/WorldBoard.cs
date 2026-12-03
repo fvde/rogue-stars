@@ -514,6 +514,7 @@ namespace RogueStars.Client.World
             var camUp = Cam.transform.localRotation * Vector3.up;
             var tiles = new Dictionary<GameObject, TileView>();
             foreach (var tv in _tiles.Values) if (tv.Go != null) tiles[tv.Go] = tv;
+            TilePress(tiles);
             for (int i = 0; i < root.childCount; i++)
             {
                 var t = root.GetChild(i);
@@ -536,6 +537,9 @@ namespace RogueStars.Client.World
                 bool front = seen > 0 && Mathf.Abs(GlobeLon(g) - focusLon) < Mathf.PI * 0.95f;
                 float fade = Mathf.Clamp01(seen / HorizonFade);
                 FadeSprites(t, fade);
+                // a tile the worm stands on sinks a little, and everything on it with it (TilePress)
+                _pressOf.TryGetValue(new Vector2Int(Mathf.RoundToInt(g.x), Mathf.RoundToInt(g.y)), out float press);
+                pos -= n * press;
                 f.BentPos = pos + n * 0.02f;
                 // standing pieces face the camera like any sprite and lean with the surface (at most 35°): never upside down
                 var pn = Vector3.ProjectOnPlane(n, camFwd);
@@ -613,6 +617,37 @@ namespace RogueStars.Client.World
             mr.GetPropertyBlock(_mpb);
             _mpb.SetFloat("_Strength", 0.6f * fade);
             mr.SetPropertyBlock(_mpb);
+        }
+
+        /// <summary>How deep a tile sinks under the worm (world units; a slab is 0.35 deep), and its spring (stiffness, damping share).</summary>
+        public const float PressDepth = 0.11f, PressStiffness = 170f, PressDamping = 0.5f;
+        private readonly Dictionary<GameObject, Vector2> _press = new Dictionary<GameObject, Vector2>(); // tile → (depth, speed)
+        private readonly Dictionary<Vector2Int, float> _pressOf = new Dictionary<Vector2Int, float>();
+
+        /// <summary>
+        /// The weight of the worm on the path (owner 2026-12-03: "stepping on them should move them slightly down, smooth and
+        /// weighty"): the tile under the worm springs down <see cref="PressDepth"/> (a little overshoot, then it settles) and back
+        /// up once the worm has hopped on; the worm and the tile's marker go down with it.
+        /// </summary>
+        private void TilePress(Dictionary<GameObject, TileView> tiles)
+        {
+            _pressOf.Clear();
+            Vector2? worm = null;
+            if (Token != null) worm = GridOf(_flat.TryGetValue(Token, out var tf) && Token.localPosition == tf.BentPos ? (Vector2)tf.Pos : (Vector2)Token.localPosition);
+            float dt = Mathf.Min(Time.deltaTime, 0.05f), c = 2 * Mathf.Sqrt(PressStiffness) * PressDamping;
+            foreach (var kv in tiles)
+            {
+                var t = kv.Key.transform;
+                var flat = _flat.TryGetValue(t, out var ft) ? (Vector2)ft.Pos : (Vector2)t.localPosition;
+                var g = GridOf(flat);
+                float target = 0;
+                if (worm.HasValue) target = PressDepth * Mathf.Clamp01(1 - (worm.Value - g).magnitude / 0.55f);
+                _press.TryGetValue(kv.Key, out var p);
+                p.y += (PressStiffness * (target - p.x) - c * p.y) * dt;
+                p.x += p.y * dt;
+                _press[kv.Key] = p;
+                if (Mathf.Abs(p.x) > 1e-4f) _pressOf[new Vector2Int(Mathf.RoundToInt(g.x), Mathf.RoundToInt(g.y))] = p.x;
+            }
         }
 
         // ---- the globe's surroundings: horizon fade, the planet's texture and roll, the night sky, flybys -------------------

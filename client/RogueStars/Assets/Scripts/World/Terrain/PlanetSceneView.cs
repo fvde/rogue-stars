@@ -17,7 +17,7 @@ namespace RogueStars.Client.World.Terrain
         private sealed class Piece
         {
             public ScenePiece P; public SceneGroup G; public SpriteRenderer Sr; public MeshRenderer Blob;
-            public Vector3 Pos, N, ES; public GameObject Fx; public float Phase; public bool Shown;
+            public Vector3 Pos, N, ES; public GameObject Fx; public float Phase; public bool Shown; public Color Light = Color.white;
         }
 
         private sealed class Beast { public Critter C; public SpriteRenderer Sr; public MeshRenderer Blob; public float BaseScale; public bool Flip; }
@@ -91,6 +91,29 @@ namespace RogueStars.Client.World.Terrain
             return Mats[key] = m;
         }
 
+        private static Material _glowMat;
+
+        /// <summary>A soft round glow (owner 2026-12-03: fx_glow is a star sparkle and drew a big star on the lava pools).</summary>
+        private static Material GlowMat()
+        {
+            if (_glowMat != null) return _glowMat;
+            const int S = 64;
+            var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "soft_glow" };
+            var px = new Color[S * S];
+            for (int y = 0; y < S; y++)
+                for (int x = 0; x < S; x++)
+                {
+                    float d = new Vector2(x + 0.5f - S / 2f, y + 0.5f - S / 2f).magnitude / (S / 2f);
+                    float a = Mathf.Clamp01(1 - d); a = a * a * (3 - 2 * a);
+                    px[y * S + x] = new Color(1, 1, 1, a * a);
+                }
+            tex.SetPixels(px); tex.Apply(false);
+            _glowMat = new Material(Resources.Load<Shader>("Planet/ParticleSprite")) { mainTexture = tex, name = "fx_soft_glow" };
+            _glowMat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            _glowMat.SetFloat("_DstBlend", (float)BlendMode.One);
+            return _glowMat;
+        }
+
         private static Mesh Quad()
         {
             if (_quad != null) return _quad;
@@ -119,14 +142,39 @@ namespace RogueStars.Client.World.Terrain
             return mr;
         }
 
-        private SpriteRenderer Sprite(string name, Sprite art)
+        private static Material _spriteMat;
+
+        private SpriteRenderer Sprite(string name, Sprite art, float pull)
         {
             var go = new GameObject(name) { layer = _layer };
             go.transform.SetParent(_root, false);
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = art;
+            if (_spriteMat == null) { var sh = Resources.Load<Shader>("Planet/SceneSprite"); if (sh != null) _spriteMat = new Material(sh) { name = "scene_sprite" }; }
+            if (_spriteMat != null)
+            {
+                sr.sharedMaterial = _spriteMat;
+                // nearer in depth by about its foot's depth on a slope: the ground never cuts into it, a hill in front still hides it
+                sr.GetPropertyBlock(_mpb); _mpb.SetFloat("_Pull", pull); sr.SetPropertyBlock(_mpb);
+            }
             return sr;
         }
+
+        /// <summary>
+        /// The light on a standing sprite (owner 2026-12-03: lighting): the ground's sunlight where it stands (a cast shadow darkens
+        /// it), the glow of lava near it (warmer), hazier with distance.
+        /// </summary>
+        private Color Lit(float s, float t, float dist)
+        {
+            float sun = _r.ShadowAt != null ? _r.ShadowAt(s, t) : 1;
+            float glow = _r.GlowAt != null ? _r.GlowAt(s, t) : 0;
+            var c = Color.Lerp(ShadeTint, SunTint, sun);
+            c += new Color(0.35f, 0.14f, 0.02f, 0) * glow;
+            c = new Color(Mathf.Min(1, c.r), Mathf.Min(1, c.g), Mathf.Min(1, c.b), 1);
+            return Color.Lerp(c, Haze, Mathf.Clamp01((dist - 35) / 150) * 0.6f);
+        }
+
+        public static readonly Color SunTint = new Color(1f, 0.95f, 0.88f, 1), ShadeTint = new Color(0.52f, 0.42f, 0.58f, 1);
 
         // ---- the surface ---------------------------------------------------------------------------------------------------
 
@@ -179,19 +227,14 @@ namespace RogueStars.Client.World.Terrain
             var g = _set.Groups[p.Group];
             var art = Art(p.Id);
             if (art == null) return;
-            var sr = Sprite("Piece:" + p.Id, art);
+            var sr = Sprite("Piece:" + p.Id, art, g.Flat ? 0.05f : 0.35f + p.Size * 0.3f);
             var vis = VisibleSize(p.Id);
             float k = g.Flat ? p.Size / Mathf.Max(0.01f, vis.x) : p.Size / Mathf.Max(0.01f, vis.y);
             sr.transform.localScale = new Vector3(k, k, 1);
             sr.flipX = p.Flip;
             var pc = new Piece { P = p, G = g, Sr = sr, Phase = (p.S * 7.1f + p.T * 3.3f) % 6.28f };
-            if (!g.Flat && _r.PathDistance(p.S, p.T) < 45)
-            {
-                // a contact shadow as wide as the piece's foot
-                pc.Blob = Blob("Shadow");
-                float w = vis.x * k;
-                pc.Blob.transform.localScale = new Vector3(w * 0.85f, 1, Mathf.Max(0.4f, w * 0.45f));
-            }
+            // its shadow is baked into the ground (PlanetSurfaceGen.Casters); its light from where it stands
+            pc.Light = Lit(p.S, p.T, 0);
             _pieces.Add(pc);
         }
 
@@ -223,7 +266,7 @@ namespace RogueStars.Client.World.Terrain
                     }
                     if (!probe.CanStand(_ground, home)) continue;
                     var c2 = new Critter(kind, home, seed + n * 31);
-                    var sr = Sprite("Critter:" + kind.Id, art);
+                    var sr = Sprite("Critter:" + kind.Id, art, 0.3f + kind.Size * 0.3f);
                     float k = kind.Size / Mathf.Max(0.01f, VisibleSize(kind.Id).y);
                     var b = new Beast { C = c2, Sr = sr, BaseScale = k, Blob = Blob("CritterShadow") };
                     float w = VisibleSize(kind.Id).x * k;
@@ -263,7 +306,7 @@ namespace RogueStars.Client.World.Terrain
                     pc.Sr.transform.localPosition = pc.Pos;
                     pc.Sr.transform.localRotation = Quaternion.LookRotation(fwd, pc.N);
                 }
-                pc.Sr.color = Color.Lerp(Color.white, Haze, Mathf.Clamp01((dist - 35) / 150) * 0.6f);
+                pc.Sr.color = Color.Lerp(pc.Light, Haze, Mathf.Clamp01((dist - 35) / 150) * 0.6f);
                 bool near = (dist < FxRange || (pc.G.Fx == SceneFx.Volcano && dist < FxRange * 2)) && pc.G.Fx != SceneFx.None;
                 if (near && fx < 28) { if (pc.Fx == null) MakeFx(pc); fx++; AnimateFx(pc, fwd, dt); }
                 else DropFx(pc);
@@ -299,7 +342,7 @@ namespace RogueStars.Client.World.Terrain
             var rot = Quaternion.LookRotation(fwd, n);
             b.Sr.transform.localRotation = Quaternion.AngleAxis(b.Flip ? c.Tilt : -c.Tilt, fwd) * rot;
             b.Sr.transform.localScale = new Vector3(b.BaseScale * c.ScaleX, b.BaseScale * c.ScaleY, 1);
-            b.Sr.color = Color.Lerp(Color.white, Haze, Mathf.Clamp01(((pos - camPos).magnitude - 35) / 150) * 0.6f);
+            b.Sr.color = Lit(c.Pos.x, c.Pos.y, (pos - camPos).magnitude); // walks into a shadow, warms up by the lava
             Point(c.Pos.x, c.Pos.y, gh + 0.03f, out var gp, out _, out _);
             b.Blob.transform.localPosition = gp;
             b.Blob.transform.localRotation = Quaternion.LookRotation(es, n);
@@ -430,7 +473,7 @@ namespace RogueStars.Client.World.Terrain
             go.transform.localScale = Vector3.one * size;
             go.AddComponent<MeshFilter>().sharedMesh = Quad();
             var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = FxMat(_set.Glow, true);
+            mr.sharedMaterial = GlowMat();
             mr.shadowCastingMode = ShadowCastingMode.Off;
         }
 
