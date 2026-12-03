@@ -276,12 +276,49 @@ namespace RogueStars.Rules.Systems
             var pool = new List<KeyValuePair<string, double>>();
             foreach (var kv in c.Shop.CostResources) if (RewardGate.CurrencyHasUse(s, c, kv.Key, nowMs)) pool.Add(kv);
             if (pool.Count == 0) pool.Add(c.Shop.CostResources[0]);
+            pool = ItemsTabPool(c, pool, nowMs);
             long period = ItemPeriod(c, item, nowMs);
             uint h = 2166136261;
             foreach (char ch in item.Id + "|" + period) { h ^= ch; h *= 16777619; } // the same roll for everyone this period
             var pick = pool[(int)(h % (uint)pool.Count)];
             double scale = c.PatrolScale(Math.Max(1, s.Counter(Requirements.MainLevelCounter)));
             return new List<Cost> { new Cost(pick.Key, Math.Max(1, TwoDigits(pick.Value * scale * item.CostHours))) };
+        }
+
+        /// <summary>Different currencies the shop's Items tab may cost at most: its top bar shows them all (owner 2026-12-03).</summary>
+        public const int MaxItemsTabCurrencies = 6;
+
+        /// <summary>An item on the shop's Items tab (not the Guild's or the Arena's own shop, not the Passes page's daily gift).</summary>
+        public static bool OnItemsTab(ContentDb c, ShopItemDef it) =>
+            it.Section != GuildSystem.ShopSection && it.Section != ContentDb.ArenaShopSection && it.Id != c.Shop.DailyGiftItemId;
+
+        /// <summary>
+        /// The resources a rolled price may be, so the Items tab never costs more than <see cref="MaxItemsTabCurrencies"/>
+        /// currencies: the fixed prices' currencies are free to reuse; of the others only as many as are left, chosen per week
+        /// (the same for everyone, stable all week, so daily and weekly rolls agree).
+        /// </summary>
+        public static List<KeyValuePair<string, double>> ItemsTabPool(ContentDb c, List<KeyValuePair<string, double>> pool, long nowMs)
+        {
+            var fixedCur = new HashSet<string>();
+            foreach (var it in c.ShopItems.Values)
+                if (OnItemsTab(c, it) && it.CostHours <= 0) foreach (var p in it.Price) fixedCur.Add(p.Currency);
+            int budget = MaxItemsTabCurrencies - fixedCur.Count;
+            var reuse = pool.FindAll(kv => fixedCur.Contains(kv.Key));
+            var others = pool.FindAll(kv => !fixedCur.Contains(kv.Key));
+            if (others.Count <= budget) return pool;
+            long week = MetaTime.WeekIndex(c, nowMs);
+            others.Sort((x, y) => Hash(x.Key + "|" + week).CompareTo(Hash(y.Key + "|" + week)));
+            var list = new List<KeyValuePair<string, double>>(reuse);
+            list.AddRange(others.GetRange(0, Math.Max(0, budget)));
+            if (list.Count == 0) list.Add(pool[0]);
+            return list;
+        }
+
+        private static uint Hash(string text)
+        {
+            uint h = 2166136261;
+            foreach (char ch in text) { h ^= ch; h *= 16777619; }
+            return h;
         }
 
         /// <summary>A round amount: 2 significant digits (1 234 → 1 200, 56 789 → 57 000).</summary>

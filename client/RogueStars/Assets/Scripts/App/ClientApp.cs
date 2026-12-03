@@ -508,6 +508,9 @@ namespace RogueStars.Client.App
             var cur = _app.Router?.Current;
             // a summon event's bar shows that event's own currencies (its pulls and exchange tokens)
             if (cur is Screens.SummonEventScreen se) return "SummonEventScreen:" + se.Type;
+            // a screen that picks its own (the shop's Items tab: what its items cost)
+            var own = cur?.BarCurrencies();
+            if (own != null) return "Bar:" + string.Join(",", own);
             return cur?.GetType().Name ?? "";
         }
 
@@ -518,6 +521,7 @@ namespace RogueStars.Client.App
         /// </summary>
         public static string[] RelevantCurrencies(string screen)
         {
+            if (screen != null && screen.StartsWith("Bar:")) return screen.Length > 4 ? screen.Substring(4).Split(',') : new string[0];
             switch (screen)
             {
                 case "HubScreen": return new[] { Currencies.Stamina, Currencies.Diamonds };

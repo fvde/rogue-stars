@@ -494,6 +494,23 @@ namespace RogueStars.Client.Screens
         // ---- Items tab -------------------------------------------------------------------------------------------------
 
         /// <summary>The shop items by section, three cards to a row (<see cref="ItemCard"/>).</summary>
+        /// <summary>
+        /// The Items tab's top bar: every currency its items cost now (owner 2026-12-03; the rolled prices keep them at most
+        /// ShopSystem.MaxItemsTabCurrencies), Diamonds first. Other tabs: the shop's usual currencies.
+        /// </summary>
+        public override List<string> BarCurrencies()
+        {
+            if (_section != ShopRail.Items || State == null) return null;
+            var list = new List<string> { Currencies.Diamonds };
+            foreach (var it in Content.ShopItems.Values)
+            {
+                if (!ShopSystem.OnItemsTab(Content, it)) continue;
+                if (it.Contents.Count > 0 && !RewardGate.AnyUsable(State, Content, it.Contents, Now)) continue;
+                foreach (var c in ShopSystem.Price(State, Content, it, Now)) if (!list.Contains(c.Currency)) list.Add(c.Currency);
+            }
+            return list;
+        }
+
         private void Items(RectTransform body)
         {
             var bySection = new SortedDictionary<string, List<ShopItemDef>>();
@@ -504,21 +521,6 @@ namespace RogueStars.Client.Screens
                 if (it.Contents.Count > 0 && !RewardGate.AnyUsable(State, Content, it.Contents, Now)) continue; // for a locked feature
                 if (!bySection.TryGetValue(it.Section, out var l)) bySection[it.Section] = l = new List<ShopItemDef>();
                 l.Add(it);
-            }
-            // what the player holds of every currency these items cost (owner playtest 2026-12-03), as the shared reward tiles
-            var need = new List<string>();
-            foreach (var kv in bySection)
-                foreach (var it in kv.Value)
-                    foreach (var c in ShopSystem.Price(State, Content, it, Now))
-                        if (!need.Contains(c.Currency)) need.Add(c.Currency);
-            if (need.Count > 0)
-            {
-                Ui.Label(body, "You have", Theme.FontSmall, Theme.TextDim, TextAnchor.MiddleCenter, "HaveLabel");
-                var have = Ui.Row(body, 130, 12, null, 0, "Have");
-                var hl = have.GetComponent<HorizontalLayoutGroup>();
-                hl.childAlignment = TextAnchor.MiddleCenter; hl.childForceExpandWidth = false; hl.childForceExpandHeight = false;
-                foreach (var cur in need)
-                    RewardTiles.Tile(have, new Reward { Kind = RewardKinds.Currency, Id = cur, Amount = State.Wallet.Get(cur) }, Content, 120).name = "Have:" + cur;
             }
             foreach (var kv in bySection)
             {

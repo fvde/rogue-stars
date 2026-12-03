@@ -286,4 +286,21 @@ public class ShopTests
         }
         Assert.Equal((1200L, 57000L, 7L), (ShopSystem.TwoDigits(1234), ShopSystem.TwoDigits(56789), ShopSystem.TwoDigits(7.2)));
     }
+
+    /// <summary>Owner 2026-12-03: the shop's Items tab costs at most six different currencies (its top bar shows them all), any day.</summary>
+    [Fact]
+    public void ItemsTab_NeverCostsMoreThanSixCurrencies()
+    {
+        var e = Engine(); var s = Player(e);
+        foreach (var f in new[] { Features.PartPulls, Features.AlienPulls, Features.Blueprints }) Unlock(s, f);
+        for (int day = 0; day < 60; day++)
+        {
+            long t = Day0 + day * D;
+            var cur = new HashSet<string>();
+            foreach (var it in e.Content.ShopItems.Values)
+                if (ShopSystem.OnItemsTab(e.Content, it))
+                    foreach (var c in ShopSystem.Price(s, e.Content, it, t)) cur.Add(c.Currency);
+            Assert.True(cur.Count <= ShopSystem.MaxItemsTabCurrencies, "day " + day + ": " + string.Join(", ", cur));
+        }
+    }
 }

@@ -405,6 +405,9 @@ namespace RogueStars.Client.App
         /// </summary>
         protected virtual bool KitTopBar => KitHeader;
 
+        /// <summary>The currencies this screen's top bar shows right now (null: the screen type's list, ClientApp.RelevantCurrencies).</summary>
+        public virtual List<string> BarCurrencies() => null;
+
         /// <summary>Fill the scrolling body.</summary>
         protected abstract void Build(RectTransform body);
 
