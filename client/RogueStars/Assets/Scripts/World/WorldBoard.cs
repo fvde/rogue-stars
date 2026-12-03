@@ -278,6 +278,39 @@ namespace RogueStars.Client.World
             return points;
         }
 
+        /// <summary>
+        /// The ground the map must lie flat under (owner 2026-12-03: the boss's platform floated): every tile's centre, and the
+        /// whole footprint of the big platforms — miniboss lairs and slots, the fixed path's boss arena, a loop's boss platform —
+        /// filled with points, so the path's bed spreads under all of it.
+        /// </summary>
+        private List<Vector2> GroundPoints(ActiveRun run)
+        {
+            var points = TilesST(run);
+            void Fill(Vector2 grid, float radius)
+            {
+                var c = new Vector2((grid.x + grid.y - _globeA0) * GlobeH, (grid.x - grid.y) * GlobeH);
+                for (float y = -radius; y <= radius; y += 0.6f)
+                    for (float x = -radius; x <= radius; x += 0.6f)
+                        if (x * x + y * y <= radius * radius) points.Add(c + new Vector2(x, y));
+            }
+            foreach (var t in run.Tiles)
+                if (t.MinibossSlot || t.TileId == "miniboss" || t.TileId == "boss_gate") Fill(new Vector2((float)t.PosX, (float)t.PosY), BigTileScale * GlobeCell * 0.6f);
+            if (run.Shape == BoardShape.Loop && run.BossId != null && run.Tiles.Count > 0)
+            {
+                RunBoard.Centre(run.Tiles, out double cx, out double cy);
+                Fill(new Vector2((float)cx, (float)cy), BossPlatformSide(run, new Vector2((float)cx, (float)cy)) * 0.6f);
+            }
+            return points;
+        }
+
+        /// <summary>The side of a loop's boss platform (world units): it fills the loop's middle, never touching the path.</summary>
+        private static float BossPlatformSide(ActiveRun run, Vector2 centre)
+        {
+            float inner = float.MaxValue;
+            foreach (var t in run.Tiles) inner = Mathf.Min(inner, Vector2.Distance(new Vector2((float)t.PosX, (float)t.PosY), centre));
+            return Mathf.Clamp((inner * 2 - 1.6f) * 0.75f, 2.2f, 4.2f) * GlobeCell;
+        }
+
         /// <summary>The camera's horizon distance at the designed (furthest) view: the ground's outer band reaches it from the inner band.</summary>
         private float GlobeHorizon()
         {
@@ -300,7 +333,7 @@ namespace RogueStars.Client.World
             if (_ground != null && _ground.Key == key) return;
             DropGround();
             int seed = (run.RunId ?? "").GetHashCode() ^ (run.LevelId ?? "").GetHashCode();
-            _ground = new RogueStars.Client.World.Terrain.PlanetGround(key, spec, TilesST(run), seed, InnerBand, horizon, GroundSync);
+            _ground = new RogueStars.Client.World.Terrain.PlanetGround(key, spec, GroundPoints(run), seed, InnerBand, horizon, GroundSync);
         }
 
         private void DropGround()
@@ -499,6 +532,7 @@ namespace RogueStars.Client.World
             _sun.transform.localRotation = Quaternion.LookRotation(-_sunWorld, sn);
             _sun.color = sunCol; _sun.intensity = sunInt; _sun.shadowStrength = shadowK;
             Shader.SetGlobalFloat("_RsNight", night);
+            Shader.SetGlobalColor("_RsLight", sunCol * sunInt); // the board's own sprites take the scene's light (BoardSprite)
             if (_scene != null)
             {
                 _scene.SetRadius(ground);
@@ -516,6 +550,8 @@ namespace RogueStars.Client.World
 
             DropOrphanSlabs();
             foreach (var dead in _cards.Where(kv => kv.Key == null).Select(kv => kv).ToList()) _cards.Remove(dead.Key);
+            foreach (var dead in _pieceLamps.Where(kv => kv.Key == null).Select(kv => kv).ToList()) { if (dead.Value != null) Destroy(dead.Value.gameObject); _pieceLamps.Remove(dead.Key); }
+            _litSprites.RemoveWhere(sr => sr == null);
             foreach (var dead in _chips.Where(kv => kv.Key == null).Select(kv => kv).ToList()) { if (dead.Value != null) Destroy(dead.Value.gameObject); _chips.Remove(dead.Key); }
             var root = _content.transform;
             var camFwd = Cam.transform.localRotation * Vector3.forward;
@@ -582,6 +618,60 @@ namespace RogueStars.Client.World
         private static readonly RogueStars.Client.World.Terrain.PlanetSurfaceSpec DefaultSunSpec = new RogueStars.Client.World.Terrain.PlanetSurfaceSpec();
 
         private readonly Dictionary<Transform, SpriteRenderer> _cards = new Dictionary<Transform, SpriteRenderer>();
+        private readonly HashSet<SpriteRenderer> _litSprites = new HashSet<SpriteRenderer>();
+        private readonly Dictionary<Transform, Light> _pieceLamps = new Dictionary<Transform, Light>();
+        private static Material _boardLit;
+        private readonly MaterialPropertyBlock _selfMpb = new MaterialPropertyBlock();
+        /// <summary>The worm's own light (a warm lantern glow) and a boss's or miniboss's (an ember-red aura): colours.</summary>
+        public static readonly Color WormLight = new Color(1f, 0.86f, 0.62f), BossLight = new Color(1f, 0.38f, 0.16f);
+
+        /// <summary>
+        /// A board piece's sprites in the scene's light (BoardSprite: dimmer at night and in the boss's dawn), a piece that carries
+        /// its own light stays bright by it. Sprites with a special material (flashes, outlines) keep theirs.
+        /// </summary>
+        private void LightPiece(Transform t, bool self)
+        {
+            if (_boardLit == null) { var sh = Resources.Load<Shader>("Planet/BoardSprite"); if (sh != null) _boardLit = new Material(sh) { name = "board_lit" }; }
+            if (_boardLit == null) return;
+            foreach (var sr in t.GetComponentsInChildren<SpriteRenderer>(true))
+            {
+                if (sr.gameObject.layer == GroundLayer) continue;
+                if (!_litSprites.Contains(sr))
+                {
+                    if (sr.sharedMaterial == null || sr.sharedMaterial.shader == null || sr.sharedMaterial.shader.name != "Sprites/Default") continue;
+                    sr.sharedMaterial = _boardLit;
+                    _litSprites.Add(sr);
+                }
+                sr.GetPropertyBlock(_selfMpb);
+                _selfMpb.SetFloat("_SelfLight", self ? 1 : 0);
+                sr.SetPropertyBlock(_selfMpb);
+            }
+        }
+
+        /// <summary>The light a piece carries (a point light over it on the ground layer): it lights the ground and tiles round it.</summary>
+        private void PieceLamp(Transform t, Vector3 pos, Vector3 n, bool front, Color color, float height)
+        {
+            _pieceLamps.TryGetValue(t, out var lamp);
+            if (lamp == null)
+            {
+                var go = new GameObject("CarriedLight") { layer = GroundLayer };
+                go.transform.SetParent(Root.transform, false);
+                lamp = go.AddComponent<Light>();
+                lamp.type = LightType.Point;
+                lamp.shadows = LightShadows.None;
+                lamp.cullingMask = 1 << GroundLayer;
+                lamp.renderMode = LightRenderMode.ForcePixel;
+                _pieceLamps[t] = lamp;
+            }
+            lamp.gameObject.SetActive(front);
+            lamp.color = color;
+            bool worm = t == Token;
+            lamp.range = worm ? 5f : 8f;
+            // brighter when the scene is dark (night, the boss's dawn): it is what makes them stand out
+            float dark = Shader.GetGlobalFloat("_RsNight");
+            lamp.intensity = (worm ? 1.0f : 1.6f) + dark * (worm ? 1.4f : 2.0f) + (worm ? 0 : 0.25f * Mathf.Sin(Time.time * 2.1f));
+            lamp.transform.localPosition = (t == Token ? t.localPosition : pos) + n * height;
+        }
         private readonly Dictionary<Transform, MeshRenderer> _chips = new Dictionary<Transform, MeshRenderer>();
         private MeshRenderer _wormProxy;
         private static readonly Dictionary<Sprite, Mesh> ChipMeshes = new Dictionary<Sprite, Mesh>();
@@ -595,7 +685,13 @@ namespace RogueStars.Client.World
         /// </summary>
         private void ShadowProxy(Transform t, Vector3 pos, Vector3 n, bool front, TileView view, Vector3 camFwd)
         {
-            if (view != null) { MarkerChip(view, n, front, camFwd); return; }
+            bool bigTile = view != null && BigTile(view.Id) > 1;
+            // the board's sprites take the scene's light; the worm, the bosses and the minibosses carry their own (owner 2026-12-03)
+            bool carriesLight = t == Token || t == Boss || bigTile;
+            LightPiece(t, carriesLight);
+            if (carriesLight) PieceLamp(t, pos, n, front, t == Token ? WormLight : BossLight, t == Token ? 1.3f : 2.2f);
+            if (view != null && !bigTile) { MarkerChip(view, n, front, camFwd); return; }
+            if (view != null && view.Marker != null) { view.Marker.enabled = true; if (view.MarkerShadow != null) view.MarkerShadow.enabled = false; } // a (mini)boss stands on its platform
             // the painted 2D contact shadows give way to the real ones
             foreach (var sr in t.GetComponentsInChildren<SpriteRenderer>(false))
                 if (sr.name == "Shadow" || sr.name == "Core") sr.enabled = false;
@@ -869,9 +965,7 @@ namespace RogueStars.Client.World
                 if (any == null) return;
                 _bossPlatform = new GameObject("BossPlatform") { layer = GroundLayer };
                 _bossPlatform.transform.SetParent(Root.transform, false);
-                float inner = float.MaxValue;
-                foreach (var t in run.Tiles) inner = Mathf.Min(inner, Vector2.Distance(new Vector2((float)t.PosX, (float)t.PosY), c));
-                float side = Mathf.Clamp((inner * 2 - 1.6f) * 0.75f, 2.2f, 4.2f) * GlobeCell; // fills the loop's middle, never touches the path
+                float side = BossPlatformSide(run, c); // fills the loop's middle, never touches the path
                 _bossPlatform.AddComponent<MeshFilter>().sharedMesh = SlabMesh(any.Art, side);
                 var mr = _bossPlatform.AddComponent<MeshRenderer>();
                 mr.sharedMaterial = SlabMaterial(any.Art.texture);
