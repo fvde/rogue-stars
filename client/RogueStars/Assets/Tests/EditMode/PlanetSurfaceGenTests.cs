@@ -8,75 +8,104 @@ namespace RogueStars.Client.Tests
 {
     public class PlanetSurfaceGenTests
     {
-        private static PlanetSurfaceSpec Lava => System.Array.Find(PlanetSurfaceSpec.All, s => s.Biome == "lava");
+        private static PlanetSurfaceSpec Lava => PlanetSurfaceSpec.For("lava");
 
-        [Test]
-        public void SameSpecSameChunk()
+        /// <summary>A wavy path of 80 tiles along s (tile centres 0.95 apart, as the board lays them).</summary>
+        private static List<Vector2> Path()
         {
-            var a = PlanetSurfaceGen.Generate(Lava, 3); var b = PlanetSurfaceGen.Generate(Lava, 3);
-            Assert.AreEqual(a.Vertices.Length, b.Vertices.Length);
-            for (int i = 0; i < a.Vertices.Length; i += 31) Assert.AreEqual(a.Vertices[i], b.Vertices[i]);
+            var tiles = new List<Vector2>();
+            for (int i = 0; i < 80; i++) tiles.Add(new Vector2(i * 0.95f, Mathf.Sin(i * 0.12f) * 6));
+            return tiles;
         }
 
-        /// <summary>Neighbouring chunks meet without a step, the last one included (the strip repeats).</summary>
-        [Test]
-        public void ChunksJoinSeamlessly()
+        private static PlanetSurfaceGen.Result Gen(int seed = 5) => PlanetSurfaceGen.Generate(Lava, Path(), seed, 6, 60);
+
+        private static float VertexHeightNear(PlanetSurfaceGen.Result r, Vector2 st, out float dist)
         {
-            var spec = Lava; int n = PlanetSurfaceGen.ChunkCount(spec);
-            foreach (int i in new[] { 0, n - 1 })
-            {
-                var a = PlanetSurfaceGen.Generate(spec, i); var b = PlanetSurfaceGen.Generate(spec, (i + 1) % n);
-                for (int y = 0; y <= a.Rows; y += 7)
+            float best = float.MaxValue, h = 0;
+            foreach (var c in r.Chunks)
+                foreach (var v in c.Vertices)
                 {
-                    var end = a.Vertices[y * (a.Columns + 1) + a.Columns]; var start = b.Vertices[y * (b.Columns + 1)];
-                    Assert.AreEqual(end.y, start.y, 1e-3f, "height at row " + y);
-                    Assert.AreEqual(end.x, start.x, 1e-4f);
+                    float d = (new Vector2(v.z, v.x) - st).sqrMagnitude;
+                    if (d < best) { best = d; h = v.y; }
                 }
-            }
+            dist = Mathf.Sqrt(best);
+            return h;
         }
 
-        /// <summary>Owner 2026-12-03: only the path is flat; right beside it the ground is a real landscape.</summary>
         [Test]
-        public void GroundBesideThePathIsNotFlat()
+        public void SameMapSameGround()
         {
+            var a = Gen(); var b = Gen();
+            Assert.AreEqual(a.Chunks.Count, b.Chunks.Count);
+            for (int i = 0; i < a.Chunks.Count; i += 5) Assert.AreEqual(a.Chunks[i].Vertices[17], b.Chunks[i].Vertices[17]);
+        }
+
+        /// <summary>Owner 2026-12-03: only the path is flat. Under the tiles: the bed's level; a few units off: a real landscape.</summary>
+        [Test]
+        public void FlatUnderTheTilesOnly()
+        {
+            var r = Gen();
+            foreach (var p in Path())
+            {
+                float h = VertexHeightNear(r, p, out float d);
+                Assert.Less(d, 0.3f);
+                Assert.AreEqual(Lava.BedHeight, h, 0.2f, "the bed under the tile at " + p);
+            }
             float min = float.MaxValue, max = float.MinValue;
-            for (float s = 0; s < Lava.Period; s += 2)
-                for (float t = -12; t <= 12; t += 3)
+            foreach (var c in r.Chunks)
+                foreach (var v in c.Vertices)
                 {
-                    float h = PlanetSurfaceGen.HeightAt(Lava, s, t);
-                    min = Mathf.Min(min, h); max = Mathf.Max(max, h);
+                    var st = new Vector2(v.z, v.x);
+                    float near = float.MaxValue; foreach (var p in Path()) near = Mathf.Min(near, (p - st).magnitude);
+                    if (near < 6 || near > 14) continue;
+                    min = Mathf.Min(min, v.y); max = Mathf.Max(max, v.y);
                 }
-            Assert.Greater(max - min, 2f, "hills and dips along the path's belt");
-            float peak = 0;
-            for (float s = 0; s < Lava.Period; s += 2)
-                for (float t = 20; t <= 150; t += 2) peak = Mathf.Max(peak, PlanetSurfaceGen.HeightAt(Lava, s, t), PlanetSurfaceGen.HeightAt(Lava, s, -t));
-            Assert.Greater(peak, 6f, "volcanoes and ridges further out");
+            Assert.Greater(max - min, 2f, "relief 6–14 units beside the path");
         }
 
+        /// <summary>The two bands: chunks reach the outer band (inner + horizon) and no further; finest near the path.</summary>
         [Test]
-        public void ChunksFaceUpAndGlow()
+        public void ShapedByTheBands()
         {
-            var c = PlanetSurfaceGen.Generate(Lava, 5);
-            for (int t = 0; t < c.Triangles.Length; t += 3 * 17)
+            var r = Gen();
+            Assert.AreEqual(66f, r.OuterBand, 1e-3f);
+            float nearestFine = float.MaxValue, farthest = 0;
+            foreach (var c in r.Chunks)
             {
-                var a = c.Vertices[c.Triangles[t]]; var b = c.Vertices[c.Triangles[t + 1]]; var d = c.Vertices[c.Triangles[t + 2]];
-                Assert.Greater(Vector3.Cross(b - a, d - a).y, 0f, "Unity front face up");
+                var v0 = c.Vertices[0];
+                float near = float.MaxValue; foreach (var p in Path()) near = Mathf.Min(near, (p - new Vector2(v0.z, v0.x)).magnitude);
+                farthest = Mathf.Max(farthest, near);
+                if (c.Step < 0.5f) nearestFine = Mathf.Min(nearestFine, near);
             }
-            float lava = 0;
-            for (int i = 0; i < PlanetSurfaceGen.ChunkCount(Lava); i++) foreach (var col in PlanetSurfaceGen.Generate(Lava, i).Colors) lava = Mathf.Max(lava, col.r);
-            Assert.AreEqual(1f, lava, 1e-3f, "molten lava somewhere on the strip");
+            Assert.Less(farthest, r.OuterBand + Lava.Chunk * 1.5f, "nothing built beyond the outer band");
+            Assert.Less(nearestFine, Lava.Chunk * 1.5f, "the finest chunks are at the path");
         }
 
         [Test]
-        public void PathMaskCoversOnlyTheTiles()
+        public void VolcanoesAllAlongThePath_AndLavaGlows()
         {
-            var pts = new List<Vector2> { new Vector2(0, 0), new Vector2(1.35f, 0), new Vector2(10, 4) };
-            var px = PlanetPathMask.Build(pts, 0.75f, 1.2f, out int w, out int h, out var rect);
-            byte At(float s, float t) => px[Mathf.FloorToInt((t - rect.y) / rect.height * h) * w + Mathf.FloorToInt((s - rect.x) / rect.width * w)];
-            foreach (var p in pts) Assert.AreEqual(255, At(p.x, p.y));
-            Assert.AreEqual(255, At(0.67f, 0), "between neighbours");
-            Assert.AreEqual(0, At(5, 2), "off the path");
-            Assert.AreEqual(0, At(0, 1.6f), "beside a tile");
+            var r = Gen();
+            Assert.GreaterOrEqual(r.Volcanoes.Count, 2);
+            foreach (var v in r.Volcanoes) Assert.Greater(Mathf.Abs(v.y - Mathf.Sin(v.x / 0.95f * 0.12f) * 6), 10f, "beside the camera's band, not on the path");
+            float lava = 0, glow = 0, shade = 1;
+            foreach (var c in r.Chunks) { foreach (var col in c.Colors) { lava = Mathf.Max(lava, col.r); shade = Mathf.Min(shade, col.a); } foreach (var u in c.Uv2) glow = Mathf.Max(glow, u.y); }
+            Assert.Greater(lava, 0.9f, "molten lava somewhere");
+            Assert.Greater(glow, 0.5f, "lava lights the ground near it");
+            Assert.Less(shade, 0.3f, "something casts a shadow");
+        }
+
+        [Test]
+        public void ChunksFaceUp()
+        {
+            var c = Gen().Chunks[3];
+            int body = (Mathf.RoundToInt(Lava.Chunk / c.Step) + 1) * (Mathf.RoundToInt(Lava.Chunk / c.Step) + 1);
+            for (int t = 0; t < c.Triangles.Length; t += 3)
+            {
+                int a = c.Triangles[t], b = c.Triangles[t + 1], d = c.Triangles[t + 2];
+                if (a >= body || b >= body || d >= body) continue; // skirts hang down
+                Assert.Greater(Vector3.Cross(c.Vertices[b] - c.Vertices[a], c.Vertices[d] - c.Vertices[a]).y, 0f);
+            }
         }
 
         /// <summary>The solved camera meets the owner's three numbers and takes the gentle planet.</summary>

@@ -942,10 +942,9 @@ namespace RogueStars.Client.Screens
                 Vector2 moved;
                 if (ga.HasValue && gb.HasValue) moved = _cam + (ga.Value - gb.Value);
                 else moved = _cam + new Vector2(from.x - to.x, -(from.y - to.y)) / (_holderSize.x / width); // on the sky: the flat scale
-                var home = CameraTarget();
-                var off = moved - home;
-                float roam = 20 * Iso.StepX * 2 * WorldBoard.Pitch;
-                _cam = off.magnitude > roam ? home + off.normalized * roam : moved;
+                // the camera stays within the ground's inner band around the path (owner 2026-12-03): the ground is built to
+                // the horizon from anywhere in it, so the view always shows scenery
+                _cam = _world.ClampToInnerBand(moved, State.Run.Active);
                 _world.OrbitGlobe(0, 0, zoom);
                 _camManual = true;
                 _camReturn = -1;

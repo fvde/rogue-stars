@@ -253,64 +253,106 @@ namespace RogueStars.Client.World
             return Mathf.Round(sol.RadiusPerDistance * _globeCamDistance * 10) / 10;
         }
 
-        private string _stampedPath;
-        private readonly List<MeshRenderer> _strip = new List<MeshRenderer>();
-        private MaterialPropertyBlock _stripProps;
+        private RogueStars.Client.World.Terrain.PlanetGround _ground;
+        private readonly List<MeshRenderer> _groundChunks = new List<MeshRenderer>();
+        private bool _groundShown;
+        /// <summary>Tests: generate the ground on the calling thread (the board opens with it in place).</summary>
+        public static bool GroundSync;
+        /// <summary>How far the camera may roam from the path (world units; the ground's inner band, owner 2026-12-03).</summary>
+        public const float InnerBand = 6f;
+
+        /// <summary>The run's tiles in surface coordinates (s along the equator, t across; world units).</summary>
+        private List<Vector2> TilesST(ActiveRun run)
+        {
+            var points = new List<Vector2>(run.Tiles.Count);
+            foreach (var t in run.Tiles)
+            {
+                var g = new Vector2((float)t.PosX, (float)t.PosY);
+                points.Add(new Vector2((g.x + g.y - _globeA0) * GlobeH, (g.x - g.y) * GlobeH));
+            }
+            return points;
+        }
+
+        /// <summary>The camera's horizon distance at the designed (furthest) view: the ground's outer band reaches it from the inner band.</summary>
+        private float GlobeHorizon()
+        {
+            float d = _globeCamDistance, e = (90 - GlobeCamera.TopAngle) * Mathf.Deg2Rad, R = GlobeRadius - 0.37f;
+            float camR = new Vector2(d * Mathf.Cos(e), GlobeRadius + d * Mathf.Sin(e)).magnitude;
+            return Mathf.Sqrt(Mathf.Max(0, camR * camR - R * R));
+        }
 
         /// <summary>
-        /// Lays the biome's ground strip chunks (PlanetSurfaceGen, baked) along the equator from <paramref name="sCentre"/> − reach
-        /// to + reach (s, world units): every chunk the camera can see, each the baked chunk of its place in the repeating strip.
+        /// Starts the map's ground (PlanetSurfaceGen) when a board opens or grows: shaped by its tiles in two bands — the camera's
+        /// roam (<see cref="InnerBand"/>) and everything visible from there (+ the horizon). Made on a worker thread, once per map.
         /// </summary>
-        private void GroundStrip(RogueStars.Client.World.Terrain.PlanetSurfaces.Surface surface, float radius, float sCentre, float reach)
+        private void StartGround(ActiveRun run)
         {
-            float len = surface.Spec.ChunkLength;
-            int n = surface.Chunks.Length, first = Mathf.FloorToInt((sCentre - reach) / len), last = Mathf.FloorToInt((sCentre + reach) / len);
-            if (_stripProps == null) _stripProps = new MaterialPropertyBlock();
-            surface.Material.SetFloat("_PlanetR", radius);
-            int used = 0;
-            for (int j = first; j <= last; j++, used++)
+            var spec = RogueStars.Client.World.Terrain.PlanetSurfaceSpec.For(_globeBiome);
+            if (spec == null) { DropGround(); return; }
+            float horizon = Mathf.Round(GlobeHorizon() + 10);
+            string key = run.RunId + "|" + run.LevelId + "|" + run.Tiles.Count + "|" + _globeA0 + "|" + horizon;
+            if (_ground != null && _ground.Key == key) return;
+            DropGround();
+            int seed = (run.RunId ?? "").GetHashCode() ^ (run.LevelId ?? "").GetHashCode();
+            _ground = new RogueStars.Client.World.Terrain.PlanetGround(key, spec, TilesST(run), seed, InnerBand, horizon, GroundSync);
+        }
+
+        private void DropGround()
+        {
+            _ground?.Dispose();
+            _ground = null;
+            _groundShown = false;
+            foreach (var r in _groundChunks) if (r != null) r.gameObject.SetActive(false);
+        }
+
+        /// <summary>Lays the ground's chunks once they are made (one renderer each; the shader bends them onto the planet).</summary>
+        private bool ShowGround(float radius)
+        {
+            if (_ground == null || !_ground.Ready()) return false;
+            var mat = RogueStars.Client.World.Terrain.PlanetSurfaces.Material(_globeBiome);
+            if (mat == null) return false;
+            mat.SetFloat("_PlanetR", radius);
+            mat.SetVector("_SunStrip", _ground.Spec.Sun.normalized);
+            if (_groundShown) return true;
+            _groundShown = true;
+            var meshes = _ground.Meshes;
+            for (int i = 0; i < meshes.Length; i++)
             {
-                if (used == _strip.Count)
+                if (i == _groundChunks.Count)
                 {
                     var go = new GameObject("GroundChunk") { layer = GroundLayer };
                     go.transform.SetParent(Root.transform, false);
                     go.AddComponent<MeshFilter>();
                     var mr = go.AddComponent<MeshRenderer>();
                     mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
-                    _strip.Add(mr);
+                    _groundChunks.Add(mr);
                 }
-                var r = _strip[used];
+                var r = _groundChunks[i];
                 r.gameObject.SetActive(true);
-                r.GetComponent<MeshFilter>().sharedMesh = surface.Chunks[((j % n) + n) % n];
-                r.sharedMaterial = surface.Material;
-                _stripProps.SetFloat("_SOffset", j * len);
-                r.SetPropertyBlock(_stripProps);
+                r.GetComponent<MeshFilter>().sharedMesh = meshes[i];
+                r.sharedMaterial = mat;
             }
-            for (int i = used; i < _strip.Count; i++) _strip[i].gameObject.SetActive(false);
+            for (int i = meshes.Length; i < _groundChunks.Count; i++) _groundChunks[i].gameObject.SetActive(false);
+            Debug.Log("[Planet] ground: " + meshes.Length + " chunks in " + _ground.Seconds.ToString("0.00") + " s");
+            return true;
         }
 
         /// <summary>
-        /// Flattens the baked planet surface under this board's tiles (PlanetPathMask → the terrain shader): within a tile's reach
-        /// fully flat, fading back into the landscape over another tile.
+        /// The flat board point the camera may look at: within <see cref="InnerBand"/> of the nearest tile (owner 2026-12-03: the
+        /// inner band bounds the camera; the ground is built to the horizon from anywhere inside it).
         /// </summary>
-        private void StampPath(ActiveRun run)
+        public Vector2 ClampToInnerBand(Vector2 flat, ActiveRun run)
         {
-            var surface = RogueStars.Client.World.Terrain.PlanetSurfaces.For(_globeBiome);
-            if (surface == null) return;
-            string key = run.RunId + "|" + run.LevelId + "|" + run.Tiles.Count + "|" + GlobeRadius;
-            if (key == _stampedPath) return;
-            _stampedPath = key;
-            // the strip's coordinates: s along the equator, t across it (world units)
-            var points = new List<Vector2>(run.Tiles.Count);
-            foreach (var t in run.Tiles)
-            {
-                var g = new Vector2((float)t.PosX, (float)t.PosY);
-                points.Add(new Vector2(GlobeLon(g) * GlobeRadius, (g.x - g.y) * GlobeH));
-            }
-            // flat under the tile (its half-width), back to the landscape within a third of a tile beside it
-            var px = RogueStars.Client.World.Terrain.PlanetPathMask.Build(points, GlobeCell * 0.55f, GlobeCell * 0.9f, out int w, out int h, out var rect);
-            surface.Material.SetTexture("_PathMask", RogueStars.Client.World.Terrain.PlanetPathMask.Upload(px, w, h));
-            surface.Material.SetVector("_MaskRect", new Vector4(rect.x, rect.y, rect.width, rect.height));
+            if (!Globe || run == null || run.Tiles.Count == 0) return flat;
+            var g = GridOf(flat);
+            var p = new Vector2((g.x + g.y - _globeA0) * GlobeH, (g.x - g.y) * GlobeH);
+            Vector2 best = p; float bd = float.MaxValue;
+            foreach (var q in TilesST(run)) { float d = (q - p).sqrMagnitude; if (d < bd) { bd = d; best = q; } }
+            float dist = Mathf.Sqrt(bd);
+            if (dist <= InnerBand) return flat;
+            var c = best + (p - best) * (InnerBand / dist);
+            float sum = c.x / GlobeH + _globeA0, diff = c.y / GlobeH;
+            return Cell((sum + diff) / 2, (sum - diff) / 2);
         }
 
         /// <summary>Longitude (radians, unwrapped) of a grid point.</summary>
@@ -398,12 +440,11 @@ namespace RogueStars.Client.World
                 GlobeLens();
             }
             Cam.backgroundColor = SpaceColour;
-            Shader.SetGlobalVector("_RsSunDir", -(_sun.transform.rotation * Vector3.forward));
             // the sphere sits a little under the pieces' feet (the tile blocks hang below their spot): its surface never clips them
             float ground = GlobeRadius - 0.37f; // just under the tile slabs (0.35 deep)
             _globe.transform.localPosition = GlobeCentre;
-            var surface = RogueStars.Client.World.Terrain.PlanetSurfaces.For(_globeBiome);
-            _globe.GetComponent<MeshRenderer>().enabled = surface == null; // the biome's ground strip replaces the plain sphere
+            ShowGround(ground);
+            _globe.GetComponent<MeshRenderer>().enabled = _ground == null; // the biome's ground replaces the plain sphere (space while it is made)
             _globe.transform.localScale = Vector3.one * ground * 2;
             // the camera (GlobeCamera, owner 2026-12-03): over the worm's spot at TopAngle, looking Pitch below the spot's horizon
             // ahead along the path (grid +X+Y, turned by the player's drag), the lens and distance solved so an asset at the lower
@@ -424,7 +465,13 @@ namespace RogueStars.Client.World
             float camR = (camPos - GlobeCentre).magnitude;
             float horizon = Mathf.Sqrt(Mathf.Max(0, camR * camR - ground * ground));
             Cam.farClipPlane = Mathf.Max(300, horizon * 1.15f + 60);
-            if (surface != null) GroundStrip(surface, ground, focusLon * GlobeRadius, horizon + 40);
+            // the sun is fixed in the local frame (the ground's baked light uses the same): across, up, along the equator at the spot
+            var sunStrip = (RogueStars.Client.World.Terrain.PlanetSurfaceSpec.For(_globeBiome) ?? DefaultSunSpec).Sun.normalized;
+            float slon = focusLon, slat = (focus.x - focus.y) * GlobeH / GlobeRadius;
+            var eLon = Mathf.Cos(slon) * EqV - Mathf.Sin(slon) * EqU;
+            var eLat = (-Mathf.Sin(slat) * (Mathf.Cos(slon) * EqU + Mathf.Sin(slon) * EqV) + Mathf.Cos(slat) * Pole).normalized;
+            _sunWorld = (sunStrip.x * eLat + sunStrip.y * sn + sunStrip.z * eLon).normalized;
+            Shader.SetGlobalVector("_RsSunDir", _sunWorld);
             _groundCam.targetTexture = Cam.targetTexture;
             _groundCam.transform.localPosition = camPos;
             _groundCam.transform.localRotation = Cam.transform.localRotation;
@@ -436,6 +483,12 @@ namespace RogueStars.Client.World
             Flybys(camPos);
 
             DropOrphanSlabs();
+            if (_blobs.Count > 0)
+                foreach (var dead in _blobs.Where(kv => kv.Key == null).Select(kv => kv).ToList())
+                {
+                    if (dead.Value != null) Destroy(dead.Value.gameObject);
+                    _blobs.Remove(dead.Key);
+                }
             var root = _content.transform;
             var camFwd = Cam.transform.localRotation * Vector3.forward;
             var camUp = Cam.transform.localRotation * Vector3.up;
@@ -474,7 +527,9 @@ namespace RogueStars.Client.World
                 t.localScale = f.BentScale;
                 _flat[t] = f;
                 // a tile: its 2D block and plates give way to a real slab lying on the ground (and its plate on top)
-                if (tiles.TryGetValue(t.gameObject, out var view) && view.Art != null)
+                bool isTile = tiles.TryGetValue(t.gameObject, out var view);
+                if (_ground != null) ContactShadow(t, pos, n, front, fade, isTile ? view : null);
+                if (isTile && view.Art != null)
                 {
                     if (view.Base != null) view.Base.enabled = false;
                     if (view.BaseMesh != null) view.BaseMesh.enabled = false;
@@ -487,6 +542,57 @@ namespace RogueStars.Client.World
                     slab.transform.localRotation = Quaternion.LookRotation(ey, n) * Quaternion.Euler(0, -view.Turn, 0);
                 }
             }
+        }
+
+        private Vector3 _sunWorld = new Vector3(0.3f, 0.8f, -0.5f);
+        private static readonly RogueStars.Client.World.Terrain.PlanetSurfaceSpec DefaultSunSpec = new RogueStars.Client.World.Terrain.PlanetSurfaceSpec();
+        private readonly Dictionary<Transform, MeshRenderer> _blobs = new Dictionary<Transform, MeshRenderer>();
+        private static Mesh _blobMesh;
+        private static Material _blobMat;
+
+        /// <summary>
+        /// A soft contact shadow on the ground under a standing piece (owner 2026-12-03: pieces floated): as wide as the piece,
+        /// stretched away from the local sun. Tiles get one under their marker when it stands up.
+        /// </summary>
+        private void ContactShadow(Transform t, Vector3 pos, Vector3 n, bool front, float fade, TileView view)
+        {
+            float w = 0;
+            foreach (var sr in t.GetComponentsInChildren<SpriteRenderer>(false))
+            {
+                if (!sr.enabled || sr.sprite == null || sr.color.a < 0.05f) continue;
+                if (view != null && (sr == view.Base || sr == view.Top)) continue;
+                w = Mathf.Max(w, sr.bounds.size.x);
+            }
+            _blobs.TryGetValue(t, out var mr);
+            if (w <= 0.05f || !front) { if (mr != null) mr.gameObject.SetActive(false); return; }
+            if (mr == null)
+            {
+                if (_blobMesh == null)
+                {
+                    _blobMesh = new Mesh { name = "blob" };
+                    _blobMesh.vertices = new[] { new Vector3(-0.5f, 0, -0.5f), new Vector3(0.5f, 0, -0.5f), new Vector3(0.5f, 0, 0.5f), new Vector3(-0.5f, 0, 0.5f) };
+                    _blobMesh.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) };
+                    _blobMesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+                }
+                if (_blobMat == null) _blobMat = new Material(Resources.Load<Shader>("Planet/BlobShadow"));
+                var go = new GameObject("ContactShadow") { layer = GroundLayer };
+                go.transform.SetParent(Root.transform, false);
+                go.AddComponent<MeshFilter>().sharedMesh = _blobMesh;
+                mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = _blobMat;
+                mr.shadowCastingMode = ShadowCastingMode.Off;
+                _blobs[t] = mr;
+            }
+            mr.gameObject.SetActive(true);
+            var away = Vector3.ProjectOnPlane(-_sunWorld, n);
+            if (away.sqrMagnitude < 1e-6f) away = Vector3.ProjectOnPlane(Vector3.forward, n);
+            away.Normalize();
+            mr.transform.localPosition = pos + n * 0.01f + away * w * 0.18f;
+            mr.transform.localRotation = Quaternion.LookRotation(away, n);
+            mr.transform.localScale = new Vector3(w * 0.75f, 1, w * 0.95f);
+            mr.GetPropertyBlock(_mpb);
+            _mpb.SetFloat("_Strength", 0.6f * fade);
+            mr.SetPropertyBlock(_mpb);
         }
 
         // ---- the globe's surroundings: horizon fade, the planet's texture and roll, the night sky, flybys -------------------
@@ -1196,7 +1302,7 @@ namespace RogueStars.Client.World
             _globeBiome = content.RunLevel(run.LevelId)?.Biome;
             var biomeTiles = ArtCatalog.BoardTiles(_globeBiome);
             TrailLayout.Prepare(run.Tiles, run.Shape != BoardShape.Endless);
-            if (Globe) { PlaceBoard(run); StampPath(run); }
+            if (Globe) { PlaceBoard(run); StartGround(run); }
             var centre = run.Tiles[Mathf.Clamp(tokenTile, 0, run.Tiles.Count - 1)];
             int cd = Depth(centre);
             var visible = new List<RunTile>();

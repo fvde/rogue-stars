@@ -5,186 +5,421 @@ using UnityEngine;
 namespace RogueStars.Client.World.Terrain
 {
     /// <summary>
-    /// The planet's ground for the 3D run board (owner 2026-12-03: "a procedural surface mesh generator that communicates the identity of
-    /// the biome and is easy to texture; only the player's path is flat, everything else a believable surface; generated at build
-    /// time"). The camera geometry (<see cref="GlobeCamera"/>) makes the planet big (hundreds of units) and only a cap around the
-    /// camera is ever in view, so the ground is a <b>strip</b> along the equator in surface coordinates — s along the equator, t across
-    /// it, h up, all in world units — repeating every <see cref="PlanetSurfaceSpec.Period"/> along s, cut into chunks. The terrain shader
-    /// wraps it onto the planet of the board's radius and lays as many chunks as the camera can see; the run's
-    /// <see cref="PlanetPathMask"/> flattens it under the tiles only.
+    /// The planet's ground for the 3D run board, made for one map when its board opens (owner 2026-12-03: deterministic from the
+    /// map, generated at run start, cached for the run). Everything is in surface coordinates: s along the equator, t across it,
+    /// h up (world units); the terrain shader bends it onto the planet of the board's radius.
     /// <para>
-    /// Mesh vertex = (t, h, s within the chunk); the normal in the same frame; UV0 = (s, t) / 4 (tiling); the vertex colour carries the
-    /// masks a shader blends textures by: R = molten lava, G = cliff (steep slopes), B = crust (around lava and in craters).
-    /// Pure and deterministic; the editor bakes it at build time (PlanetSurfaceBake), the game only loads it.
+    /// The shape follows the map, in two bands around its tiles (owner): the <b>inner band</b> is how far the camera may roam from
+    /// the path; the <b>outer band</b> (inner + the camera's horizon distance) is where ground and scenery exist at all: from
+    /// anywhere the camera can be, everything up to its horizon is built, nothing more. Chunks of <see cref="PlanetSurfaceSpec.Chunk"/>
+    /// units are built where they touch the outer band, finer the nearer the path (skirts hide the steps between resolutions).
     /// </para>
+    /// <para>
+    /// The ground: stylized basalt (terraced plateaus with sharp risers, small rubble), lava channels carved as trenches, craters,
+    /// and volcanoes set beside the path all along it, so one is always in view. The path lies in a bed: under the tiles the
+    /// ground is level with the slabs half sunk in, and it rises back into the landscape over a few units. Light is baked per
+    /// vertex against a sun fixed in the local frame (the planet is lit alike wherever the worm is): cast shadows, ambient
+    /// occlusion and the glow of nearby lava.
+    /// </para>
+    /// <para>Vertex = (t, h, s); colour = (lava, cliff, crust, sun shadow 0..1 lit); uv0 = (s, t) / 4; uv1 = (ambient occlusion, lava glow).</para>
     /// </summary>
     public static class PlanetSurfaceGen
     {
-        public sealed class Chunk
+        public sealed class ChunkData
         {
-            public Vector3[] Vertices;
-            public Vector3[] Normals;
-            public Vector2[] Uv;
-            public Color[] Colors;
-            public int[] Triangles;
-            public int Columns, Rows;
+            public Vector3[] Vertices; public Vector3[] Normals; public Vector2[] Uv; public Vector2[] Uv2; public Color[] Colors; public int[] Triangles;
+            public float Step;
         }
 
-        /// <summary>The lateral positions (t) of the strip's rows: <see cref="PlanetSurfaceSpec.Step"/> apart near the path, then widening to the edge.</summary>
-        public static float[] RowsT(PlanetSurfaceSpec s)
+        public sealed class Result
         {
-            var half = new List<float>();
-            float t = 0, step = s.Step;
-            while (t < s.MaxT)
-            {
-                half.Add(t);
-                if (t >= s.DenseT) step *= s.RowGrowth;
-                t += step;
-            }
-            half.Add(s.MaxT);
-            var rows = new List<float>();
-            for (int i = half.Count - 1; i > 0; i--) rows.Add(-half[i]);
-            rows.AddRange(half);
-            return rows.ToArray();
+            public List<ChunkData> Chunks = new List<ChunkData>();
+            public Rect Area;
+            public List<Vector3> Volcanoes = new List<Vector3>(); // s, t, height
+            public float InnerBand, OuterBand;
+            /// <summary>The ground's height at a strip point (bilinear over the coarse grid; scenery placement).</summary>
+            public Func<float, float, float> HeightAt;
         }
 
-        public static int ChunkCount(PlanetSurfaceSpec s) => Mathf.RoundToInt(s.Period / s.ChunkLength);
-
-        /// <summary>Chunk <paramref name="index"/> of the strip (s from index × ChunkLength).</summary>
-        public static Chunk Generate(PlanetSurfaceSpec spec, int index)
+        /// <summary>Builds the ground around <paramref name="tiles"/> (tile centres, s / t). Pure: safe on a worker thread.</summary>
+        public static Result Generate(PlanetSurfaceSpec spec, IList<Vector2> tiles, int seed, float innerBand, float horizon)
         {
-            var f = new Field(spec);
-            var rowsT = RowsT(spec);
-            int cols = Mathf.Max(1, Mathf.RoundToInt(spec.ChunkLength / spec.Step)), rows = rowsT.Length - 1;
-            int vc = (cols + 1) * (rows + 1);
-            var c = new Chunk { Vertices = new Vector3[vc], Normals = new Vector3[vc], Uv = new Vector2[vc], Colors = new Color[vc], Triangles = new int[cols * rows * 6], Columns = cols, Rows = rows };
-            float s0 = index * spec.ChunkLength, e = spec.Step * 0.5f;
-            for (int y = 0; y <= rows; y++)
-                for (int x = 0; x <= cols; x++)
+            var res = new Result { InnerBand = innerBand, OuterBand = innerBand + horizon };
+            float outer = res.OuterBand;
+            float s0 = float.MaxValue, s1 = float.MinValue, t0 = float.MaxValue, t1 = float.MinValue;
+            foreach (var p in tiles) { s0 = Mathf.Min(s0, p.x); s1 = Mathf.Max(s1, p.x); t0 = Mathf.Min(t0, p.y); t1 = Mathf.Max(t1, p.y); }
+            if (tiles.Count == 0) s0 = s1 = t0 = t1 = 0;
+            float C = spec.Chunk;
+            int cs0 = Mathf.FloorToInt((s0 - outer) / C), cs1 = Mathf.FloorToInt((s1 + outer) / C);
+            int ct0 = Mathf.FloorToInt((t0 - outer) / C), ct1 = Mathf.FloorToInt((t1 + outer) / C);
+            res.Area = new Rect(cs0 * C, ct0 * C, (cs1 - cs0 + 1) * C, (ct1 - ct0 + 1) * C);
+
+            var dist = new DistanceField(tiles, res.Area, spec.DistCell);
+            var field = new Field(spec, seed, dist, tiles);
+            res.Volcanoes.AddRange(field.Volcanoes);
+            // the coarse grid: shadows, occlusion and glow are baked from it
+            var coarse = new Grid(res.Area, spec.LightCell, field);
+            res.HeightAt = coarse.Height;
+            var sun = spec.Sun.normalized;
+
+            for (int cy = ct0; cy <= ct1; cy++)
+                for (int cx = cs0; cx <= cs1; cx++)
                 {
-                    float sl = spec.ChunkLength * x / cols, s = s0 + sl, t = rowsT[y];
-                    f.Sample(s, t, out float h, out Color mask);
-                    float ds = f.Height(s + e, t) - f.Height(s - e, t), dt = f.Height(s, t + e) - f.Height(s, t - e);
-                    var n = new Vector3(-dt / (2 * e), 1, -ds / (2 * e)).normalized;
-                    mask.g = Mathf.Max(mask.g, Mathf.InverseLerp(0.82f, 0.55f, n.y)); // cliffs: steeper than ~35°
-                    int i = y * (cols + 1) + x;
-                    c.Vertices[i] = new Vector3(t, h, sl);
-                    c.Normals[i] = n;
+                    float ca = cx * C, cb = cy * C;
+                    float dMin = dist.MinIn(ca, cb, ca + C, cb + C);
+                    if (dMin > outer) continue;
+                    float step = dMin < spec.NearBand ? spec.NearStep : dMin < spec.MidBand ? spec.MidStep : spec.FarStep;
+                    res.Chunks.Add(BuildChunk(spec, field, coarse, sun, ca, cb, C, step));
+                }
+            return res;
+        }
+
+        private static ChunkData BuildChunk(PlanetSurfaceSpec spec, Field f, Grid coarse, Vector3 sun, float sa, float ta, float size, float step)
+        {
+            int n = Mathf.Max(1, Mathf.RoundToInt(size / step));
+            step = size / n;
+            int side = n + 1, body = side * side, skirt = 4 * side;
+            var c = new ChunkData { Vertices = new Vector3[body + skirt], Normals = new Vector3[body + skirt], Uv = new Vector2[body + skirt], Uv2 = new Vector2[body + skirt], Colors = new Color[body + skirt], Step = step };
+            var h = new float[(side + 2) * (side + 2)];
+            var masks = new Color[body];
+            // heights with a one-vertex margin (normals across the chunk border match the neighbour's)
+            for (int y = -1; y <= n + 1; y++)
+                for (int x = -1; x <= n + 1; x++)
+                {
+                    float s = sa + x * step, t = ta + y * step;
+                    if (x >= 0 && x <= n && y >= 0 && y <= n) { f.Sample(s, t, out float hh, out var m); h[(y + 1) * (side + 2) + x + 1] = hh; masks[y * side + x] = m; }
+                    else h[(y + 1) * (side + 2) + x + 1] = f.Height(s, t);
+                }
+            float H(int x, int y) => h[(y + 1) * (side + 2) + x + 1];
+            for (int y = 0; y <= n; y++)
+                for (int x = 0; x <= n; x++)
+                {
+                    int i = y * side + x;
+                    float s = sa + x * step, t = ta + y * step, hh = H(x, y);
+                    var nrm = new Vector3(-(H(x, y + 1) - H(x, y - 1)) / (2 * step), 1, -(H(x + 1, y) - H(x - 1, y)) / (2 * step)).normalized;
+                    var m = masks[i];
+                    m.g = Mathf.Max(m.g, Mathf.InverseLerp(0.85f, 0.55f, nrm.y)); // cliffs: steeper than ~30°
+                    m.a = coarse.Shadow(s, t, hh, sun);
+                    c.Vertices[i] = new Vector3(t, hh, s);
+                    c.Normals[i] = nrm;
                     c.Uv[i] = new Vector2(s, t) / 4;
-                    c.Colors[i] = mask;
+                    c.Uv2[i] = new Vector2(coarse.Occlusion(s, t, hh), coarse.Glow(s, t));
+                    c.Colors[i] = m;
                 }
-            int k = 0;
-            for (int y = 0; y < rows; y++)
-                for (int x = 0; x < cols; x++)
+            var tris = new List<int>(n * n * 6 + n * 24);
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
                 {
-                    int a = y * (cols + 1) + x, b = a + 1, cc = a + cols + 1, d = cc + 1;
-                    // front faces up (+h; Unity: Cross(b − a, c − a) faces the viewer): x = t grows with the row, z = s with the column
-                    c.Triangles[k++] = a; c.Triangles[k++] = b; c.Triangles[k++] = cc;
-                    c.Triangles[k++] = b; c.Triangles[k++] = d; c.Triangles[k++] = cc;
+                    int a = y * side + x, b = a + 1, cc = a + side, d = cc + 1;
+                    tris.Add(a); tris.Add(b); tris.Add(cc);
+                    tris.Add(b); tris.Add(d); tris.Add(cc);
                 }
+            // skirts: each border hangs a strip down, hiding cracks against a neighbour of another resolution
+            int k = body;
+            void Skirt(Func<int, int> edge, bool flip)
+            {
+                int start = k;
+                for (int j = 0; j <= n; j++)
+                {
+                    int src = edge(j);
+                    c.Vertices[k] = c.Vertices[src] - new Vector3(0, spec.SkirtDepth, 0);
+                    c.Normals[k] = c.Normals[src]; c.Uv[k] = c.Uv[src]; c.Uv2[k] = c.Uv2[src]; c.Colors[k] = c.Colors[src];
+                    k++;
+                }
+                for (int j = 0; j < n; j++)
+                {
+                    int a = edge(j), b = edge(j + 1), a2 = start + j, b2 = start + j + 1;
+                    if (!flip) { tris.Add(a); tris.Add(a2); tris.Add(b); tris.Add(b); tris.Add(a2); tris.Add(b2); }
+                    else { tris.Add(a); tris.Add(b); tris.Add(a2); tris.Add(b); tris.Add(b2); tris.Add(a2); }
+                }
+            }
+            Skirt(j => j, false);                 // t = ta edge
+            Skirt(j => n * side + j, true);       // t = ta + size
+            Skirt(j => j * side, true);           // s = sa
+            Skirt(j => j * side + n, false);      // s = sa + size
+            c.Triangles = tris.ToArray();
             return c;
         }
 
-        /// <summary>The ground's height at a strip point (world units; tests, the bake's normals).</summary>
-        public static float HeightAt(PlanetSurfaceSpec spec, float s, float t) => new Field(spec).Height(s, t);
-
-        public static Mesh ToMesh(Chunk c, string name)
+        /// <summary>Several chunks as one (fewer draw calls).</summary>
+        public static ChunkData Merge(List<ChunkData> parts)
         {
-            var m = new Mesh { name = name };
-            m.vertices = c.Vertices; m.normals = c.Normals; m.uv = c.Uv; m.colors = c.Colors; m.triangles = c.Triangles;
-            // the shader wraps the strip onto the planet: never cull by the flat bounds
-            m.bounds = new Bounds(Vector3.zero, Vector3.one * 100000);
+            int nv = 0, nt = 0;
+            foreach (var p in parts) { nv += p.Vertices.Length; nt += p.Triangles.Length; }
+            var m = new ChunkData { Vertices = new Vector3[nv], Normals = new Vector3[nv], Uv = new Vector2[nv], Uv2 = new Vector2[nv], Colors = new Color[nv], Triangles = new int[nt], Step = parts[0].Step };
+            int ov = 0, ot = 0;
+            foreach (var p in parts)
+            {
+                Array.Copy(p.Vertices, 0, m.Vertices, ov, p.Vertices.Length); Array.Copy(p.Normals, 0, m.Normals, ov, p.Vertices.Length);
+                Array.Copy(p.Uv, 0, m.Uv, ov, p.Vertices.Length); Array.Copy(p.Uv2, 0, m.Uv2, ov, p.Vertices.Length); Array.Copy(p.Colors, 0, m.Colors, ov, p.Vertices.Length);
+                for (int i = 0; i < p.Triangles.Length; i++) m.Triangles[ot + i] = p.Triangles[i] + ov;
+                ov += p.Vertices.Length; ot += p.Triangles.Length;
+            }
             return m;
         }
 
-        /// <summary>The landscape: hills everywhere, ridges, craters, volcanoes and winding lava rivers; periodic along s.</summary>
+        public static Mesh ToMesh(ChunkData c, string name)
+        {
+            var m = new Mesh { name = name };
+            if (c.Vertices.Length > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            m.vertices = c.Vertices; m.normals = c.Normals; m.uv = c.Uv; m.uv2 = c.Uv2; m.colors = c.Colors; m.triangles = c.Triangles;
+            m.bounds = new Bounds(Vector3.zero, Vector3.one * 100000); // the shader bends it onto the planet: never cull by the flat bounds
+            return m;
+        }
+
+        // ---- the distance to the path -------------------------------------------------------------------------------------
+
+        /// <summary>Distance (world units) from any strip point to the nearest tile centre, on a grid.</summary>
+        public sealed class DistanceField
+        {
+            private readonly float[] _d; private readonly int _w, _h; private readonly Rect _r; private readonly float _cell;
+
+            public DistanceField(IList<Vector2> tiles, Rect area, float cell)
+            {
+                _r = area; _cell = cell;
+                _w = Mathf.CeilToInt(area.width / cell) + 1; _h = Mathf.CeilToInt(area.height / cell) + 1;
+                _d = new float[_w * _h];
+                for (int i = 0; i < _d.Length; i++) _d[i] = float.MaxValue;
+                // exact near the tiles, then a two-pass chamfer sweep for the rest
+                foreach (var p in tiles)
+                {
+                    int cx = Mathf.RoundToInt((p.x - area.x) / cell), cy = Mathf.RoundToInt((p.y - area.y) / cell), r = Mathf.CeilToInt(3 / cell);
+                    for (int y = Mathf.Max(0, cy - r); y <= Mathf.Min(_h - 1, cy + r); y++)
+                        for (int x = Mathf.Max(0, cx - r); x <= Mathf.Min(_w - 1, cx + r); x++)
+                        {
+                            float d = Vector2.Distance(new Vector2(area.x + x * cell, area.y + y * cell), p);
+                            if (d < _d[y * _w + x]) _d[y * _w + x] = d;
+                        }
+                }
+                float o = cell, dg = cell * 1.4142f;
+                for (int y = 0; y < _h; y++)
+                    for (int x = 0; x < _w; x++)
+                    {
+                        float v = _d[y * _w + x];
+                        if (x > 0) v = Mathf.Min(v, _d[y * _w + x - 1] + o);
+                        if (y > 0) v = Mathf.Min(v, _d[(y - 1) * _w + x] + o);
+                        if (x > 0 && y > 0) v = Mathf.Min(v, _d[(y - 1) * _w + x - 1] + dg);
+                        if (x < _w - 1 && y > 0) v = Mathf.Min(v, _d[(y - 1) * _w + x + 1] + dg);
+                        _d[y * _w + x] = v;
+                    }
+                for (int y = _h - 1; y >= 0; y--)
+                    for (int x = _w - 1; x >= 0; x--)
+                    {
+                        float v = _d[y * _w + x];
+                        if (x < _w - 1) v = Mathf.Min(v, _d[y * _w + x + 1] + o);
+                        if (y < _h - 1) v = Mathf.Min(v, _d[(y + 1) * _w + x] + o);
+                        if (x < _w - 1 && y < _h - 1) v = Mathf.Min(v, _d[(y + 1) * _w + x + 1] + dg);
+                        if (x > 0 && y < _h - 1) v = Mathf.Min(v, _d[(y + 1) * _w + x - 1] + dg);
+                        _d[y * _w + x] = v;
+                    }
+            }
+
+            public float At(float s, float t)
+            {
+                float fx = Mathf.Clamp((s - _r.x) / _cell, 0, _w - 1.001f), fy = Mathf.Clamp((t - _r.y) / _cell, 0, _h - 1.001f);
+                int x = (int)fx, y = (int)fy; fx -= x; fy -= y;
+                float a = Mathf.Lerp(_d[y * _w + x], _d[y * _w + x + 1], fx), b = Mathf.Lerp(_d[(y + 1) * _w + x], _d[(y + 1) * _w + x + 1], fx);
+                return Mathf.Lerp(a, b, fy);
+            }
+
+            public float MinIn(float sa, float ta, float sb, float tb)
+            {
+                int x0 = Mathf.Clamp(Mathf.FloorToInt((sa - _r.x) / _cell), 0, _w - 1), x1 = Mathf.Clamp(Mathf.CeilToInt((sb - _r.x) / _cell), 0, _w - 1);
+                int y0 = Mathf.Clamp(Mathf.FloorToInt((ta - _r.y) / _cell), 0, _h - 1), y1 = Mathf.Clamp(Mathf.CeilToInt((tb - _r.y) / _cell), 0, _h - 1);
+                float m = float.MaxValue;
+                for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) m = Mathf.Min(m, _d[y * _w + x]);
+                return m;
+            }
+        }
+
+        // ---- the coarse light grid ----------------------------------------------------------------------------------------
+
+        private sealed class Grid
+        {
+            private readonly float[] _h, _lava; private readonly int _w, _hh; private readonly Rect _r; private readonly float _cell;
+            private float[] _glow;
+
+            public Grid(Rect area, float cell, Field f)
+            {
+                _r = area; _cell = cell;
+                _w = Mathf.CeilToInt(area.width / cell) + 1; _hh = Mathf.CeilToInt(area.height / cell) + 1;
+                _h = new float[_w * _hh]; _lava = new float[_w * _hh];
+                for (int y = 0; y < _hh; y++)
+                    for (int x = 0; x < _w; x++)
+                    {
+                        f.Sample(area.x + x * cell, area.y + y * cell, out float h, out var m);
+                        _h[y * _w + x] = h; _lava[y * _w + x] = m.r;
+                    }
+            }
+
+            private float Bilinear(float[] a, float s, float t)
+            {
+                float fx = Mathf.Clamp((s - _r.x) / _cell, 0, _w - 1.001f), fy = Mathf.Clamp((t - _r.y) / _cell, 0, _hh - 1.001f);
+                int x = (int)fx, y = (int)fy; fx -= x; fy -= y;
+                float p = Mathf.Lerp(a[y * _w + x], a[y * _w + x + 1], fx), q = Mathf.Lerp(a[(y + 1) * _w + x], a[(y + 1) * _w + x + 1], fx);
+                return Mathf.Lerp(p, q, fy);
+            }
+
+            public float Height(float s, float t) => Bilinear(_h, s, t);
+
+            /// <summary>1 lit, 0 in a cast shadow (a soft edge): marched towards the sun over the grid.</summary>
+            public float Shadow(float s, float t, float h, Vector3 sun)
+            {
+                // sun in strip coordinates: x = t, y = h, z = s
+                var dir = new Vector2(sun.z, sun.x); float len = dir.magnitude;
+                if (len < 1e-4f) return 1;
+                dir /= len; float rise = sun.y / len;
+                float lit = 1, d = _cell * 0.75f;
+                for (int i = 0; i < 28 && d < 90; i++)
+                {
+                    float above = Height(s + dir.x * d, t + dir.y * d) - (h + 0.05f + rise * d);
+                    if (above > 0) lit = Mathf.Min(lit, 1 - Mathf.Clamp01(above / (0.25f + d * 0.06f)));
+                    if (lit <= 0) break;
+                    d *= 1.18f; d += _cell * 0.3f;
+                }
+                return lit;
+            }
+
+            /// <summary>Ambient occlusion: how far the ground around (2 and 6 units) rises above this point.</summary>
+            public float Occlusion(float s, float t, float h)
+            {
+                float occ = 0;
+                foreach (float r in new[] { 1.5f, 5f })
+                    for (int k = 0; k < 8; k++)
+                    {
+                        float a = k * Mathf.PI / 4 + r;
+                        float up = Height(s + Mathf.Cos(a) * r, t + Mathf.Sin(a) * r) - h;
+                        occ += Mathf.Clamp01(up / r) / 16;
+                    }
+                return Mathf.Clamp01(1 - occ * 1.8f);
+            }
+
+            /// <summary>The light of lava nearby (0..1).</summary>
+            public float Glow(float s, float t)
+            {
+                if (_glow == null)
+                {
+                    // a box blur, twice, over ~4 units
+                    var a = (float[])_lava.Clone(); var b = new float[a.Length]; int r = Mathf.Max(1, Mathf.RoundToInt(2 / _cell));
+                    for (int pass = 0; pass < 2; pass++)
+                    {
+                        for (int y = 0; y < _hh; y++)
+                            for (int x = 0; x < _w; x++)
+                            {
+                                float sum = 0; int cnt = 0;
+                                for (int dx = -r; dx <= r; dx++) { int xx = x + dx; if (xx < 0 || xx >= _w) continue; sum += a[y * _w + xx]; cnt++; }
+                                b[y * _w + x] = sum / cnt;
+                            }
+                        for (int y = 0; y < _hh; y++)
+                            for (int x = 0; x < _w; x++)
+                            {
+                                float sum = 0; int cnt = 0;
+                                for (int dy = -r; dy <= r; dy++) { int yy = y + dy; if (yy < 0 || yy >= _hh) continue; sum += b[yy * _w + x]; cnt++; }
+                                a[y * _w + x] = sum / cnt;
+                            }
+                    }
+                    _glow = a;
+                }
+                return Mathf.Clamp01(Bilinear(_glow, s, t) * 2.2f);
+            }
+        }
+
+        // ---- the landscape --------------------------------------------------------------------------------------------------
+
         private sealed class Field
         {
-            private readonly PlanetSurfaceSpec _s;
-            private readonly List<Vector4> _volcanoes = new List<Vector4>(), _craters = new List<Vector4>();
-            private readonly float _r;
+            private readonly PlanetSurfaceSpec _s; private readonly DistanceField _dist; private readonly Vector3 _off;
+            public readonly List<Vector3> Volcanoes = new List<Vector3>();
+            private readonly List<Vector4> _volc = new List<Vector4>(), _craters = new List<Vector4>();
 
-            public Field(PlanetSurfaceSpec s)
+            public Field(PlanetSurfaceSpec s, int seed, DistanceField dist, IList<Vector2> tiles)
             {
-                _s = s;
-                _r = s.Period / (2 * Mathf.PI);
-                var rng = new System.Random(s.Seed);
-                for (int i = 0; i < s.Volcanoes; i++)
+                _s = s; _dist = dist;
+                var rng = new System.Random(seed);
+                _off = new Vector3((float)rng.NextDouble() * 1000, (float)rng.NextDouble() * 1000, (float)rng.NextDouble() * 1000);
+                // volcanoes all along the path, alternating sides, beside the camera's band: one always in view
+                if (tiles.Count > 0)
                 {
-                    float side = rng.Next(2) == 0 ? -1 : 1;
-                    _volcanoes.Add(new Vector4(s.Period * (i + 0.2f + 0.6f * (float)rng.NextDouble()) / s.Volcanoes,
-                        side * Mathf.Lerp(s.VolcanoTMin, s.VolcanoTMax, (float)rng.NextDouble()),
-                        Mathf.Lerp(s.VolcanoRadius * 0.7f, s.VolcanoRadius * 1.2f, (float)rng.NextDouble()),
-                        Mathf.Lerp(s.VolcanoHeight * 0.6f, s.VolcanoHeight, (float)rng.NextDouble())));
+                    float s0 = float.MaxValue, s1 = float.MinValue;
+                    foreach (var p in tiles) { s0 = Mathf.Min(s0, p.x); s1 = Mathf.Max(s1, p.x); }
+                    int side = rng.Next(2) == 0 ? -1 : 1;
+                    for (float at = s0 - s.VolcanoEvery * 0.5f; at <= s1 + s.VolcanoEvery; at += s.VolcanoEvery * (0.8f + 0.4f * (float)rng.NextDouble()))
+                    {
+                        // the path's side spread there: the volcano stands VolcanoGap beyond the nearest tile on its side
+                        float edge = 0; bool any = false;
+                        foreach (var p in tiles) if (Mathf.Abs(p.x - at) < 25) { edge = any ? (side > 0 ? Mathf.Max(edge, p.y) : Mathf.Min(edge, p.y)) : p.y; any = true; }
+                        float r = Mathf.Lerp(s.VolcanoRadius * 0.75f, s.VolcanoRadius * 1.2f, (float)rng.NextDouble());
+                        float hgt = Mathf.Lerp(s.VolcanoHeight * 0.7f, s.VolcanoHeight, (float)rng.NextDouble());
+                        float tt = edge + side * (s.VolcanoGap + r * 0.6f + (float)rng.NextDouble() * 10);
+                        _volc.Add(new Vector4(at, tt, r, hgt));
+                        Volcanoes.Add(new Vector3(at, tt, hgt));
+                        side = -side;
+                    }
                 }
                 for (int i = 0; i < s.Craters; i++)
-                    _craters.Add(new Vector4(s.Period * (float)rng.NextDouble(), (float)(rng.NextDouble() * 2 - 1) * s.MaxT * 0.6f,
-                        Mathf.Lerp(2f, 7f, (float)rng.NextDouble()), 0));
+                    _craters.Add(new Vector4((float)rng.NextDouble(), (float)rng.NextDouble(), Mathf.Lerp(1.5f, 5f, (float)rng.NextDouble()), 0));
             }
-
-            /// <summary>A point of the strip in noise space: s wrapped onto a circle so the strip repeats seamlessly.</summary>
-            private Vector3 P(float s, float t)
-            {
-                float a = s / _r;
-                return new Vector3(Mathf.Cos(a) * _r, Mathf.Sin(a) * _r, t);
-            }
-
-            private float Ds(float a, float b) { float d = Mathf.Repeat(a - b + _s.Period / 2, _s.Period) - _s.Period / 2; return d; }
 
             public float Height(float s, float t) { Sample(s, t, out float h, out _); return h; }
 
             public void Sample(float s, float t, out float h, out Color mask)
             {
-                var p = P(s, t);
-                float at = Mathf.Abs(t);
-                float hills = (Fbm(p / 14f + new Vector3(3, 7, 1), 4) - 0.5f) * 2 * _s.HillHeight;
-                float bumps = (Fbm(p / 4f + new Vector3(9, 2, 5), 3) - 0.5f) * 2 * _s.BumpHeight;
-                float ridge = Mathf.Pow(1 - Mathf.Abs(Fbm(p / 45f + Vector3.one * 11, 3) * 2 - 1), 3) * _s.RidgeHeight * Smooth(6, 40, at);
-                h = hills + bumps + ridge;
+                var p = new Vector3(s, t, 0) + _off;
+                float d = _dist.At(s, t);
                 float lava = 0, crust = 0;
-
-                // lava rivers: an iso-line of a slow field, cut into the ground, a crust bank on each side
-                float field = Fbm(p / 60f + new Vector3(21, 4, 8), 3);
-                float dRiver = Mathf.Abs(field - 0.5f);
-                float bank = 1 - Smooth(_s.RiverWidth * 0.5f, _s.RiverWidth * 1.8f, dRiver);
-                h = Mathf.Lerp(h, -_s.RiverDepth, bank);
-                lava = Mathf.Max(lava, 1 - Smooth(_s.RiverWidth * 0.35f, _s.RiverWidth * 0.8f, dRiver));
-                crust = Mathf.Max(crust, bank * 0.8f);
-
+                // stylized basalt: terraced plateaus with sharp risers, calmer right at the path
+                float amp = Mathf.Lerp(_s.NearRelief, 1, Smooth(2.5f, 14, d));
+                float raw = (Fbm(p / _s.PlateauScale, 4) - 0.45f) * 2 * _s.PlateauHeight * amp;
+                float stepH = _s.TerraceStep;
+                float k = Mathf.Floor(raw / stepH), fr = raw / stepH - k;
+                h = (k + Smooth(0.8f, 0.97f, fr)) * stepH;
+                h += (Fbm(p / 2.2f + new Vector3(5, 9, 2), 3) - 0.5f) * _s.Rubble * 2;
+                h += Mathf.Pow(Fbm(p / 0.9f + new Vector3(2, 4, 8), 2), 3) * _s.Rubble * 2.5f; // loose boulders
+                // lava channels: trenches along an iso-line of a slow field, glowing at the bottom
+                float field = Fbm(p / _s.ChannelScale + new Vector3(31, 7, 3), 3);
+                float w = Mathf.Abs(field - 0.5f) * _s.ChannelScale; // ~ world units from the channel's middle
+                float trench = 1 - Smooth(_s.ChannelWidth * 0.5f, _s.ChannelWidth, w);
+                float away = Smooth(2.5f, 6f, d); // never through the path's bed
+                h = Mathf.Lerp(h, Mathf.Min(h, -_s.ChannelDepth), trench * away);
+                lava = Mathf.Max(lava, (1 - Smooth(_s.ChannelWidth * 0.3f, _s.ChannelWidth * 0.55f, w)) * away);
+                crust = Mathf.Max(crust, trench * away * 0.7f);
+                // craters away from the path
                 foreach (var c in _craters)
                 {
-                    float d = new Vector2(Ds(s, c.x), t - c.y).magnitude / c.z;
-                    if (d > 1.6f) continue;
-                    float bowl = d < 1 ? -(1 - d * d) * 0.5f : 0;
-                    float rim = Mathf.Exp(-(d - 1) * (d - 1) * 14) * 0.35f;
-                    h += (bowl + rim) * c.z * 0.5f;
-                    if (d < 1) crust = Mathf.Max(crust, 0.6f * (1 - d * d));
+                    // spread over the area by hashing into 40-unit cells
+                    float cs = Mathf.Floor(s / 40) * 40 + c.x * 40, ct = Mathf.Floor(t / 40) * 40 + c.y * 40;
+                    float dd = new Vector2(s - cs, t - ct).magnitude / c.z;
+                    if (dd > 1.6f || _dist.At(cs, ct) < 8) continue;
+                    h += ((dd < 1 ? -(1 - dd * dd) * 0.6f : 0) + Mathf.Exp(-(dd - 1) * (dd - 1) * 14) * 0.4f) * c.z * 0.45f;
+                    if (dd < 1) crust = Mathf.Max(crust, 0.5f * (1 - dd * dd));
                 }
-                foreach (var v in _volcanoes)
+                foreach (var v in _volc)
                 {
-                    var rel = new Vector2(Ds(s, v.x), t - v.y);
-                    float d = rel.magnitude / v.z;
-                    if (d > 1.3f) continue;
-                    float cone = Mathf.Max(0, 1 - d);
-                    float top = Mathf.Pow(cone, 1.3f) * v.w;
-                    float crater = d < 0.16f ? (0.16f - d) / 0.16f : 0;
-                    h = Mathf.Max(h, top - crater * v.w * 0.25f + h * (1 - cone) * 0.5f);
-                    if (crater > 0) lava = 1;
-                    // a lava stream down the slope facing the path (towards t = 0)
-                    var toward = new Vector2(0, -Mathf.Sign(v.y));
-                    float along = rel.sqrMagnitude > 1e-6f ? Vector2.Dot(rel.normalized, toward) : 0;
-                    float wobble = Mathf.Sin(d * 9 + v.x) * 0.04f;
-                    if (d < 1 && d > 0.1f && along > 0.95f + wobble) lava = Mathf.Max(lava, Mathf.Clamp01((along - 0.95f - wobble) / 0.04f) * (1.1f - d));
-                    crust = Mathf.Max(crust, cone * 0.35f);
+                    var rel = new Vector2(s - v.x, t - v.y);
+                    float vd = rel.magnitude / v.z;
+                    if (vd > 1.4f) continue;
+                    float cone = Mathf.Max(0, 1 - vd);
+                    float shape = Mathf.Pow(cone, 1.15f) * v.w + (Fbm(p / 3f, 2) - 0.5f) * cone * 1.2f; // rough flanks
+                    float crater = vd < 0.17f ? (0.17f - vd) / 0.17f : 0;
+                    h = Mathf.Max(h, shape - crater * v.w * 0.3f);
+                    if (crater > 0.15f) lava = 1;
+                    var toward = new Vector2(0, -Mathf.Sign(v.y)); // the lava stream runs down towards the path's side
+                    float along = rel.sqrMagnitude > 1e-6f ? Vector2.Dot(rel / rel.magnitude, toward) : 0;
+                    float wob = Mathf.Sin(vd * 11 + v.x) * 0.05f;
+                    if (vd < 1.05f && vd > 0.1f) lava = Mathf.Max(lava, Mathf.Clamp01((along - 0.93f - wob) / 0.03f) * Mathf.Clamp01(1.15f - vd));
+                    crust = Mathf.Max(crust, cone * 0.3f);
                 }
-                // crack network: a shallow dip along the cell borders
-                float cell = Cracks(p / 3.5f);
-                h -= (1 - Smooth(0.03f, 0.1f, cell)) * _s.CrackDepth;
-                mask = new Color(Mathf.Clamp01(lava), 0, Mathf.Clamp01(crust), 0);
+                // the path's bed: level with the tiles (slabs half sunk in), rising back into the landscape over a few units,
+                // a little rubble rim right beside the tiles
+                float bed = Smooth(_s.BedFlat, _s.BedFlat + _s.BedRamp, d);
+                float rim = Mathf.Exp(-(d - _s.BedFlat - 0.3f) * (d - _s.BedFlat - 0.3f) * 6) * 0.12f * (0.5f + Fbm(p / 0.7f, 2));
+                h = Mathf.Lerp(_s.BedHeight, h, bed) + rim;
+                lava *= bed; crust *= bed;
+                mask = new Color(Mathf.Clamp01(lava), 0, Mathf.Clamp01(crust), 1);
             }
         }
 
-        /// <summary>The grey tiling detail texture the terrain shader multiplies and draws its cracks from (seamless fractal noise).</summary>
+        /// <summary>The grey tiling detail texture the terrain shader multiplies (seamless fractal noise).</summary>
         public static Texture2D Detail()
         {
             const int S = 256;
@@ -203,7 +438,7 @@ namespace RogueStars.Client.World.Terrain
             return tex;
         }
 
-        // ---- noise (deterministic) -----------------------------------------------------------------------------------------
+        // ---- noise -----------------------------------------------------------------------------------------------------------
 
         private static float Smooth(float a, float b, float x)
         {
@@ -231,53 +466,33 @@ namespace RogueStars.Client.World.Terrain
                      L(L(Hash(x, y, z + 1), Hash(x + 1, y, z + 1), fx), L(Hash(x, y + 1, z + 1), Hash(x + 1, y + 1, z + 1), fx), fy), fz);
         }
 
-        /// <summary>Fractal value noise in [0, 1].</summary>
         public static float Fbm(Vector3 p, int octaves)
         {
             float sum = 0, amp = 0.5f, norm = 0;
             for (int i = 0; i < octaves; i++) { sum += Value(p) * amp; norm += amp; amp *= 0.5f; p *= 2.03f; }
             return sum / norm;
         }
-
-        /// <summary>Distance to the nearest cell border of a 3D Voronoi pattern (0 on a crack).</summary>
-        private static float Cracks(Vector3 p)
-        {
-            int cx = Mathf.FloorToInt(p.x), cy = Mathf.FloorToInt(p.y), cz = Mathf.FloorToInt(p.z);
-            float d1 = 9, d2 = 9;
-            for (int z = -1; z <= 1; z++)
-                for (int y = -1; y <= 1; y++)
-                    for (int x = -1; x <= 1; x++)
-                    {
-                        int gx = cx + x, gy = cy + y, gz = cz + z;
-                        var f = new Vector3(gx + Hash(gx, gy, gz), gy + Hash(gz, gx, gy), gz + Hash(gy, gz, gx));
-                        float d = (f - p).sqrMagnitude;
-                        if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
-                    }
-            return Mathf.Sqrt(d2) - Mathf.Sqrt(d1);
-        }
     }
 
-    /// <summary>A biome's ground strip (<see cref="PlanetSurfaceGen"/>). Lengths and heights in world units (a tile is 1.35 wide).</summary>
+    /// <summary>A biome's ground (<see cref="PlanetSurfaceGen"/>). World units (a tile is 1.35 wide; slabs 0.35 deep, ground 0.37 under their top).</summary>
     [Serializable]
     public sealed class PlanetSurfaceSpec
     {
         public string Biome;
-        public int Seed = 1;
-        /// <summary>The strip repeats every Period along the equator, cut into chunks of ChunkLength.</summary>
-        public float Period = 256, ChunkLength = 16;
-        /// <summary>Vertex spacing; rows stay this close up to DenseT across, then widen by RowGrowth per row up to MaxT.</summary>
-        public float Step = 0.8f, DenseT = 30, RowGrowth = 1.08f, MaxT = 420;
-        public float HillHeight = 1.3f, BumpHeight = 0.35f, RidgeHeight = 6f;
-        public float RiverWidth = 0.006f, RiverDepth = 0.4f, CrackDepth = 0.08f;
-        public int Volcanoes = 7, Craters = 40;
-        public float VolcanoTMin = 22, VolcanoTMax = 140, VolcanoRadius = 16, VolcanoHeight = 12;
+        /// <summary>Chunk size; vertex spacing near the path (within NearBand), further out (MidBand) and beyond.</summary>
+        public float Chunk = 16, NearStep = 0.33f, MidStep = 1f, FarStep = 3.2f, NearBand = 14, MidBand = 45;
+        public float DistCell = 0.5f, LightCell = 1f, SkirtDepth = 1.5f;
+        /// <summary>The path's bed: flat out to BedFlat from a tile centre at BedHeight (above the ground radius: the slabs sit in it), back to the landscape over BedRamp.</summary>
+        public float BedFlat = 0.85f, BedRamp = 3.5f, BedHeight = 0.18f;
+        public float PlateauScale = 24, PlateauHeight = 6f, TerraceStep = 1.3f, NearRelief = 0.6f, Rubble = 0.28f;
+        public float ChannelScale = 60, ChannelWidth = 1.6f, ChannelDepth = 0.9f;
+        public int Craters = 3;
+        public float VolcanoEvery = 38, VolcanoGap = 16, VolcanoRadius = 14, VolcanoHeight = 13;
+        /// <summary>The sun in the local frame, strip coordinates (x across, y up, z along): low, from the left and a little ahead: relief and shadows read from the camera.</summary>
+        public Vector3 Sun = new Vector3(-0.8f, 0.45f, 0.25f);
 
-        public static readonly PlanetSurfaceSpec[] All =
-        {
-            new PlanetSurfaceSpec { Biome = "lava", Seed = 7 },
-        };
+        public static readonly PlanetSurfaceSpec[] All = { new PlanetSurfaceSpec { Biome = "lava" } };
 
-        /// <summary>Resources key of a biome's baked chunk.</summary>
-        public static string Key(string biome, int chunk) => "Art/Planet/surface_" + biome + "_" + chunk;
+        public static PlanetSurfaceSpec For(string biome) => Array.Find(All, s => s.Biome == biome);
     }
 }

@@ -60,3 +60,4 @@ __pycache__/
 
 # planet surfaces: baked at build time (PlanetSurfaceBake)
 client/RogueStars/Assets/Art/Resources/Art/Planet/surface_*
+client/RogueStars/Assets/Art/Resources/Art/Planet.meta

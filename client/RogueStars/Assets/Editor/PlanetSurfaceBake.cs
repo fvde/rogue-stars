@@ -6,8 +6,8 @@ using UnityEngine;
 namespace RogueStars.Client.Editor
 {
     /// <summary>
-    /// Bakes the 3D run board's planet surfaces (<see cref="PlanetSurfaceGen"/>) into Resources assets at build time (BuildAndroid
-    /// runs it before every build; the files are git-ignored). The game only loads them.
+    /// Bakes the 3D run board's shared ground pieces into Resources at build time (BuildAndroid runs it before every build; the
+    /// files are git-ignored): the terrain's detail texture. The ground itself is made per map when a board opens (PlanetSurfaceGen).
     /// </summary>
     public static class PlanetSurfaceBake
     {
@@ -17,19 +17,6 @@ namespace RogueStars.Client.Editor
         public static void BakeAll()
         {
             Directory.CreateDirectory(Dir);
-            foreach (var spec in PlanetSurfaceSpec.All)
-            {
-                int n = PlanetSurfaceGen.ChunkCount(spec);
-                for (int i = 0; i < n; i++)
-                {
-                    var mesh = PlanetSurfaceGen.ToMesh(PlanetSurfaceGen.Generate(spec, i), "surface_" + spec.Biome + "_" + i);
-                    MeshUtility.SetMeshCompression(mesh, ModelImporterMeshCompression.Low);
-                    string path = Dir + "/surface_" + spec.Biome + "_" + i + ".asset";
-                    AssetDatabase.DeleteAsset(path);
-                    AssetDatabase.CreateAsset(mesh, path);
-                }
-                Debug.Log("[PlanetSurfaceBake] " + spec.Biome + ": " + n + " chunks");
-            }
             BakeDetail();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();

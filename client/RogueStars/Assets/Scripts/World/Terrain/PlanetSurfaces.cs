@@ -1,52 +1,83 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace RogueStars.Client.World.Terrain
 {
     /// <summary>
-    /// The baked ground strips (PlanetSurfaceBake writes the chunks to Resources at build time) and their terrain material per biome.
-    /// A biome without one keeps the plain sphere. In the editor a missing bake is generated on the spot (tests, captures).
+    /// The 3D board's ground for the map on screen (<see cref="PlanetSurfaceGen"/>): generated on a worker thread when the board
+    /// opens (owner 2026-12-03: deterministic from the map, made at run start), turned into meshes when ready, kept for the run.
+    /// The shared terrain material and its detail texture (baked at build time; generated in the editor when missing).
     /// </summary>
-    public static class PlanetSurfaces
+    public sealed class PlanetGround
     {
-        public sealed class Surface
+        public readonly string Key;
+        public readonly PlanetSurfaceSpec Spec;
+        private Task<PlanetSurfaceGen.Result> _task;
+        public PlanetSurfaceGen.Result Result { get; private set; }
+        public Mesh[] Meshes { get; private set; }
+        public float Seconds { get; private set; }
+
+        public PlanetGround(string key, PlanetSurfaceSpec spec, List<Vector2> tiles, int seed, float inner, float horizon, bool sync)
         {
-            public PlanetSurfaceSpec Spec;
-            public Mesh[] Chunks;
-            public Material Material;
+            Key = key; Spec = spec;
+            var t0 = System.Diagnostics.Stopwatch.StartNew();
+            System.Func<PlanetSurfaceGen.Result> work = () => { var r = PlanetSurfaceGen.Generate(spec, tiles, seed, inner, horizon); Seconds = (float)t0.Elapsed.TotalSeconds; return r; };
+            if (sync) Result = work(); else _task = Task.Run(work);
         }
 
-        private static readonly Dictionary<string, Surface> Cache = new Dictionary<string, Surface>();
+        /// <summary>True once the meshes exist (call on the main thread; builds them the frame the worker finishes).</summary>
+        public bool Ready()
+        {
+            if (Meshes != null) return true;
+            if (Result == null)
+            {
+                if (_task == null || !_task.IsCompleted) return false;
+                if (_task.IsFaulted) { Debug.LogException(_task.Exception); _task = null; return false; }
+                Result = _task.Result;
+            }
+            // merged into few meshes (draw calls on a phone): chunks in order until a mesh holds ~60k vertices
+            var list = new List<Mesh>();
+            var batch = new List<PlanetSurfaceGen.ChunkData>(); int verts = 0;
+            void Flush() { if (batch.Count == 0) return; list.Add(PlanetSurfaceGen.ToMesh(PlanetSurfaceGen.Merge(batch), "ground_" + list.Count)); batch.Clear(); verts = 0; }
+            foreach (var c in Result.Chunks)
+            {
+                if (verts + c.Vertices.Length > 60000) Flush();
+                batch.Add(c); verts += c.Vertices.Length;
+            }
+            Flush();
+            Meshes = list.ToArray();
+            return true;
+        }
+
+        public void Dispose()
+        {
+            if (Meshes == null) return;
+            foreach (var m in Meshes) if (m != null) { if (Application.isPlaying) Object.Destroy(m); else Object.DestroyImmediate(m); }
+            Meshes = null;
+        }
+    }
+
+    public static class PlanetSurfaces
+    {
+        private static readonly Dictionary<string, Material> Mats = new Dictionary<string, Material>();
         private static Shader _shader;
         private static Texture2D _detail;
 
-        public static Surface For(string biome)
+        /// <summary>The terrain material of a biome with a 3D ground (null: the plain sphere).</summary>
+        public static Material Material(string biome)
         {
-            if (string.IsNullOrEmpty(biome)) return null;
-            if (Cache.TryGetValue(biome, out var hit)) return hit;
-            PlanetSurfaceSpec spec = null;
-            foreach (var s in PlanetSurfaceSpec.All) if (s.Biome == biome) spec = s;
-            if (spec == null) return Cache[biome] = null;
+            if (string.IsNullOrEmpty(biome) || PlanetSurfaceSpec.For(biome) == null) return null;
+            if (Mats.TryGetValue(biome, out var m) && m != null) return m;
             if (_shader == null) _shader = Resources.Load<Shader>("Planet/PlanetTerrain");
-            if (_shader == null) return Cache[biome] = null;
-            int n = PlanetSurfaceGen.ChunkCount(spec);
-            var chunks = new Mesh[n];
-            for (int i = 0; i < n; i++)
-            {
-                chunks[i] = Resources.Load<Mesh>(PlanetSurfaceSpec.Key(biome, i));
-#if UNITY_EDITOR
-                if (chunks[i] == null) chunks[i] = PlanetSurfaceGen.ToMesh(PlanetSurfaceGen.Generate(spec, i), "surface_" + biome + "_" + i);
-#endif
-                if (chunks[i] == null) return Cache[biome] = null;
-                chunks[i].bounds = new Bounds(Vector3.zero, Vector3.one * 100000);
-            }
+            if (_shader == null) return null;
             if (_detail == null) _detail = Resources.Load<Texture2D>("Art/Planet/surface_detail");
 #if UNITY_EDITOR
             if (_detail == null) _detail = PlanetSurfaceGen.Detail();
 #endif
-            var mat = new Material(_shader) { name = "terrain_" + biome };
-            if (_detail != null) mat.mainTexture = _detail;
-            return Cache[biome] = new Surface { Spec = spec, Chunks = chunks, Material = mat };
+            m = new Material(_shader) { name = "terrain_" + biome };
+            if (_detail != null) m.mainTexture = _detail;
+            return Mats[biome] = m;
         }
     }
 }

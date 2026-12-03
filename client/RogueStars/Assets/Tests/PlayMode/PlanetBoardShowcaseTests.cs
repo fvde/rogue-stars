@@ -137,6 +137,7 @@ namespace RogueStars.Client.PlayTests
             Assert.That(_svc.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Normal }).Ok, Is.True);
             var run = _svc.State.Run.Active;
             if (run.Phase == RunPhase.Signature && run.StartSignatures.Count > 0) _app.Session.Run(new RunPickSignature { SignatureId = run.StartSignatures[0] });
+            WorldBoard.GroundSync = true;
             _app.Router.Push(new RunScreen());
             yield return Wait(1.2f);
             var screen = (RunScreen)_app.Router.Current;
@@ -145,7 +146,7 @@ namespace RogueStars.Client.PlayTests
             int chunks = 0;
             foreach (Transform t in screen.World.Root.transform) if (t.name == "GroundChunk" && t.gameObject.activeSelf) chunks++;
             Debug.Log("[Planet] lava level " + level.Number + " radius " + screen.World.GlobeRadius.ToString("0.0") + " ground chunks " + chunks);
-            Assert.That(chunks, Is.GreaterThan(2), "the lava ground strip is laid");
+            Assert.That(chunks, Is.GreaterThan(0), "the lava ground is laid");
             yield return Shot("lava_default");
             var sol = GlobeCamera.Current();
             Debug.Log("[Planet] camera: R/d " + sol.RadiusPerDistance.ToString("0.00") + " pitch " + sol.Pitch.ToString("0.0") + " spot at " + (sol.SpotOnScreen * 100).ToString("0") + "%");
@@ -166,6 +167,7 @@ namespace RogueStars.Client.PlayTests
             yield return Wait(0.3f);
             yield return Shot("lava_close");
             screen.World.GlobeCloser = 1;
+            WorldBoard.GroundSync = false;
             while (_app.Router.Current is RunScreen) { _app.Router.Pop(); yield return null; }
         }
 
