@@ -1,0 +1,121 @@
+{
+ "mounts": [
+  {
+   "id": "mount_aegis_walker",
+   "w": 1438,
+   "h": 981,
+   "seat": [
+    512,
+    129,
+    720,
+    257
+   ],
+   "seatMidX": 616,
+   "rimY": 226.9
+  },
+  {
+   "id": "mount_chrono_skiff",
+   "w": 1434,
+   "h": 1004,
+   "seat": [
+    612,
+    452,
+    816,
+    596
+   ],
+   "seatMidX": 714,
+   "rimY": 571.5
+  },
+  {
+   "id": "mount_frost_frigate",
+   "w": 1237,
+   "h": 1143,
+   "seat": [
+    444,
+    377,
+    760,
+    533
+   ],
+   "seatMidX": 602,
+   "rimY": 533.0
+  },
+  {
+   "id": "mount_hive_carrier",
+   "w": 1186,
+   "h": 1025,
+   "seat": [
+    481,
+    384,
+    661,
+    516
+   ],
+   "seatMidX": 571,
+   "rimY": 486.1
+  },
+  {
+   "id": "mount_magma_barge",
+   "w": 1188,
+   "h": 1235,
+   "seat": [
+    407,
+    541,
+    703,
+    685
+   ],
+   "seatMidX": 555,
+   "rimY": 685.0
+  },
+  {
+   "id": "mount_rift_racer",
+   "w": 1194,
+   "h": 1093,
+   "seat": [
+    424,
+    335,
+    700,
+    519
+   ],
+   "seatMidX": 562,
+   "rimY": 515.1
+  },
+  {
+   "id": "mount_scout_saucer",
+   "w": 1218,
+   "h": 1183,
+   "seat": [
+    392,
+    481,
+    732,
+    645
+   ],
+   "seatMidX": 562,
+   "rimY": 645.0
+  },
+  {
+   "id": "mount_star_lancer",
+   "w": 1661,
+   "h": 866,
+   "seat": [
+    488,
+    239,
+    696,
+    383
+   ],
+   "seatMidX": 592,
+   "rimY": 354.0
+  },
+  {
+   "id": "mount_toxic_hauler",
+   "w": 1239,
+   "h": 1245,
+   "seat": [
+    412,
+    455,
+    648,
+    611
+   ],
+   "seatMidX": 530,
+   "rimY": 582.0
+  }
+ ]
+}

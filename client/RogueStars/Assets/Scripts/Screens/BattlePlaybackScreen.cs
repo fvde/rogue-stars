@@ -635,6 +635,18 @@ namespace RogueStars.Client.Screens
         /// </summary>
         private void SeatOnMount(FighterView worm, string mountId)
         {
+            // the worm seated IN the mount (MountSeat: its measured seat, cut at the rim, following the rig's hips)
+            float below = worm.Rig != null ? MountSeat.Seat(worm.Rig, mountId) : -1;
+            if (below >= 0)
+            {
+                foreach (var name in new[] { "HpHolder", "RageHolder" })
+                {
+                    var part = (RectTransform)worm.Stack.Find(name);
+                    if (part != null) part.anchoredPosition -= new Vector2(0, below);
+                }
+                if (worm.Chips != null) worm.Chips.anchoredPosition -= new Vector2(0, below);
+                return;
+            }
             var art = ArtCatalog.SliceMount(mountId);
             worm.Rig?.Actor?.ShowShadow(false); // seated: the saucer is under it, not the ground
             var img = Ui.Panel(worm.Sprite, Color.white, "Mount");

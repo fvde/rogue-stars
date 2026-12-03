@@ -375,6 +375,8 @@ namespace RogueStars.Client.Screens
             mount.transform.SetAsLastSibling(); // the saucer's rim in front of the worm's tail
             var wormRig = UiWormRig.ShowsRig(run?.Loadout?.HeroId) ? UiWormRig.Attach(worm, run?.Loadout?.HeroId) : null;
             if (wormRig != null) wormRig.Actor?.ShowShadow(false); // seated on the saucer
+            // the worm seated IN its mount (MountSeat: cut at the rim, following the rig): the overlay goes
+            if (wormRig != null && MountSeat.Seat(wormRig, run?.Loadout?.MountId) >= 0) Ui.DestroyGo(mount.gameObject);
             UiBob.On(worm.rectTransform, 6 * s, 1.6f);
             if (wormRig == null) UiCreature.Attach(worm);
             var aliens = run?.Loadout?.Aliens ?? new List<CombatAlien>();
