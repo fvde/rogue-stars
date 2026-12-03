@@ -210,7 +210,7 @@ namespace RogueStars.Client.UiKit
                     b.Action?.Invoke();
                 }, StyleOf(b.Color), buttons.Count == 1 ? 420 : -1);
             }
-            UiTween.PopIn(box);
+            Ui.ShowModal(modal.Root, box);
             return modal;
         }
 

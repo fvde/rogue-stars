@@ -526,7 +526,7 @@ namespace RogueStars.Client.UiKit
             box.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             modal.Body = box;
             build?.Invoke(box, modal);
-            UiTween.PopIn(box);
+            ShowModal(dim.gameObject, box);
             return modal;
         }
 
@@ -551,7 +551,44 @@ namespace RogueStars.Client.UiKit
 
         public static void Clear(Transform t)
         {
-            for (int i = t.childCount - 1; i >= 0; i--) DestroyGo(t.GetChild(i).gameObject);
+            for (int i = t.childCount - 1; i >= 0; i--)
+            {
+                var go = t.GetChild(i).gameObject;
+                if (go.name.StartsWith("Modal:")) Remember(go);
+                DestroyGo(go);
+            }
+        }
+
+        // ---- a modal rebuilt in place ---------------------------------------------------------------
+        // An upgrade inside a modal (a part's level, an alien's star, a building's level) rebuilds it with the new numbers: the
+        // same modal built again in the same frame is that update, not a new modal — no pop-in, its scroll where it was (owner
+        // 2026-12-03: "level up on part reloads the entire modal").
+
+        private static readonly Dictionary<string, (int frame, List<Vector2> scroll)> _cleared = new Dictionary<string, (int, List<Vector2>)>();
+
+        private static void Remember(GameObject modal)
+        {
+            var scroll = new List<Vector2>();
+            foreach (var sr in modal.GetComponentsInChildren<ScrollRect>(true)) scroll.Add(sr.normalizedPosition);
+            _cleared[modal.name] = (Time.frameCount, scroll);
+        }
+
+        /// <summary>
+        /// A modal's box after its build: popped in when it is new; when the same modal was cleared this frame (rebuilt in place)
+        /// it stays put and its scroll lists keep their positions.
+        /// </summary>
+        public static void ShowModal(GameObject root, RectTransform box)
+        {
+            if (root != null && _cleared.TryGetValue(root.name, out var was) && was.frame == Time.frameCount)
+            {
+                _cleared.Remove(root.name);
+                var rects = root.GetComponentsInChildren<ScrollRect>(true);
+                if (rects.Length == 0) return;
+                Canvas.ForceUpdateCanvases();
+                for (int i = 0; i < rects.Length && i < was.scroll.Count; i++) rects[i].normalizedPosition = was.scroll[i];
+                return;
+            }
+            UiTween.PopIn(box);
         }
 
         /// <summary>Remove a component (edit mode included: tests).</summary>

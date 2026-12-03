@@ -337,7 +337,7 @@ namespace RogueStars.Rules.Systems
             {
                 // every +X move is undone by a −X move (same for Y): X + Y = n / 2. Tall on the screen: the right and left
                 // chains take about 72% of each axis, the caps the rest (a lateral cell shows twice as wide as an up cell)
-                const double f = 0.72;
+                double f = attempt < 15 ? 0.72 : attempt < 30 ? 0.62 : 0.55; // rounder when a tall one leaves no room in the middle
                 int X = half / 2 + rng.Range(-1, 2), Y = half - X;
                 if (X < 3 || Y < 3) continue;
                 int Clamp1(int v, int max) => Math.Max(1, Math.Min(max - 1, v));
@@ -352,7 +352,7 @@ namespace RogueStars.Rules.Systems
                 Chain(moves, 2, 1, yb, xb, rng);   // bottom: −Y / +X
                 if (moves.Count != n) continue;
                 var t = FromMoves(moves);
-                if (Valid(t)) return t;
+                if (Valid(t) && MiddleFree(t)) return t;
             }
             // a plain rectangle always works
             int a = Math.Max(3, half / 2), b = Math.Max(3, half - a);
@@ -554,7 +554,8 @@ namespace RogueStars.Rules.Systems
                 double damp = attempt < 12 ? 1 : 0.4;
                 double a2 = rng.NextDouble() * 0.16 * damp, a3 = rng.NextDouble() * 0.14 * damp, a4 = rng.NextDouble() * 0.08 * damp;
                 double p2 = rng.NextDouble() * Math.PI * 2, p3 = rng.NextDouble() * Math.PI * 2, p4 = rng.NextDouble() * Math.PI * 2;
-                double stretch = 2.0 + rng.NextDouble() * 0.7;
+                // tall on the screen; rounder when a tall one leaves no room in the middle for the boss's platform
+                double stretch = attempt < 6 ? 2.0 + rng.NextDouble() * 0.7 : attempt < 12 ? 1.5 + rng.NextDouble() * 0.4 : 1.15 + rng.NextDouble() * 0.25;
                 bool ccw = rng.Chance(0.5);
                 const int dense = 720;
                 var line = new List<P>();
@@ -577,9 +578,24 @@ namespace RogueStars.Rules.Systems
                 fallback = fallback ?? t;
                 bool smooth = true;
                 for (int i = 0; i < n && smooth; i++) if ((t.Main[(i + 1) % n] - t.Main[i]).Len < 0.93) smooth = false;
-                if (smooth && Valid(t) && LoopRoomy(t)) return t;
+                if (smooth && Valid(t) && LoopRoomy(t) && MiddleFree(t)) return t;
             }
             return fallback;
+        }
+
+        /// <summary>
+        /// How far a closed loop's tiles keep from its middle (the boss's platform stands there): every tile, a miniboss slot's
+        /// big reach included, leaves RunBoard.MinLoopPlatformRoom free round the centre.
+        /// </summary>
+        public static double LoopMiddleNeed => RunBoard.MinLoopPlatformRoom + RunBoard.Reach(true) + RunBoard.Padding;
+
+        private static bool MiddleFree(Track t)
+        {
+            var c = new P(0, 0);
+            foreach (var m in t.Main) c = c + m;
+            c = c * (1.0 / t.Main.Count);
+            foreach (var m in t.Main) if ((m - c).Len < LoopMiddleNeed) return false;
+            return true;
         }
 
         /// <summary>Points of a closed loop more than five steps apart (both ways round) keep <see cref="LaneGap"/>.</summary>
@@ -725,9 +741,28 @@ namespace RogueStars.Rules.Systems
         /// </summary>
         public const int MinArm = 13;
 
+        /// <summary>
+        /// On a loop a side path bows outward only (owner 2026-12-03: the loop's middle holds the boss's platform): each of its
+        /// points lies further from the loop's centre than the nearest point of the loop itself.
+        /// </summary>
+        private static bool Outward(Track t, Detour d)
+        {
+            if (!t.Closed) return true;
+            var c = new P(0, 0);
+            foreach (var m in t.Main) c = c + m;
+            c = c * (1.0 / t.Main.Count);
+            foreach (var p in d.Pts)
+            {
+                P near = t.Main[0]; double best = double.MaxValue;
+                foreach (var m in t.Main) { double dd = (m - p).Len; if (dd < best) { best = dd; near = m; } }
+                if ((p - c).Len <= (near - c).Len) return false;
+            }
+            return true;
+        }
+
         private static IEnumerable<Detour> Candidates(Track t, int from, Rng rng)
         {
-            if (t.Strict) { foreach (var d in AllCandidates(t, from, rng)) if (d.Pts.Count >= MinArm) yield return d; yield break; }
+            if (t.Strict) { foreach (var d in AllCandidates(t, from, rng)) if (d.Pts.Count >= MinArm && Outward(t, d)) yield return d; yield break; }
             // natural lanes are made one by one (each a resampled curve): the first that fits ends the search
             foreach (int span in rng.Chance(0.5) ? new[] { 12, 11, 13, 14 } : new[] { 11, 13, 12, 14 })
             {
@@ -736,7 +771,7 @@ namespace RogueStars.Rules.Systems
                     foreach (int side in rng.Chance(0.5) ? new[] { 1, -1 } : new[] { -1, 1 })
                     {
                         var bow = Bow(t, from, from + span, side, h0 + rng.NextDouble() * 0.2);
-                        if (bow != null && bow.Pts.Count >= MinArm) yield return bow;
+                        if (bow != null && bow.Pts.Count >= MinArm && Outward(t, bow)) yield return bow;
                     }
             }
         }

@@ -70,6 +70,21 @@ public class BoardGeometryTests(ITestOutputHelper output)
         Assert.Equal(0, missing);
     }
 
+    /// <summary>Every loop keeps room in its middle for the boss's platform (never shrunk to a tile).</summary>
+    [Fact]
+    public void Loops_KeepRoomForTheBossPlatform()
+    {
+        var c = new ContentDb();
+        int tight = 0;
+        foreach (var (level, seed, b) in Boards(c))
+        {
+            if (RunBoard.LevelShape(c, c.MainLevel(level)!) != BoardShape.Loop) continue;
+            double room = RunBoard.LoopPlatformRoom(b.Tiles);
+            if (room < RunBoard.MinLoopPlatformRoom - 1e-6 && tight++ < 10) output.WriteLine($"level {level} seed {seed}: room {room:0.00}");
+        }
+        Assert.Equal(0, tight);
+    }
+
     [Fact]
     public void SidePaths_HoldAtLeastMinArmTiles()
     {

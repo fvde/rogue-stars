@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections;
 using System.IO;
 using NUnit.Framework;
@@ -300,12 +301,30 @@ namespace RogueStars.Client.PlayTests
             yield return Wait(0.3f);
             _svc.DevSetFlag(Features.DevUnlockAllFlag, true);
             _svc.DevGrantStarterKit();
+            // a strong worm: every run reaches its boss and its dawn on every map (the flow is under test, not the balance)
+            _svc.Engine.RegisterLoadoutContributor((st, cc, now, l) =>
+            {
+                l.WormStats.Add(new RogueStars.Rules.Core.StatMod(RogueStars.Rules.Core.StatId.Hp, 1_000_000));
+                l.WormStats.Add(new RogueStars.Rules.Core.StatMod(RogueStars.Rules.Core.StatId.Atk, 100_000));
+                l.WormStats.Add(new RogueStars.Rules.Core.StatMod(RogueStars.Rules.Core.StatId.Def, 10_000));
+            });
             var c = _svc.Content;
             RunScreen.Planet = true;
-            int loopN = 0;
-            for (int n = 2; n < 40 && loopN == 0; n++) if (RunBoard.LevelShape(c, c.MainLevel(n)) == BoardShape.Loop) loopN = n;
+            // every playable biome, a loop and a fixed path each (owner 2026-12-03: "gameplay should be 100% working on all maps,
+            // regardless of whether the specific art package has already landed"); PLANET_QUICK: the first loop and level 4 only
+            var levels = new System.Collections.Generic.List<int>();
+            var seen = new System.Collections.Generic.HashSet<(string, BoardShape)>();
+            int ready = c.Campaign.Biomes.Count(b => b.Ready);
+            for (int n = 2; n <= 200 && seen.Count < ready * 2; n++)
+            {
+                var l = c.MainLevel(n);
+                if (seen.Add((l.Biome, RunBoard.LevelShape(c, l)))) levels.Add(n);
+            }
+            if (Environment.GetEnvironmentVariable("PLANET_QUICK") != null)
+                levels = new System.Collections.Generic.List<int> { 4, levels.First(n => RunBoard.LevelShape(c, c.MainLevel(n)) == BoardShape.Loop) };
+            Debug.Log("[Planet] full runs on main " + string.Join(", ", levels));
             var failures = new System.Collections.Generic.List<string>();
-            foreach (int n in new[] { 4, loopN })
+            foreach (int n in levels)
             {
                 var level = c.MainLevel(n);
                 for (int k = 1; k <= n; k++) _svc.State.Run.Levels[c.MainLevelId(k)] = new LevelProgress { Cleared = k < n, Clears = k < n ? 1 : 0 };
@@ -330,8 +349,9 @@ namespace RogueStars.Client.PlayTests
                     if (screen.Animating || _app.Session.InFlight > 0) { yield return null; continue; }
                     if (run.Phase == RunPhase.Encounter)
                     {
+                        if (run.EncounterKind == "boss") { yield return Wait(WorldBoard.IntroLength * 0.8f); yield return Shot("boss_" + n + "_" + level.Biome); }
                         // the screen starts a boss / miniboss itself; give it a moment
-                        float until = Time.realtimeSinceStartup + 4f;
+                        float until = Time.realtimeSinceStartup + 4f + WorldBoard.IntroLength; // a boss waits for its dawn
                         while (Time.realtimeSinceStartup < until && _svc.State.Run.Active == run && run.Phase == RunPhase.Encounter && !(_app.Router.Current is BattlePlaybackScreen)) yield return null;
                         if (_svc.State.Run.Active == run && run.Phase == RunPhase.Encounter && !(_app.Router.Current is BattlePlaybackScreen))
                         {
@@ -360,6 +380,7 @@ namespace RogueStars.Client.PlayTests
                 Debug.Log("[Planet] level " + n + " (" + RunBoard.LevelShape(c, level) + "): " + (end ?? "NOT ENDED phase " + last?.Phase + " rolls " + last?.Rolls + " pos " + last?.Position + " boss tile " + last?.BossTile) + " after " + steps + " steps, " + rolls + " rolls, " + waits + " waiting encounters");
                 yield return Shot("end_" + n);
                 if (end == null) failures.Add("level " + n + " did not end");
+                else if (end != "won") failures.Add("level " + n + " (" + level.Biome + "): the strong worm " + end);
                 if (waits > 0) failures.Add("level " + n + ": " + waits + " encounters waited");
                 while (_app.Router.Current is RunScreen || _app.Router.Current is BattlePlaybackScreen) { _app.Router.Pop(); yield return null; }
                 Ui.Clear(_app.ModalLayer);

@@ -205,7 +205,7 @@ namespace RogueStars.Client.UiKit
             KitLabel.Fit(mt, 20);
             Hit(Region("Cancel", 54, 212, 242, 266), "Cancel", null, modal.Close, k);
             Hit(Region("Confirm", 260, 212, 448, 266), confirm, confirmIcon, () => { modal.Close(); onConfirm?.Invoke(); }, k);
-            UiTween.PopIn(box);
+            Ui.ShowModal(modal.Root, box.rectTransform);
             return modal;
         }
 

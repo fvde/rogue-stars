@@ -869,10 +869,10 @@ namespace RogueStars.Rules.Content
         /// Mythics, level 2 without shops, and worm levels unlock with level 3 (GDD §16 level unlocks), so the first levels are
         /// eased the most; levels 1–3 should almost never be lost with the free parts equipped (EarlyLevelBalanceTests).
         /// Only levels 1–3 are eased (owner 2026-12-03: the early game was trivial): a player who equips nothing and spends
-        /// nothing first loses on run 2–3 (60 seeds: 28 on run 2, 25 on run 3, 7 on run 4, none on run 1).
+        /// nothing first loses on run 2–3 (60 seeds: 28 on run 2, 27 on run 3, 5 later, none on run 1).
         /// </summary>
-        public List<double> EarlyLevelEnemyHpPct = new List<double> { -70, -30, -15 };
-        public List<double> EarlyLevelEnemyAtkPct = new List<double> { -50, -20, -10 };
+        public List<double> EarlyLevelEnemyHpPct = new List<double> { -70, -30, -20 };
+        public List<double> EarlyLevelEnemyAtkPct = new List<double> { -50, -20, -12 };
 
         public double EarlyHpPct(int level) => level >= 1 && level <= EarlyLevelEnemyHpPct.Count ? EarlyLevelEnemyHpPct[level - 1] : 0;
         public double EarlyAtkPct(int level) => level >= 1 && level <= EarlyLevelEnemyAtkPct.Count ? EarlyLevelEnemyAtkPct[level - 1] : 0;

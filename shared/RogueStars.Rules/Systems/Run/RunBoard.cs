@@ -136,9 +136,11 @@ namespace RogueStars.Rules.Systems
             {
                 if (run?.Quest != null) { run.Quest.Placed = questPlaced; run.Quest.Tile = questTile; }
                 var b = GenerateShapedOnce(content, level, rng, run, shape, attempt / 2); // later tries: fewer splits, more trunk
-                int Score(Board x) => Got(x) * 2 + (x.ArenaClear ? 1 : 0);
+                // a loop's middle holds the boss's platform (owner 2026-12-03: a narrow loop shrank it to one tile)
+                bool Roomy(Board x) => !loop || LoopPlatformRoom(x.Tiles) >= MinLoopPlatformRoom;
+                int Score(Board x) => Got(x) * 4 + (Roomy(x) ? 2 : 0) + (x.ArenaClear ? 1 : 0);
                 if (best == null || Score(b) > Score(best)) { best = b; bestQuest = run?.Quest?.Placed ?? false; bestTile = run?.Quest?.Tile ?? -1; }
-                if (Got(best) >= want && best.ArenaClear) break;
+                if (Got(best) >= want && best.ArenaClear && Roomy(best)) break;
             }
             if (run?.Quest != null) { run.Quest.Placed = bestQuest; run.Quest.Tile = bestTile; }
             return best;
@@ -343,6 +345,23 @@ namespace RogueStars.Rules.Systems
         /// </summary>
         public const double TileSide = 0.88, BigTileScale = 2.1, Padding = 0.05;
         public static double Reach(bool big) => TileSide * (big ? BigTileScale : 1) / 2 * Math.Sqrt(2);
+        /// <summary>
+        /// The room in a loop's middle for the boss's platform: the largest circle round the loop's centre that keeps
+        /// <see cref="Padding"/> from every tile's reach. The platform is the square inside it (side = room × √2).
+        /// </summary>
+        public static double LoopPlatformRoom(List<RunTile> tiles)
+        {
+            if (tiles.Count == 0) return 0;
+            Centre(tiles, out double cx, out double cy);
+            double room = double.MaxValue;
+            foreach (var t in tiles)
+                room = Math.Min(room, Math.Sqrt((t.PosX - cx) * (t.PosX - cx) + (t.PosY - cy) * (t.PosY - cy)) - Reach(IsBigTile(t)) - Padding);
+            return room;
+        }
+
+        /// <summary>The least room a loop keeps for its boss's platform (a platform about 2.3 steps wide, more than a big tile).</summary>
+        public const double MinLoopPlatformRoom = 1.6;
+
         /// <summary>Centre distance a big platform needs from a plain tile (≈ 1.98) and from another platform (≈ 2.66).</summary>
         public static double BigClearance(bool otherBig) => Reach(true) + Reach(otherBig) + Padding;
 
@@ -520,7 +539,8 @@ namespace RogueStars.Rules.Systems
         {
             x = y = 0;
             int n = 0;
-            foreach (var t in tiles) { if (t.Segment < 0) continue; x += t.PosX; y += t.PosY; n++; }
+            // the loop itself (lane 0): side paths bow outward and would pull the middle toward them
+            foreach (var t in tiles) { if (t.Segment < 0 || t.Y != 0) continue; x += t.PosX; y += t.PosY; n++; }
             if (n > 0) { x /= n; y /= n; }
         }
 

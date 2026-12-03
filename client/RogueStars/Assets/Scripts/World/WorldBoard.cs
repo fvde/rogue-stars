@@ -315,9 +315,7 @@ namespace RogueStars.Client.World
         private static float BossPlatformSide(ActiveRun run, Vector2 centre)
         {
             // exact (owner 2026-12-03): the platform's corners (half side × √2) stay RunBoard.Padding clear of every tile's reach
-            float room = float.MaxValue;
-            foreach (var t in run.Tiles)
-                room = Mathf.Min(room, Vector2.Distance(new Vector2((float)t.PosX, (float)t.PosY), centre) - (float)(RunBoard.Reach(RunBoard.IsBigTile(t)) + RunBoard.Padding));
+            float room = (float)RunBoard.LoopPlatformRoom(run.Tiles);
             float side = Mathf.Max(0.8f, room) * 1.41421356f; // the largest square fitting a circle of that radius
             return Mathf.Min(side, 4.2f) * GlobeCell;
         }
@@ -536,6 +534,7 @@ namespace RogueStars.Client.World
             float focusLon = GlobeLon(focus);
             GroundFrame(focus, out var spot, out var sn, out var sx, out var sy);
             var ahead = Quaternion.AngleAxis(GlobeYaw, sn) * (sx + sy).normalized;
+            _aheadGrid = new Vector2(Vector3.Dot(ahead, sx), Vector3.Dot(ahead, sy)).normalized; // the camera's look along the grid
             float elev = (90 - GlobeCamera.TopAngle) * Mathf.Deg2Rad, pitch = _globeSolution.Pitch * Mathf.Deg2Rad;
             float dist = _globeCamDistance * Mathf.Min(GlobeCloser, Mathf.Lerp(1, IntroZoom, introW));
             var camPos = spot + (Mathf.Sin(elev) * sn - Mathf.Cos(elev) * ahead) * dist;
@@ -604,6 +603,8 @@ namespace RogueStars.Client.World
                 }
                 // the piece's spot on the path grid (the flat board's iso projection undone), then on the planet
                 var g = GridOf(f.Pos);
+                if (t == Token) g += WormOnPlatform(g);
+                else if (t == Boss && !_loopCentre.HasValue) g += _aheadGrid * BossBackOnArena; // the worm steps in before it
                 GroundFrame(g, out var pos, out var n, out var ex, out var ey);
                 // the visible cap: seen when (camera - centre) · normal > radius; pieces fade out over the last band before it.
                 // More than half a lap away (an endless board's far end): hidden, it would land on tiles near the worm
@@ -627,7 +628,7 @@ namespace RogueStars.Client.World
                 // a tile: its 2D block and plates give way to a real slab lying on the ground (and its plate on top)
                 bool isTile = tiles.TryGetValue(t.gameObject, out var view);
                 if (t == Boss) Grounded(t); // on its platform / arena on every biome, with or without a 3D ground
-                if (_ground != null) ShadowProxy(t, pos, n, front, isTile ? view : null, camFwd);
+                ShadowProxy(t, pos, n, front, isTile ? view : null, camFwd); // lights, chips, shadows on every map, art package or not
                 if (isTile && view.Art != null)
                 {
                     if (view.Base != null) view.Base.enabled = false;
@@ -646,6 +647,32 @@ namespace RogueStars.Client.World
         }
 
         private Vector3 _sunWorld = new Vector3(0.3f, 0.8f, -0.5f);
+        private Vector2 _aheadGrid = new Vector2(0.7071f, 0.7071f);
+
+        /// <summary>How far the worm stands below (toward the camera) a boss / miniboss on their platform (grid units).</summary>
+        public const float WormBelowBoss = 0.7f, WormBelowMiniboss = 0.4f;
+        /// <summary>A fixed path's boss stands this far back on its arena (away from the camera): with the worm in front, a clear gap.</summary>
+        public const float BossBackOnArena = 0.35f;
+
+        /// <summary>
+        /// The worm on a big platform (owner 2026-12-03): never on the boss's own spot — it stands a little below it, toward the
+        /// camera (a miniboss less so), easing in as the worm arrives on the platform.
+        /// </summary>
+        private Vector2 WormOnPlatform(Vector2 g)
+        {
+            var run = _lastRun;
+            if (run == null) return Vector2.zero;
+            foreach (var t in run.Tiles)
+            {
+                if (!RunBoard.IsBigTile(t)) continue;
+                var c = new Vector2((float)t.PosX, (float)t.PosY);
+                float d = (g - c).magnitude;
+                if (d > 0.6f) continue;
+                float k = 1 - d / 0.6f;
+                return -_aheadGrid * (t.TileId == "boss_gate" ? WormBelowBoss : WormBelowMiniboss) * k * k * (3 - 2 * k);
+            }
+            return Vector2.zero;
+        }
         private static readonly RogueStars.Client.World.Terrain.PlanetSurfaceSpec DefaultSunSpec = new RogueStars.Client.World.Terrain.PlanetSurfaceSpec();
 
         private readonly Dictionary<Transform, SpriteRenderer> _cards = new Dictionary<Transform, SpriteRenderer>();
@@ -728,7 +755,7 @@ namespace RogueStars.Client.World
             // the board's sprites take the scene's light; the worm, the bosses and the minibosses carry their own (owner 2026-12-03)
             bool carriesLight = t == Token || t == Boss || bigTile;
             LightPiece(t, carriesLight);
-            if (carriesLight) PieceLamp(t, pos, n, front, t == Token ? WormLight : BossLight, t == Token ? 1.3f : 2.2f);
+            if (carriesLight) PieceLamp(t, pos, n, front, t == Token ? WormLight : BiomeLight.Boss(_globeBiome), t == Token ? 1.3f : 2.2f);
             if (view != null && !bigTile) { MarkerChip(view, n, front, camFwd); return; }
             if (view != null && view.Marker != null) { view.Marker.enabled = true; if (view.MarkerShadow != null) view.MarkerShadow.enabled = false; } // a (mini)boss stands on its platform
             // the painted 2D contact shadows give way to the real ones
@@ -947,7 +974,7 @@ namespace RogueStars.Client.World
             if (_introStart >= 0)
             {
                 float t = Time.time - _introStart;
-                var dawn = (RogueStars.Client.World.Terrain.PlanetSurfaceSpec.For(_globeBiome)?.Scenery?.Dawn) ?? new Color(1f, 0.22f, 0.1f);
+                var dawn = (RogueStars.Client.World.Terrain.PlanetSurfaceSpec.For(_globeBiome)?.Scenery?.Dawn) ?? BiomeLight.Dawn(_globeBiome);
                 if (t < IntroSet)
                 {
                     // the day's sun sinks to the horizon where it is
@@ -1097,7 +1124,9 @@ namespace RogueStars.Client.World
                 if (u <= 0) return;
                 bool hasF = _flat.TryGetValue(Token, out var tf);
                 var from = GridOf(hasF ? (Vector2)tf.Pos : (Vector2)Token.localPosition);
-                var land = c + (from - c).normalized * 1.4f; // in front of the boss
+                // below the boss on its platform, toward the camera (owner 2026-12-03), well inside the platform's edge
+                float half = BossPlatformSide(_lastRun, c) / GlobeCell / 2;
+                var land = c - _aheadGrid * Mathf.Min(1.3f, half * 0.6f);
                 var g = Vector2.Lerp(from, land, u * u * (3 - 2 * u));
                 GroundFrame(g, out var p, out var gn, out _, out _);
                 var bent = p + gn * (0.02f + 2.6f * Mathf.Sin(u * Mathf.PI)); // an arc
