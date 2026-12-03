@@ -196,7 +196,7 @@ namespace RogueStars.Client.Screens
                 ChestOnBar(track_, ChestRatio(c.Points, top), c.Points, st, KitMeta.LadderTier(ci, chests.Count), () =>
                 {
                     if (st == ChestState.Ready) OpenChest(track, c);
-                    else Modal(track + " chest · " + c.Points + " points", b => Ui.Label(b, ChestText(c), Theme.FontNormal), new[] { new ModalButton("Close", null) });
+                    else Modal(track + " chest · " + c.Points + " points", b => ChestContents(b, c), new[] { new ModalButton("Close", null) });
                 });
             }
             // the track's reset countdown (the daily points at the day reset, the weekly points at the week reset)
@@ -208,6 +208,27 @@ namespace RogueStars.Client.Screens
                     : RogueStars.Rules.Core.GameClock.WeekStartMs(Content, RogueStars.Rules.Core.GameClock.WeekIndex(Content, Now) + 1);
                 return "Refresh in " + Fmt.Duration(System.Math.Max(0, next - Now));
             });
+        }
+
+        /// <summary>
+        /// What a chest holds as the shared reward tiles (owner playtest 2026-12-03): its rewards; the random pull currencies as one
+        /// tile per currency they can be (a dim line says how many, at random); "of every type" as that many of each.
+        /// </summary>
+        public void ChestContents(RectTransform b, PointChestDef c)
+        {
+            var list = new List<Reward>(c.Rewards);
+            var types = QuestSystem.UnlockedTokenTypes(State, Content);
+            if (c.TokensEachType > 0) foreach (var cur in types) list.Add(new Reward { Kind = RewardKinds.Currency, Id = cur, Amount = c.TokensEachType });
+            var row = RewardTiles.Row(b, list, Content, State, Now, 150, "ChestRewards");
+            row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+            if (c.RandomTokens > 0)
+            {
+                Ui.Label(b, "+" + c.RandomTokens + " at random, one of:", Theme.FontSmall, Theme.TextDim, TextAnchor.MiddleCenter, "RandomLabel");
+                var rnd = new List<Reward>();
+                foreach (var cur in types) rnd.Add(new Reward { Kind = RewardKinds.Currency, Id = cur, Amount = 1 });
+                var rr = RewardTiles.Row(b, rnd, Content, State, Now, 120, "RandomTokens");
+                rr.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+            }
         }
 
         /// <summary>What a chest holds, as text (the random pull currencies are named by their rule).</summary>

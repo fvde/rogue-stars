@@ -301,6 +301,7 @@ namespace RogueStars.Client.Tests
             ctx.InRun = false; // stays open after the win (a won run battle returns to the board by itself, playtest 0.1.308)
             var screen = new BattlePlaybackScreen(battle, ctx);
             _f.App.Router.Push(screen);
+            screen.ShowSkillTab(0); // the drafted skills' tab (a battle outside a run opens on Permanent)
             var started = new List<string>();
             screen.FireQueue.Started += (k, l) => started.Add(k + "=" + l);
             screen.Frame(screen.StepSeconds); // entry 0: Heat ×2 starts on its tile

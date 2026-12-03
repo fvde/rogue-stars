@@ -424,9 +424,9 @@ namespace RogueStars.Client.Screens
         private static bool IsRewardLine(OutcomeLine l) =>
             (l.Kind == OutcomeKind.AccountLoot && l.Reward != null) || ((l.Kind == OutcomeKind.Coins || l.Kind == OutcomeKind.CoinBonus) && l.Amount > 0);
 
-        /// <summary>Result lines the sheet leaves out (owner 2026-12-02): the fight's result, XP, the level-up (its draft follows), Danger.</summary>
+        /// <summary>Result lines the sheet leaves out (owner 2026-12-02/03): HP gained or lost, the fight's result, XP, the level-up (its draft follows), Danger.</summary>
         private static bool HiddenLine(OutcomeLine l) =>
-            l.Kind == OutcomeKind.Battle || l.Kind == OutcomeKind.Xp || l.Kind == OutcomeKind.LevelUp || l.Kind == OutcomeKind.Danger || l.Kind == OutcomeKind.EnemiesStronger;
+            l.Kind == OutcomeKind.Hp || l.Kind == OutcomeKind.Battle || l.Kind == OutcomeKind.Xp || l.Kind == OutcomeKind.LevelUp || l.Kind == OutcomeKind.Danger || l.Kind == OutcomeKind.EnemiesStronger;
 
         private UiModal OutcomeSheet(RunOutcome o)
         {
@@ -524,7 +524,7 @@ namespace RogueStars.Client.Screens
                 foreach (var l in rewardLines)
                 {
                     if (l.Kind == OutcomeKind.AccountLoot) RewardTiles.Tile(tiles, l.Reward, Content, 180 * s);
-                    else KitV2.RewardSlot(tiles, HudArt.Icon("coin"), Fmt.Num(l.Amount), 180 * s, 0, "open", "Reward:coins");
+                    else ItemTip.TappableText(KitV2.RewardSlot(tiles, HudArt.Icon("coin"), Fmt.Num(l.Amount), 180 * s, 0, "open", "Reward:coins"), "Coins", ItemTip.RunCoinsText);
                 }
             }
             foreach (var l in effectLines)

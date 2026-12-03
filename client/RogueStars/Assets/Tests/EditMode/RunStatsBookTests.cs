@@ -108,7 +108,7 @@ namespace RogueStars.Client.Tests
             FindNamed(_f.App.Router.Current.Root, "SkillsButton").GetComponent<Button>().onClick.Invoke();
             var book = FindNamed(_f.App.ModalLayer, "Modal:Skills");
             Assert.That(book, Is.Not.Null);
-            Assert.That(FindNamed(book, "Skill:" + run.Skills[run.Skills.Count - 1]), Is.Not.Null, "opens on the Skills tab");
+            Assert.That(FindNamed(book, "Skill:" + run.Skills[run.Skills.Count - 1]), Is.Not.Null, "opens on the Draft tab");
             Assert.That(FindNamed(book, "StatGroup:Core"), Is.Null);
 
             FindNamed(book, "Tab:Stats").GetComponent<Button>().onClick.Invoke();
@@ -125,7 +125,7 @@ namespace RogueStars.Client.Tests
             }
             Assert.That(FindNamed(book, "Stat:LifeSteal"), Is.Not.Null);
 
-            FindNamed(book, "Tab:Skills").GetComponent<Button>().onClick.Invoke();
+            FindNamed(book, "Tab:Draft").GetComponent<Button>().onClick.Invoke();
             Assert.That(FindNamed(book, "Skill:" + run.Skills[run.Skills.Count - 1]), Is.Not.Null, "back to the skills");
             Assert.That(FindNamed(book, "StatGroup:Core"), Is.Null);
         }

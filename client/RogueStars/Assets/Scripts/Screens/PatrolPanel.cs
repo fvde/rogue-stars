@@ -20,21 +20,30 @@ namespace RogueStars.Client.Screens
         {
             var s = app.Session;
             var info = PatrolSystem.Info(s.State, s.Content, s.NowMs);
+            UiModal dialog = null;
+            // the window stays open (owner playtest 2026-12-03): it is rebuilt with the new numbers, the reward sheet on top
+            void Refresh(string title, CommandResult r)
+            {
+                dialog?.Close();
+                Show(app);
+                if (r != null && r.Ok) RewardSheet.Show(app, title, r);
+            }
             var buttons = new List<ModalButton>
             {
                 new ModalButton("Quick Patrol " + info.QuickStamina + " ⚡ (" + info.QuickLeft + " left)", () =>
                 {
                     if (info.QuickLeft <= 0) { app.Feedback.Tip("No quick patrols left today. Back tomorrow."); return; }
                     if (!s.State.Wallet.CanAfford(Currencies.Stamina, info.QuickStamina)) { app.Feedback.Tip("Not enough stamina."); return; }
-                    s.Run(new QuickPatrol(), r => { if (r.Ok) RewardSheet.Show(app, "Quick patrol", r); }); // what it brought, in the reward sheet
-                }),
+                    s.Run(new QuickPatrol(), r => Refresh("Quick patrol", r)); // what it brought, in the reward sheet
+                }, null, true),
                 new ModalButton(info.Pending.Count > 0 ? "Collect" : "Nothing yet", () =>
                 {
                     if (info.Pending.Count == 0) { app.Feedback.Tip("Your worm just set out. Rewards pile up by the minute."); return; }
-                    s.Run(new ClaimPatrol(), r => RewardSheet.Show(app, "Patrol haul", r));
-                }, Theme.Accent),
+                    s.Run(new ClaimPatrol(), r => Refresh("Patrol haul", r));
+                }, Theme.Accent, true),
             };
-            return KitV2.Dialog(app.ModalLayer, "Portal Patrol", b => Body(b, s, info), buttons, onClose: () => { }, name: "Patrol");
+            dialog = KitV2.Dialog(app.ModalLayer, "Portal Patrol", b => Body(b, s, info), buttons, onClose: () => { }, name: "Patrol");
+            return dialog;
         }
 
         private static void Body(RectTransform b, GameSession s, PatrolInfo info)

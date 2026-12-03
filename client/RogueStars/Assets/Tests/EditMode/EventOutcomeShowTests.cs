@@ -125,7 +125,7 @@ namespace RogueStars.Client.Tests
 
         /// <summary>Owner playtest 2026-12-02: died, revived, died again → stuck on the battle screen. The second defeat opens the give-up sheet.</summary>
         [Test]
-        public void SecondDefeat_AfterTheRevive_OpensTheGiveUpSheet()
+        public void SecondDefeat_AfterTheRevive_EndsTheRun()
         {
             var screen = EventOnScreen("training_dummy", run => run.WormHp = 1);
             Choose(screen, "training_dummy", "Spar with an elite");
@@ -135,13 +135,9 @@ namespace RogueStars.Client.Tests
             Assert.That(_f.Service.ExecuteNow(new RunRevive { Method = ReviveMethod.Diamonds }).Ok, Is.True);
             while (_f.App.Router.Current is BattlePlaybackScreen bp) { bp.PlayAll(); _f.App.Router.Pop(); }
             screen.Rebuild();
-            Assert.That(S.Run.Active.Phase, Is.EqualTo(RunPhase.Defeated));
-            Assert.That(S.Run.Active.ReviveUsed, Is.True);
-            var sheet = FindNamed(_f.App.ModalLayer, "Modal:Defeated!");
-            Assert.That(sheet, Is.Not.Null, "the give-up sheet");
-            Assert.That(sheet.gameObject.activeInHierarchy, Is.True);
-            Assert.That(FindNamed(sheet, "Button:Give up"), Is.Not.Null);
-            Assert.That(Texts(sheet), Does.Contain("Your revive for this run is used."));
+            // owner playtest 2026-12-03: no revive left = straight to the run's end, no give-up sheet in between
+            Assert.That(S.Run.Active == null || S.Run.Active.Phase == RunPhase.Failed, Is.True, "the run is over");
+            Assert.That(FindNamed(_f.App.ModalLayer, "Modal:Defeated!"), Is.Null, "no give-up sheet");
         }
 
         [Test]

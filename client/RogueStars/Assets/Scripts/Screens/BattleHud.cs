@@ -99,6 +99,7 @@ namespace RogueStars.Client.Screens
                 h.Coins = KitV2.Text(chip, "0", tx, 12, 176 - tx - 12, 56, 42.7f, Color.white, TextAnchor.MiddleCenter, "Coins");
                 KitFit.On(h.Coins, 20);
                 KitV2.BarIcon(chip, KitArt.Get("icon_run_coin") ?? HudArt.Icon("coin"), "CoinIcon", RowH);
+                ItemTip.TappableText(chip, "Coins", ItemTip.RunCoinsText);
             }
             h.Round = KitV2.Text(root, BattlePlaybackScreen.RoundLabel(1), 230, Row2 + 11, 620, 59, 50.7f, Color.white, TextAnchor.MiddleCenter, "Round");
             var skip = KitV2.HudPill(root, 925, Row2, 134, RowH, "SkipButton", 0.8f).rectTransform;

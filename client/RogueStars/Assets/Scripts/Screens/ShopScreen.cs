@@ -505,6 +505,21 @@ namespace RogueStars.Client.Screens
                 if (!bySection.TryGetValue(it.Section, out var l)) bySection[it.Section] = l = new List<ShopItemDef>();
                 l.Add(it);
             }
+            // what the player holds of every currency these items cost (owner playtest 2026-12-03), as the shared reward tiles
+            var need = new List<string>();
+            foreach (var kv in bySection)
+                foreach (var it in kv.Value)
+                    foreach (var c in ShopSystem.Price(State, Content, it, Now))
+                        if (!need.Contains(c.Currency)) need.Add(c.Currency);
+            if (need.Count > 0)
+            {
+                Ui.Label(body, "You have", Theme.FontSmall, Theme.TextDim, TextAnchor.MiddleCenter, "HaveLabel");
+                var have = Ui.Row(body, 130, 12, null, 0, "Have");
+                var hl = have.GetComponent<HorizontalLayoutGroup>();
+                hl.childAlignment = TextAnchor.MiddleCenter; hl.childForceExpandWidth = false; hl.childForceExpandHeight = false;
+                foreach (var cur in need)
+                    RewardTiles.Tile(have, new Reward { Kind = RewardKinds.Currency, Id = cur, Amount = State.Wallet.Get(cur) }, Content, 120).name = "Have:" + cur;
+            }
             foreach (var kv in bySection)
             {
                 Kit.Ribbon(body, ItemSectionTitle(kv.Key));

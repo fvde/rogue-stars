@@ -130,12 +130,12 @@ namespace RogueStars.Client.Screens
         /// </summary>
         public static BattleHudContext ArenaSkills(RogueStars.Rules.Systems.BattleResult battle)
         {
-            var ctx = new BattleHudContext();
+            var ctx = new BattleHudContext { Permanent = new List<string>() };
             foreach (var f in battle.Fighters)
                 if (f.Side == RogueStars.Rules.Systems.BattleSide.Player && f.Skills != null)
-                    foreach (var id in f.Skills) if (!ctx.Skills.Contains(id)) ctx.Skills.Add(id);
-            ctx.SkillCount = ctx.Skills.Count;
-            return ctx;
+                    foreach (var id in f.Skills) if (!ctx.Permanent.Contains(id)) ctx.Permanent.Add(id);
+            ctx.SkillCount = ctx.Permanent.Count;
+            return ctx; // no run: the strip opens on the Permanent tab
         }
 
         /// <summary>Open the weekly rewards tab.</summary>

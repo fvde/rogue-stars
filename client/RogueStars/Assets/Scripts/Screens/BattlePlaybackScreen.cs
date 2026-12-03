@@ -391,10 +391,44 @@ namespace RogueStars.Client.Screens
         /// <summary>The skill area's scroll view (tests).</summary>
         public ScrollRect SkillScroll { get; private set; }
 
+        /// <summary>The skill area's tab: 0 = Draft (the run's drafted skills), 1 = Permanent (everything else). Runs open on Draft, other battles on Permanent.</summary>
+        public int SkillTab { get; private set; } = -1;
+        private RectTransform _skillHostD;
+        private float _skillDimTop, _skillRowY;
+
+        /// <summary>The player's skills of this battle that are not drafted (gear, hero, mount, aliens).</summary>
+        public List<string> PermanentSkills()
+        {
+            if (_ctx.Permanent != null) return new List<string>(_ctx.Permanent);
+            var draft = new HashSet<string>(_ctx.Skills);
+            var list = new List<string>();
+            if (_battle?.Fighters != null)
+                foreach (var f in _battle.Fighters)
+                    if (f.Side == BattleSide.Player && f.Skills != null)
+                        foreach (var id in f.Skills) if (!draft.Contains(id) && !list.Contains(id)) list.Add(id);
+            return list;
+        }
+
+        /// <summary>Switches the skill area's tab (tests; the tab chips).</summary>
+        public void ShowSkillTab(int tab)
+        {
+            SkillTab = tab;
+            if (_skillHostD == null) return;
+            foreach (var name in new[] { "SkillStrip", "SkillTabs", "SkillFireLayer" })
+            {
+                var old = name == "SkillFireLayer" ? Root.Find(name) : _skillHostD.Find(name);
+                if (old != null) Ui.DestroyGo(old.gameObject);
+            }
+            SkillGrid(_skillHostD, _skillDimTop, _skillRowY);
+        }
+
         private void SkillGrid(RectTransform d, float dimTop, float rowY)
         {
+            _skillHostD = d; _skillDimTop = dimTop; _skillRowY = rowY;
             _skillTiles.Clear();
-            var order = BattleSkillFx.StripOrder(_ctx.Skills, _battle, Content);
+            if (SkillTab < 0) SkillTab = _ctx.InRun ? 0 : 1;
+            var shown = SkillTab == 0 ? _ctx.Skills : PermanentSkills();
+            var order = BattleSkillFx.StripOrder(shown, _battle, Content).FindAll(id => shown.Contains(id));
             var levels = _ctx.Levels;
             var tray = RunPresentation.Tray(Content, order, id => levels != null && levels.TryGetValue(id, out var lv) ? lv : 1, int.MaxValue);
             int n = tray.Tiles.Count;
@@ -403,6 +437,11 @@ namespace RogueStars.Client.Screens
             float tile = wide ? WideTile : GridTile, step = wide ? WideStep : GridStep;
             float top = dimTop + (rowY - dimTop >= SkillGap + 2 * step ? SkillGap : CompactSkillGap) - 10;
             float bottom = rowY - 24;
+            // Draft / Permanent (owner 2026-12-03): drafted run skills apart from the gear, hero, mount and alien ones
+            var tabHost = KitV2.Place(d, "SkillTabs", 240, top - 20, 600, 72);
+            Kit.TabChips(tabHost, new[] { "Draft", "Permanent" }, SkillTab, i => { if (i != SkillTab) ShowSkillTab(i); }, 72);
+            if (tabHost.childCount > 0) Ui.Stretch((RectTransform)tabHost.GetChild(0));
+            top += 66;
             var grid = KitV2.Place(d, "SkillStrip", 0, top, KitV2.DesignWidth, bottom - top);
             _skillGrid = grid;
             var view = Ui.Rect(grid, "SkillViewport");
@@ -445,7 +484,7 @@ namespace RogueStars.Client.Screens
                 fade.rectTransform.anchorMin = new Vector2(0, 0); fade.rectTransform.anchorMax = new Vector2(1, 0); fade.rectTransform.pivot = new Vector2(0.5f, 0);
                 fade.rectTransform.sizeDelta = new Vector2(0, 40); fade.rectTransform.anchoredPosition = Vector2.zero;
             }
-            if (n == 0) KitV2.Text(grid, "No skills yet — draft some on the board.", 40, 20, 1000, 80, 34, Theme.TextDim, TextAnchor.MiddleCenter, "NoSkills");
+            if (n == 0) KitV2.Text(grid, SkillTab == 0 ? (_ctx.InRun ? "No skills yet — draft some on the board." : "No drafted skills outside a run.") : "No permanent skills yet.", 40, 20, 1000, 80, 34, Theme.TextDim, TextAnchor.MiddleCenter, "NoSkills");
             // labels rise from the tiles over the stage: their own layer on top of the screen
             _fireLayer = Ui.Rect(Root, "SkillFireLayer");
             Ui.Stretch(_fireLayer);
@@ -2018,6 +2057,11 @@ namespace RogueStars.Client.Screens
         public long Coins = -1;
         public int SkillCount;
         public List<string> Skills = new List<string>();
+        /// <summary>
+        /// Skills not drafted in a run (gear, hero, mount, aliens; owner 2026-12-03: the "Permanent" tab). Null: every player-side
+        /// skill of the battle that is not in <see cref="Skills"/>.
+        /// </summary>
+        public List<string> Permanent;
         public Dictionary<string, int> Levels = new Dictionary<string, int>();
         /// <summary>The run's "Roll n/N" (null outside a run).</summary>
         public string Rolls;

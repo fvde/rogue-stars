@@ -209,6 +209,24 @@ namespace RogueStars.Client.Screens
             if (old != null) Ui.DestroyGo(old.gameObject);
         }
 
+        /// <summary>The run's coins: what they are (a tap on any run-coin chip or tile; owner playtest 2026-12-03).</summary>
+        public const string RunCoinsText = "Coins are earned during the run and spent in its shops and at events. They are gone when the run ends.";
+
+        /// <summary>Makes <paramref name="target"/> open a plain tooltip (a title and its text) on a tap.</summary>
+        public static void TappableText(RectTransform target, string title, string text)
+        {
+            var img = target.GetComponent<Graphic>();
+            if (img == null) { var i = target.gameObject.AddComponent<Image>(); i.color = new Color(1, 1, 1, 0); img = i; }
+            img.raycastTarget = true;
+            var b = target.GetComponent<Button>() ?? target.gameObject.AddComponent<Button>();
+            b.transition = Selectable.Transition.None;
+            b.onClick.AddListener(() =>
+            {
+                var app = AppBootstrap.Current;
+                Show(app != null ? app.ModalLayer : target.root, target, "text", title, title, Rarity.Common, app?.Session?.Content, app?.Session?.State, text);
+            });
+        }
+
         /// <summary>Makes <paramref name="target"/> open the item's tooltip on a tap (a transparent hit area if it has no graphic).</summary>
         public static void Tappable(RectTransform target, System.Func<Transform> layer, string kind, string id, string name, Rarity tier, System.Func<ContentDb> c, System.Func<GameState> s)
         {

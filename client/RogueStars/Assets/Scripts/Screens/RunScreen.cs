@@ -1676,7 +1676,12 @@ namespace RogueStars.Client.Screens
                 case RunPhase.Event: _decision = EventModal(run); break;
                 case RunPhase.Draft: _decision = run.MythicDraft && ShowChestIntro ? ChestIntro("chest_mythic", "You found a Chest!", () => _decision = DraftModal(run)) : DraftModal(run); break;
                 case RunPhase.Shop: _decision = ShopModal(run); break;
-                case RunPhase.Defeated: _decision = ReviveModal(run); break;
+                case RunPhase.Defeated:
+                    // no revive left (used, or no ad views and too few Diamonds): straight to the run's end (owner playtest 2026-12-03:
+                    // the give-up sheet sent him into the boss again)
+                    if (!CanRevive(run)) { _decision = null; Run(new RunAbandon()); }
+                    else _decision = ReviveModal(run);
+                    break;
                 case RunPhase.BurrowChoice: _decision = BurrowModal(run); break;
                 case RunPhase.Minigame: _decision = Minigames.MinigameHost.Open(App.ModalLayer, Session); break;
                 case RunPhase.Quest: _decision = QuestModal(run); break;
@@ -2013,6 +2018,11 @@ namespace RogueStars.Client.Screens
             run != null && run.Phase == RunPhase.Defeated && !run.ReviveUsed && run.LastOutcome != null && run.LastOutcome.Show == OutcomeShow.Revive
                 ? run.LastOutcome.Text : null;
 
+        /// <summary>A revive the player can actually take now: not used yet, not an invasion, and an ad view or the Diamonds for it.</summary>
+        public bool CanRevive(ActiveRun run) =>
+            run != null && !run.ReviveUsed && run.Mode != RunMode.Invasion
+            && (ShopSystem.AdViewsLeft(State, Content, RunSystem.ReviveAdPlacement, Now) > 0 || State.Wallet.CanAfford(Currencies.Diamonds, Content.RunTuning.ReviveDiamondCost));
+
         private UiModal ReviveModal(ActiveRun run)
         {
             long cost = Content.RunTuning.ReviveDiamondCost;
@@ -2061,13 +2071,20 @@ namespace RogueStars.Client.Screens
             float y = 1350;
             if (!run.ReviveUsed)
             {
-                ReviveButton(frame, s, y, "Ad revive (" + adsLeft + ")", "Ad revive", null, new Color32(0x5C, 0xC0, 0x48, 255), () => Session.Ads.Show(RunSystem.ReviveAdPlacement, ad =>
+                // only the revives the player can take (an ad view left; the Diamonds in the wallet)
+                if (adsLeft > 0)
                 {
-                    if (ad.Ok) Run(new RunRevive { Method = ReviveMethod.Ad, AdToken = ad.Value });
-                }));
-                y += 185;
-                ReviveButton(frame, s, y, Fmt.Pay(cost, Currencies.Diamonds), Fmt.Num(cost), SummonArt.CurrencyIcon(Currencies.Diamonds), new Color32(0x4C, 0xB8, 0xE8, 255), () => Run(new RunRevive { Method = ReviveMethod.Diamonds }));
-                y += 185;
+                    ReviveButton(frame, s, y, "Ad revive (" + adsLeft + ")", "Ad revive", null, new Color32(0x5C, 0xC0, 0x48, 255), () => Session.Ads.Show(RunSystem.ReviveAdPlacement, ad =>
+                    {
+                        if (ad.Ok) Run(new RunRevive { Method = ReviveMethod.Ad, AdToken = ad.Value });
+                    }));
+                    y += 185;
+                }
+                if (State.Wallet.CanAfford(Currencies.Diamonds, cost))
+                {
+                    ReviveButton(frame, s, y, Fmt.Pay(cost, Currencies.Diamonds), Fmt.Num(cost), SummonArt.CurrencyIcon(Currencies.Diamonds), new Color32(0x4C, 0xB8, 0xE8, 255), () => Run(new RunRevive { Method = ReviveMethod.Diamonds }));
+                    y += 185;
+                }
             }
             ReviveButton(frame, s, y, "Give up", "Give up", null, new Color32(0xE0, 0x46, 0x50, 255), () => Run(new RunAbandon()), run.ReviveUsed ? 620 : 420);
             UiTween.PopIn(frame, 0.15f);
@@ -2133,7 +2150,8 @@ namespace RogueStars.Client.Screens
             RectTransform pane = null;
             Modal("Skills", b =>
             {
-                Kit.TabChips(b, new[] { "Skills", "Stats" }, 0, i => FillSkillsBook(pane, run, i), 84);
+                // Draft / Permanent / Stats (owner 2026-12-03): drafted run skills apart from gear, hero, mount and alien skills
+                Kit.TabChips(b, new[] { "Draft", "Permanent", "Stats" }, 0, i => FillSkillsBook(pane, run, i), 84);
                 pane = Ui.Column(b, 0, 0, null, "BookPane");
                 FillSkillsBook(pane, run, 0);
             });
@@ -2146,7 +2164,7 @@ namespace RogueStars.Client.Screens
             // the modal's title, tabs, Close button and padding take about 560 px; the rest scrolls
             float layer = App.ModalLayer != null ? App.ModalLayer.rect.height : 0;
             float max = Mathf.Max(640, layer - 560);
-            Ui.ScrollingColumn(pane, max, b => { if (tab == 1) SkillsBookStats(b, run); else SkillsBookSkills(b, run); });
+            Ui.ScrollingColumn(pane, max, b => { if (tab == 2) SkillsBookStats(b, run); else if (tab == 1) SkillsBookPermanent(b, run); else SkillsBookSkills(b, run); });
             // the frame hugs a short tab (ScrollingColumn caps only the preferred height; its min stays the cap)
             var le = pane.GetChild(pane.childCount - 1).GetComponent<LayoutElement>();
             if (le != null) le.minHeight = le.preferredHeight;
@@ -2160,6 +2178,40 @@ namespace RogueStars.Client.Screens
                 var rows = new List<StatsRow>();
                 foreach (var r in g.Rows) rows.Add(StatsSheet.Row(KitMeta.StatIcon(r.Stat), r.Label, r.Value, r.Note, "Stat:" + r.Stat));
                 StatsSheet.Build(b, g.Title, rows, name: "StatGroup:" + g.Title);
+            }
+        }
+
+        /// <summary>The Permanent tab: the worm's skills from gear, hero and mount (the run's loadout), each as the shared tile; a tap = the full text.</summary>
+        private void SkillsBookPermanent(RectTransform b, ActiveRun run)
+        {
+            var ids = new List<string>();
+            foreach (var id in run.Loadout?.MetaSkillIds ?? new List<string>()) if (!ids.Contains(id) && Content.Skill(id) != null) ids.Add(id);
+            if (ids.Count == 0) { Note(b, "No permanent skills yet: gear, heroes and mounts bring them."); return; }
+            const float cellW = 196, cellH = 262, tileSize = 168;
+            var grid = Ui.Rect(b, "PermanentGrid");
+            var gl = grid.gameObject.AddComponent<GridLayoutGroup>();
+            gl.cellSize = new Vector2(cellW, cellH);
+            gl.spacing = new Vector2(14, 14);
+            gl.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            gl.constraintCount = 4;
+            gl.childAlignment = TextAnchor.UpperCenter;
+            Ui.Size(grid, -1, ((ids.Count + 3) / 4) * (cellH + 14), 1);
+            foreach (var id in ids)
+            {
+                var s = Content.Skill(id);
+                var cell = Ui.Rect(grid, "Permanent:" + id);
+                var tile = SkillTileView.Build(cell, Content, id, tileSize);
+                tile.anchorMin = tile.anchorMax = tile.pivot = new Vector2(0.5f, 1);
+                tile.anchoredPosition = Vector2.zero;
+                var name = Ui.Label(cell, s?.Name ?? id, 22, Theme.Text, TextAnchor.UpperCenter, "SkillName");
+                name.rectTransform.anchorMin = new Vector2(0, 0); name.rectTransform.anchorMax = new Vector2(1, 0);
+                name.rectTransform.pivot = new Vector2(0.5f, 0);
+                name.rectTransform.sizeDelta = new Vector2(0, cellH - tileSize - 6);
+                name.rectTransform.anchoredPosition = Vector2.zero;
+                name.textWrappingMode = TextWrappingModes.Normal;
+                name.enableAutoSizing = true; name.fontSizeMin = 14; name.fontSizeMax = name.fontSize;
+                var tip = SkillTip.Of(id, 1);
+                SkillTileView.Tappable(tile, Content, () => tip);
             }
         }
 

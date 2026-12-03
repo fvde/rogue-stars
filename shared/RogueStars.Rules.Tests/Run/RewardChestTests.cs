@@ -79,7 +79,9 @@ public class RewardChestTests(ITestOutputHelper output)
         RunTestKit.LineBoard(run, Enumerable.Repeat("treasure", 12).Concat(Enumerable.Repeat("empty", 30)).ToArray()); // any roll lands on a pod
         Assert.True(RunTestKit.Exec(e, ref s, new RunRoll()).Ok);
         Assert.Equal(RunPhase.Event, s.Run.Active!.Phase);
-        Assert.True(RunTestKit.Exec(e, ref s, new RunChooseEventOption { Index = 0 }).Ok);
+        // the pod offers one rolled price and Leave (owner 2026-12-03): take the price
+        Assert.Equal(2, s.Run.Active!.EventOffer.Count);
+        Assert.True(RunTestKit.Exec(e, ref s, new RunChooseEventOption { Index = s.Run.Active!.EventOffer[0] }).Ok);
         var bundle = RunSystem.RewardChestBundle(C, level);
         Assert.NotEmpty(bundle);
         foreach (var b in bundle) // two chests: twice the bundle (plus whatever the rolls drew)

@@ -19,7 +19,7 @@ namespace RogueStars.Client.Screens
     /// </summary>
     public sealed class LabTreeLayout
     {
-        public const float NodeWidth = 370, NodeHeight = 236, ColGap = 40, RowGap = 96, LaneGap = 56, HeaderHeight = 150, Margin = 28;
+        public const float NodeWidth = 210, NodeHeight = 240, ColGap = 30, RowGap = 76, LaneGap = 56, HeaderHeight = 150, Margin = 28;
         public float Width, Height;
         public readonly Dictionary<string, Rect> Nodes = new Dictionary<string, Rect>();
         /// <summary>Dependency depth per node (0 = no prerequisites).</summary>
@@ -192,7 +192,6 @@ namespace RogueStars.Client.Screens
     public sealed class LaboratoryScreen : UiScreen
     {
         public const float ViewportHeight = 1500;
-        private int _mode; // 0 = Tree, 1 = Status
         private static readonly Color StatColor = Theme.Hex(0x3E5C76);
         private Vector2 _pan;
         private bool _panSet;
@@ -200,7 +199,7 @@ namespace RogueStars.Client.Screens
 
         public override string Title => "Laboratory";
 
-        /// <summary>No top header: the graph owns the screen; the bottom bar has the back button and the two mode chips.</summary>
+        /// <summary>No top header: the title ribbon, the slots and the tree own the screen.</summary>
         public override float HeaderHeight => 0;
 
         /// <summary>G1 T35: a collected research pops its node in the tree.</summary>
@@ -223,39 +222,110 @@ namespace RogueStars.Client.Screens
         /// <summary>In place: header, active slots, tree lanes / edges and every node are keyed parts.</summary>
         protected override bool InPlace => true;
 
+        /// <summary>
+        /// Owner playtest 2026-12-03: no side rail and no status page. The title, the research slots as tiles, then the tree of
+        /// research tiles (a tap: the research's detail).
+        /// </summary>
         protected override void Build(RectTransform body)
         {
-            BuildBottomBar();
             Part(body, "ribbon", "", b => Kit.Ribbon(b, "Laboratory", new Color32(0x5A, 0x4A, 0x9C, 255), 76));
-            Part(body, "header", HeaderKey(_mode == 1), b => Header(b, _mode == 1));
-            ActiveSlots(body);
+            Part(body, "slots", SlotsKey(), Slots);
             if (Content.LabResearch.Count == 0) { Part(body, "empty", "", b => Note(b, "No research available.")); return; }
-            if (_mode == 1)
-            {
-                Part(body, "legend", "", Legend);
-                var progress = new System.Text.StringBuilder();
-                foreach (var br in LabTreeLayout.Branches(Content)) progress.Append(BranchProgress(br)).Append(',');
-                Part(body, "status", progress.ToString(), StatusDetails);
-                return;
-            }
             Tree(body);
             if (_pendingDone != null) { var id = _pendingDone; _pendingDone = null; PlayResearchDone(id); }
         }
 
-        private RectTransform _rail;
-        private int _railMode = -1;
+        public const float SlotTile = 150;
 
-        /// <summary>The two modes (the tree, the status page) as the side rail (owner playtest 2026-12-02: no back button, tabs in the rail).</summary>
-        private void BuildBottomBar()
+        /// <summary>Everything the slot row shows (its part key): slots, what runs in them and whether it is ready.</summary>
+        private string SlotsKey()
         {
-            if (_rail != null && _railMode == _mode) return;
-            _railMode = _mode;
-            var tabs = new List<SideTabs.Tab>
+            var sb = new System.Text.StringBuilder();
+            sb.Append(LaboratorySystem.Slots(State, Content)).Append('|').Append(BuildingStatus(State, Content, out bool active)).Append(active);
+            foreach (var id in Running()) sb.Append('|').Append(id).Append(LaboratorySystem.Entry(State, id).ResearchingLevel).Append(Now >= LaboratorySystem.ReadyAtMs(State, id));
+            return sb.ToString();
+        }
+
+        private List<string> Running()
+        {
+            var ids = new List<string>();
+            foreach (var kv in State.Lab.Entries) if (kv.Value.ResearchingLevel > 0) ids.Add(kv.Key);
+            ids.Sort(string.CompareOrdinal);
+            return ids;
+        }
+
+        /// <summary>
+        /// The research slots as tiles (the shared reward-slot tile): a running research shows its icon and the level it reaches,
+        /// its time left under it and a tooltip on a tap; a finished one glows and a tap collects it; a free slot is the empty
+        /// tile. The Data balance beside them. Without a working Laboratory building: what it needs.
+        /// </summary>
+        private void Slots(RectTransform body)
+        {
+            var st = BuildingStatus(State, Content, out bool active);
+            if (!active) { Ui.Label(body, st, Theme.FontSmall, Theme.Warn, TextAnchor.MiddleCenter, "LabBuilding"); }
+            var row = Ui.Row(body, SlotTile + 60, 18, null, 0, "LabSlots");
+            var hl = row.GetComponent<HorizontalLayoutGroup>();
+            hl.childAlignment = TextAnchor.MiddleCenter; hl.childForceExpandWidth = false; hl.childForceExpandHeight = false;
+            var running = Running();
+            int n = Mathf.Max(LaboratorySystem.Slots(State, Content), running.Count);
+            for (int i = 0; i < n; i++)
             {
-                new SideTabs.Tab("0", "Tree", SideTabs.Icon("icon_laboratory", "skills")),
-                new SideTabs.Tab("1", "Status", SideTabs.Icon("icon_lab_status", "info")),
-            };
-            _rail = SideTabs.Build(Root, Body, tabs, _mode.ToString(), id => { _mode = int.Parse(id); Refresh(); }, _rail);
+                var cell = Ui.Column(row, 4, 0, null, "LabSlot:" + i);
+                Ui.Size(cell, SlotTile + 20, SlotTile + 56, 0, 0);
+                cell.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
+                if (i < running.Count)
+                {
+                    string id = running[i];
+                    var def = Content.LabNode(id);
+                    var e = LaboratorySystem.Entry(State, id);
+                    bool ready = Now >= LaboratorySystem.ReadyAtMs(State, id);
+                    var tile = KitV2.RewardSlot(cell, NodeSprite(def), "Lv " + e.ResearchingLevel, SlotTile, TileRarity(def), ready ? "ready" : "open", "ActiveResearch:" + id);
+                    var label = Ui.Label(cell, "", 24, ready ? Theme.Good : Theme.Cream, TextAnchor.MiddleCenter, "SlotTime");
+                    Ui.Size(label, SlotTile + 20, 44, 0, 0);
+                    if (ready)
+                    {
+                        label.text = "Collect";
+                        var b = tile.gameObject.AddComponent<Button>();
+                        b.transition = Selectable.Transition.None;
+                        tile.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
+                        b.onClick.AddListener(() => Collect(id));
+                        b.name = "Collect:" + id;
+                    }
+                    else
+                    {
+                        Live(label, () => Fmt.Duration(System.Math.Max(0, LaboratorySystem.ReadyAtMs(State, id) - Now)));
+                        // every tile has a tooltip (owner): what it researches and when it is done; the detail has the speed-ups
+                        ItemTip.TappableText(tile, (def?.Name ?? id) + " · Lv " + e.ResearchingLevel,
+                            (def != null ? LevelText(def, e.ResearchingLevel) + "\n" : "") + "Ready in " + Fmt.Duration(System.Math.Max(0, LaboratorySystem.ReadyAtMs(State, id) - Now)) + ". Open the research in the tree to speed it up.");
+                    }
+                }
+                else
+                {
+                    var tile = KitV2.RewardSlot(cell, null, "", SlotTile, 0, "open", "EmptySlot:" + i);
+                    var label = Ui.Label(cell, "Free", 24, Theme.TextDim, TextAnchor.MiddleCenter, "SlotTime");
+                    Ui.Size(label, SlotTile + 20, 44, 0, 0);
+                    ItemTip.TappableText(tile, "Free research slot", "Tap a research in the tree below to start it here.");
+                }
+            }
+            var data = Ui.Column(row, 0, 0, null, "DataCol");
+            data.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+            ResourcePill.Build(data, App, Currencies.Data);
+        }
+
+        /// <summary>A research's icon: its skill's art for a skill node, else the kit icon of its stat.</summary>
+        private Sprite NodeSprite(LabResearchDef def)
+        {
+            if (def == null) return null;
+            if (def.Kind == LabNodeKind.Skill && def.Levels.Count > 0) { var art = SkillArt.Of(Content, def.Levels[0].SkillId); if (art != null) return art; }
+            return Kit3Art.Get(NodeIcon(def));
+        }
+
+        /// <summary>The tile colour of a research: its skill's rarity, a stat node by its tier (deeper = rarer looking).</summary>
+        private int TileRarity(LabResearchDef def)
+        {
+            if (def == null) return 0;
+            if (def.Kind == LabNodeKind.Skill && def.Levels.Count > 0) { var sk = Content.Skill(def.Levels[0].SkillId); if (sk != null) return Mathf.Clamp((int)sk.Rarity, 0, 4); }
+            return Mathf.Clamp(def.Tier - 1, 0, 4);
         }
 
         /// <summary>Pans the tree to a branch's lane ("offense", "defense" …; tests and deep links).</summary>
@@ -280,40 +350,6 @@ namespace RogueStars.Client.Screens
 
         // ---- header and slots ----------------------------------------------------------------------
 
-        /// <summary>Everything the header shows except the Data balance (a live chip).</summary>
-        private string HeaderKey(bool full)
-        {
-            var st = BuildingStatus(State, Content, out bool active);
-            return K(full, LaboratorySystem.Slots(State, Content), LaboratorySystem.Running(State), st, active,
-                full ? K(CitySystem.ResearchSpeedPct(State, Content), LaboratorySystem.ActiveSkillIds(State, Content).Count) : "");
-        }
-
-        private void Header(RectTransform body, bool full)
-        {
-            var card = Kit.Card(body, KitTone.Raised, 20, 8, "LabStatus");
-            int slots = LaboratorySystem.Slots(State, Content), running = LaboratorySystem.Running(State);
-            var top = Ui.Row(card, ResourcePill.Height, 14, null, 0, "StatusRow");
-            ResourcePill.Build(top, App, Currencies.Data);
-            Kit.Pill(top, "Slots " + running + "/" + slots, running >= slots ? Theme.Warn : Theme.Good, Theme.OnAccent, "SlotsPill", 44);
-            Ui.Spacer(top);
-            // research cost by node (owner 2026-11-30): deeper nodes and higher levels cost more Data and time
-            KeyValue(card, "Research", running >= slots ? "all slots busy" : "deeper nodes and higher levels cost more", Theme.Text).name = "NextResearch";
-            if (full) KeyValue(card, "Slots", running + "/" + slots + " busy · speed +" + Fmt.Pct(CitySystem.ResearchSpeedPct(State, Content)) + " · draft skills " + LaboratorySystem.ActiveSkillIds(State, Content).Count);
-            var st = BuildingStatus(State, Content, out bool active);
-            Ui.Label(card, st, Theme.FontSmall, active ? Theme.Good : Theme.Warn).name = "LabBuilding";
-        }
-
-        private void StatusDetails(RectTransform body)
-        {
-            var card = Kit.Card(body, KitTone.Card, 20, 8, "BranchProgress");
-            foreach (var b in LabTreeLayout.Branches(Content))
-            {
-                var row = Ui.Row(card, 56, 12, null, 0, "Branch:" + b);
-                Ui.Label(row, LaneName(b), Theme.FontNormal, Theme.Gold);
-                Kit.LevelBadge(row, BranchProgress(b), Color.white, 40);
-            }
-        }
-
         /// <summary>
         /// The Laboratory building (City): research is locked until it is placed; its slots (1, +1 at 5★ and 10★) need an alien
         /// working in it; its levels speed research up.
@@ -329,27 +365,6 @@ namespace RogueStars.Client.Screens
             if (!CitySystem.IsActive(s, c, b)) return def.Name + ": needs an alien worker (no research slots while empty).";
             active = true;
             return def.Name + ": " + CitySystem.ResearchSlots(s, c) + " research slot(s) (+1 at 5★ and 10★) · Lv " + b.Level + " speed +" + Fmt.Pct(CitySystem.ResearchSpeedPct(s, c)) + ".";
-        }
-
-        private void ActiveSlots(RectTransform body)
-        {
-            var ids = new List<string>(State.Lab.Entries.Keys);
-            ids.Sort(string.CompareOrdinal);
-            foreach (var id in ids)
-            {
-                var e = State.Lab.Entries[id];
-                if (e.ResearchingLevel <= 0) continue;
-                var def = Content.LabNode(id);
-                bool ready = Now >= LaboratorySystem.ReadyAtMs(State, id);
-                Part(body, "active:" + id, K(e.ResearchingLevel, e.InAnnex, ready, TimerKey(ready ? null : e.TimerId)), b =>
-                {
-                    var card = Card(b, Color.Lerp(NodeColor(def), Theme.Panel, 0.78f), 6);
-                    card.name = "ActiveResearch:" + id;
-                    Ui.Label(card, (def?.Name ?? id) + " → Lv " + e.ResearchingLevel + "  <size=22>" + (e.InAnnex ? "Annex slot" : "Main slot") + "</size>", Theme.FontNormal);
-                    if (!ready && e.TimerId != null) TimerControls(card, e.TimerId, "Researching");
-                    Ui.Button(card, ready ? "Collect" : "Researching…", () => Collect(id), Theme.Good, -1, 76, ready).name = "Collect:" + id;
-                });
-            }
         }
 
         private void Collect(string id) => Run(new LabCollect { ResearchId = id }, r => { if (r == null || r.Ok) { _pendingDone = id; Refresh(); } });
@@ -669,6 +684,8 @@ namespace RogueStars.Client.Screens
         /// </summary>
         private void Node(RectTransform canvas, LabResearchDef def, Rect r)
         {
+            // owner playtest 2026-12-03: every research is a tile (its icon, its level bottom-right), its name under it; a tap
+            // opens its detail. Skill researches use the shared skill tile.
             var e = LaboratorySystem.Entry(State, def.Id);
             var state = NodeState(State, Content, def);
             bool locked = state == LabNodeState.Locked;
@@ -681,67 +698,61 @@ namespace RogueStars.Client.Screens
             foreach (var t in btn.GetComponentsInChildren<TMP_Text>(true)) Ui.DestroyGo(t.gameObject);
             Ui.Rect(rt, "State:" + state).gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
 
-            // the card
-            var frame = KitShop.Piece(rt, NodeFrame(state), "Frame");
-            if (frame.sprite == null) { frame.sprite = UiShapes.Fill; frame.type = Image.Type.Sliced; frame.color = Theme.Panel; }
-            KitShop.Anchor(frame.rectTransform, 0, 0, 1, 1);
-            if (locked) frame.color = new Color(0.5f, 0.5f, 0.6f, 1);
-            var face = Ui.Panel(rt, locked ? new Color(0.05f, 0.05f, 0.1f, 0.5f) : new Color(0.06f, 0.05f, 0.16f, 0.35f), "Face");
-            face.raycastTarget = false;
-            KitShop.Anchor(face.rectTransform, 0, 0, 1, 1);
-            face.rectTransform.offsetMin = new Vector2(16, 16); face.rectTransform.offsetMax = new Vector2(-16, -16);
+            const float size = 170;
+            string lv = e.Level + "/" + def.Levels.Count;
+            RectTransform tile;
+            if (def.Kind == LabNodeKind.Skill && def.Levels.Count > 0 && Content.Skill(def.Levels[0].SkillId) != null)
+            {
+                var holder = Ui.Rect(rt, "TileHolder");
+                holder.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(0.5f, 1);
+                holder.sizeDelta = new Vector2(size, size); holder.anchoredPosition = new Vector2(0, -6);
+                tile = SkillTileView.Build(holder, Content, def.Levels[0].SkillId, size, "Tile");
+                tile.anchorMin = tile.anchorMax = tile.pivot = new Vector2(0.5f, 0.5f); tile.anchoredPosition = Vector2.zero;
+                var a = Kit.Title(tile, lv, 40, Color.white, TextAnchor.LowerRight, "Amount");
+                Ui.Stretch(a.rectTransform, 14, 0, 16, 10);
+                foreach (var g in tile.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
+                tile = holder;
+            }
+            else
+            {
+                tile = KitV2.RewardSlot(rt, NodeSprite(def), lv, size, TileRarity(def), "open", "Tile");
+                tile.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                tile.anchorMin = tile.anchorMax = tile.pivot = new Vector2(0.5f, 1);
+                tile.anchoredPosition = new Vector2(0, -6);
+                foreach (var g in tile.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
+            }
+            if (locked) foreach (var g in tile.GetComponentsInChildren<Graphic>(true)) if (g.name != "Amount") g.color *= new Color(0.55f, 0.55f, 0.62f, 1);
+            _hexes[def.Id] = tile;
 
-            // the kit icon in a hexagon
-            const float hexSize = 96;
-            var hex = Ui.Rect(rt, "Hex");
-            hex.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            hex.anchorMin = hex.anchorMax = new Vector2(0, 1); hex.pivot = new Vector2(0, 1);
-            hex.sizeDelta = new Vector2(hexSize, hexSize * 0.875f); hex.anchoredPosition = new Vector2(20, -20);
-            var hexArt = KitShop.Piece(hex, Kit3Art.Panels + "frame_hexagon", "HexFrame");
-            KitShop.Anchor(hexArt.rectTransform, 0, 0, 1, 1);
-            if (hexArt.sprite == null) { hexArt.sprite = UiShapes.Hex; hexArt.color = NodeColor(def); }
-            var icon = KitShop.Piece(hex, NodeIcon(def), "Icon");
-            KitShop.Anchor(icon.rectTransform, 0.2f, 0.18f, 0.8f, 0.82f);
-            if (locked) { hexArt.color = new Color(0.55f, 0.55f, 0.65f, 1); if (icon.sprite != null) icon.color = new Color(0.6f, 0.6f, 0.68f, 0.85f); }
-            _hexes[def.Id] = hex;
-
-            float w = r.width, h = r.height;
-            var textCol = locked ? new Color(0.78f, 0.78f, 0.88f, 1) : Color.white;
-            var name = NodeText(rt, def.Name, 30, textCol, "Name", 20 + hexSize + 12, 20, w - 58, 22 + hexSize * 0.875f, TextAlignmentOptions.MidlineLeft);
-            KitLabel.SetFont(name, true);
+            var name = NodeText(rt, def.Name, 24, locked ? new Color(0.75f, 0.75f, 0.85f, 1) : Color.white, "Name", 0, size + 10, r.width, r.height, TextAlignmentOptions.Top);
             KitLabel.SetStyle(name, KitLabelStyle.Outlined);
-            KitLabel.Fit(name, 22);
+            KitLabel.Fit(name, 16);
             name.maxVisibleLines = 2;
-            var effect = NodeText(rt, FaceLine(def), 25, locked ? new Color(0.7f, 0.72f, 0.82f, 1) : Theme.Cream, "Effect", 24, 22 + hexSize * 0.875f + 8, w - 24, h - 66, TextAlignmentOptions.TopLeft);
-            KitLabel.Fit(effect, 19);
-            string stateText = StateLine(state, e.Level, def.Levels.Count, e.ResearchingLevel);
-            if (state == LabNodeState.Available || state == LabNodeState.Researched) stateText += " · " + CostLine(def);
-            var line = NodeText(rt, stateText, 23, StateColor(state), "StateLine", 24, h - 62, w - 24, h - 24, TextAlignmentOptions.MidlineLeft);
-            KitLabel.Fit(line, 18);
 
             switch (state)
             {
                 case LabNodeState.Locked:
-                    LockIcon(rt);
+                    LockIcon(tile);
                     break;
                 case LabNodeState.Available:
                 {
-                    var ring = Glow(rt, new Color(1f, 0.82f, 0.3f, 0.9f), "AvailableRing");
+                    var ring = Glow(tile, new Color(1f, 0.82f, 0.3f, 0.9f), "AvailableRing");
                     if (Application.isPlaying) UiPulse.On(ring, 0.0f, 1.8f, 0.45f);
                     break;
                 }
                 case LabNodeState.Researching:
                 {
-                    var ring = Glow(rt, Theme.Premium, "ResearchingRing");
+                    var ring = Glow(tile, Theme.Premium, "ResearchingRing");
                     UiPulse.On(ring, 0.0f, 1.2f, 0.4f);
-                    ResearchProgress(rt, def.Id, line);
+                    ResearchProgress(tile, def.Id, null);
                     break;
                 }
                 case LabNodeState.Researched:
-                    CheckBadge(rt, Theme.Good);
+                    CheckBadge(tile, Theme.Good);
                     break;
                 case LabNodeState.Maxed:
-                    CheckBadge(rt, Theme.Gold);
+                    CheckBadge(tile, Theme.Gold);
                     break;
             }
         }
@@ -794,8 +805,8 @@ namespace RogueStars.Client.Screens
             track.raycastTarget = false;
             var trt = track.rectTransform;
             trt.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            trt.anchorMin = new Vector2(0.55f, 0); trt.anchorMax = new Vector2(1, 0); trt.pivot = new Vector2(0.5f, 0);
-            trt.offsetMin = new Vector2(0, 28); trt.offsetMax = new Vector2(-24, 58);
+            trt.anchorMin = new Vector2(0.08f, 1); trt.anchorMax = new Vector2(0.92f, 1); trt.pivot = new Vector2(0.5f, 1);
+            trt.offsetMin = new Vector2(0, -42); trt.offsetMax = new Vector2(0, -12); // across the tile's top: the level stays readable
             var fill = Ui.RoundPanel(track.transform, Theme.Premium, 10, "Fill");
             fill.raycastTarget = false;
             var frt = fill.rectTransform;
@@ -837,17 +848,6 @@ namespace RogueStars.Client.Screens
             });
         }
 
-        private void Legend(RectTransform body)
-        {
-            var row = Ui.ChipRow(body, 44, 8);
-            row.name = "LabLegend";
-            Ui.Chip(row, "Researched", Theme.Good, Theme.OnAccent, 20, 40);
-            Ui.Chip(row, "Available", null, Theme.Accent, 20, 40);
-            Ui.Chip(row, "Researching", null, Theme.Premium, 20, 40);
-            Ui.Chip(row, "Locked", Theme.Locked, Theme.TextDim, 20, 40);
-            Note(body, "Drag to explore. A node opens once a linked node has level 1 (gold lines: every link needed · thin lines: any one). Deeper nodes give more and cost more. Tap a node for details.");
-        }
-
         // ---- node detail ---------------------------------------------------------------------------
 
         public void NodeModal(string id)
@@ -863,8 +863,34 @@ namespace RogueStars.Client.Screens
                 Ui.Label(b, (def.Kind == LabNodeKind.Skill ? "Skill node" : "Stat node") + " · " + LaneName(def.Branch) + " · Tier " + def.Tier + " · Lv " + e.Level + "/" + def.Levels.Count,
                     Theme.FontSmall, NodeColor(def));
                 if (!string.IsNullOrEmpty(def.Description)) Note(b, def.Description);
-                if (e.Level > 0) Ui.Label(b, "Now: " + LevelText(def, e.Level), 24, Theme.Good).name = "EffectNow";
-                if (e.Level < def.Levels.Count) Ui.Label(b, "Next: " + LevelText(def, e.Level + 1), 24, Theme.Text).name = "EffectNext";
+                var skillId = def.Kind == LabNodeKind.Skill && def.Levels.Count > 0 ? def.Levels[Mathf.Clamp(e.Level, 1, def.Levels.Count) - 1].SkillId : null;
+                if (skillId != null && Content.Skill(skillId) != null)
+                {
+                    // a skill research: the shared skill tile and the skill tooltip's own lines (its text now, what the next level adds)
+                    var tip = new SkillTip { SkillId = skillId, Level = Mathf.Max(1, e.Level) };
+                    if (e.Level > 0 && e.Level < def.Levels.Count && def.Levels[e.Level].SkillId == skillId) { tip.UpgradeFrom = e.Level; tip.UpgradeTo = e.Level + 1; }
+                    var row = Ui.Row(b, 150, 18, null, 0, "SkillInfo");
+                    row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
+                    var st = SkillTileView.Build(row, Content, skillId, 140, "SkillTile");
+                    Ui.Size(st, 140, 140, 0, 0);
+                    SkillTileView.Tappable(st, Content, () => tip);
+                    var col = Ui.Column(row, 6, 0, null, "SkillLines");
+                    Ui.Size(col, -1, -1, 1);
+                    var lines = SkillTooltip.Lines(Content, tip);
+                    for (int i = 0; i < lines.Count; i++)
+                    {
+                        var l = Ui.Label(col, lines[i], i == 0 ? 30 : 22, i == 0 ? Color.white : i == 1 ? Theme.TextDim : i >= 3 ? Theme.Good : Theme.Text, TextAnchor.UpperLeft, i == 0 ? "SkillTitle" : "SkillLine");
+                        l.richText = true;
+                    }
+                    if (e.Level < def.Levels.Count && def.Levels[e.Level].SkillId != skillId) Ui.Label(b, "Next: " + LevelText(def, e.Level + 1), 24, Theme.Text).name = "EffectNext";
+                }
+                else
+                {
+                    if (e.Level > 0) Ui.Label(b, "Now: " + LevelText(def, e.Level), 24, Theme.Good).name = "EffectNow";
+                    if (e.Level < def.Levels.Count) Ui.Label(b, "Next: " + LevelText(def, e.Level + 1), 24, Theme.Text).name = "EffectNext";
+                }
+                if (e.Level < def.Levels.Count && e.ResearchingLevel <= 0)
+                    Ui.Label(b, "Cost: " + Fmt.Num(cost) + " Data · " + Fmt.Duration(LaboratorySystem.NextDurationMs(State, Content, def)) + " (you have " + Fmt.Num(State.Wallet.Get(Currencies.Data)) + ")", 22, afford ? Theme.Cream : Theme.Bad).name = "Cost";
                 // requirements, each on its own row
                 if (def.Requires.Count > 0 && e.Level == 0)
                 {

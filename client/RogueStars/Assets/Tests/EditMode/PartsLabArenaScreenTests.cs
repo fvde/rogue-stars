@@ -389,9 +389,10 @@ namespace RogueStars.Client.Tests
             screen.ShowBranch("offense");
             Assert.That(screen.Layout.Nodes.Count, Is.GreaterThan(5));
             Assert.That(FindButton(screen.Root, "LabNode:lab_atk_1"), Is.Not.Null, "stat node drawn in the offense lane");
-            TMP_Text lab = null;
-            foreach (var t in screen.Root.GetComponentsInChildren<TMP_Text>(true)) if (t.name == "LabBuilding") lab = t;
-            Assert.That(lab.text, Does.Contain("research slot"));
+            // owner playtest 2026-12-03: no status pane; the slots are tiles (a free one while nothing runs)
+            bool freeSlot = false;
+            foreach (var rt in screen.Root.GetComponentsInChildren<RectTransform>(true)) if (rt.name == "EmptySlot:0") freeSlot = true;
+            Assert.That(freeSlot, Is.True);
 
             var atk1 = C.LabNode("lab_atk_1");
             long cost = LaboratorySystem.NextDataCost(S, C, atk1);

@@ -1296,7 +1296,20 @@ namespace RogueStars.Rules.Systems
         }
 
         /// <summary>Whether an option can be shown / chosen now: an Offering needs an owned skill to give up.</summary>
-        public static bool OptionAvailable(ContentDb c, ActiveRun run, EventOption o) => o != null && (!o.Offering || OfferChoices(c, run, o.OfferFamily).Count > 0);
+        public static bool OptionAvailable(ContentDb c, ActiveRun run, EventOption o)
+        {
+            if (o == null || (o.Offering && OfferChoices(c, run, o.OfferFamily).Count == 0)) return false;
+            // an event that offers only some of its options (the Treasure Pod: one price + Leave)
+            if (run.EventOffer.Count > 0 && run.EventId != null && c.RunEvents.TryGetValue(run.EventId, out var ev))
+            {
+                int i = ev.Options.IndexOf(o);
+                if (i >= 0 && !run.EventOffer.Contains(i)) return false;
+            }
+            return true;
+        }
+
+        /// <summary>Events that offer one of their options (rolled) and their default (Leave): owner 2026-12-03, the Treasure Pod.</summary>
+        public static readonly HashSet<string> SingleOfferEvents = new HashSet<string> { "treasure_pod" };
 
         /// <summary>A biome chest's chapter-scaled range (min, max) of its currency on the run's level (RunTuning.BiomeChestRange).</summary>
         public static long[] BiomeChestRange(ContentDb c, LevelDef level, string currency)
@@ -1358,6 +1371,15 @@ namespace RogueStars.Rules.Systems
             run.Phase = RunPhase.Event;
             run.EventId = eventId;
             run.EventTile = tile.Id;
+            run.EventOffer.Clear();
+            if (SingleOfferEvents.Contains(eventId) && c.RunEvents.TryGetValue(eventId, out var single))
+            {
+                // a single option (rolled) and Leave, never all at once (owner 2026-12-03)
+                var priced = new List<int>();
+                for (int i = 0; i < single.Options.Count; i++) if (i != single.DefaultOption) priced.Add(i);
+                if (priced.Count > 0) run.EventOffer.Add(priced[run.Rng.Fork("offer:" + eventId + ":" + tile.Id).Range(0, priced.Count)]); // a fork: the run's stream is not consumed
+                run.EventOffer.Add(single.DefaultOption);
+            }
             ctx.Emit("run_event", eventId);
         }
 
@@ -1387,6 +1409,7 @@ namespace RogueStars.Rules.Systems
             Require(index >= 0 && index < ev.Options.Count, "invalid option");
             var opt = ev.Options[index];
             Require(CanAffordOption(run, opt), "cannot afford this option");
+            Require(OptionAvailable(c, run, opt), "option not offered");
             foreach (var oc in opt.Outcomes)
                 foreach (var fx in oc.Effects)
                     if (fx.Kind == RunEffectKind.GainSignature)

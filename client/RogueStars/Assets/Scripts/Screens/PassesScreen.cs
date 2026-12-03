@@ -205,6 +205,7 @@ namespace RogueStars.Client.Screens
             var t = Kit.Title(row, richTitle, 46, Color.white, TextAnchor.MiddleLeft, "CardTitle");
             t.richText = true;
             Ui.Size(t, -1, 64, 1);
+            KitFit.On(t, 28); // a long title ("Daily Diamonds Forever") shrinks to its column, never under the ticket (owner playtest 2026-12-03)
             return t;
         }
 

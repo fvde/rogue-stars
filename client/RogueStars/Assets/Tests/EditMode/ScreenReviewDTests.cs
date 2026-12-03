@@ -96,15 +96,14 @@ namespace RogueStars.Client.Tests
             LabReady();
             _f.App.Open("laboratory");
             var screen = (LaboratoryScreen)_f.App.Router.Current;
-            Assert.That(LabTreeLayout.NodeWidth, Is.GreaterThanOrEqualTo(300), "larger nodes");
+            // owner playtest 2026-12-03: every research is a tile (its icon, its level bottom-right) with its full name under it
             foreach (var d in C.LabResearch.Values)
             {
                 var node = screen.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "LabNode:" + d.Id).transform;
-                var texts = node.GetComponentsInChildren<TMP_Text>(true).ToDictionary(t => t.name, t => t.text);
+                var texts = node.GetComponentsInChildren<TMP_Text>(true).Where(t => t.name != "Check").GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First().text);
                 Assert.That(texts["Name"], Is.EqualTo(d.Name), d.Id + ": the full name");
-                Assert.That(texts.ContainsKey("StateLine"), Is.True, d.Id);
-                Assert.That(texts.Values.Any(t => t.Length > 0 && t.Length <= 3 && t.All(char.IsUpper)), Is.False, d.Id + ": no initials / abbreviations");
-                Assert.That(node.Find("Frame").GetComponent<Image>().sprite, Is.SameAs(Kit3Art.Get(LaboratoryScreen.NodeFrame(LaboratoryScreen.NodeState(S, C, d)))), d.Id + ": kit v3 frame by state");
+                Assert.That(texts["Amount"], Is.EqualTo(LaboratorySystem.Entry(S, d.Id).Level + "/" + d.Levels.Count), d.Id + ": the level on the tile");
+                Assert.That(node.Find("Tile") ?? node.Find("TileHolder"), Is.Not.Null, d.Id + ": a tile");
             }
             Assert.That(LaboratoryScreen.StateLine(LabNodeState.Available, 0, 5, 0), Is.EqualTo("Available · Level 0/5"));
             Assert.That(LaboratoryScreen.StateLine(LabNodeState.Locked, 0, 5, 0), Is.EqualTo("Locked · Level 0/5"));

@@ -680,6 +680,9 @@ namespace RogueStars.Client.Screens
             var c = CellAt(px);
             if (_edit) { EditTap(c); return; }
             if (_workersOpen) return; // worker mode: the slots over the buildings are the targets; Done leaves
+            // a building's card or a dig patch open: a tap on the city closes it, never opens the next one right away (owner
+            // playtest 2026-12-03); buttons and menus are UI and work as always
+            if (_selected != null || _digPatch != null) { _selected = null; _digPatch = null; Refresh(); return; }
             // the building's sprite stands above its footprint: test the tile under the finger and the one below it
             string uid = BuildingAt(c.x, c.y) ?? BuildingAt(c.x + 1, c.y + 1);
             if (uid != null) { Select(uid); return; }

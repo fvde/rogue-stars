@@ -306,6 +306,8 @@ namespace RogueStars.Rules.Systems
         /// <summary>Shops opened this run (the first one always offers a skill at the cheapest price, RunSystem.StartCoins).</summary>
         public int ShopsVisited;
         public string EventId;
+        /// <summary>The options the open event offers (indexes; empty = all of them). The Treasure Pod: one rolled price + Leave.</summary>
+        public List<int> EventOffer = new List<int>();
         public int EventTile = -1;
         /// <summary>Events event tiles drew so far (shared and biome events; no event repeats within a run).</summary>
         public List<string> EventsSeen = new List<string>();
