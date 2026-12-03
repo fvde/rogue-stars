@@ -299,8 +299,38 @@ def req_missing_skill_icons():
     return [{"id": i, "name": n, "used_for": u, "kind": "skill icon"} for i, n, u in L]
 
 
+def req_all_creatures():
+    """Owner 2026-12-03: every creature of the biome design (regular, elite, boss) in one package: refine the ones the game shows
+    now (their in-game sprite is the sample), design the missing ones; the biome's family / palette keeps one biome together."""
+    out, seen = [], set()
+    for kind, label in (("enemies", "regular enemy"), ("elites", "elite (miniboss)"), ("bosses", "boss")):
+        for r in req_creatures(kind):
+            if r["id"] in seen:  # a creature two biomes share: once (its first biome)
+                continue
+            seen.add(r["id"])
+            r["kind"] = label
+            r["task"] = "refine the in-game sprite (samples/)" if os.path.exists(os.path.join(REPO, "client/RogueStars/Assets/Art/Resources/Art/Enemies", r["id"] + ".png")) else "new design"
+            out.append(r)
+    return out
+
+
+def req_all_mounts():
+    out = req_mounts()
+    for r in out:
+        r["task"] = "refine the in-game sprite (samples/)" if os.path.exists(os.path.join(REPO, "client/RogueStars/Assets/Art/Resources/Art/Slice/Mounts", r["id"] + ".png")) else "new design"
+    return out
+
+
 # ---------------------------------------------------------------- categories
 CATS = {
+    "enemies_refine": dict(title="Enemies, elites and bosses: refine all + the missing ones", samples=lambda: in_game_sprites("Enemies"), max_samples=80,
+        req=req_all_creatures, size=[512, 512], anchor="bottom-center",
+        refs=lambda: in_game_sprites("Aliens", ["alien_nebulisk", "alien_solarch", "alien_voxorr"]),
+        notes="Every creature the worm fights, per biome (biome_* fields: its fantasy and palette; one biome's creatures belong together). samples/ holds every enemy, elite and boss as the game shows it now: refine each to the current style (the newest bosses and references/style/), do not redesign it; the requested ones without a sample are new designs. Regular enemies are small and readable, elites bigger and armoured, bosses imposing and filling the frame. Face LEFT (enemies stand on the right of the battle screen)."),
+    "mounts_refine": dict(title="Mounts: refine all + the missing ones", samples=lambda: in_game_sprites("Slice/Mounts"), max_samples=20,
+        req=req_all_mounts, size=[512, 512], anchor="bottom-center",
+        refs=lambda: in_game_sprites("Aliens", ["alien_mercurix", "alien_voxorr"]),
+        notes="Small spaceship / vehicle mounts the worm hero rides. samples/ holds every mount as the game shows it now: refine each to the current style, keep its silhouette and role; the requested ones without a sample are new designs. Every mount needs an open, EMPTY seat on top for the worm (the game places the worm separately): no pilot, no worm drawn in. Face RIGHT."),
     "aliens": dict(title="Aliens", samples=lambda: in_game_sprites("Aliens"), max_samples=40, req=req_aliens, size=[512, 512], anchor="bottom-center",
         refs=lambda: in_game_sprites("Enemies", ["boss_kraken_sovereign", "boss_phoenix", "boss_bandit_king"]),
         notes="Allied creatures that fight next to the worm hero. Cute but capable, each with one clear signature trait. Keep the names and personalities; face RIGHT (they stand on the player's side). samples/ holds every alien as the game shows it now: refine each one to the current style (references/style/, including the newest bosses), do not redesign it."),
