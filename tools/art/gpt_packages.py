@@ -314,6 +314,32 @@ def req_all_creatures():
     return out
 
 
+def req_missing_creatures():
+    """Owner 2026-12-04: the enemies, elites and bosses still without their own sprite (they borrow a family member's)."""
+    enemies = os.path.join(REPO, "client/RogueStars/Assets/Art/Resources/Art/Enemies")
+    import glob as _glob, re as _re
+    game = set()  # the game's own enemy ids (a design name can differ: "Storm Hive Queen" is boss_storm_hive)
+    for f in _glob.glob(os.path.join(REPO, "shared/RogueStars.Rules/Content/*.cs")):
+        game |= set(_re.findall(r'RunEnemy\("([a-z0-9_]+)"', open(f).read()))
+    out = [r for r in req_all_creatures() if r["id"] in game and not os.path.exists(os.path.join(enemies, r["id"] + ".png"))]
+    for r in out: r["task"] = "new design"
+    return out
+
+
+def missing_creature_samples():
+    """Approved sprites of the missing ones' biomes (the style and each biome's look)."""
+    enemies = os.path.join(REPO, "client/RogueStars/Assets/Art/Resources/Art/Enemies")
+    want = {r["biome_id"] if "biome_id" in r else r.get("biome") for r in req_missing_creatures()}
+    files = []
+    for b in BIO.BIOMES:
+        if b["id"] not in want and b.get("name") not in want: continue
+        for kind, pre in (("enemies", ""), ("elites", "elite_"), ("bosses", "boss_")):
+            for name, _, _ in b[kind]:
+                f = os.path.join(enemies, pre + slug(name) + ".png")
+                if os.path.exists(f) and f not in files: files.append(f)
+    return files
+
+
 def req_all_mounts():
     out = req_mounts()
     for r in out:
@@ -659,6 +685,14 @@ CATS = {
         req=req_all_creatures, size=[512, 512], anchor="bottom-center",
         refs=lambda: in_game_sprites("Aliens", ["alien_nebulisk", "alien_solarch", "alien_voxorr"]),
         notes="Every creature the worm fights, per biome (biome_* fields: its fantasy and palette; one biome's creatures belong together). samples/ holds every enemy, elite and boss as the game shows it now: refine each to the current style (the newest bosses and references/style/), do not redesign it; the requested ones without a sample are new designs. Regular enemies are small and readable, elites bigger and armoured, bosses imposing and filling the frame. Face LEFT (enemies stand on the right of the battle screen)."),
+    "missing_creatures": dict(title="The remaining enemies: elites and bosses without art", samples=missing_creature_samples, max_samples=40,
+        req=req_missing_creatures, size=[1024, 1024], anchor="bottom-center", rework=False,
+        refs=lambda: [os.path.join(REPO, "client/RogueStars/Assets/Art/Resources/Art/Enemies", f) for f in ("boss_gloop_matriarch.png", "boss_magma_tyrant.png", "elite_frost_knight.png", "elite_reef_guardian.png") if os.path.exists(os.path.join(REPO, "client/RogueStars/Assets/Art/Resources/Art/Enemies", f))],
+        notes="The last creatures the worm fights that have no sprite of their own yet (they borrow a family member's): new designs, each in its biome "
+              "(biome_* fields: fantasy and palette; samples/ shows that biome's approved creatures, which these must sit next to). Elites are "
+              "bigger and armoured versions of their biome's creatures, bosses imposing and filling the frame (references/ shows approved ones). "
+              "Full body, transparent background, feet at the bottom of the canvas (no ground, no shadow, no pedestal), face LEFT (enemies stand "
+              "on the right of the battle screen). Match the cartoon style and outline of samples/."),
     "mounts_refine": dict(title="Mounts: refine all + the missing ones", samples=lambda: in_game_sprites("Slice/Mounts"), max_samples=20,
         req=req_all_mounts, size=[512, 512], anchor="bottom-center",
         refs=lambda: in_game_sprites("Aliens", ["alien_mercurix", "alien_voxorr"]),

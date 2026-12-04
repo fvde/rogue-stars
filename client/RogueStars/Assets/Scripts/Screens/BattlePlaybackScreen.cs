@@ -898,7 +898,7 @@ namespace RogueStars.Client.Screens
         public static float SpriteAnchorX(bool player) => 0.5f;
 
         /// <summary>Heights (card px) of the HP bar (its number inside) and the worm's rage bar, the gap between the stack's parts, the HP number's size.</summary>
-        public const float HpBarHeight = 38, RageBarHeight = 20, BarGap = 6, FeetGap = 6;
+        public const float HpBarHeight = 38, RageBarHeight = 20, BarGap = 6, FeetGap = 14; // a little air between the feet and the bar (owner 2026-12-04; was 6)
         public const int HpFont = 26;
 
         /// <summary>The HP bar's bottom (card px): right under the fighter's feet (<see cref="SpriteBase"/>).</summary>
