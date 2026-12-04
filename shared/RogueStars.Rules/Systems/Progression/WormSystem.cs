@@ -17,10 +17,24 @@ namespace RogueStars.Rules.Systems
             e.Register<WormTalentUpgrade>(HandleTalentUpgrade);
             e.Register<WormTalentTierUp>(HandleTierUp);
             e.RegisterLoadoutContributor(Contribute);
+            e.RegisterSettler(ResetOldTalentRoad);
             // Feature gates / funds measure the real worm level (not a counter).
             Requirements.SetProgressProvider(RequirementKind.WormLevel, (s, c, req) => s.Worm.Level);
             EconomySystem.RegisterRegenBonusProvider(e, (s, c, now, currency) =>
                 currency == Currencies.Stamina ? ((long)PerkTotal(s, c, TalentPerkKinds.StaminaCap), 0.0) : (0L, 0.0));
+        }
+
+        /// <summary>The talent road's version: a save from an older road has its ranks reset into this one (owner 2026-12-04).</summary>
+        public const int TalentRoad = 2;
+
+        /// <summary>A worm on an older talent road starts the new one from its first tier (its level stays).</summary>
+        private static void ResetOldTalentRoad(CommandContext ctx)
+        {
+            var w = ctx.State.Worm;
+            if (w.TalentRoad >= TalentRoad) return;
+            w.TalentRoad = TalentRoad;
+            w.TalentTiersDone = 0;
+            w.TalentRanks.Clear();
         }
 
         // ---- queries ---------------------------------------------------------------------------
@@ -45,6 +59,54 @@ namespace RogueStars.Rules.Systems
             return v;
         }
 
+        /// <summary>What the next level-up (from <paramref name="level"/>) gives: StatsPerLevel + (level − 1) × growth (flat).</summary>
+        public static StatBlock LevelGain(ContentDb c, int level)
+        {
+            var w = c.WormConfig;
+            var b = new StatBlock().AddAll(w.StatsPerLevel);
+            if (level > 1) b.AddBlock(ProgressionUtil.Scaled(w.StatsPerLevelGrowth, level - 1));
+            return b;
+        }
+
+        /// <summary>
+        /// Where the worm's level system stats come from (owner 2026-12-04: "make how much the level gives transparent"): the flat
+        /// stats of the levels, the flat stats of the talent ranks, the tiers' percent, and each tier bonus kind's total (its
+        /// description without the amount → the summed amount, e.g. "run coins" → 6).
+        /// </summary>
+        public sealed class Breakdown
+        {
+            public StatBlock Levels = new StatBlock(), Talents = new StatBlock();
+            public double TierPct;
+            public SortedDictionary<string, double> Bonuses = new SortedDictionary<string, double>();
+        }
+
+        public static Breakdown Explain(GameState s, ContentDb c)
+        {
+            var w = c.WormConfig;
+            var r = new Breakdown();
+            int lv = s.Worm.Level;
+            r.Levels.AddBlock(ProgressionUtil.Scaled(w.StatsPerLevel, lv - 1));
+            if (lv > 2) r.Levels.AddBlock(ProgressionUtil.Scaled(w.StatsPerLevelGrowth, (lv - 1) * (lv - 2) / 2.0));
+            var tiers = w.TalentTiers;
+            for (int i = 0; i < tiers.Count && i <= s.Worm.TalentTiersDone; i++)
+            {
+                var tier = tiers[i];
+                bool done = i < s.Worm.TalentTiersDone;
+                foreach (var btn in tier.Buttons)
+                {
+                    int ranks = done ? btn.MaxRank : Rank(s, btn.Key);
+                    if (ranks > 0) r.Talents.Add(new StatMod(btn.PerRank.Stat, btn.PerRank.Flat * ranks, btn.PerRank.Percent * ranks));
+                }
+                if (!done) continue;
+                foreach (var m in tier.CompletionStats) if (m.Stat == StatId.Atk) r.TierPct += m.Percent;
+                if (tier.Perk == null || string.IsNullOrEmpty(tier.Perk.Description)) continue;
+                string kind = System.Text.RegularExpressions.Regex.Replace(tier.Perk.Description, @"^\+[\d.]+%?\s*", "");
+                r.Bonuses.TryGetValue(kind, out var had);
+                r.Bonuses[kind] = had + tier.Perk.Value;
+            }
+            return r;
+        }
+
         /// <summary>Worm stats from level + talents + completed tiers (+5% ATK/DEF/HP each) + talent stat perks (no parts/hero/mount).</summary>
         public static StatBlock WormBaseStats(GameState s, ContentDb c)
         {
@@ -52,6 +114,8 @@ namespace RogueStars.Rules.Systems
             var b = new StatBlock().AddAll(w.BaseStats);
             int lv = s.Worm.Level;
             b.AddBlock(ProgressionUtil.Scaled(w.StatsPerLevel, lv - 1));
+            // each level a little more than the last: level-ups 1 … lv−1 add growth × (0 + 1 + … + lv−2)
+            if (lv > 2) b.AddBlock(ProgressionUtil.Scaled(w.StatsPerLevelGrowth, (lv - 1) * (lv - 2) / 2.0));
             int milestones = w.MilestoneEvery > 0 ? lv / w.MilestoneEvery : 0;
             b.AddBlock(ProgressionUtil.Scaled(w.MilestoneStats, milestones));
 
@@ -99,6 +163,7 @@ namespace RogueStars.Rules.Systems
         {
             l.WormStats.AddBlock(WormBaseStats(s, c));
             l.DraftRerolls += (int)PerkTotal(s, c, TalentPerkKinds.DraftRerolls);
+            l.RunCoinGainPct += PerkTotal(s, c, TalentPerkKinds.RunCoinsPercent);
         }
 
         // ---- handlers --------------------------------------------------------------------------

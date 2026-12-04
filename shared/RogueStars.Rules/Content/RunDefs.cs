@@ -873,7 +873,10 @@ namespace RogueStars.Rules.Content
         /// <summary>Levels 1..LinearUntil advance one threat step per level.</summary>
         public int LinearUntil = 30;
         /// <summary>Threat steps per level after LinearUntil, for each later band of chapters (last entry repeats forever).</summary>
-        public List<double> LateSlopes = new List<double> { 0.4, 0.3, 0.18, 0.18, 0.16, 0.15, 0.14, 0.12, 0.12, 0.1 }; // 2026-11-30 retune: steeper from level 91 (owner)
+        // 2026-12-04 (owner, worm level rework): a worm with max parts and max level (500, all 50 tiers) should struggle at level
+        // 300 (MaxProbe: ~50% of runs won), with room for heroes, mounts, aliens, the lab and the City on top: the bands from level
+        // 91 rise ~32% steeper than the 2026-11-30 retune (levels 1–90 unchanged)
+        public List<double> LateSlopes = new List<double> { 0.4, 0.3, 0.24, 0.24, 0.21, 0.2, 0.18, 0.16, 0.16, 0.13 };
         /// <summary>Chapters per entry of LateSlopes.</summary>
         public int SlopeBandChapters = 3;
         /// <summary>Stamina per main run: 5 + chapter index, capped.</summary>

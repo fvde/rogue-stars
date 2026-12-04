@@ -360,12 +360,47 @@ namespace RogueStars.Client.Screens
                 var row = Ui.Row(head, 90, 10);
                 Kit.Button(row, "Level up\n<size=22>" + Fmt.Pay(cost, Currencies.Biomass) + "</size>", () => Run(new WormLevelUp { Levels = 1 }), KitButtonColor.Positive, -1, 90, State.Wallet.CanAfford(Currencies.Biomass, cost), 30);
                 Kit.Button(row, "+10", () => Run(new WormLevelUp { Levels = 10 }), KitButtonColor.Secondary, 160, 90);
+                // owner 2026-12-04: what a level gives is on show
+                var gain = WormSystem.LevelGain(Content, State.Worm.Level);
+                Ui.Label(head, "Next level: " + StatLine(gain), 24, Theme.Good, TextAnchor.MiddleLeft, "NextLevelGain");
             }
 
             var tier = WormSystem.CurrentTier(State, Content);
             if (tier != null) TalentCards(body, tier);
             else Note(body, "All talent tiers completed.");
+            Breakdown(body);
             Track(body, tier);
+        }
+
+        /// <summary>"+30 HP · +5 ATK · +2.5 DEF" (one decimal where it has one).</summary>
+        private static string StatLine(StatBlock b)
+        {
+            var parts = new List<string>();
+            foreach (var st in new[] { StatId.Hp, StatId.Atk, StatId.Def })
+                if (b.Flat.TryGetValue(st, out var v) && v != 0) parts.Add("+" + Fmt.OneDecimal(v) + " " + (StatLook.TryGetValue(st, out var l) ? l.abbr : st.ToString()));
+            return parts.Count > 0 ? string.Join(" · ", parts) : "—";
+        }
+
+        /// <summary>
+        /// What the worm level system gives in all (owner 2026-12-04, "make how much the level gives transparent"): the levels' and the
+        /// talents' flat stats, the tiers' percent (of the whole worm) and the tier bonuses earned.
+        /// </summary>
+        private void Breakdown(RectTransform body)
+        {
+            var x = WormSystem.Explain(State, Content);
+            var card = Kit.Card(body, KitTone.Raised, 18, 6, "LevelBreakdown");
+            Kit.Title(card, "Your worm level gives", 30, Theme.Gold, TextAnchor.MiddleLeft, "BreakdownTitle");
+            void Line(string name, string what, string id)
+            {
+                var t = Ui.Label(card, "<b>" + name + "</b>  " + what, 24, Theme.Text, TextAnchor.MiddleLeft, id);
+                t.richText = true; t.textWrappingMode = TMPro.TextWrappingModes.Normal;
+            }
+            Line("Levels", StatLine(x.Levels), "FromLevels");
+            Line("Talents", StatLine(x.Talents), "FromTalents");
+            Line("Tiers", x.TierPct > 0 ? "+" + Fmt.Whole(x.TierPct) + "% HP, ATK and DEF of your whole worm (parts and hero included)" : "complete a tier for +5% HP, ATK and DEF", "FromTiers");
+            var bonus = new List<string>();
+            foreach (var kv in x.Bonuses) bonus.Add("+" + Fmt.Whole(kv.Value) + "% " + kv.Key);
+            Line("Bonuses", bonus.Count > 0 ? string.Join(" · ", bonus) : "each completed tier adds one", "FromBonuses");
         }
 
         /// <summary>The current tier's three upgrade buttons as stat cards (HP, ATK, DEF) and the tier completion button.</summary>
@@ -401,7 +436,7 @@ namespace RogueStars.Client.Screens
                 double total = btn.PerRank == null ? 0 : (btn.PerRank.Percent != 0 ? btn.PerRank.Percent : btn.PerRank.Flat) * rank;
                 var tt = Kit.Title(card, "+" + (btn.PerRank != null && btn.PerRank.Percent != 0 ? Fmt.Pct(total) : Fmt.Whole(total)), 34, Color.white, TextAnchor.MiddleCenter, "Total");
                 Ui.Size(tt, -1, 44, 1);
-                Ui.Label(card, btn.Key.ToUpperInvariant(), 22, Theme.TextDim, TextAnchor.MiddleCenter, "Key");
+                Ui.Label(card, btn.Key.ToUpperInvariant() + (btn.PerRank != null ? "  +" + Fmt.OneDecimal(btn.PerRank.Flat) + " / rank" : ""), 22, Theme.TextDim, TextAnchor.MiddleCenter, "Key");
                 Kit.Button(card, maxed ? "OK" : Fmt.Num(c) + "\nBIO", () => Run(new WormTalentUpgrade { Button = btn.Key, Ranks = 1 }),
                     maxed ? KitButtonColor.Secondary : KitButtonColor.Positive, -1, 76, levelOk && !maxed && State.Wallet.CanAfford(Currencies.Biomass, c), 22).name = "Upgrade:" + btn.Key;
             }

@@ -204,6 +204,7 @@ namespace RogueStars.Rules.Systems
             ScheduleQuest(ctx, run, level); // before the board: a scheduled run gets the quest tile (RunBoard)
             SetupLevel(c, run, level);
             run.Coins = StartCoins(c, level) + run.Loadout.RunStartCoins; // enough for a purchase at the first shop (+ City boons)
+            run.CoinGainPct = run.Loadout.RunCoinGainPct; // the worm's talent tiers: +% on every run-coin gain
             run.SkipNegativeEvents += run.Loadout.SkipNegativeEvents;
             run.AwakeningReductionPct += run.Loadout.AwakeningSlowPct;
             s.Run.Active = run;

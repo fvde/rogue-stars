@@ -131,6 +131,27 @@ public static class Metrics
         A("archive_bytes", s.Run.MainArchive.Flags.Length + s.Run.DarkArchive.Flags.Length);
         A("worm_level", s.Worm.Level);
         A("talent_tier", s.Worm.TalentTiersDone);
+        // flat HP / ATK / DEF and % by source (worm level review 2026-12-04: how much of the flat growth each system gives)
+        void Src(string name, StatBlock blk)
+        {
+            foreach (var st in new[] { StatId.Hp, StatId.Atk, StatId.Def })
+            {
+                string k = st.ToString().ToLowerInvariant();
+                A("flat_" + name + "_" + k, blk.Flat.TryGetValue(st, out var f) ? f : 0);
+                A("pct_" + name + "_" + k, blk.Percent.TryGetValue(st, out var q) ? q : 0);
+            }
+        }
+        Src("worm", WormSystem.WormBaseStats(s, c));
+        var partsBlk = new StatBlock();
+        foreach (var kv in s.Parts.Equipped) { var it = PartsSystem.Get(s, kv.Value); if (it != null && c.PartsConfig.Defs.ContainsKey(it.DefId)) partsBlk.AddBlock(PartsSystem.PartStats(s, c, it)); }
+        Src("parts", partsBlk);
+        var heroBlk = HeroSystem.CollectionStats(s, c);
+        var heroEq = HeroSystem.Get(s, s.Heroes.Equipped);
+        if (heroEq != null) heroBlk.AddBlock(HeroSystem.HeroStats(c, s.Heroes.Equipped, heroEq));
+        Src("hero", heroBlk);
+        Src("mount", MountSystem.CollectionStats(s, c));
+        var labBlk = new StatBlock(); foreach (var mm in LaboratorySystem.StatBonuses(s, c)) labBlk.Add(mm);
+        Src("lab", labBlk);
 
         // Parts (equipped)
         foreach (var slot in new[] { PartSlot.Head, PartSlot.Body, PartSlot.Tail, PartSlot.Legs, PartSlot.LeftArm, PartSlot.RightArm })

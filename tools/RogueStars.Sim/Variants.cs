@@ -32,6 +32,12 @@ public static class Variants
                 }
             return;
         }
+        if (v.StartsWith("wormcost_"))
+        {
+            // worm level rework: the level curve's scale (ContentDb.LevelCostScale), e.g. wormcost_650
+            c.PriceWorm(double.Parse(v.Substring("wormcost_".Length), System.Globalization.CultureInfo.InvariantCulture));
+            return;
+        }
         if (v.StartsWith("gate_"))
         {
             // Onboarding experiment: gate_<featureId>_L<level> moves a feature's main-level gate (e.g. gate_worm_level_L3).

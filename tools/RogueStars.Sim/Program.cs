@@ -9,6 +9,13 @@ using RogueStars.Sim;
 //        --progression-review [--days 365] [--seeds 3] [--out dir]: daily Power by source (Shapley), invested currency, marginal value
 //        [--out docs/balance] [--label after] [--quiet] [--variant no_lab_stats,old_biomass]
 var opts = Args.Parse(args);
+if (opts.Has("maxprobe"))
+{
+    // the worm level rework's anchor: a max parts + max level worm should struggle at main level 300
+    var levels = opts.Str("maxprobe", "250,275,300,325,350").Split(',').Select(int.Parse).ToArray();
+    Console.WriteLine(MaxProbe.Run(SimContent.Create(), levels, opts.Int("runs", 6)));
+    return;
+}
 if (opts.Has("reward-table"))
 {
     // Content-only: the endless reward table (docs/design/economy-model.md); --variant alpha_X to try another α.

@@ -291,6 +291,8 @@ namespace RogueStars.Rules.Systems
         public List<string> ReplacedSkills = new List<string>();
         public List<StatMod> RunStats = new List<StatMod>();
         public long Coins;
+        /// <summary>% more on every run-coin gain (the worm's talent tiers, set at the start).</summary>
+        public double CoinGainPct;
 
         // loot
         public List<Reward> PendingLoot = new List<Reward>();

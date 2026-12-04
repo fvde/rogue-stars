@@ -22,5 +22,7 @@ namespace RogueStars.Rules.Systems
         public int TalentTiersDone;
         /// <summary>Ranks bought in the current tier per button key ("hp", "atk", "def").</summary>
         public Dictionary<string, int> TalentRanks = new Dictionary<string, int>();
+        /// <summary>The talent road this worm's ranks belong to (WormSystem.TalentRoad; older roads are reset once).</summary>
+        public int TalentRoad;
     }
 }

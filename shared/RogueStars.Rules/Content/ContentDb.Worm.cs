@@ -79,6 +79,8 @@ namespace RogueStars.Rules.Content
         public List<long> LevelCosts = new List<long>();
         public List<StatMod> BaseStats = new List<StatMod>();
         public List<StatMod> StatsPerLevel = new List<StatMod>();
+        /// <summary>How much more each level gives than the one before (flat; the n-th level-up gives StatsPerLevel + n × this).</summary>
+        public List<StatMod> StatsPerLevelGrowth = new List<StatMod>();
         /// <summary>Every MilestoneEvery levels the worm gains MilestoneStats (percent bonuses).</summary>
         public int MilestoneEvery = 25;
         public List<StatMod> MilestoneStats = new List<StatMod>();
@@ -101,16 +103,90 @@ namespace RogueStars.Rules.Content
         /// <summary>Worm level curve, base stats, talent road and power weights (Progression).</summary>
         public readonly WormConfig WormConfig = new WormConfig();
 
-        /// <summary>Percent ATK, DEF and HP each completed talent tier gives (of the worm's base stats).</summary>
+        /// <summary>
+        /// Percent HP, ATK and DEF each completed talent tier gives. It multiplies the whole worm stat block: the worm's own stats,
+        /// its parts, its hero and the collections.
+        /// </summary>
         public const double TalentTierPct = 5;
+        public const int TierCount = 50, TierRanks = 10;
+        /// <summary>Each completed tier's +3% bonus (owner 2026-12-04, totals: run coins 30%, run XP 30%, alien damage 24%, crit damage
+        /// 18%, crit / counter / combo / dodge 9% each, life steal 6%, rage gain 6%): the common ones every five tiers, the rare between.</summary>
+        public const double TierBonusPct = 3;
+        public static readonly string[] TierBonuses =
+        {
+            "coins", "alien", "xp", "critdmg", "combo", "xp", "counter", "coins", "crit", "dodge",
+            "coins", "alien", "xp", "critdmg", "lifesteal", "xp", "rage", "coins", "alien", "critdmg",
+            "coins", "alien", "xp", "combo", "counter", "xp", "crit", "coins", "dodge", "alien",
+            "coins", "critdmg", "xp", "alien", "critdmg", "xp", "lifesteal", "coins", "rage", "alien",
+            "coins", "combo", "xp", "counter", "crit", "xp", "dodge", "coins", "critdmg", "alien",
+        };
+
+        private static TalentPerk TierBonus(string kind)
+        {
+            switch (kind)
+            {
+                case "coins": return new TalentPerk { Kind = TalentPerkKinds.RunCoinsPercent, Value = TierBonusPct, Description = "+3% run coins" };
+                case "xp": return Stat(StatId.XpGain, "run XP");
+                case "alien": return Stat(StatId.AlienPower, "alien damage");
+                case "critdmg": return Stat(StatId.CritDamage, "crit damage");
+                case "crit": return Stat(StatId.CritChance, "crit rate");
+                case "counter": return Stat(StatId.CounterChance, "counter rate");
+                case "combo": return Stat(StatId.ComboChance, "combo rate");
+                case "dodge": return Stat(StatId.Dodge, "dodge rate");
+                case "lifesteal": return Stat(StatId.LifeSteal, "life steal");
+                default: return Stat(StatId.RageGain, "rage gain");
+            }
+            TalentPerk Stat(StatId st, string name) => new TalentPerk { Kind = TalentPerkKinds.Stat, Stat = new StatMod(st, TierBonusPct), Value = TierBonusPct, Description = "+3% " + name };
+        }
+
+        /// <summary>
+        /// Biomass for worm level <paramref name="l"/> → l + 1: LevelCostScale · l^0.474, with an early discount that fades out
+        /// (owner 2026-12-04): the first levels cost what they did before the rework (81 at level 1, ~960 at 5), the discount is
+        /// about half gone by level 13 and practically gone by 30.
+        /// </summary>
+        /// <summary>The level curve's scale (the approved proposal, 2026-12-04): about 8.13M Biomass for all 500 levels, as much for the talents.</summary>
+        public const double LevelCostScale = 1266.5;
+
+        /// <summary>
+        /// Prices the worm's levels and talent tiers for a level curve scale (content build: <see cref="LevelCostScale"/>; the
+        /// simulator's wormcost_&lt;scale&gt; variant tries others). A tier costs what its ten worm levels cost, with its own fading
+        /// discount so the first tiers cost about what they did before the rework (tier 1 ~3.7k, tier 5 ~60k, full price by ~15);
+        /// a rank is 1/48.5 of the tier (ten ranks of three buttons, +10% a rank, the rank-up five ranks' worth).
+        /// </summary>
+        public void PriceWorm(double scale)
+        {
+            var w = WormConfig;
+            for (int l = 1; l < w.MaxLevel; l++) w.LevelCosts[l] = LevelStepCost(l, scale);
+            foreach (var tier in w.TalentTiers)
+            {
+                int n = tier.Index + 1;
+                double band = 0;
+                for (int l = 10 * n - 7; l < 10 * n + 3; l++) band += LevelStepCost(l, scale);
+                long rank = Math.Max(1, (long)Math.Round(band * EarlyFade(n, 4.7, 1, 3) / 48.5));
+                tier.RankUpCost = rank * 5;
+                foreach (var b in tier.Buttons) b.CostBase = rank;
+            }
+        }
+
+        public static long LevelStepCost(int l) => LevelStepCost(l, LevelCostScale);
+
+        public static long LevelStepCost(int l, double scale) => (long)Math.Round(scale * Math.Pow(l, 0.474) * EarlyFade(l, 13.6, 1.026, 3));
+
+        /// <summary>
+        /// The early discount's price factor at step x: ≈ (x / knee)^q well below the knee, 1 well above, a smooth blend in
+        /// between (sharpness s).
+        /// </summary>
+        static double EarlyFade(double x, double knee, double q, double s) => Math.Pow(1 + Math.Pow(knee / x, q * s), -1 / s);
 
         partial void BuildWorm()
         {
             var w = WormConfig;
+            // Worm level rework (owner 2026-12-04, docs/balance/worm-levels-review.html): 500 levels and 50 talent tiers that last about
+            // three years for an Active player (LevelCostScale; half the price in levels, half in talent ranks);
+            // the worm's levels and talents give ~70% of the game's flat HP / ATK / DEF over time (parts the rest).
             w.MaxLevel = 500;
             w.LevelCosts.Add(0);
-            for (int l = 1; l < w.MaxLevel; l++)
-                w.LevelCosts.Add((long)Math.Round(80 * Math.Pow(l, 1.5) * Math.Pow(1.01, l)));
+            for (int l = 1; l < w.MaxLevel; l++) w.LevelCosts.Add(0);
 
             // Base stats tuned against the Run threat curve (integration): a fresh worm with the starter kit wins
             // levels 1–2 most of the time, ~40% of level 3, and hits a soft wall at 4–6 that a few worm levels
@@ -121,40 +197,34 @@ namespace RogueStars.Rules.Content
             w.BaseStats.Add(new StatMod(StatId.Speed, 100));
             w.BaseStats.Add(new StatMod(StatId.CritChance, 5));
             w.BaseStats.Add(new StatMod(StatId.CritDamage, 50));
-            w.StatsPerLevel.Add(new StatMod(StatId.Hp, 25));
+            // each level gives a little more than the last: +5 ATK at level 2, +6 at 100, +7.5 at 250, +10 at 500 (HP 6×, DEF ½×)
+            w.StatsPerLevel.Add(new StatMod(StatId.Hp, 30));
             w.StatsPerLevel.Add(new StatMod(StatId.Atk, 5));
             w.StatsPerLevel.Add(new StatMod(StatId.Def, 2.5));
-            w.MilestoneEvery = 25;
-            w.MilestoneStats.Add(new StatMod(StatId.Hp, 0, 3));
-            w.MilestoneStats.Add(new StatMod(StatId.Atk, 0, 3));
-            w.MilestoneStats.Add(new StatMod(StatId.Def, 0, 3));
+            w.StatsPerLevelGrowth.Add(new StatMod(StatId.Hp, 0.06));
+            w.StatsPerLevelGrowth.Add(new StatMod(StatId.Atk, 0.01));
+            w.StatsPerLevelGrowth.Add(new StatMod(StatId.Def, 0.005));
+            w.MilestoneEvery = 0; // the +3% every 25 levels went into the tiers
 
-            // Talent road: 60 tiers, ~one tier per worm level band. Every completed tier gives +5% ATK, DEF and HP (owner 2026-11-30:
-            // "make completion of a tier noticeably strong"); the extra perks keep their places in the cycle of five: Stamina, run
-            // coins, and every 10th tier a draft reroll. The Speed and crit-chance perks are gone and the +2% ATK perk is folded into
-            // the +5% (same stat).
-            for (int t = 0; t < 60; t++)
+            // Talent road: 50 tiers, tier n opens at worm level 10n − 7 (3, 13 … 493). Each has 10 ranks each of ATK, DEF and HP whose
+            // flat stats grow from tier to tier (1.7 ATK a rank in tier 1 … 13.3 in tier 50; HP 6×, DEF ½×); completing a tier gives
+            // +5% HP, ATK and DEF (+250% in all) and one +3% bonus (TierBonuses). A tier costs what its ten worm levels cost.
+            for (int t = 0; t < TierCount; t++)
             {
-                double scale = 1 + t * 0.35;
-                int maxRank = Math.Min(15, 5 + t / 5);
-                long cost = (long)Math.Round(150 * Math.Pow(1 + t, 1.7));
-                var tier = new TalentTier { Index = t, RequiredWormLevel = 3 + t * 8, RankUpCost = cost * 5 };
-                tier.Buttons.Add(new TalentButton { Key = "hp", PerRank = new StatMod(StatId.Hp, Math.Round(15 * scale)), MaxRank = maxRank, CostBase = cost });
-                tier.Buttons.Add(new TalentButton { Key = "atk", PerRank = new StatMod(StatId.Atk, Math.Round(3 * scale, 1)), MaxRank = maxRank, CostBase = cost });
-                tier.Buttons.Add(new TalentButton { Key = "def", PerRank = new StatMod(StatId.Def, Math.Round(1.5 * scale, 1)), MaxRank = maxRank, CostBase = cost });
+                int n = t + 1;
+                double atk = Math.Round(1.5 + 0.235 * n, 1);
+                var tier = new TalentTier { Index = t, RequiredWormLevel = 10 * n - 7 };
+                tier.Buttons.Add(new TalentButton { Key = "hp", PerRank = new StatMod(StatId.Hp, Math.Round(atk * 6)), MaxRank = TierRanks, CostGrowth = 0.1 });
+                tier.Buttons.Add(new TalentButton { Key = "atk", PerRank = new StatMod(StatId.Atk, atk), MaxRank = TierRanks, CostGrowth = 0.1 });
+                tier.Buttons.Add(new TalentButton { Key = "def", PerRank = new StatMod(StatId.Def, Math.Round(atk / 2, 1)), MaxRank = TierRanks, CostGrowth = 0.1 });
                 tier.CompletionStats.Add(new StatMod(StatId.Atk, 0, TalentTierPct));
                 tier.CompletionStats.Add(new StatMod(StatId.Def, 0, TalentTierPct));
                 tier.CompletionStats.Add(new StatMod(StatId.Hp, 0, TalentTierPct));
-                switch (t % 5)
-                {
-                    case 0: tier.Perk = new TalentPerk { Kind = TalentPerkKinds.StaminaCap, Value = 5, Description = "+5 max Stamina" }; break;
-                    case 1: tier.Perk = new TalentPerk { Kind = TalentPerkKinds.RunCoinsPercent, Value = 4, Description = "+4% run coins" }; break;
-                    case 4:
-                        if (t % 10 == 4) tier.Perk = new TalentPerk { Kind = TalentPerkKinds.DraftRerolls, Value = 1, Description = "+1 draft reroll per run" };
-                        break;
-                }
+                tier.Perk = TierBonus(TierBonuses[t]);
                 w.TalentTiers.Add(tier);
             }
+
+            PriceWorm(LevelCostScale);
 
             var pw = w.PowerWeights;
             pw[StatId.Hp] = 0.2; pw[StatId.Atk] = 2; pw[StatId.Def] = 1.5; pw[StatId.Speed] = 0.5;

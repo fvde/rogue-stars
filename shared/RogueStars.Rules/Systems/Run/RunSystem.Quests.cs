@@ -449,6 +449,7 @@ namespace RogueStars.Rules.Systems
         private static void GainCoins(ActiveRun run, long amount)
         {
             if (amount <= 0) return;
+            if (run.CoinGainPct > 0) amount = (long)Math.Round(amount * (1 + run.CoinGainPct / 100.0));
             run.Coins += amount;
             int bonus = run.Quest != null ? run.Quest.CoinBonus : 0;
             if (bonus <= 0) return;
