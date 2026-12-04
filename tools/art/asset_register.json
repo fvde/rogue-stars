@@ -1,0 +1,1121 @@
+{
+ "updated": "2026-12-04",
+ "entries": [
+  {
+   "path": "Boards/alien_jungle/background",
+   "status": "deleted",
+   "note": "unused board background; the portal window shows the biome battle art",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Boards/ash_wastes/background",
+   "status": "deleted",
+   "note": "unused board background; the portal window shows the biome battle art",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Boards/cloud_islands/background",
+   "status": "deleted",
+   "note": "unused board background; the portal window shows the biome battle art",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Boards/gas_giant/background",
+   "status": "deleted",
+   "note": "unused board background; the portal window shows the biome battle art",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Boards/lava/background",
+   "status": "deleted",
+   "note": "unused board background; the portal window shows the biome battle art",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Boards/prehistoric/background",
+   "status": "deleted",
+   "note": "unused board background; the portal window shows the biome battle art",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Boards/seabed/background",
+   "status": "deleted",
+   "note": "unused board background; the portal window shows the biome battle art",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Boards/shipwreck/background",
+   "status": "deleted",
+   "note": "unused board background; the portal window shows the biome battle art",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Boards/space_station/background",
+   "status": "deleted",
+   "note": "unused board background; the portal window shows the biome battle art",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Boards/toxic_swamp/background",
+   "status": "deleted",
+   "note": "unused board background; the portal window shows the biome battle art",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Hero/hero_worm",
+   "status": "deleted",
+   "note": "the rig still (Hero/worm_still) replaces it",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/Battle/battle_meadow",
+   "status": "deleted",
+   "note": "lava is the battle fallback",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Enemies/boss_chrono_wyrm",
+   "status": "hq-confirmed",
+   "note": "owner: confirmed existing (high quality)",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Enemies/boss_elder_magma",
+   "status": "hq-confirmed",
+   "note": "owner: confirmed existing (high quality)",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Enemies/boss_hollow_cantor",
+   "status": "hq-confirmed",
+   "note": "owner: confirmed existing (high quality)",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Enemies/boss_prism_tyrant",
+   "status": "hq-confirmed",
+   "note": "owner: confirmed existing (high quality)",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Enemies/boss_rust_queen",
+   "status": "hq-confirmed",
+   "note": "owner: confirmed existing (high quality)",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Enemies/boss_void_maw",
+   "status": "hq-confirmed",
+   "note": "owner: confirmed existing (high quality)",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Enemies/elite_rift_echo",
+   "status": "hq-confirmed",
+   "note": "owner: confirmed existing (high quality)",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Hero/Skins/hero_alchemist",
+   "status": "hq-confirmed",
+   "note": "owner-provided hero skin renders",
+   "date": ""
+  },
+  {
+   "path": "Hero/Skins/hero_beast_tamer",
+   "status": "hq-confirmed",
+   "note": "owner-provided hero skin renders",
+   "date": ""
+  },
+  {
+   "path": "Hero/Skins/hero_chef",
+   "status": "hq-confirmed",
+   "note": "owner-provided hero skin renders",
+   "date": ""
+  },
+  {
+   "path": "Hero/Skins/hero_glacier_monk",
+   "status": "hq-confirmed",
+   "note": "owner-provided hero skin renders",
+   "date": ""
+  },
+  {
+   "path": "Hero/Skins/hero_hourglass_hermit",
+   "status": "hq-confirmed",
+   "note": "owner-provided hero skin renders",
+   "date": ""
+  },
+  {
+   "path": "Hero/Skins/hero_noodle_ninja",
+   "status": "hq-confirmed",
+   "note": "owner-provided hero skin renders",
+   "date": ""
+  },
+  {
+   "path": "Hero/Skins/hero_sparkplug",
+   "status": "hq-confirmed",
+   "note": "owner-provided hero skin renders",
+   "date": ""
+  },
+  {
+   "path": "Hero/Skins/hero_star_knight",
+   "status": "hq-confirmed",
+   "note": "owner-provided hero skin renders",
+   "date": ""
+  },
+  {
+   "path": "Hero/Skins/hero_void_pirate",
+   "status": "hq-confirmed",
+   "note": "owner-provided hero skin renders",
+   "date": ""
+  },
+  {
+   "path": "Ui/Loading/loading_bg",
+   "status": "hq-confirmed",
+   "note": "owner: already ChatGPT art",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Enemies/boss_flare_medusa",
+   "status": "hq-new",
+   "note": "owner approved batch 01 (was borrowing a family sprite)",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Enemies/elite_clockwork_knight",
+   "status": "hq-new",
+   "note": "owner approved batch 01 (was borrowing a family sprite)",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Enemies/elite_cryo_captain",
+   "status": "hq-new",
+   "note": "owner approved batch 01 (was borrowing a family sprite)",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Enemies/elite_gumball_golem",
+   "status": "hq-new",
+   "note": "owner approved batch 01 (was borrowing a family sprite)",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Enemies/elite_licorice_lasher",
+   "status": "hq-new",
+   "note": "owner approved batch 01 (was borrowing a family sprite)",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Enemies/elite_mycelium_knight",
+   "status": "hq-new",
+   "note": "owner approved batch 01 (was borrowing a family sprite)",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Enemies/elite_shard_golem",
+   "status": "hq-new",
+   "note": "owner approved batch 01 (was borrowing a family sprite)",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "GasGiant3D/*",
+   "status": "hq-new",
+   "note": "gas giant 3D pack (7 sprites wait for a fragment cleanup OK)",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Enemies/elite_stalker_prime",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_creatures package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Hub/Icons/challenges",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Hub/Icons/invasion",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Hub/Icons/observatory",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Hub/Scene/sky_day",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Hub/Scene/sky_night",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Result/banner",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Result/crest_broken",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Result/crown",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Run/Characters/black_marketeer",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_creatures package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Run/Characters/camp_cook",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_creatures package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Run/Characters/cursed_vendor",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_creatures package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Run/Characters/shopkeeper",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_creatures package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Run/Icons/blessing",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Run/Icons/coins_big",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Run/Icons/coins_small",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Run/Icons/curse",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Run/Icons/heal",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Run/Icons/max_hp",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Run/Icons/reroll",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Run/Icons/sale_tag",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Run/Icons/skill_book",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Run/Icons/tombstone",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Run/Props/abandoned_cart",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_props package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Run/Props/campfire_big",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_props package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Run/Props/event_shrine",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_props package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Run/Props/event_wreck",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_props package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Sidekicks/sk_drone",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_creatures package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Skills/crit_keen",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Skills/gen_power",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Skills/gen_vitality",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Skills/sig_alien",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Skills/sig_bleed",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Skills/sig_combo",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Skills/sig_counter",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Skills/sig_fire",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Skills/sig_lightning",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Skills/sig_radiation",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Skills/sig_time",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/Hud/book",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/Hud/boss_rail_top",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/Hud/coin",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/Hud/dice",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/Hud/exp",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/Hud/heart",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/Hud/pedestal",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/Hud/skull",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/SetPieces/alien_tree",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_props package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/SetPieces/burrow_mound",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_props package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/SetPieces/burrow_mound_2",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_props package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/SetPieces/burrow_mound_3",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_props package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/SetPieces/crashed_saucer",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_props package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/SetPieces/crashed_saucer_2",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_props package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/SetPieces/crystal_spire",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_props package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/SetPieces/crystal_spire_2",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_props package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/SetPieces/giant_mushroom",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_props package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/SetPieces/giant_mushroom_2",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_props package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/SetPieces/giant_mushroom_3",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_props package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/SetPieces/portal_well",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_props package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/SetPieces/ruined_arch",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_props package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/SetPieces/ruined_arch_2",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_props package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/SetPieces/time_clock",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_props package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Slice/SetPieces/time_clock_2",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_props package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Status/bleed",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Status/charm",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Status/chill",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Status/delay",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Status/exposed",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Status/freeze",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Status/guard",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Status/heat",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Status/radiation",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Status/shock",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Status/stun",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Summon/Icons/exchange",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Summon/Icons/packs",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Summon/Icons/pass",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Summon/Icons/reactor",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Summon/Icons/shards",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Summon/Icons/star",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Summon/Icons/tasks",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_icons package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Ui/Kit/backdrop_aliens",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Ui/Kit/backdrop_lab",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Ui/Kit/backdrop_menu",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Ui/Kit/backdrop_worm",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Ui/Kit/icon_exp",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Ui/Kit/icon_growth_fund",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Ui/Kit/icon_hp",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Ui/Kit/list_button",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Ui/Kit/map_node_next",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Ui/Kit/pip_gem_blue",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Ui/Kit/pip_gem_gold",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Ui/Kit/pip_gem_purple",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Ui/Kit/pip_strip",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Ui/Kit/power_plate",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Ui/Kit/slot_badge",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Ui/Kit/slot_glyph_body",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Ui/Kit/slot_glyph_head",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Ui/Kit/slot_glyph_legs",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Ui/Kit/slot_glyph_tail",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Ui/Kit/speed_button",
+   "status": "refresh-queued",
+   "note": "legacy, in the legacy_ui package",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Enemies/elite_burrow_horror",
+   "status": "replaced",
+   "note": "owner approved batch 01 (high quality)",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Enemies/elite_grub_mother",
+   "status": "replaced",
+   "note": "owner approved batch 01 (high quality)",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Enemies/elite_null_wraith",
+   "status": "replaced",
+   "note": "owner approved batch 01 (high quality)",
+   "date": "2026-12-04"
+  },
+  {
+   "path": "Hub/Icons/mail",
+   "status": "superseded",
+   "note": "kit v3 has a high-quality version",
+   "date": ""
+  },
+  {
+   "path": "Hub/Icons/map",
+   "status": "superseded",
+   "note": "kit v3 has a high-quality version",
+   "date": ""
+  },
+  {
+   "path": "Result/banner_defeat",
+   "status": "superseded",
+   "note": "kit v3 has a high-quality version",
+   "date": ""
+  },
+  {
+   "path": "Run/Icons/upgrade",
+   "status": "superseded",
+   "note": "kit v3 has a high-quality version",
+   "date": ""
+  },
+  {
+   "path": "Run/Props/chest_common",
+   "status": "superseded",
+   "note": "runs draw the kit v3 crates (ArtCatalog.ChestCrates)",
+   "date": ""
+  },
+  {
+   "path": "Run/Props/chest_mythic",
+   "status": "superseded",
+   "note": "runs draw the kit v3 crates (ArtCatalog.ChestCrates)",
+   "date": ""
+  },
+  {
+   "path": "Run/Props/chest_signature",
+   "status": "superseded",
+   "note": "runs draw the kit v3 crates (ArtCatalog.ChestCrates)",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/avatar_frame",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/badge_red",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/button_small_blue",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/button_small_yellow",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/currency_pill",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/edge_tab_left",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/edge_tab_right",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/feature_band",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/grid_header",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/grid_panel",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/hp_frame",
+   "status": "superseded",
+   "note": "modular tiles and bars replace it",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/hp_rage_yellow",
+   "status": "superseded",
+   "note": "modular tiles and bars replace it",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/hp_red",
+   "status": "superseded",
+   "note": "modular tiles and bars replace it",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/hp_shield_blue",
+   "status": "superseded",
+   "note": "modular tiles and bars replace it",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/hud_pill",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/icon_settings",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/level_hex",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/nav_tile",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/nav_tile_active",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/pip_lock",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/plus_button",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/quick_band",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/round_button",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/season_bar",
+   "status": "superseded",
+   "note": "modular tiles and bars replace it",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/season_bar_fill",
+   "status": "superseded",
+   "note": "modular tiles and bars replace it",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/skill_tile",
+   "status": "superseded",
+   "note": "modular tiles and bars replace it",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/skill_tile_active",
+   "status": "superseded",
+   "note": "modular tiles and bars replace it",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/start_button",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/stat_bar",
+   "status": "superseded",
+   "note": "modular tiles and bars replace it",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/tab_active",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/tab_inactive",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/tile_common",
+   "status": "superseded",
+   "note": "modular tiles and bars replace it",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/tile_epic",
+   "status": "superseded",
+   "note": "modular tiles and bars replace it",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/tile_legendary",
+   "status": "superseded",
+   "note": "modular tiles and bars replace it",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/tile_mythic",
+   "status": "superseded",
+   "note": "modular tiles and bars replace it",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/tile_rare",
+   "status": "superseded",
+   "note": "modular tiles and bars replace it",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/timer_chip",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  },
+  {
+   "path": "Ui/Kit/topbar",
+   "status": "superseded",
+   "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
+   "date": ""
+  }
+ ]
+}

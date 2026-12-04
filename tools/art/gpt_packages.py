@@ -661,9 +661,8 @@ def city_3d_refs():
 # Every asset still in its pre-ChatGPT version that the game uses, except what already has a high-quality replacement (kit v3 / the
 # modular tiles and bars / the v2 kit pieces mapped to v3) and the loading background. Each item's own sprite is its sample: redraw it.
 LEGACY_REFRESH = {
-    "legacy_creatures": [("Enemies", "elite_burrow_horror", "elite: Burrow Horror"), ("Enemies", "elite_grub_mother", "elite: Grub Mother"),
-        ("Enemies", "elite_null_wraith", "elite: Null Wraith"), ("Enemies", "elite_rift_echo", "elite: Rift Echo"),
-        ("Enemies", "elite_stalker_prime", "elite: Stalker Prime"), ("Sidekicks", "sk_drone", "sidekick drone (flies beside the worm in battle)"),
+    # owner 2026-12-04: Burrow Horror, Grub Mother and Null Wraith delivered (approved batch 01), Rift Echo confirmed as it is
+    "legacy_creatures": [("Enemies", "elite_stalker_prime", "elite: Stalker Prime"), ("Sidekicks", "sk_drone", "sidekick drone (flies beside the worm in battle)"),
         ("Run/Characters", "black_marketeer", "run event character: the black-market trader"), ("Run/Characters", "camp_cook", "run event character: the campfire cook"),
         ("Run/Characters", "cursed_vendor", "run event character: the cursed vendor"), ("Run/Characters", "shopkeeper", "run shop: the shopkeeper behind the counter")],
     "legacy_props": [("Run/Props", "abandoned_cart", "run board event prop"), ("Run/Props", "campfire_big", "run board campfire"),
@@ -752,7 +751,7 @@ CATS = {
         req=req_all_creatures, size=[512, 512], anchor="bottom-center",
         refs=lambda: in_game_sprites("Aliens", ["alien_nebulisk", "alien_solarch", "alien_voxorr"]),
         notes="Every creature the worm fights, per biome (biome_* fields: its fantasy and palette; one biome's creatures belong together). samples/ holds every enemy, elite and boss as the game shows it now: refine each to the current style (the newest bosses and references/style/), do not redesign it; the requested ones without a sample are new designs. Regular enemies are small and readable, elites bigger and armoured, bosses imposing and filling the frame. Face LEFT (enemies stand on the right of the battle screen)."),
-    "legacy_creatures": legacy_cat("legacy_creatures", "Legacy refresh: creatures (5 elites, the drone, 4 run characters)",
+    "legacy_creatures": legacy_cat("legacy_creatures", "Legacy refresh: creatures (Stalker Prime, the drone, 4 run characters)",
         "Owner review 2026-12-04: these creatures are still in their first, pre-ChatGPT version. Each one's sample in samples/ is the sprite the game "
         "shows now: redraw it in the current quality (references/style/ shows approved creatures), same character, pose and role. Elites face LEFT "
         "(they stand on the right of the battle screen); the drone faces RIGHT; the run characters face the camera. Full body, transparent "
