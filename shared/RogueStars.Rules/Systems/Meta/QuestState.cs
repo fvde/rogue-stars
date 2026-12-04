@@ -38,6 +38,11 @@ namespace RogueStars.Rules.Systems
 
         /// <summary>Week 1: points from new-player quests (the snake's progress; never reset).</summary>
         public long NewPlayerPoints;
+        /// <summary>
+        /// Week 1: the snake's random items, rolled once per player (owner 2026-12-04: a specific Legendary part / alien / blueprint and
+        /// Mythic part, shown with its tooltip), keyed by the chest key + ":" + the reward's index.
+        /// </summary>
+        public Dictionary<string, RogueStars.Rules.Core.Reward> NewPlayerPicks = new Dictionary<string, RogueStars.Rules.Core.Reward>();
 
         // Returning-player gift
         public long LastReturningGiftMs;

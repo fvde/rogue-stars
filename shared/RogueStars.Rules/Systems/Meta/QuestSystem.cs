@@ -89,6 +89,7 @@ namespace RogueStars.Rules.Systems
             var s = ctx.State;
             var q = s.Quests;
             var content = ctx.Content;
+            if (NewPlayerEventOpen(s, content, ctx.NowMs)) RollWeek1Picks(s, content);
             long day = MetaTime.DayIndex(content, ctx.NowMs);
             long week = MetaTime.WeekIndex(content, ctx.NowMs);
             if (q.DailyIndex != day)
@@ -202,7 +203,9 @@ namespace RogueStars.Rules.Systems
         /// <summary>What a point chest pays this player: its fixed rewards plus its scaled resources at the player's main level (nice numbers).</summary>
         public static List<Reward> ChestRewards(GameState s, ContentDb c, PointChestDef chest)
         {
-            var list = new List<Reward>(chest.Rewards);
+            var list = new List<Reward>();
+            for (int i = 0; i < chest.Rewards.Count; i++)
+                list.Add(chest.Track == PointTrack.NewPlayer && RewardWildcard.IsWildcard(chest.Rewards[i]) ? Week1Pick(s, c, chest, i) : chest.Rewards[i]);
             long level = Math.Max(1, s.Counter(Requirements.MainLevelCounter));
             foreach (var sc in chest.Scaled)
             {
@@ -210,6 +213,36 @@ namespace RogueStars.Rules.Systems
                 if (amount > 0) list.Add(Reward.Cur(sc.Currency, amount));
             }
             return list;
+        }
+
+        /// <summary>
+        /// A Week 1 tile's random item for this player: rolled once (the first settle, <see cref="RollWeek1Picks"/>) from the player's own
+        /// random stream and kept; the same pick if it is not stored yet. Pools: the reward's kind at its rarity (all Legendary parts,
+        /// aliens or blueprints; all Mythic parts).
+        /// </summary>
+        public static Reward Week1Pick(GameState s, ContentDb c, PointChestDef chest, int index)
+        {
+            string key = ChestKey(chest) + ":" + index;
+            return s.Quests.NewPlayerPicks.TryGetValue(key, out var r) ? r : Week1Roll(c, chest.Rewards[index], s.Rng, key);
+        }
+
+        /// <summary>One Week 1 roll from the player's own stream (a fork: the stream itself is not consumed), so the same player seed rolls the same items.</summary>
+        private static Reward Week1Roll(ContentDb c, Reward wildcard, Rng playerRng, string key) =>
+            SummonEventSystem.EventPick(c, wildcard, "week1:" + key + ":" + (long)(playerRng.Fork("week1:" + key).NextDouble() * long.MaxValue));
+
+        /// <summary>Rolls this player's Week 1 items once (owner 2026-12-04: specific items on the snake, not "random").</summary>
+        public static void RollWeek1Picks(GameState s, ContentDb c)
+        {
+            foreach (var chest in c.PointChests)
+            {
+                if (chest.Track != PointTrack.NewPlayer) continue;
+                for (int i = 0; i < chest.Rewards.Count; i++)
+                {
+                    if (!RewardWildcard.IsWildcard(chest.Rewards[i])) continue;
+                    string key = ChestKey(chest) + ":" + i;
+                    if (!s.Quests.NewPlayerPicks.ContainsKey(key)) s.Quests.NewPlayerPicks[key] = Week1Pick(s, c, chest, i);
+                }
+            }
         }
 
         /// <summary>A track's points now (the Week 1 snake: the new-player points).</summary>

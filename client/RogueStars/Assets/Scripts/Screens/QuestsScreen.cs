@@ -427,7 +427,7 @@ namespace RogueStars.Client.Screens
                 var f = locked ? Content.Feature(c.Feature) : null;
                 steps.Add(new RewardSnake.Step
                 {
-                    At = c.Points, Reward = c.Rewards[0],
+                    At = c.Points, Reward = QuestSystem.ChestRewards(State, Content, c)[0], // the player's own rolled item (its tooltip)
                     Claimed = State.Quests.ChestsClaimed.Contains(QuestSystem.ChestKey(c)),
                     Ready = QuestSystem.ChestClaimable(State, Content, c, Now),
                     Locked = locked,

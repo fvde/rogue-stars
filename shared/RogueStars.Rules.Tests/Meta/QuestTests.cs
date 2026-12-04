@@ -106,6 +106,41 @@ public class QuestTests
     }
 
     [Fact]
+    public void Week1_RandomItems_AreRolledOncePerPlayer_AndTheClaimGivesThatItem()
+    {
+        var e = Engine(); var s = Player(e);
+        var c = e.Content;
+        e.Settle(s, Day0);
+        var tiles = c.PointChests.Where(x => x.Track == PointTrack.NewPlayer && x.Rewards.Any(RewardWildcard.IsWildcard)).ToList();
+        Assert.Equal(4, tiles.Count);
+        foreach (var t in tiles)
+        {
+            var shown = QuestSystem.ChestRewards(s, c, t).First(r => r.Kind != RewardKinds.Currency);
+            Assert.NotEqual(RewardWildcard.Any, shown.Id); // a specific item, with its own tooltip
+            var w = t.Rewards.First(RewardWildcard.IsWildcard);
+            Assert.Equal(w.Kind, shown.Kind);
+            if (w.Kind == RewardKinds.Part) Assert.Equal(RewardWildcard.PartRarityForTier(w.Rarity), (int)c.PartsConfig.Defs[shown.Id].Rarity);
+            if (w.Kind == RewardKinds.Alien) Assert.Equal(w.Rarity, (int)c.AlienTypes[shown.Id].Rarity);
+            if (w.Kind == RewardKinds.Blueprint) Assert.Equal(w.Rarity, (int)c.Blueprints[shown.Id].Rarity);
+        }
+        // stable: stored once, the same after more settles
+        var before = s.Quests.NewPlayerPicks.ToDictionary(kv => kv.Key, kv => kv.Value.Id);
+        Assert.Equal(4, before.Count);
+        e.Settle(s, Day0 + D);
+        Assert.Equal(before, s.Quests.NewPlayerPicks.ToDictionary(kv => kv.Key, kv => kv.Value.Id));
+        // the claim grants the shown part (the first Legendary part tile, Parts unlocked)
+        s.Counters[Requirements.MainLevelCounter] = 2;
+        Ok(e, ref s, new LobbyPopupShown { PopupId = "tick" }, Day0 + D);
+        Ok(e, ref s, new FeatureCelebrate { FeatureId = Features.Parts }, Day0 + D);
+        var partTile = tiles.First(t => t.Rewards[0].Kind == RewardKinds.Part && t.Rewards[0].Rarity == (int)Rarity.Legendary);
+        string partId = QuestSystem.ChestRewards(s, c, partTile)[0].Id;
+        s.Quests.NewPlayerPoints = partTile.Points;
+        int had = s.Parts.Items.Values.Count(p => p.DefId == partId);
+        Ok(e, ref s, new QuestClaimChest { Track = PointTrack.NewPlayer, Points = partTile.Points }, Day0 + D);
+        Assert.Equal(had + 1, s.Parts.Items.Values.Count(p => p.DefId == partId));
+    }
+
+    [Fact]
     public void Week1_QuestsPayPoints_TheSnakeTilesOpen_FeatureBoundTilesWait_AndTheWindowCloses()
     {
         var e = Engine(); var s = Player(e);
