@@ -52,12 +52,20 @@ public class SettlePathIndependenceTests
         yield return new object[] { "state60" };
         yield return new object[] { "new" };
         yield return new object[] { "new-unlocked" };
-        foreach (var p in new[] { "Casual", "Active", "Hardcore" })
-            foreach (var d in new[] { 1, 3, 8, 20 })
-                yield return new object[] { p + ":" + d };
+        // one account age per profile (owner 2026-12-04: suites pruned; was 4 ages × 3 profiles)
+        foreach (var c in new[] { "Casual:3", "Active:8", "Hardcore:20" }) yield return new object[] { c };
     }
 
+    /// <summary>Each case's simulated state is played once and shared by both tests (a clone each time).</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Lazy<(GameEngine E, GameState S, long T0)>> Loaded = new();
+
     private static (GameEngine E, GameState S, long T0) Load(string name)
+    {
+        var (e, s, t0) = Loaded.GetOrAdd(name, n => new Lazy<(GameEngine, GameState, long)>(() => LoadFresh(n))).Value;
+        return (e, Clone(s), t0);
+    }
+
+    private static (GameEngine E, GameState S, long T0) LoadFresh(string name)
     {
         if (name == "state60") { var s = State60(); return (ServerEngine(), s, State60SavedMs); }
         if (name is "new" or "new-unlocked")

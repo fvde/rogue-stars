@@ -31,7 +31,7 @@ public class ProgressionGuardTests
         return v;
     }
 
-    [Theory]
+    [ReportTheory]
     // parts v2: 32 → 36. Every boss first clear now gives a Rare or Epic part and the starter set has a Common in every slot, so the
     // first week is faster (Active F2P seed 1: day 7 main level 34, was ~28; the median of 2 seeds 29.5, was 21.5); days 30 / 60 are
     // slower (see progression-report.md "Parts v2").
@@ -41,7 +41,7 @@ public class ProgressionGuardTests
     public void ActiveF2p_MainLevel_WithinBand(int day, int min, int max) =>
         Assert.InRange(At(F2p.Value, day, "main_level"), min, max);
 
-    [Theory]
+    [ReportTheory]
     [InlineData(7, 20, 40)]
     [InlineData(30, 40, 80)]
     // sidekick pass: 100 -> 120. Sidekicks now genuinely fight (abilities, blocks, drones) and no longer hand enemies rage,
@@ -101,13 +101,13 @@ public class ProgressionGuardTests
     }
 
     // day 30: 1.15 → 1.1 (owner 2026-12-02: 8 Mythic aliens instead of 2 spread a whale's Mythic alien copies; seed 1 at 1.13)
-    [Theory]
+    [ReportTheory]
     [InlineData(30, 1.1, 2.6)]
     [InlineData(60, 1.15, 2.6)]
     public void WhaleToF2p_PowerRatio_WithinBand(int day, double min, double max) =>
         Assert.InRange(At(Whale.Value, day, "power") / At(F2p.Value, day, "power"), min, max);
 
-    [Fact]
+    [ReportFact]
     public void F2p_LongHaulSystems_AreNotMaxedEarly()
     {
         // Built for years: two months in, a free player is far from 10★ heroes, maxed mounts or Mythic S parts.
@@ -124,7 +124,7 @@ public class ProgressionGuardTests
         Assert.InRange(At(F2p.Value, 60, "gacha_mythics") / 3.0, 5, 16);
     }
 
-    [Fact]
+    [ReportFact]
     public void AwakeningAndCores_AreEndgame()
     {
         // Awaken Cores are extremely rare (~1–2 per week from the arena shop, invasions, deep Burrow): nobody can awaken
@@ -137,7 +137,7 @@ public class ProgressionGuardTests
         Assert.True(At(F2p.Value, 60, "parts_spare_below_legendary") <= 12);
     }
 
-    [Fact]
+    [ReportFact]
     public void Runs_LastAbout23Rolls_WithABuildAndFewAccountLootOffers()
     {
         // GDD §3.3: the awakening meter is the clock. Runs that reach the boss last ~23 rolls (owner 2026-11-27: 20% shorter
@@ -156,7 +156,7 @@ public class ProgressionGuardTests
         }
     }
 
-    [Fact]
+    [ReportFact]
     public void Runs_BuildDeep_ShopALot_AndLast3To8Minutes()
     {
         // Run depth (docs/balance/progression-report.md, "Run depth"): a run that reaches the boss ends with 20–40 skills and

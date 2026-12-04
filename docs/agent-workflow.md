@@ -34,6 +34,23 @@ Working without agents:
 6. **Batched art imports.** Approved picks from the art session are collected and imported in one importer run, not one run
    per message.
 
+## Test tiers (owner 2026-12-04)
+
+1. **While working:** only the tests for the code touched — `dotnet test <project> --filter <Class>`, Unity
+   `-testFilter <Class>`. Seconds, not minutes.
+2. **Before a push, once:** Rules (~1 min), Sim default (~45 s), Server (~2 min), Unity EditMode (~2 min). Run them in
+   parallel or in the background during a release build; never chain test → commit → push in one command (read the results
+   first).
+3. **Balance report, on request:** `ROGUESTARS_BALANCE_REPORT=1 dotnet test tools/RogueStars.Sim.Tests` runs the pacing and
+   economy scenarios (`[ReportFact]` / `[ReportTheory]`; skipped otherwise). Their numbers are a report for the owner, never a
+   gate to "fix" (see "Balance tests" below). The default sim run keeps only cheap guards: settle-path determinism, the
+   simulation's determinism, the day-1 inventory, the daily track, features unlocking at their level.
+
+Screenshots: one of the remaining explicit PlayMode scripts (docs/client.md "Screenshot scripts"); a one-off capture is added
+to one of them or deleted once the owner has approved its pictures. Tests that only pin a layout, a position or a sprite name
+are not added. Keep an eye on suite size and time: report test time with test results, and remove tests that a later change
+made obsolete.
+
 ## Balance tests: report, never adjust (owner 2026-12-04)
 
 A failing balance test (the sim suite `tools/RogueStars.Sim.Tests`, and any rules test that pins an economy number: prices,

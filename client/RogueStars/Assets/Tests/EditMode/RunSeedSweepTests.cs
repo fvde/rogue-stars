@@ -18,7 +18,7 @@ namespace RogueStars.Client.Tests
     /// </summary>
     public sealed class RunSeedSweepTests
     {
-        private const int Seeds = 100;
+        private const int Seeds = 40; // 100 → 40 (owner 2026-12-04: faster suites)
         private const int MaxDecisions = 200;
         private const int MaxAttempts = 3;
 

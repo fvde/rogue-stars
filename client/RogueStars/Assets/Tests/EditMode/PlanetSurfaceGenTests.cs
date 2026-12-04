@@ -18,7 +18,12 @@ namespace RogueStars.Client.Tests
             return tiles;
         }
 
-        private static PlanetSurfaceGen.Result Gen(int seed = 5) => PlanetSurfaceGen.Generate(Lava, Path(), seed, 6, 60);
+        /// <summary>A fresh map (generation is deterministic: SameMapSameGround).</summary>
+        private static PlanetSurfaceGen.Result GenFresh(int seed = 5) => PlanetSurfaceGen.Generate(Lava, Path(), seed, 6, 60);
+
+        /// <summary>The map of a seed, generated once and shared by the tests (they only read it; owner 2026-12-04: faster suites).</summary>
+        private static PlanetSurfaceGen.Result Gen(int seed = 5) => Maps.TryGetValue(seed, out var r) ? r : Maps[seed] = GenFresh(seed);
+        private static readonly System.Collections.Generic.Dictionary<int, PlanetSurfaceGen.Result> Maps = new System.Collections.Generic.Dictionary<int, PlanetSurfaceGen.Result>();
 
         private static float VertexHeightNear(PlanetSurfaceGen.Result r, Vector2 st, out float dist)
         {
@@ -36,7 +41,7 @@ namespace RogueStars.Client.Tests
         [Test]
         public void SameMapSameGround()
         {
-            var a = Gen(); var b = Gen();
+            var a = GenFresh(); var b = GenFresh();
             Assert.AreEqual(a.Chunks.Count, b.Chunks.Count);
             for (int i = 0; i < a.Chunks.Count; i += 5) Assert.AreEqual(a.Chunks[i].Vertices[17], b.Chunks[i].Vertices[17]);
         }
@@ -149,7 +154,7 @@ namespace RogueStars.Client.Tests
         [Test]
         public void EachMapHasAnIdentity()
         {
-            Assert.AreEqual(Gen(3).Identity.Name, Gen(3).Identity.Name);
+            Assert.AreEqual(GenFresh(3).Identity.Name, GenFresh(3).Identity.Name);
             var names = new HashSet<string>();
             for (int seed = 1; seed <= 12; seed++) names.Add(Gen(seed).Identity.Name);
             Assert.GreaterOrEqual(names.Count, 2, "different maps, different identities");

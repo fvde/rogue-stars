@@ -20,7 +20,7 @@ public class MinigameSimTests
         return p;
     }
 
-    [Fact]
+    [ReportFact]
     public void Runs_PlayOneToTwoMinigames_AtTheBotsSkill()
     {
         var p = Play(MinigameTier.Silver);
@@ -40,7 +40,7 @@ public class MinigameSimTests
         Assert.True(p.MinigameCoins > 0, $"coins {p.MinigameCoins}");
     }
 
-    [Fact]
+    [ReportFact]
     public void BetterPlayers_EarnMoreRunCoins()
     {
         var gold = Play(MinigameTier.Gold);

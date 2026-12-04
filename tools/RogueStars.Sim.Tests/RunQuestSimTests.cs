@@ -13,7 +13,7 @@ namespace RogueStars.Sim.Tests;
 /// </summary>
 public class RunQuestSimTests
 {
-    [Fact]
+    [ReportFact]
     public void ActivePlayer_FinishesTheFirstChain_InHundredsOfRuns()
     {
         var row = RunQuestReport.Play(TimeProfile.Active, SpendProfile.F2P, 1, 180, QuestPolicy.Typical);

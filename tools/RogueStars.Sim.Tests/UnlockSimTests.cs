@@ -37,7 +37,7 @@ public class UnlockSimTests
         }
     }
 
-    [Theory]
+    [ReportTheory]
     [InlineData("Casual")]
     [InlineData("Active")]
     [InlineData("Hardcore")]

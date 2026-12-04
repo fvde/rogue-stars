@@ -15,7 +15,7 @@ namespace RogueStars.Sim.Tests;
 /// </summary>
 public class RewardGateSimTests
 {
-    [Theory]
+    [ReportTheory]
     [InlineData("Casual")]
     [InlineData("Active")]
     [InlineData("Hardcore")]

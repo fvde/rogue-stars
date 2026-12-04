@@ -19,7 +19,7 @@ public class QuestSimTests
     /// Week 1 (owner 2026-12-04): an Active F2P player (an hour a day) finishes every day's set of new-player quests on that day or
     /// the next (seeds 2 and 5); Hardcore too (its Quick Patrol quests aside). A Casual player (15 minutes a day) gets the first day's set within the event and grace days.
     /// </summary>
-    [Theory]
+    [ReportTheory]
     [InlineData("Active", 2)]
     [InlineData("Active", 5)]
     [InlineData("Hardcore", 2)]
@@ -46,7 +46,7 @@ public class QuestSimTests
         Assert.True(p.S.Quests.NewPlayerPoints >= (np.Count - skipped) * ContentDb.NewPlayerQuestPoints, p.S.Quests.NewPlayerPoints + " Week 1 points");
     }
 
-    [Fact]
+    [ReportFact]
     public void Week1Quests_ACasualPlayer_GetsTheFirstDaysSet()
     {
         var p = new SimPlayer(TimeProfile.Casual, SpendProfile.F2P, 2);

@@ -568,6 +568,24 @@ upload key when `ROGUESTARS_KEYSTORE` is set (docs/setup.md step 12), otherwise 
 checked for `com.android.vending.BILLING`. It exits with code 1 on failure.
 
 ## Tests
+
+**Screenshot scripts (owner 2026-12-04: test suites pruned).** The explicit PlayMode screenshot scripts that remain, all run in
+batchmode without `-nographics` with `-testFilter <Class>` and `ROGUESTARS_SHOTS_DIR`:
+
+| Script | What it renders |
+|---|---|
+| `ScreensShowcaseTests` | every screen |
+| `RunShowcaseTests` | the run board (markers, a red tile landing, the shop, the boss), stat markers, Week 1 and the quest cards |
+| `PlanetBoardShowcaseTests` | the 3D planet board per biome, identities, the portal wait, move perf |
+| `BattleLayoutShowcaseTests` | the battle layout |
+| `QuestsShowcaseTests`, `CityShowcaseTests`, `SummonShowcaseTests`, `AnimShowcaseTests` | quests, the City, summon events, animation |
+| `AnimReviewCaptureTests`, `WormStillCaptureTests` | art pipeline tools (animation review frames, the worm rest pose) |
+
+`PlaythroughTests` (not explicit) plays a fresh save end to end. The ~70 one-off showcase scripts written for single reviews
+(playtests, art imports, screen reviews) were removed; older sections of this file and the design docs still name them as the
+way their screenshots were made — they are in git history before 2026-12-04. New one-off captures go into one of the scripts
+above or are deleted once the owner has approved their pictures.
+
 EditMode (`Assets/Tests/EditMode`, 233 tests; `RunPresentationTests`: dice skip mode (lands on the value, never early, two dice in the footer), follow camera bounded per frame and never reset by a roll/rebuild, only the landed tile coloured, a popup for every tile kind and outcome line, landing popup on the board, HUD HP/ATK/DEF/level/XP with run perks, rarity colours (slots, draft cards), no sheet after a shop; `RunDepthUiTests`: MYTHIC choice, skill count, shop in place, skills gained, no early surge, encounter step, auto never answers a choice, cleared tiles):
 - `RunDesignATests` (run screen design A + battle): the top strip (no app header, pause / HP / ATK / DEF / SKILLS = the
   rules' `WormStats` / `BuildSize`, level ring filled with `LevelInfo` XP, coins, the pause modal names the level), strip
@@ -1016,7 +1034,7 @@ upright creature and **shaders** for props and buildings. Namespace `RogueStars.
 - **Red tiles cost the player**: buff tiles are green, curses and traps red, the boss's harmful tiles dark red; a boss tile
   that only helps (`IsoArt.FriendlyBossTile`) is drawn as a boost (`IsoArt.FaceOf(TileDef)`, `Theme.TileAccent(TileDef)`).
 - **Battle "NEXT" strip** sits on a `Kit.Plate` (near-opaque, light rim, drop shadow) with an outlined label (`Kit.Legible`).
-- Screenshots: `Playtest308ShowcaseTests` (PlayMode, Explicit, `ROGUESTARS_SHOTS_DIR`).
+- Screenshots: `RunShowcaseTests` (was `Playtest308ShowcaseTests`; PlayMode, Explicit, `ROGUESTARS_SHOTS_DIR`).
 
 ## Playtest 0.1.325 (client)
 - **Signature pick on every run**, the first one included (`SignaturePick.StartRun`: the offer always has 3 cards now).
