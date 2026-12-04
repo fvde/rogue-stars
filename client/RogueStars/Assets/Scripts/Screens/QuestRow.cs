@@ -10,23 +10,24 @@ namespace RogueStars.Client.Screens
     /// THE quest row (owner 2026-12-02: the events' tasks "should look and feel the same as general daily quests"; 2026-12-04: "more
     /// compact, all content horizontally aligned, no resize when claimed"): one fixed-height card in every state — its left slot (an
     /// icon or a reward tile), the title (one line, shrinking to fit) over the progress bar and an optional line, and the right slot:
-    /// the action button (Claim / GO, the one red "!" while it can be taken) or the tick once done, the same size. Ready cards wear the
-    /// gold frame with the same padding. Used by the daily, weekly, achievement and Week 1 quests and the hero / mount events' tasks.
+    /// the action button (Claim / GO, the one red "!" on its top right while it can be taken) or the tick once done, the same size. The
+    /// same card in every state; a claimed one greys its content. Used by the daily, weekly, achievement and Week 1 quests and the hero / mount events' tasks.
     /// </summary>
     public static class QuestRow
     {
         public const float CardHeight = 150, RowHeight = 106, LeftWidth = 106, RightWidth = 180, ButtonHeight = 70;
-        public static readonly Vector4 Pad = new Vector4(34, 22, 34, 22);
+        public static readonly Vector4 Pad = new Vector4(40, 22, 40, 22);
 
         public static RectTransform Build(Transform parent, string name, Action<RectTransform> left, string title, long progress, long target, string line,
             bool done, bool ready, string action, Action onAction, bool actionEnabled, string actionName, string lineName = "Line")
         {
-            var card = Kit.Card(parent, done ? KitTone.Well : KitTone.Raised, 16, 8, name);
-            if (ready) KitMeta.Skin(card, Kit3Art.Panels + "frame_gold", Pad);
+            // the same card in every state (owner 2026-12-04: the gold frame and the well panel changed its size): ready shows the green
+            // Claim button with its "!", done the tick and the rest greyed out
+            var card = Kit.Card(parent, KitTone.Raised, 16, 8, name);
             var lg = card.GetComponent<HorizontalOrVerticalLayoutGroup>();
             if (lg != null) { lg.padding = new RectOffset((int)Pad.x, (int)Pad.z, (int)Pad.y, (int)Pad.w); lg.childForceExpandHeight = false; }
             // one height in every state: the card never grows with its content
-            var le = card.GetComponent<LayoutElement>() ?? card.gameObject.AddComponent<LayoutElement>();
+            if (!card.TryGetComponent<LayoutElement>(out var le)) le = card.gameObject.AddComponent<LayoutElement>();
             le.minHeight = le.preferredHeight = CardHeight; le.flexibleHeight = 0;
             var fitter = card.GetComponent<ContentSizeFitter>();
             if (fitter != null) fitter.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
@@ -36,6 +37,7 @@ namespace RogueStars.Client.Screens
             var lcol = Ui.Rect(row, "PointsBadge");
             Ui.Size(lcol, LeftWidth, RowHeight, 0, 0);
             left?.Invoke(lcol);
+            if (done) Grey(lcol);
 
             var mid = Ui.Column(row, 4, 0, null, "Mid");
             mid.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
@@ -54,6 +56,7 @@ namespace RogueStars.Client.Screens
                 Ui.Size(l.rectTransform, -1, 26, 1, 0);
             }
 
+            if (done) Grey(mid);
             var right = Ui.Rect(row, done ? "Claimed" : "ClaimColumn");
             Ui.Size(right, RightWidth, RowHeight, 0, 0);
             if (done)
@@ -71,6 +74,14 @@ namespace RogueStars.Client.Screens
                 if (ready) KitV2.Badge(brt, "Todo");
             }
             return card;
+        }
+
+        /// <summary>A claimed quest's content: dimmed and desaturated (the tick stays bright).</summary>
+        private static void Grey(RectTransform part)
+        {
+            if (!part.TryGetComponent<CanvasGroup>(out var g)) g = part.gameObject.AddComponent<CanvasGroup>();
+            g.alpha = 0.55f;
+            foreach (var im in part.GetComponentsInChildren<Image>(true)) im.color = Color.Lerp(im.color, new Color(0.5f, 0.5f, 0.55f, im.color.a), 0.6f);
         }
     }
 }

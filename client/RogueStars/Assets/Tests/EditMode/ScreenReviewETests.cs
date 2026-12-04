@@ -14,7 +14,7 @@ namespace RogueStars.Client.Tests
 {
     /// <summary>
     /// Kit v3 showpieces batch E (asset plan 2026-11-29): the quests reward ladder (crates on the points track, a quest-type icon per
-    /// row, the claimable row in frame_gold with the one "!", the login calendar's diamond chest), the shared reveal on kit pieces,
+    /// row, the claimable row the same card with the one "!" on its Claim button, the login calendar's diamond chest), the shared reveal on kit pieces,
     /// the before → after comparison panels, the arena league badge and top-three medals, the fund ladder art.
     /// </summary>
     public sealed class ScreenReviewETests
@@ -74,7 +74,9 @@ namespace RogueStars.Client.Tests
             Assert.That(chests[4].Find("Icon").GetComponent<Image>().sprite.name, Does.StartWith("crate_legendary"));
 
             var runs = Named(root, "Quest:d_runs").Single();
-            Assert.That(runs.GetComponent<Image>().sprite.name, Does.StartWith("frame_gold"), "the claimable row");
+            // owner 2026-12-04: the claimable row is the same card as the others (no gold frame, no size change): the "!" sits on its Claim button
+            Assert.That(runs.GetComponent<Image>().sprite?.name ?? "", Is.EqualTo(Named(root, "Quest:d_battles").Single().GetComponent<Image>().sprite?.name ?? ""), "the claimable row");
+            Assert.That(runs.GetComponent<LayoutElement>().preferredHeight, Is.EqualTo(QuestRow.CardHeight));
             Assert.That(runs.GetComponentsInChildren<Button>(true).Single(b => b.name == "Claim:d_runs").transform.Find("Todo"), Is.Not.Null);
             Assert.That(runs.GetComponentsInChildren<Transform>(true).Any(t => t.name == "QuestIcon"), Is.True);
             foreach (var b in root.GetComponentsInChildren<Button>(true).Where(b => b.name.StartsWith("Claim:") && !b.interactable))

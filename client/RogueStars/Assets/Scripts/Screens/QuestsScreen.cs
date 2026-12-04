@@ -102,8 +102,8 @@ namespace RogueStars.Client.Screens
                 bool badge = q.Points > 0 && q.Every == 0;
                 QuestRow.Build(body, "Quest:" + q.Id, left =>
                 {
-                    var hex = KitMeta.Hex(left, QuestIcon(q), 96, null, "QuestIcon");
-                    hex.anchorMin = hex.anchorMax = new Vector2(0.5f, 0.5f); hex.anchoredPosition = new Vector2(0, 6);
+                    var hex = KitMeta.Hex(left, QuestIcon(q), 76, null, "QuestIcon");
+                    hex.anchorMin = hex.anchorMax = new Vector2(0.5f, 0.5f); hex.anchoredPosition = new Vector2(0, badge ? 16 : 0);
                     if (claimed) foreach (var im in hex.GetComponentsInChildren<Image>()) im.color = new Color(0.62f, 0.62f, 0.7f, 1);
                     // achievements: the tier medal of the milestones claimed so far (bronze → silver → gold → purple → diamond)
                     if (q.Every > 0) KitShop.Corner(hex, KitMeta.MedalForClaims(QuestSystem.Claimed(State, q)), 48, new Vector2(1, 0), new Vector2(-4, 6), "TierMedal");
@@ -113,7 +113,7 @@ namespace RogueStars.Client.Screens
                         var pts = KitLabel.Label(left, line, 26, claimed ? Theme.TextDim : Theme.Gold, TMPro.TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Reward:" + q.Id, false);
                         var prt = pts.rectTransform;
                         prt.anchorMin = new Vector2(0, 0); prt.anchorMax = new Vector2(1, 0); prt.pivot = new Vector2(0.5f, 0);
-                        prt.sizeDelta = new Vector2(20, 30); prt.anchoredPosition = new Vector2(0, -6);
+                        prt.sizeDelta = new Vector2(20, 28); prt.anchoredPosition = new Vector2(0, 8); // inside the card
                     }
                 }, q.Name, progress, q.Target, badge ? null : line, claimed, can, "Claim", () => ClaimQuest(q), can, "Claim:" + q.Id, "Reward:" + q.Id);
             }
