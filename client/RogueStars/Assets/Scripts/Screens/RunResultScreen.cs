@@ -35,6 +35,8 @@ namespace RogueStars.Client.Screens
 
         /// <summary>Reward tile size and gap on the strip (reference px); the row scrolls sideways when the tiles do not fit (#39).</summary>
         public const float RewardTileSize = 190, RewardTileGap = 20;
+        /// <summary>The tiles' centre line, from the reward row's top (reference px).</summary>
+        public const float RewardTileY = 124;
 
         private bool _doubleShown, _surgeShown;
 
@@ -195,8 +197,8 @@ namespace RogueStars.Client.Screens
                 bool play = (animateDouble && doubled) || (animateSurge && surged);
                 double from = play && mult > 1 ? r.Amount / (animateDouble && !animateSurge && surged ? 2 : mult) : r.Amount;
                 bool later = stashed.Exists(x => ReferenceEquals(x, r));
-                if (later) { RewardTile(row, s, 40 + RewardTileSize / 2 + i * step, 124, RewardTileSize, r); LockedLater(row, i); continue; }
-                RewardTile(row, s, 40 + RewardTileSize / 2 + i * step, 124, RewardTileSize, r, mult, from, play ? 0.35f + 0.12f * i : -1);
+                if (later) { RewardTile(row, s, 40 + RewardTileSize / 2 + i * step, RewardTileY, RewardTileSize, r); LockedLater(row, i); continue; }
+                RewardTile(row, s, 40 + RewardTileSize / 2 + i * step, RewardTileY, RewardTileSize, r, mult, from, play ? 0.35f + 0.12f * i : -1);
             }
             if (!_revealed)
             {
@@ -280,8 +282,11 @@ namespace RogueStars.Client.Screens
                 var frt = fade.rectTransform;
                 frt.anchorMin = frt.anchorMax = new Vector2(0.5f, 0.5f); frt.pivot = new Vector2(0.5f, 0.5f);
                 frt.sizeDelta = new Vector2(340 * s, 110 * s); frt.localRotation = Quaternion.Euler(0, 0, -90);
+                // the arrow on the tiles' middle line (they stand RewardTileY from the row's top), not the row's
                 var arrow = SliceKit.Chunky(hint, "›", (int)(90 * s), Color.white, TextAnchor.MiddleRight, "Arrow");
-                Ui.Stretch(arrow.rectTransform, 0, 0, 14 * s, 20 * s);
+                var art = arrow.rectTransform;
+                art.anchorMin = new Vector2(0, 1); art.anchorMax = new Vector2(1, 1); art.pivot = new Vector2(0.5f, 0.5f);
+                art.sizeDelta = new Vector2(-14 * s, RewardTileSize * s); art.anchoredPosition = new Vector2(-7 * s, -RewardTileY * s);
                 scroll.onValueChanged.AddListener(v => { if (hint != null) hint.gameObject.SetActive(v.x < 0.98f); });
             }
             scroll.movementType = ScrollRect.MovementType.Elastic; scroll.scrollSensitivity = 30;

@@ -524,7 +524,9 @@ namespace RogueStars.Client.Screens
             }
             foreach (var kv in bySection)
             {
-                Kit.Ribbon(body, ItemSectionTitle(kv.Key));
+                // the section's reset in its header (owner 2026-12-04: how long is left to buy before the limits reset)
+                string title = ItemSectionTitle(kv.Key);
+                KitV2.SectionHeader(body, title, ResetIn(kv.Value), "Ribbon:" + title);
                 for (int i = 0; i < kv.Value.Count; i += 3)
                 {
                     var row = Ui.Row(body, ItemCardHeight, 12, null, 0, "ItemRow");
@@ -536,6 +538,22 @@ namespace RogueStars.Client.Screens
         }
 
         public const float ItemCardHeight = 420;
+
+        /// <summary>
+        /// "Resets in 5h 12m": the soonest reset of the section's limited items (daily: the next day start, weekly: the next week
+        /// start); null when none of them has a periodic limit.
+        /// </summary>
+        public string ResetIn(List<ShopItemDef> items)
+        {
+            long next = long.MaxValue;
+            foreach (var it in items)
+            {
+                if (it.Limit <= 0) continue;
+                if (it.Period == LimitPeriod.Daily) next = System.Math.Min(next, GameClock.DayStartMs(Content, GameClock.DayIndex(Content, Now) + 1));
+                else if (it.Period == LimitPeriod.Weekly) next = System.Math.Min(next, GameClock.WeekStartMs(Content, GameClock.WeekIndex(Content, Now) + 1));
+            }
+            return next == long.MaxValue ? null : "Resets in " + Fmt.Duration(System.Math.Max(0, next - Now));
+        }
 
         /// <summary>The frame rung of an item by its Diamond-equivalent price: under 100 gray, 200 green, 1 000 blue, 1 500 purple, else gold.</summary>
         public static int ItemRung(ShopItemDef it)

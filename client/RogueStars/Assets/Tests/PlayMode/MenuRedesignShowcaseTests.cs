@@ -101,10 +101,14 @@ namespace RogueStars.Client.PlayTests
                 yield return Shot("s1_shop_offers");
                 yield return Scroll(0f);
                 yield return Shot("s1b_shop_offers_scrolled");
-                foreach (var tab in new[] { "Diamonds", "Items", "Ads" })
+                // the shop's left rail (Shop:<section>) replaced the tabs
+                foreach (var sec in new[] { "diamonds", "items" })
                 {
-                    yield return OpenTab(tab);
-                    yield return Shot("s2_shop_" + tab.ToLowerInvariant());
+                    var rb = _app.Router.Current.Root.GetComponentsInChildren<Button>(true).FirstOrDefault(x => x.name == "Shop:" + sec);
+                    if (rb == null) continue;
+                    rb.onClick.Invoke();
+                    yield return Wait(0.6f);
+                    yield return Shot("s2_shop_" + sec);
                 }
             }
             if (Want("lab"))

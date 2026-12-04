@@ -613,6 +613,8 @@ namespace RogueStars.Client.UiKit
         public Action Action;
         public Color? Color;
         public bool KeepOpen;
+        /// <summary>False: shown disabled (owner 2026-12-04: an action without the resources it needs is greyed, not tappable).</summary>
+        public bool Enabled = true;
         public ModalButton(string label, Action action, Color? color = null, bool keepOpen = false) { Label = label; Action = action; Color = color; KeepOpen = keepOpen; }
     }
 

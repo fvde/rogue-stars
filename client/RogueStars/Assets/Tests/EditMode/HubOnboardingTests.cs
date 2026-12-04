@@ -409,7 +409,10 @@ namespace RogueStars.Client.Tests
             Assert.That(tiles.Count, Is.EqualTo(5));
             var screen = WorldY(hub.Root);
             float eps = (screen.max - screen.min) * 0.001f;
-            Assert.That(WorldY(hub.MainNav).max, Is.LessThanOrEqualTo(frame.min + eps), "the nav starts where the frame ends");
+            // owner 2026-12-04: the frame reaches down to the tiles' top edge (the nav has no band: no dark strip between them)
+            var nav = WorldY(hub.MainNav);
+            float tileTop = nav.max - (nav.max - nav.min) * KitV2.NavTileTop / KitV2.NavDesign;
+            Assert.That(frame.min, Is.EqualTo(tileTop).Within(eps + 0.5f), "the frame ends where the nav's tiles start");
             foreach (var t in tiles)
                 Assert.That(WorldY((RectTransform)t.transform).min, Is.GreaterThanOrEqualTo(screen.min - eps), t.name + " below the screen");
             var label = tiles.First(t => t.name == "Tab:planet").GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "Label");

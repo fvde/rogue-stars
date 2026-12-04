@@ -208,7 +208,7 @@ namespace RogueStars.Client.UiKit
                 {
                     if (!b.KeepOpen) modal.Close();
                     b.Action?.Invoke();
-                }, StyleOf(b.Color), buttons.Count == 1 ? 420 : -1);
+                }, StyleOf(b.Color), buttons.Count == 1 ? 420 : -1, ButtonHeight, b.Enabled);
             }
             Ui.ShowModal(modal.Root, box);
             return modal;

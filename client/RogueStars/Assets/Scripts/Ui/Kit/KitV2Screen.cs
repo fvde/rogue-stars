@@ -191,14 +191,16 @@ namespace RogueStars.Client.UiKit
             if (!Skin(img, "grid_header")) Fallback(img, GridHeader, PanelRadius, 5.3f, Ink);
             var t = Kit.Title(rt, text, 44, Color.white, TextAnchor.MiddleLeft, "Text");
             float inX = Kit3Art.IsV3(img.sprite) ? SectionInsetV3 : 32; // kit v3: clear of the hologram's corner brackets
-            Ui.Stretch(t.rectTransform, inX, 0, string.IsNullOrEmpty(right) ? inX : 300, 0);
+            Ui.Stretch(t.rectTransform, inX, 0, string.IsNullOrEmpty(right) ? inX : 400, 0);
             KitFit.On(t, 26);
             if (!string.IsNullOrEmpty(right))
             {
+                // room for a countdown ("Resets in 5h 12m", the shop's item sections); it shrinks before it would clip
                 var r = Kit.Title(rt, right, 34, SubtitleInk, TextAnchor.MiddleRight, "Right");
                 Ui.Stretch(r.rectTransform, 0, 0, inX, 0);
                 r.rectTransform.anchorMin = new Vector2(1, 0); r.rectTransform.pivot = new Vector2(1, 0.5f);
-                r.rectTransform.sizeDelta = new Vector2(280, 0);
+                r.rectTransform.sizeDelta = new Vector2(380, 0);
+                KitFit.On(r, 22);
             }
             return rt;
         }

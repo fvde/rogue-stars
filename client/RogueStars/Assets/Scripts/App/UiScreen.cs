@@ -385,8 +385,12 @@ namespace RogueStars.Client.App
             float nav = 0;
             if (_mainTabs != null)
             {
-                nav = MainTabBarHeight * (_navFit != null ? _navFit.Scale : 1);
+                float scale = _navFit != null ? _navFit.Scale : 1;
+                nav = MainTabBarHeight * scale;
                 if (!Mathf.Approximately(_mainTabs.sizeDelta.y, nav)) _mainTabs.sizeDelta = new Vector2(0, nav);
+                // the nav has no band (the scene shows behind its tiles): the content reaches down to the tiles' top edge, else
+                // the screen's background showed as a dark strip between the content and the buttons (owner 2026-12-04)
+                nav -= KitV2.NavTileTop * scale;
             }
             else if (ActiveMainTab != null && App?.Session.State == null) nav = MainTabBarHeight;
             if (Footer != null && !Mathf.Approximately(Footer.anchoredPosition.y, nav)) Footer.anchoredPosition = new Vector2(0, nav);

@@ -148,17 +148,21 @@ namespace RogueStars.Client.World
         {
             t.localScale = st.Base; // the bottom edge at the intended scale
             var a = BottomOf(t, st.Main);
-            Ground(PlaneOf(st.Flat + a), 0, out var pos, out var n, out _, out var north);
+            Ground(PlaneOf(st.Flat + a), 0, out var pos, out var n, out var east, out var north);
             Vector3 r = Cam != null ? pos - Cam.transform.localPosition : Vector3.zero;
             if (r.sqrMagnitude < 1e-6f) r = ViewAt(n, north);
             r.Normalize();
-            // the card's up runs along the ground's depth (north) as the camera sees it there, its height stretched by how long
-            // that depth looks: a ground point d behind the bottom edge falls on the art's floor at height d × ArtSinElevation,
-            // also off the screen's centre where the ground's lines converge
-            var up = Vector3.ProjectOnPlane(north, r);
-            if (up.sqrMagnitude < 1e-6f) up = Vector3.ProjectOnPlane(n, r);
-            float k = Mathf.Clamp(up.magnitude / ArtSinElevation, st.Ground ? GroundMinStretch : CardMinStretch, st.Ground ? GroundMaxStretch : CardMaxStretch);
-            var rot = Quaternion.LookRotation(r, up.normalized);
+            // owner 2026-12-04: a card never turns left or right with the camera: its width stays along the ground's east (the
+            // grid), it only tips back and forth (about east) to face the camera's ray as seen from the side. Its height follows
+            // how long the ground's depth looks from there: a ground point d behind the bottom edge falls on the art's floor at
+            // height d × ArtSinElevation
+            var f = Vector3.ProjectOnPlane(r, east);
+            if (f.sqrMagnitude < 1e-6f) f = ViewAt(n, north);
+            f.Normalize();
+            var up = Vector3.Cross(f, east).normalized; // with the card's right = east
+            float depth = Vector3.ProjectOnPlane(north, r).magnitude;
+            float k = Mathf.Clamp(depth / ArtSinElevation, st.Ground ? GroundMinStretch : CardMinStretch, st.Ground ? GroundMaxStretch : CardMaxStretch);
+            var rot = Quaternion.LookRotation(f, up);
             var scale = new Vector3(st.Base.x, st.Base.y * k, st.Base.z);
             t.localRotation = rot;
             t.localScale = scale;

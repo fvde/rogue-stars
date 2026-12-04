@@ -457,11 +457,11 @@ namespace RogueStars.Client.Screens
             {
                 bool afford = GearGuide.CanLevelUp(State, Content, p);
                 string price = Fmt.Pay(ore, Currencies.Ore) + (cores > 0 ? " + " + Fmt.Pay(cores, Currencies.GearCores) : "");
+                // owner 2026-12-04: without the Ore / Gear Cores it is disabled (the bar's pill tells where they come from)
                 SheetButton(lvRow, "Level up", price, afford ? BtnGreen : BtnGrey, () =>
                 {
                     if (GearGuide.CanLevelUp(State, Content, p)) Run(new PartLevelUp { Uid = uid }, r => { Reopen(uid); if (r == null || r.Ok) FlashSheetTile(); });
-                    else App.Bar.ShowCurrency(State.Wallet.Get(Currencies.Ore) < ore ? Currencies.Ore : Currencies.GearCores); // where to get it
-                }, true, -1, "PartLevelUp", 112);
+                }, afford, -1, "PartLevelUp", 112);
             }
             else
             {
@@ -869,7 +869,7 @@ namespace RogueStars.Client.Screens
             },
             new ModalButton("Cancel", () => Reopen(uid)),
             new ModalButton("Awaken (" + pv.Cost + ")", () => { if (pv.BlockReason == null) Run(new PartAwaken { Uid = uid }, _ => Reopen(uid)); else Reopen(uid); },
-                pv.BlockReason == null ? Theme.Warn : Theme.Locked));
+                pv.BlockReason == null ? Theme.Warn : Theme.Locked) { Enabled = pv.BlockReason == null });
         }
 
         private void SocketModal(string partUid, int slot)

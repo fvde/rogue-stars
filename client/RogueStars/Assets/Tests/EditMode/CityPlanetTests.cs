@@ -68,7 +68,7 @@ namespace RogueStars.Client.Tests
                 var size = new Vector2(1080, 2400);
                 int checkedCards = 0;
                 float worst = 0;
-                foreach (var centre in new[] { _world.Pos(10, 10), _world.Pos(10, 4), _world.Pos(10, 16), _world.Pos(6, 10) })
+                foreach (var centre in new[] { _world.Pos(10, 10), _world.Pos(10, 4), _world.Pos(10, 16), _world.Pos(6, 10), _world.Pos(14, 8), _world.Pos(4, 14) })
                 {
                     _world.SetView(centre, CityWorld.OverviewWidth);
                     for (int cx = 4; cx <= 16; cx += 3)
@@ -77,6 +77,9 @@ namespace RogueStars.Client.Tests
                             var at = _world.Pos(cx, cy);
                             _world.PlaceGround(go.transform, at, sr); // the plaza: its floor follows the ground fully
                             _world.PlanetPass();
+                            // owner 2026-12-04: never turned left or right with the camera: its width runs along the grid (east)
+                            CityWorld.Ground(_world.PlaneOf(at), 0, out _, out _, out var east, out _);
+                            Assert.That(Vector3.Dot(go.transform.localRotation * Vector3.right, east), Is.GreaterThan(0.9999f), $"card at cell {cx},{cy} turned sideways");
                             var basePx = _world.Cam.WorldToScreenPoint(go.transform.position);
                             if (basePx.z <= 0 || basePx.x < 60 || basePx.x > 1020 || basePx.y < 60 || basePx.y > 2340) continue; // on the screen only
                             const float h = 0.4f;
@@ -86,9 +89,11 @@ namespace RogueStars.Client.Tests
                             float px = Vector2.Distance(_world.Cam.WorldToScreenPoint(onCard), _world.Cam.WorldToScreenPoint(onGround));
                             worst = Mathf.Max(worst, px);
                             checkedCards++;
-                            // what is left is the ground point's extra depth (~0.5 units at ~48): about 1 % of its distance from the
-                            // screen's centre; the drift this fixes was hundreds of px
-                            Assert.That(px, Is.LessThan(6f), $"view at {centre}, card at cell {cx},{cy} (screen {basePx}): the art floor {px:0.0} px off its ground point");
+                            // what is left: perspective (the ground's depth lines lean towards the screen's centre off its middle,
+                            // the grid-locked card stays upright) — ~10 px for 0.8 units near the screen's edge; the drift this
+                            // fixed was hundreds of px
+                            float allowed = 4f + 14f * Mathf.Abs(basePx.x - 540f) / 540f; // grows towards the screen's sides
+                            Assert.That(px, Is.LessThan(allowed), $"view at {centre}, card at cell {cx},{cy} (screen {basePx}): the art floor {px:0.0} px off its ground point");
                         }
                 }
                 Assert.That(checkedCards, Is.GreaterThan(10), "cards on the screen in every view");
