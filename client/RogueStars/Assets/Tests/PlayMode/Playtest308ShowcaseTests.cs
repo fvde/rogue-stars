@@ -84,6 +84,20 @@ namespace RogueStars.Client.PlayTests
             yield return Shot("week1_snake");
             var scroll = _app.Router.Current.Root.GetComponentInChildren<ScrollRect>();
             if (scroll != null) { scroll.verticalNormalizedPosition = 0.35f; yield return Wait(0.3f); yield return Shot("week1_quests"); }
+            // the compact quest card in its three states (owner 2026-12-04): open, ready, claimed
+            _svc.State.Counters["runs_completed"] = 25;
+            _svc.State.Counters["run_battles_won"] = 400;
+            _svc.ExecuteNow(new QuestClaim { QuestId = "d_runs" });
+            foreach (var tab in new[] { "Daily", "Weekly" })
+            {
+                foreach (var btn in _app.Root.GetComponentsInChildren<Button>(false))
+                    if (btn.GetComponentInChildren<TMPro.TMP_Text>()?.text == tab) { btn.onClick.Invoke(); break; }
+                yield return Wait(0.8f);
+                var sc = _app.Router.Current.Root.GetComponentInChildren<ScrollRect>();
+                if (sc != null) sc.verticalNormalizedPosition = 0.2f;
+                yield return Wait(0.3f);
+                yield return Shot("quests_" + tab.ToLowerInvariant());
+            }
         }
 
         [UnityTest, Timeout(900000)]

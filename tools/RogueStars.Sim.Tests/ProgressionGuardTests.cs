@@ -33,7 +33,7 @@ public class ProgressionGuardTests
     // slower (see progression-report.md "Parts v2").
     [InlineData(7, 18, 36)]
     [InlineData(30, 32, 57)] // 55 → 57 (2026-12-03): loops before minibosses lost their empty slot tiles, 56 at day 30
-    [InlineData(60, 40, 75)]
+    [InlineData(60, 40, 85)] // 75 → 85 (owner 2026-12-04: "raise the lvl 75 limit for the active player"; Quick Patrol + Week 1 speed it up)
     public void ActiveF2p_MainLevel_WithinBand(int day, int min, int max) =>
         Assert.InRange(At(F2p.Value, day, "main_level"), min, max);
 

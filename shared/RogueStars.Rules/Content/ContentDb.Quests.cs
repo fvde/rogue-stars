@@ -118,7 +118,9 @@ namespace RogueStars.Rules.Content
             Q("w_runs", "Complete 20 runs", QuestKind.Weekly, "runs_completed", 20, 150, 100, null);
             Q("w_bosses", "Defeat 10 bosses", QuestKind.Weekly, "run_bosses_killed", 10, 150, 80, null);
             Q("w_daily", "Finish 14 daily quests", QuestKind.Weekly, "daily_quests_claimed", 14, 200, 100, null);
-            Q("w_blueprints", "Do 10 Blueprint pulls", QuestKind.Weekly, "pulls_blueprint", 10, 50, 50, Features.Blueprints);
+            // any 10 pulls: Part, Alien or Blueprint (owner 2026-12-04; Blueprint pulls alone were out of reach for some F2P weeks); still
+            // offered from the City like the other extra quests, so the early set stays exactly 500
+            Q("w_pulls", "Do 10 Part, Alien or Blueprint pulls", QuestKind.Weekly, "pulls_total", 10, 50, 50, Features.Blueprints);
             Q("w_buildings", "Upgrade 5 buildings", QuestKind.Weekly, "city_building_upgrades", 5, 50, 50, Features.BiomassFarm);
             Q("w_breed", "Breed 2 aliens", QuestKind.Weekly, "breeds_collected", 2, 50, 50, Features.Breeding);
             Q("w_invasion", "Fight 3 invasion battles", QuestKind.Weekly, "invasion_battles", 3, 100, 80, Features.Invasions);
@@ -192,7 +194,7 @@ namespace RogueStars.Rules.Content
             NP(4, "np_pulls_alien_35", "Do 35 Alien pulls", "pulls_alien", 35, Features.AlienPulls);
             NP(4, "np_quick_6", "Use Quick Patrol 6 times", "patrol_quick", 6, Features.Patrol);
             NP(4, "np_build_6", "Build 6 buildings", "city_buildings_built", 6, Features.BiomassFarm);
-            NP(4, "np_hero_28", "Do 28 Hero summons", "summon_pulls_total", 28, Features.Heroes);
+            NP(4, "np_hero_25", "Do 25 Hero summons", "summon_pulls_total", 25, Features.Heroes);
             NP(4, "np_shop_6", "Buy 6 shop items", "shop_items_bought", 6);
             NP(4, "np_daily_27", "Finish 27 daily quests", "daily_quests_claimed", 27);
             // day 5

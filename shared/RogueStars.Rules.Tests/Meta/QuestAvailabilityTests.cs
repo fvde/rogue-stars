@@ -161,10 +161,10 @@ public class QuestAvailabilityTests
     public void BuildingQuests_AppearWithTheCity()
     {
         var (e, s) = At(14);
-        Assert.DoesNotContain(Visible(e, s, QuestKind.Weekly), q => q.Id == "w_buildings" || q.Id == "w_blueprints");
+        Assert.DoesNotContain(Visible(e, s, QuestKind.Weekly), q => q.Id == "w_buildings" || q.Id == "w_pulls");
         (e, s) = At(15);
         Assert.Contains(Visible(e, s, QuestKind.Weekly), q => q.Id == "w_buildings");
-        Assert.Contains(Visible(e, s, QuestKind.Weekly), q => q.Id == "w_blueprints");
+        Assert.Contains(Visible(e, s, QuestKind.Weekly), q => q.Id == "w_pulls"); // any 10 Part, Alien or Blueprint pulls
     }
 
     [Fact]

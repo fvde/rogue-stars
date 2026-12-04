@@ -55,7 +55,7 @@ namespace RogueStars.Sim
         {
             // Data for the laboratory first: farm the best cleared Dark Side level while research waits for Data, with at most
             // DarkFarmShare of the day's run stamina (a player splits stamina between frontier pushes and lab Data).
-            if (LabDataShort && Unlocked(Features.DarkSide) && _darkStaminaToday + 12 <= Time.DarkFarmShare * (_staminaToday + 12))
+            if (LabDataShort && Unlocked(Features.DarkSide) && _darkStaminaToday + 10 <= Time.DarkFarmShare * (_staminaToday + 10))
             {
                 // Best cleared Dark Side level (the endless sequence is cleared in order; look back a few levels from the best).
                 string bestDark = null;

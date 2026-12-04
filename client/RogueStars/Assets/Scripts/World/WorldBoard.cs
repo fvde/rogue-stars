@@ -855,13 +855,18 @@ namespace RogueStars.Client.World
             chip.gameObject.SetActive(true);
             chip.GetComponent<MeshFilter>().sharedMesh = ChipMesh(m.sprite);
             chip.sharedMaterial = ChipMaterial(m.sprite.texture, view.ChipColor);
-            // as wide as the icon looks, standing on its foot over the tile (the marker's pivot), facing the camera
-            var size = m.bounds.size; float d = Mathf.Max(size.x, size.y) / Mathf.Max(1e-4f, Root.transform.lossyScale.x) * 0.82f;
-            var foot = Root.transform.InverseTransformPoint(m.transform.position);
+            // owner 2026-12-04 ("why are they positioned so inconsistently?"): every chip the same size, centred on its tile at the same
+            // height — the marker's holder (the tile's centre, with its bob), not the icon's own contact point or drawn size
+            var holder = m.transform.parent != null ? m.transform.parent : m.transform;
+            float d = ChipDiameter * holder.lossyScale.x / Mathf.Max(1e-4f, Root.transform.lossyScale.x);
+            var foot = Root.transform.InverseTransformPoint(holder.position);
             chip.transform.localPosition = foot + n * (d * 0.5f + 0.04f);
             chip.transform.localRotation = Quaternion.LookRotation(camFwd, n);
             chip.transform.localScale = Vector3.one * d;
         }
+
+        /// <summary>Every tile marker chip's diameter (tile units): one size, one height for all of them.</summary>
+        public const float ChipDiameter = 0.62f;
 
         /// <summary>A coin (unit diameter, 0.18 thick) whose front face (−z, uv2.x = 1) shows the sprite.</summary>
         private static Mesh ChipMesh(Sprite sprite)

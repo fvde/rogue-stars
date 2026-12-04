@@ -169,6 +169,9 @@ namespace RogueStars.Client.Screens
             });
         }
 
+        /// <summary>A tile centred in the quest row's left slot.</summary>
+        private static void Centre(RectTransform t) { t.anchorMin = t.anchorMax = t.pivot = new Vector2(0.5f, 0.5f); t.anchoredPosition = Vector2.zero; }
+
         private string OwnedLine(string id)
         {
             if (Type == SummonEventType.Hero)
@@ -457,7 +460,7 @@ namespace RogueStars.Client.Screens
             {
                 var s = st;
                 var line = def.Tasks.Find(l => l.Id == s.LineId);
-                QuestRow.Build(body, "Task:" + s.LineId, left => RewardTiles.Tile(left, s.Reward, Content, 112, s.Done ? "claimed" : "open"),
+                QuestRow.Build(body, "Task:" + s.LineId, left => Centre(RewardTiles.Tile(left, s.Reward, Content, 96, s.Done ? "claimed" : "open")),
                     s.Text, s.Progress, s.Target, null, s.Done, s.Claimable,
                     s.Claimable ? "Claim" : "GO",
                     () => { if (s.Claimable) Run(new SummonTaskClaim { EventType = Type, LineId = s.LineId }); else App.Open(SummonView.GoScreen(line)); },

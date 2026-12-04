@@ -630,7 +630,7 @@ namespace RogueStars.Rules.Content
             var l = RunNewLevel(DarkSideLevelPrefix + i, "Dark Side " + i, DarkSidePortalId, i, whole, "pool_dark", "boss_void_maw", "loot_dark",
                 new[] { "void_spawn", "null_shade", "tunnel_stalker" }, new[] { "elite_void_reaver", "elite_rift_echo", "elite_null_wraith" });
             l.Number = i;
-            l.StaminaCost = 12; l.ShopTableId = "shop_dark"; l.Dice = 2; l.MaxRolls = Campaign.MaxRolls; l.BoardLength = 51;
+            l.StaminaCost = 10; l.ShopTableId = "shop_dark"; l.Dice = 2; l.MaxRolls = Campaign.MaxRolls; l.BoardLength = 51; // 12 → 10 (owner 2026-12-04: Overcharged and Dark Side 10 each)
             l.RewardMultiplier = 2.5;
             double extreme = 40 + 5 * Math.Min(i, 10);
             // Threat fraction as extra enemy HP/ATK %, on top of the extreme modifier.
