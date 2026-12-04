@@ -184,8 +184,8 @@ namespace RogueStars.Client.Tests
         [Test]
         public void QuestTile_HasAMarker_AndALabel()
         {
-            Assert.That(IsoArt.MarkerOf(TileCategory.Quest), Is.EqualTo("quest"));
-            Assert.That(IsoArt.Marker("quest"), Is.Not.Null);
+            Assert.That(IsoArt.MarkerOf(TileCategory.Quest), Is.EqualTo("mystery")); // "?" (owner 2026-12-04)
+            Assert.That(IsoArt.Marker("mystery"), Is.Not.Null);
             Assert.That(Theme.TileLabel(TileCategory.Quest), Is.EqualTo("VISITOR"));
             Assert.That(ScreenArt.Character(C.RunQuest(Q).Portrait), Is.Not.Null);
         }

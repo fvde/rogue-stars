@@ -558,6 +558,8 @@ namespace RogueStars.Rules.Content
     [Serializable]
     public sealed class RunTuning
     {
+        /// <summary>A stat tile's ATK / DEF / HP change in %: each tile rolls a whole number in this range (owner 2026-12-04).</summary>
+        public int StatTileMinPct = 7, StatTileMaxPct = 13;
         /// <summary>
         /// Run XP (owner 2026-12-03 redesign): only combats pay it, per encounter, not per enemy — XpPerEncounter, +25% with two
         /// enemies, +50% with three or more (XpEnemyCountPct), then the XP-gain skills; minibosses (their Mythic choice) and the

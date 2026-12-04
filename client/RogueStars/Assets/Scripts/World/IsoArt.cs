@@ -99,13 +99,16 @@ namespace RogueStars.Client.World
                 case TileCategory.Miniboss: return "miniboss";
                 case TileCategory.BossGate: return "boss";
                 case TileCategory.BossTile: return "omen";
-                case TileCategory.Event: return "event";
-                case TileCategory.Pickup: return "mystery";
+                // "?" means something unknown happens: an event, a mini-game or a visitor's quest (owner 2026-12-04); plain run
+                // coins show the coin, stat tiles their stat on a green / red chip
+                case TileCategory.Event: return "mystery";
+                case TileCategory.Pickup: return "coins";
+                case TileCategory.StatBuff: case TileCategory.StatDebuff: return "stat";
                 case TileCategory.Treasure: return "chest";
                 case TileCategory.Campfire: return "rest";
                 case TileCategory.Shop: return "shop";
-                case TileCategory.Minigame: return "minigame";
-                case TileCategory.Quest: return "quest";
+                case TileCategory.Minigame: return "mystery";
+                case TileCategory.Quest: return "mystery";
                 case TileCategory.Start: return "portal";
                 case TileCategory.Loot: return "reward";
                 default: return null;
@@ -133,6 +136,7 @@ namespace RogueStars.Client.World
                 case "minigame": return 0.95f;
                 case "quest": return 1.3f; // a rare visitor: readable from afar like the minibosses
                 case "reward": return 0.85f;
+                case "stat": return 0.8f;
                 default: return 0.74f;
             }
         }
@@ -441,7 +445,13 @@ namespace RogueStars.Client.World
 
         /// <summary>A tile marker prop (slice-markers id; pivot at its foot): the imported art, else a drawn placeholder.</summary>
         public static Sprite Marker(string id) =>
-            (id == "boss" ? null : ArtCatalog.SliceMarker(id)) ?? Get("marker:" + id, () => DrawMarker(id));
+            id == "coins" ? KitArt.Get("icon_run_coin") ?? Get("marker:" + id, () => DrawMarker(id))
+            : (id == "boss" ? null : ArtCatalog.SliceMarker(id)) ?? Get("marker:" + id, () => DrawMarker(id));
+
+        /// <summary>A stat tile's marker: the battle HUD's ATK / DEF / HP icon (BattleHud), drawn on a green or red chip.</summary>
+        public static Sprite StatMarker(RogueStars.Rules.Core.StatId stat) =>
+            KitArt.Get(stat == RogueStars.Rules.Core.StatId.Def ? "icon_def" : stat == RogueStars.Rules.Core.StatId.Hp ? "icon_hp" : "icon_atk")
+            ?? HudArt.Icon(stat == RogueStars.Rules.Core.StatId.Def ? "shield" : stat == RogueStars.Rules.Core.StatId.Hp ? "heart" : "sword");
 
         /// <summary>
         /// The boss gate's marker: the run's own boss, drawn with the sprite its battle uses (ArtCatalog.EnemyOrFamily: its

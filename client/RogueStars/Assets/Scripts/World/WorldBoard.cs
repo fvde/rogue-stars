@@ -70,6 +70,8 @@ namespace RogueStars.Client.World
         public Color Accent;
         public Vector2 TopCentre;
         public string MarkerId;
+        /// <summary>A stat tile's marker colour (green gives, red takes; owner 2026-12-04): its 3D chip's face and rim.</summary>
+        public Color? ChipColor;
         /// <summary>The globe (experiment): the tile's art, its turn on the ground (degrees) and size (grid units).</summary>
         public Sprite Art;
         public float Turn, Size = 1;
@@ -852,7 +854,7 @@ namespace RogueStars.Client.World
             }
             chip.gameObject.SetActive(true);
             chip.GetComponent<MeshFilter>().sharedMesh = ChipMesh(m.sprite);
-            chip.sharedMaterial = ChipMaterial(m.sprite.texture);
+            chip.sharedMaterial = ChipMaterial(m.sprite.texture, view.ChipColor);
             // as wide as the icon looks, standing on its foot over the tile (the marker's pivot), facing the camera
             var size = m.bounds.size; float d = Mathf.Max(size.x, size.y) / Mathf.Max(1e-4f, Root.transform.lossyScale.x) * 0.82f;
             var foot = Root.transform.InverseTransformPoint(m.transform.position);
@@ -907,12 +909,22 @@ namespace RogueStars.Client.World
             return ChipMeshes[sprite] = mesh;
         }
 
-        private static Material ChipMaterial(Texture tex)
+        private static Material ChipMaterial(Texture tex, Color? color = null)
         {
-            if (ChipMats.TryGetValue(tex, out var m) && m != null) return m;
+            var mats = color == null ? ChipMats : color.Value == StatUpColor ? StatUpMats : StatDownMats;
+            if (mats.TryGetValue(tex, out var m) && m != null) return m;
             m = new Material(Resources.Load<Shader>("Planet/Chip")) { mainTexture = tex, name = "chip_" + tex.name };
-            return ChipMats[tex] = m;
+            if (color != null)
+            {
+                m.SetColor("_Face", color.Value * 0.55f + new Color(0, 0, 0, 0.45f));
+                m.SetColor("_Rim", color.Value);
+            }
+            return mats[tex] = m;
         }
+
+        /// <summary>Stat tiles' chip colours: green gives, red takes (owner 2026-12-04).</summary>
+        public static readonly Color StatUpColor = new Color(0.3f, 0.78f, 0.36f), StatDownColor = new Color(0.86f, 0.24f, 0.22f);
+        private static readonly Dictionary<Texture, Material> StatUpMats = new Dictionary<Texture, Material>(), StatDownMats = new Dictionary<Texture, Material>();
 
         // ---- real lighting (owner 2026-12-03) ---------------------------------------------------------------------------------
 
@@ -1771,7 +1783,8 @@ namespace RogueStars.Client.World
 
         /// <summary>Markers that leave the board once their tile is resolved (a beaten enemy, a taken pickup / chest).</summary>
         public static bool ClearsOnWin(string markerId) =>
-            markerId == "enemy" || markerId == "elite" || markerId == "miniboss" || markerId == "reward" || markerId == "chest" || markerId == "mystery";
+            markerId == "enemy" || markerId == "elite" || markerId == "miniboss" || markerId == "reward" || markerId == "chest" || markerId == "mystery"
+            || markerId == "stat" || markerId == "coins";
 
 
         /// <summary>Grid depth (x + y) of a tile.</summary>
@@ -2137,7 +2150,7 @@ namespace RogueStars.Client.World
                     mgo.transform.SetParent(go.transform, false);
                     mgo.transform.localPosition = new Vector2(0, -0.02f);
                     bool boss = marker == "boss";
-                    var sprite = boss ? IsoArt.BossMarker(content, run.BossId) : IsoArt.Marker(marker);
+                    var sprite = boss ? IsoArt.BossMarker(content, run.BossId) : marker == "stat" ? IsoArt.StatMarker(td.Stat) : IsoArt.Marker(marker);
                     view.Marker = Fit(mgo, sprite, boss ? IsoArt.BossMarkerWidth : Iso.TileW * 1.05f, IsoArt.MarkerHeight(marker), order + 3, true, out float bw);
                     float drop = IsoArt.PedestalDrop(marker, sprite) * view.Marker.bounds.size.y; // a pedestal's slab centred on the tile
                     if (drop > 0) view.Marker.transform.localPosition -= new Vector3(0, drop / Mathf.Max(0.0001f, mgo.transform.lossyScale.y), 0);
@@ -2145,6 +2158,12 @@ namespace RogueStars.Client.World
                     else PropFx.Apply(view.Marker, PropFx.LookOfSprite(sprite)); // the portal swirls, event / mystery markers glow
                     view.MarkerShadow = ContactShadow(mgo, bw, Iso.TileW * 0.3f, Iso.TileW * (boss ? 0.95f : 0.72f), order + 2);
                     if (look.Gate) mgo.transform.localScale = Vector3.one * 1.25f;
+                    if (marker == "stat")
+                    {
+                        // ATK / DEF / HP on a green (gain) or red (loss) chip, like the enemies' markers (owner 2026-12-04)
+                        view.ChipColor = cat == TileCategory.StatBuff ? StatUpColor : StatDownColor;
+                        view.Marker.color = Color.Lerp(Color.white, view.ChipColor.Value, 0.35f); // the flat board: a tint
+                    }
                 }
                 _tiles[t.Id] = view;
             }

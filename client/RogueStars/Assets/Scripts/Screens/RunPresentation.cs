@@ -226,7 +226,7 @@ namespace RogueStars.Client.Screens
                 case TileCategory.Quest: list.Add(new LandingPopup("A VISITOR!", Theme.Gold, PopupKind.Event)); break;
                 case TileCategory.BossGate: list.Add(new LandingPopup("BOSS ARENA", Theme.Bad, PopupKind.Boss)); break;
                 default:
-                    if (!battle) list.AddRange(FromTileDef(def));
+                    if (!battle) list.AddRange(FromTileDef(def, RunSystem.StatTilePct(c, run, tile, def)));
                     break;
             }
             if (list.Count == 0) list.Add(new LandingPopup(def != null ? def.Name : "Landed", Theme.TextDim, PopupKind.Text));
@@ -255,7 +255,7 @@ namespace RogueStars.Client.Screens
         };
 
         /// <summary>Popups from a tile definition (the fallback for tile kinds without outcome data; pure).</summary>
-        public static List<LandingPopup> FromTileDef(TileDef def)
+        public static List<LandingPopup> FromTileDef(TileDef def, double statPct = 0)
         {
             var list = new List<LandingPopup>();
             if (def == null) return list;
@@ -264,8 +264,10 @@ namespace RogueStars.Client.Screens
                 case TileCategory.StatBuff:
                 case TileCategory.StatDebuff:
                 {
-                    bool up = def.Value >= 0;
-                    list.Add(new LandingPopup((up ? "+" : "−") + Fmt.Pct(Math.Abs(def.Value)) + " " + StatName(def.Stat.ToString()), up ? Theme.Good : Theme.Bad, PopupKind.Stat));
+                    // the tile's own roll (RunSystem.StatTilePct, ±7–13 %); without a run tile only the direction and the stat
+                    bool up = def.Category == TileCategory.StatBuff;
+                    string amount = statPct != 0 ? Fmt.Pct(Math.Abs(statPct)) + " " : "";
+                    list.Add(new LandingPopup((up ? "+" : "−") + amount + StatName(def.Stat.ToString()), up ? Theme.Good : Theme.Bad, PopupKind.Stat));
                     break;
                 }
                 case TileCategory.Loot:

@@ -382,14 +382,14 @@ namespace RogueStars.Rules.Content
             RunTile("elite", "Elite", TileCategory.Elite, TileValence.Elite).EnemyLevel = 3;
             var mb = RunTile("miniboss", "Miniboss Lair", TileCategory.Miniboss, TileValence.Elite); mb.Once = true; mb.EnemyLevel = 3;
             mb.ForceStop = true; // playtest 0.1.308: the run's two minibosses stand on the path and stop the worm (no clock ambushes)
-            var b1 = RunTile("buff_atk", "Power Crystal", TileCategory.StatBuff, TileValence.Positive); b1.Stat = StatId.Atk; b1.Value = 6;
-            var b2 = RunTile("buff_hp", "Life Bloom", TileCategory.StatBuff, TileValence.Positive); b2.Stat = StatId.Hp; b2.Value = 6;
-            var b3 = RunTile("buff_def", "Iron Moss", TileCategory.StatBuff, TileValence.Positive); b3.Stat = StatId.Def; b3.Value = 8;
-            var b4 = RunTile("buff_crit", "Sharp Stone", TileCategory.StatBuff, TileValence.Positive); b4.Stat = StatId.CritChance; b4.Value = 15;
-            var b5 = RunTile("buff_speed", "Tailwind", TileCategory.StatBuff, TileValence.Positive); b5.Stat = StatId.Speed; b5.Value = 8;
-            var d1 = RunTile("debuff_atk", "Rust Cloud", TileCategory.StatDebuff, TileValence.Negative); d1.Stat = StatId.Atk; d1.Value = -4;
-            var d2 = RunTile("debuff_def", "Acid Pool", TileCategory.StatDebuff, TileValence.Negative); d2.Stat = StatId.Def; d2.Value = -6;
-            var d3 = RunTile("debuff_hp", "Withering Field", TileCategory.StatDebuff, TileValence.Negative); d3.Stat = StatId.Hp; d3.Value = -4;
+            // Stat tiles (owner 2026-12-04): ATK, DEF or HP only, each tile rolls ±7–13 % (RunSystem.StatTilePct); green markers
+            // give, red ones take. No other stat comes from a tile.
+            RunTile("buff_atk", "Power Crystal", TileCategory.StatBuff, TileValence.Positive).Stat = StatId.Atk;
+            RunTile("buff_hp", "Life Bloom", TileCategory.StatBuff, TileValence.Positive).Stat = StatId.Hp;
+            RunTile("buff_def", "Iron Moss", TileCategory.StatBuff, TileValence.Positive).Stat = StatId.Def;
+            RunTile("debuff_atk", "Rust Cloud", TileCategory.StatDebuff, TileValence.Negative).Stat = StatId.Atk;
+            RunTile("debuff_def", "Acid Pool", TileCategory.StatDebuff, TileValence.Negative).Stat = StatId.Def;
+            RunTile("debuff_hp", "Withering Field", TileCategory.StatDebuff, TileValence.Negative).Stat = StatId.Hp;
             // Ordinary tiles pay in-run resources only (coins, XP, HP, buffs). Account loot comes from the level's completion
             // rewards and a few risky opportunities per run (guarded Treasure Pods, events; RunTuning.MaxAccountLootOffersPerRun).
             var sup = RunTile("loot", "Supply Cache", TileCategory.Pickup, TileValence.Positive); sup.Coins = 30;
@@ -440,8 +440,8 @@ namespace RogueStars.Rules.Content
                 new WeightedId("enemy_2", 9 * enemyWeight),
                 new WeightedId("enemy_3", 4 * enemyWeight),
                 new WeightedId("elite", 2.5 * enemyWeight),
-                new WeightedId("buff_atk", 3), new WeightedId("buff_hp", 3), new WeightedId("buff_def", 2),
-                new WeightedId("buff_crit", 1.5), new WeightedId("buff_speed", 1.5),
+                // the crit and speed tiles' share (3) went to ATK / HP / DEF (owner 2026-12-04: tiles give those three only)
+                new WeightedId("buff_atk", 4), new WeightedId("buff_hp", 4), new WeightedId("buff_def", 3),
                 new WeightedId("debuff_atk", 1.5 * negativeWeight), new WeightedId("debuff_def", 1.5 * negativeWeight),
                 new WeightedId("debuff_hp", 1.5 * negativeWeight),
                 // treasure 3 (was 2), with the loot events' weights (Abandoned Cache 4, Gravity Well 2.5, Rift Echo 3): the 20% shorter

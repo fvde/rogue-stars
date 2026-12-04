@@ -70,7 +70,13 @@ namespace RogueStars.Client.Tests
             Assert.That(IsoArt.MarkerOf(TileCategory.Elite), Is.EqualTo("elite"));
             Assert.That(IsoArt.MarkerOf(TileCategory.Campfire), Is.EqualTo("rest"));
             Assert.That(IsoArt.MarkerOf(TileCategory.Shop), Is.EqualTo("shop"));
-            Assert.That(IsoArt.MarkerOf(TileCategory.Event), Is.EqualTo("event"));
+            // "?" = something unknown happens (owner 2026-12-04): events, mini-games, quests; coins show the coin, stats a stat chip
+            Assert.That(IsoArt.MarkerOf(TileCategory.Event), Is.EqualTo("mystery"));
+            Assert.That(IsoArt.MarkerOf(TileCategory.Minigame), Is.EqualTo("mystery"));
+            Assert.That(IsoArt.MarkerOf(TileCategory.Pickup), Is.EqualTo("coins"));
+            Assert.That(IsoArt.MarkerOf(TileCategory.StatBuff), Is.EqualTo("stat"));
+            Assert.That(IsoArt.MarkerOf(TileCategory.StatDebuff), Is.EqualTo("stat"));
+            foreach (var st in new[] { StatId.Atk, StatId.Def, StatId.Hp }) Assert.That(IsoArt.StatMarker(st), Is.Not.Null, st.ToString());
             Assert.That(IsoArt.MarkerOf(TileCategory.Empty), Is.Null);
             Assert.That(IsoArt.FaceOf(TileCategory.StatBuff), Is.EqualTo(TileFace.Boost));
             Assert.That(IsoArt.FaceOf(TileCategory.Event), Is.EqualTo(TileFace.Event));
@@ -81,7 +87,7 @@ namespace RogueStars.Client.Tests
                 Assert.That(IsoArt.Block(f, 0), Is.Not.Null);
                 Assert.That(IsoArt.Block(f, 1).bounds.size.y, Is.GreaterThan(IsoArt.Block(f, 0).bounds.size.y), "a raised block has a taller wall");
             }
-            foreach (var id in new[] { "enemy", "elite", "miniboss", "boss", "event", "mystery", "chest", "rest", "shop", "minigame", "portal", "reward" })
+            foreach (var id in new[] { "enemy", "elite", "miniboss", "boss", "mystery", "coins", "chest", "rest", "shop", "portal", "reward" })
                 Assert.That(IsoArt.Marker(id), Is.Not.Null, id);
             foreach (var id in IsoArt.SetPieceIds) Assert.That(IsoArt.SetPiece(id), Is.Not.Null, id);
             foreach (var id in IsoArt.ScatterIds) Assert.That(IsoArt.Scatter(id), Is.Not.Null, id);

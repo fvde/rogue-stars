@@ -242,6 +242,20 @@ namespace RogueStars.Rules.Systems
             Consume(ctx.Content, run, tile, def);
         }
 
+        /// <summary>
+        /// A stat tile's signed % (owner 2026-12-04: ±7–13 % ATK / DEF / HP): fixed per tile of the run (a hash of the level, the run's start and
+        /// the tile, so the board can show it before the worm lands), negative on a debuff tile; 0 for any other tile.
+        /// </summary>
+        public static double StatTilePct(ContentDb c, ActiveRun run, RunTile tile, TileDef def)
+        {
+            if (def == null || tile == null || def.Category != TileCategory.StatBuff && def.Category != TileCategory.StatDebuff) return 0;
+            ulong h = 1469598103934665603UL;
+            foreach (char ch in (run?.LevelId ?? "") + ":" + run?.StartedMs + ":" + tile.Id) { h ^= ch; h *= 1099511628211UL; }
+            int lo = c.RunTuning.StatTileMinPct, hi = c.RunTuning.StatTileMaxPct;
+            int pct = lo + (int)(h % (ulong)(hi - lo + 1));
+            return def.Category == TileCategory.StatDebuff ? -pct : pct;
+        }
+
         private static bool IsNegative(TileDef def) => def.Valence == TileValence.Negative;
 
         private static bool IsFightTile(TileDef def) => def.Category == TileCategory.Enemy || def.Category == TileCategory.Elite || def.Category == TileCategory.Miniboss;
@@ -276,7 +290,7 @@ namespace RogueStars.Rules.Systems
                 }
                 case TileCategory.StatBuff:
                 case TileCategory.StatDebuff:
-                    run.RunStats.Add(StatMod.Bonus(def.Stat, def.Value)); // Sharp Stone's +15% crit is 15 points, not 15% of 5
+                    run.RunStats.Add(StatMod.Bonus(def.Stat, StatTilePct(c, run, tile, def)));
                     RefreshMaxHp(c, run);
                     Consume(c, run, tile, def);
                     break;

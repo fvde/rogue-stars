@@ -178,7 +178,7 @@ public class PlaytestRulesTests(ITestOutputHelper output)
         foreach (var def in negatives)
         {
             Assert.True(def.Category is TileCategory.StatDebuff or TileCategory.Hazard, def.Id + " is " + def.Category);
-            if (def.Category == TileCategory.StatDebuff) Assert.True(def.Value < 0, def.Id + " lowers its stat");
+            if (def.Category == TileCategory.StatDebuff) Assert.True(RunSystem.StatTilePct(c, new ActiveRun { LevelId = "l" }, new RunTile { Id = 1 }, def) < 0, def.Id + " lowers its stat");
             var s = RunTestKit.StartRun(e);
             var run = s.Run.Active!;
             run.MinibossesSpawned = c.RunTuning.MinibossAtMeter.Count;

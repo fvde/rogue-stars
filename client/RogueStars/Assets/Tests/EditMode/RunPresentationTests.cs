@@ -217,7 +217,10 @@ namespace RogueStars.Client.Tests
                 Assert.That(popups.Count, Is.GreaterThan(0), def.Id);
                 Assert.That(popups.TrueForAll(p => !string.IsNullOrEmpty(p.Text)), Is.True, def.Id);
             }
-            Assert.That(RunPresentation.Landing(C, run, new RunTile { TileId = "buff_atk" }, false, null)[0].Text, Is.EqualTo("+6% ATK"));
+            var atkTile = new RunTile { TileId = "buff_atk", Id = 3 };
+            double atkPct = RunSystem.StatTilePct(C, run, atkTile, C.BoardTiles["buff_atk"]);
+            Assert.That(atkPct, Is.InRange(7, 13), "a stat tile rolls 7–13 %");
+            Assert.That(RunPresentation.Landing(C, run, atkTile, false, null)[0].Text, Is.EqualTo("+" + atkPct + "% ATK"));
             Assert.That(RunPresentation.Landing(C, run, new RunTile { TileId = "loot" }, false, null).ConvertAll(p => p.Text), Is.EqualTo(new[] { "+30 coins" })); // supply cache 30 coins, no XP (run XP only from combats, 2026-12-03)
             Assert.That(RunPresentation.Landing(C, run, new RunTile { TileId = "enemy_1" }, true, null)[0].Kind, Is.EqualTo(PopupKind.Fight));
 
@@ -271,7 +274,7 @@ namespace RogueStars.Client.Tests
             Assert.That(_f.Service.ExecuteNow(new RunRoll()).Ok, Is.True);
             var a = S.Run.Active;
             Assert.That(screen.LastLandedTile, Is.EqualTo(a.Position));
-            Assert.That(screen.LastPopups, Does.Contain("+6% ATK"));
+            Assert.That(screen.LastPopups, Does.Contain("+" + RunSystem.StatTilePct(C, a, a.Tiles[a.Position], C.BoardTiles["buff_atk"]) + "% ATK"));
             Assert.That(screen.PopupsSpawned, Is.GreaterThan(0), "popups were drawn on the board");
         }
 

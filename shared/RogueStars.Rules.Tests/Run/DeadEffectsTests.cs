@@ -465,16 +465,36 @@ public class DeadEffectsTests
         foreach (var r in C.PartsConfig.Runes.Values)
             Assert.True(!r.IsPercent || !StatMod.IsPointStat(r.Stat), r.Id);
         // (the City collection bonus is gone: owning a blueprint gives no stat bonus)
-        // Sharp Stone: "+15% crit chance" is 15 points (it was 15% of the worm's 5)
-        Assert.Equal(15, C.BoardTiles["buff_crit"].Value);
-        var w = RunTestKit.Engine(new RunTestKit.WormSetup { Extra = { new StatMod(StatId.CritChance, 5) } });
+    }
+
+    [Fact]
+    public void StatTiles_GiveOrTakeAtkDefHp_7To13Pct_FixedPerTile()
+    {
+        // owner 2026-12-04: tiles give ATK / DEF / HP only, ±7–13 % each, rolled per tile
+        foreach (var d in C.BoardTiles.Values)
+            if (d.Category == TileCategory.StatBuff || d.Category == TileCategory.StatDebuff)
+                Assert.Contains(d.Stat, new[] { StatId.Atk, StatId.Def, StatId.Hp });
+        var w = RunTestKit.Engine(new RunTestKit.WormSetup());
         var st = RunTestKit.StartRun(w);
         var run = st.Run.Active!;
-        double crit0 = BattleSimulator.FinalStats(RunSystem.WormSpec(w.Content, run), w.Content).Value(StatId.CritChance);
-        RunTestKit.LineBoard(run, Enumerable.Repeat("buff_crit", 20).ToArray());
+        RunTestKit.LineBoard(run, Enumerable.Repeat("debuff_atk", 40).ToArray());
+        var seen = new HashSet<double>();
+        foreach (var t in run.Tiles)
+        {
+            double p = RunSystem.StatTilePct(C, run, t, C.BoardTiles["debuff_atk"]);
+            Assert.InRange(p, -13, -7);
+            Assert.Equal(Math.Round(p), p);
+            Assert.Equal(p, RunSystem.StatTilePct(C, run, t, C.BoardTiles["debuff_atk"]));
+            seen.Add(p);
+        }
+        Assert.True(seen.Count >= 4, "the rolls vary between tiles");
+        int before = run.RunStats.Count;
         run.Phase = RunPhase.AwaitRoll;
         Assert.True(RunTestKit.Exec(w, ref st, new RunRoll()).Ok);
-        Assert.Equal(crit0 + 15, BattleSimulator.FinalStats(RunSystem.WormSpec(w.Content, st.Run.Active!), w.Content).Value(StatId.CritChance), 6);
+        var after = st.Run.Active!;
+        var added = after.RunStats[before];
+        Assert.Equal(StatId.Atk, added.Stat);
+        Assert.Equal(RunSystem.StatTilePct(C, after, after.Tiles[after.Position], C.BoardTiles["debuff_atk"]), added.Percent);
     }
 
     [Fact]
