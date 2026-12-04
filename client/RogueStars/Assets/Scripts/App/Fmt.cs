@@ -12,6 +12,21 @@ namespace RogueStars.Client.App
         /// <summary>An amount (balances, costs, rewards): <see cref="NumMode.Abbrev"/>.</summary>
         public static string Num(double v) => NumFmt.Abbrev(v);
 
+        /// <summary>
+        /// A price, compact from 1 000 on (owner 2026-12-04: "format all costs consistently, 4500 → 4.5k"): 4.5K, 15K, 1.2M, one decimal
+        /// below 10 of a unit, rounded UP (a price never shows less than it is).
+        /// </summary>
+        public static string CostNum(double v)
+        {
+            double a = System.Math.Abs(v);
+            if (a < 1000) return ((long)System.Math.Ceiling(v)).ToString(CultureInfo.InvariantCulture);
+            double unit = a >= 1e9 ? 1e9 : a >= 1e6 ? 1e6 : 1e3;
+            string suffix = unit == 1e9 ? "B" : unit == 1e6 ? "M" : "K";
+            double s = v / unit;
+            s = System.Math.Abs(s) < 10 ? System.Math.Ceiling(s * 10 - 1e-9) / 10 : System.Math.Ceiling(s - 1e-9);
+            return s.ToString("0.#", CultureInfo.InvariantCulture) + suffix;
+        }
+
         /// <summary>A number in the given mode (G3: Whole by default; OneDecimal for small rates; Abbrev for amounts).</summary>
         public static string N(double v, NumMode mode = NumMode.Whole) => NumFmt.Format(v, mode);
 
@@ -99,7 +114,11 @@ namespace RogueStars.Client.App
         public static string Icon(string currency) => RogueStars.Client.UiKit.CurrencyGlyphs.Tag(currency);
 
         /// <summary>"900 [Biomass icon]" (the icon when it exists, else "900 Biomass").</summary>
-        public static string Pay(double amount, string currency) => Icon(currency) is string tag ? Num(amount) + " " + tag : Num(amount) + " " + CurrencyName(currency);
+        public static string Pay(double amount, string currency) => Icon(currency) is string tag ? CostNum(amount) + " " + tag : CostNum(amount) + " " + CurrencyName(currency);
+
+        /// <summary>A price with its currency icon, compact (<see cref="CostNum"/>).</summary>
+        public static string CostAmount(long amount, string currency, ContentDb content = null) =>
+            Icon(currency) is string tag ? CostNum(amount) + " " + tag : CostNum(amount) + " " + CurrencyName(currency, content, amount);
 
         public static string CurrencyShort(string id) => Short.TryGetValue(id, out var s) ? s : CurrencyName(id);
 
@@ -208,7 +227,7 @@ namespace RogueStars.Client.App
         {
             if (costs == null) return "free";
             var sb = new StringBuilder();
-            foreach (var c in costs) { if (sb.Length > 0) sb.Append(" + "); sb.Append(Amount(c.Amount, c.Currency, content)); }
+            foreach (var c in costs) { if (sb.Length > 0) sb.Append(" + "); sb.Append(CostAmount(c.Amount, c.Currency, content)); }
             return sb.Length == 0 ? "free" : sb.ToString();
         }
 

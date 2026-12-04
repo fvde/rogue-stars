@@ -515,11 +515,12 @@ namespace RogueStars.Client.Screens
         private void ToolButton(Transform row, string icon, string caption, Action onClick, string name, bool active, bool enabled)
         {
             var st = RSControls.Button(row, "", onClick, active ? RSColor.Gold : RSColor.Blue, -1, 140, enabled, null, 26, name);
+            // the icon big and centred in the button, the caption over its foot (owner 2026-12-04: "so much wasted space")
             var art = SummonKit.Img(st.transform, Kit3Art.Get(KitMeta.Icon(icon)), "Icon");
-            SummonKit.Place(art, new Vector2(0.5f, 1), new Vector2(0, -14), new Vector2(72, 72));
+            SummonKit.Place(art, new Vector2(0.5f, 0.5f), new Vector2(0, 12), new Vector2(100, 100));
             art.raycastTarget = false;
-            var t = KitLabel.Label(st.transform, caption, 26, Color.white, TMPro.TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Caption", false);
-            SummonKit.Place(t, new Vector2(0.5f, 0), new Vector2(0, 12), new Vector2(150, 36));
+            var t = KitLabel.Label(st.transform, caption, 24, Color.white, TMPro.TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Caption", false);
+            SummonKit.Place(t, new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(150, 32));
         }
 
         /// <summary>A kit panel (05 frame_plain) for the build mode's bars and chips; tinted by <paramref name="tint"/>.</summary>
@@ -621,23 +622,23 @@ namespace RogueStars.Client.Screens
             if (def == null) art.color = new Color32(0xE6, 0xCC, 0x94, 255);
             var tt = KitLabel.Label(card, title, 22, Color.white, TMPro.TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Title", true);
             SummonKit.Place(tt, new Vector2(0.5f, 1), new Vector2(0, -128), new Vector2(194, 44));
-            string foot = def != null ? def.Width + "×" + def.Height + " · " : "";
-            var st = KitLabel.Label(card, foot + sub, 18, Theme.Cream, TMPro.TextAlignmentOptions.Center, false, KitLabelStyle.Outlined, "Sub", true);
+            var st = KitLabel.Label(card, sub, 18, Theme.Cream, TMPro.TextAlignmentOptions.Center, false, KitLabelStyle.Outlined, "Sub", true);
             SummonKit.Place(st, new Vector2(0.5f, 1), new Vector2(0, -170), new Vector2(198, 36));
             if (count != null)
             {
-                var chip = Kit.Pill(card, count, null, Color.white, "Count", 34);
+                // the copies on the tile's lower left, like the other tiles' counts (owner 2026-12-04)
+                var chip = Kit.Pill(tile.transform, count, null, Color.white, "Count", 32);
                 chip.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-                SummonKit.Place(chip, new Vector2(1, 1), new Vector2(-12, -6), new Vector2(66, 34));
+                SummonKit.Place(chip, new Vector2(0, 0), new Vector2(-6, -4), new Vector2(64, 32));
             }
             if (def != null)
             {
                 // the building's tooltip right from the rail (owner 2026-12-04: "see building tooltips without placing them")
-                var info = RSControls.RoundButton(card, null, Kit3Art.Get(KitMeta.Icon("info")), null, null, RSColor.Blue, 52, "Info:" + def.Id);
+                var info = RSControls.RoundButton(tile.transform, null, Kit3Art.Get(KitMeta.Icon("info")), null, null, RSColor.Blue, 48, "Info:" + def.Id);
                 var irt = (RectTransform)info.transform;
                 if (!info.TryGetComponent<LayoutElement>(out var ile)) ile = info.gameObject.AddComponent<LayoutElement>();
                 ile.ignoreLayout = true;
-                SummonKit.Place(irt, new Vector2(0, 1), new Vector2(2, -2), new Vector2(52, 52));
+                SummonKit.Place(irt, new Vector2(1, 1), new Vector2(6, 6), new Vector2(48, 48)); // the icon's top right corner
                 var d = def;
                 info.Button.onClick.AddListener(() => ItemTip.Show(App.ModalLayer, irt, RewardKinds.Blueprint, d.Id, d.Name, d.Rarity, Content, State));
             }

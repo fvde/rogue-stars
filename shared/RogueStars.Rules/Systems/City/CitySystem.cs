@@ -189,32 +189,34 @@ namespace RogueStars.Rules.Systems
             return (long)(Math.Round(v / mag, MidpointRounding.AwayFromZero) * mag);
         }
 
-        /// <summary>A "both" Biomass/Ore pair converted to the blueprint's cost type (Biomass only = 3× Biomass, Ore only = 1.5× Ore).</summary>
-        private static List<Cost> Costs(ContentDb content, BlueprintDef def, double biomass, double ore)
-        {
-            var t = content.CityTuning;
-            switch (def.CostType)
-            {
-                case BuildingCostType.Biomass: return new List<Cost> { new Cost(Currencies.Biomass, NiceRound(biomass * t.BiomassOnlyMult)) };
-                case BuildingCostType.Ore: return new List<Cost> { new Cost(Currencies.Ore, NiceRound(ore * t.OreOnlyMult)) };
-                default: return new List<Cost> { new Cost(Currencies.Biomass, NiceRound(biomass)), new Cost(Currencies.Ore, NiceRound(ore)) };
-            }
-        }
+        /// <summary>The building's one resource (owner 2026-12-04: a single resource per building).</summary>
+        public static string CostCurrency(BlueprintDef def) => def.CostType == BuildingCostType.Ore ? Currencies.Ore : Currencies.Biomass;
 
-        /// <summary>Cost of a new copy (rarity build cost in the blueprint's currencies).</summary>
-        public static List<Cost> BuildCost(ContentDb content, BlueprintDef def)
+        /// <summary>
+        /// The building's placement cost in its resource (owner 2026-12-04 bands): its rarity's buildings, sorted by id, spread evenly
+        /// from the band's low to its high end, nicely rounded (one building alone: the middle).
+        /// </summary>
+        public static long PlaceCost(ContentDb content, BlueprintDef def)
         {
             var r = content.CityTuning.Rarity[(int)def.Rarity];
-            return Costs(content, def, r.BuildBiomass, r.BuildOre);
+            var same = new List<string>();
+            foreach (var d in content.Blueprints.Values) if (d.Rarity == def.Rarity) same.Add(d.Id);
+            same.Sort(StringComparer.Ordinal);
+            int i = Math.Max(0, same.IndexOf(def.Id));
+            double f = same.Count > 1 ? (double)i / (same.Count - 1) : 0.5;
+            return NiceRound(r.PlaceMin + (r.PlaceMax - r.PlaceMin) * f);
         }
 
-        /// <summary>Cost of upgrading from <paramref name="level"/> to level+1: first level-up × LevelCostMult[level − 1].</summary>
+        /// <summary>Cost of a new copy: the placement cost in the building's resource.</summary>
+        public static List<Cost> BuildCost(ContentDb content, BlueprintDef def) =>
+            new List<Cost> { new Cost(CostCurrency(def), PlaceCost(content, def)) };
+
+        /// <summary>Cost of upgrading from <paramref name="level"/> to level+1: FirstUpgradeShare of the placement cost × LevelCostMult[level − 1].</summary>
         public static List<Cost> UpgradeCost(ContentDb content, BlueprintDef def, int level)
         {
             var t = content.CityTuning;
-            var r = t.Rarity[(int)def.Rarity];
             double m = t.LevelCostMult[Math.Max(0, Math.Min(t.LevelCostMult.Length - 1, level - 1))];
-            return Costs(content, def, r.UpgradeBiomass * m, r.UpgradeOre * m);
+            return new List<Cost> { new Cost(CostCurrency(def), NiceRound(PlaceCost(content, def) * t.FirstUpgradeShare * m)) };
         }
 
         /// <summary>Speed divisor from the "build_speed" modifier.</summary>
@@ -226,7 +228,8 @@ namespace RogueStars.Rules.Systems
         public static long UpgradeDurationMs(GameState state, ContentDb content, BlueprintDef def, int level, long nowMs)
         {
             var r = content.CityTuning.Rarity[(int)def.Rarity];
-            double ms = r.UpgradeMs * Math.Pow(content.CityTuning.TimeGrowth, Math.Max(0, level - 1));
+            var tm = content.CityTuning.LevelTimeMult;
+            double ms = r.UpgradeMs * tm[Math.Max(0, Math.Min(tm.Length - 1, level - 1))];
             return (long)Math.Ceiling(ms / BuildSpeed(state, nowMs));
         }
 

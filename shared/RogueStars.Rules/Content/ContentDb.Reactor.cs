@@ -37,7 +37,7 @@ namespace RogueStars.Rules.Content
         /// <summary>The Fusion Reactor building (called from BuildCity; City owns it). Job speed is fixed: levels and stars do not change it.</summary>
         private void BuildShardReactor()
         {
-            var r = CityDef(ShardReactorId, "Fusion Reactor", Rarity.Mythic, BuildingCategory.Utility, BuildingCostType.Both,
+            var r = CityDef(ShardReactorId, "Fusion Reactor", Rarity.Mythic, BuildingCategory.Utility, BuildingCostType.Ore,
                 "Fuses spare copies into a copy of a rarer alien or blueprint you pick. One job per working alien.", null);
             r.WorkerSlots = 1;
             r.Milestones.Add(new StarMilestone { Stars = 5, Kind = BoonKind.WorkerSlots, Value = 1, Description = "+1 worker slot (2 jobs)" });

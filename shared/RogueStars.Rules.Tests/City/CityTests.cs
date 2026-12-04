@@ -66,9 +66,9 @@ public class CityTests
             bool noSkill = d.Id == ContentDb.LaunchPodId || d.Id == ContentDb.LaboratoryId || d.Id == ContentDb.ShardReactorId || d.Id == ContentDb.ForgeId;
             Assert.Equal(noSkill, d.Placement == null);
         }
-        Assert.Equal(8, c.Blueprints.Values.Count(d => d.CostType == BuildingCostType.Biomass));
-        Assert.Equal(6, c.Blueprints.Values.Count(d => d.CostType == BuildingCostType.Ore));
-        Assert.Equal(11, c.Blueprints.Values.Count(d => d.CostType == BuildingCostType.Both));
+        // one resource per building (owner 2026-12-04): the former two-resource ones by theme
+        Assert.Equal(12, c.Blueprints.Values.Count(d => d.CostType == BuildingCostType.Biomass));
+        Assert.Equal(13, c.Blueprints.Values.Count(d => d.CostType == BuildingCostType.Ore));
         Assert.Equal(Rarity.Mythic, c.Blueprint(ContentDb.LaboratoryId).Rarity);
         Assert.Equal(Rarity.Legendary, c.Blueprint("bp_scout_post").Rarity);
         Assert.Equal(Rarity.Legendary, c.Blueprint("bp_war_academy").Rarity);
@@ -127,27 +127,28 @@ public class CityTests
     {
         var c = new ContentDb();
         long[] Up(string id, int level) => CitySystem.UpgradeCost(c, c.Blueprint(id), level).Select(x => x.Amount).ToArray();
-        // First level-up by rarity (Biomass only / Ore only / both): City design §6.
-        Assert.Equal(new long[] { 150 }, Up("bp_biomass_farm", 1));
-        Assert.Equal(new long[] { 45 }, Up("bp_ore_mine", 1));
-        Assert.Equal(new long[] { 50, 30 }, Up("bp_supply_depot", 1));
-        Assert.Equal(new long[] { 600 }, Up("bp_stamina_well", 1));
-        Assert.Equal(new long[] { 180 }, Up("bp_gear_works", 1));
-        Assert.Equal(new long[] { 200, 120 }, Up("bp_observatory", 1));
-        Assert.Equal(new long[] { 2400 }, Up("bp_regen_spire", 1));
-        Assert.Equal(new long[] { 750 }, Up("bp_diamond_mine", 1));
-        Assert.Equal(new long[] { 2800, 1800 }, Up("bp_scout_post", 1));
-        Assert.Equal(new long[] { 2700 }, Up("bp_war_academy", 1));
-        Assert.Equal(new long[] { 27000 }, CitySystem.UpgradeCost(c, new BlueprintDef { Rarity = Rarity.Mythic, CostType = BuildingCostType.Biomass }, 1).Select(x => x.Amount));
-        Assert.Equal(new long[] { 9000 }, CitySystem.UpgradeCost(c, new BlueprintDef { Rarity = Rarity.Mythic, CostType = BuildingCostType.Ore }, 1).Select(x => x.Amount));
-        Assert.Equal(new long[] { 9000, 6000 }, Up("bp_laboratory", 1));
-        // Curve: ×1, 2, 3, 5, 9, 15, 25, 45, 80 of the first cost (9 level-ups, 185× in all), clean numbers.
-        Assert.Equal(new long[] { 150, 300, 450, 750, 1400, 2300, 3800, 6800, 12000 }, Enumerable.Range(1, 9).Select(l => Up("bp_biomass_farm", l)[0]));
-        Assert.Equal(new long[] { 220000, 140000 }, Up("bp_scout_post", 9));
-        // Build: Common both 60 + 40; Biomass only 3×; Ore only 1.5×.
-        Assert.Equal(new long[] { 180 }, CitySystem.BuildCost(c, c.Blueprint(Farm)).Select(x => x.Amount));
-        Assert.Equal(new long[] { 60 }, CitySystem.BuildCost(c, c.Blueprint("bp_ore_mine")).Select(x => x.Amount));
-        Assert.Equal(new long[] { 15000, 10000 }, CitySystem.BuildCost(c, c.Blueprint(ContentDb.LaboratoryId)).Select(x => x.Amount));
+        // owner 2026-12-04: one resource per building; placement within the rarity's band; the first level-up half the placement cost,
+        // then ×1, 3, 8, 20, 45, 100, 200, 400, 800; level-up times ×1, 2, 3, 5, 8, 12, 18, 24, 32 of the first.
+        (long lo, long hi)[] bands = { (500, 1000), (3000, 5000), (7000, 8000), (25000, 50000), (100000, 100000) };
+        foreach (var d in c.Blueprints.Values)
+        {
+            var build = CitySystem.BuildCost(c, d);
+            Assert.Single(build);
+            Assert.Equal(CitySystem.CostCurrency(d), build[0].Currency);
+            var band = bands[(int)d.Rarity];
+            Assert.InRange(build[0].Amount, band.lo, band.hi);
+            var first = CitySystem.UpgradeCost(c, d, 1);
+            Assert.Single(first);
+            Assert.Equal(CitySystem.NiceRound(build[0].Amount * 0.5), first[0].Amount);
+        }
+        long place = CitySystem.PlaceCost(c, c.Blueprint(Farm));
+        double[] mult = { 1, 3, 8, 20, 45, 100, 200, 400, 800 };
+        Assert.Equal(mult.Select(m => CitySystem.NiceRound(place * 0.5 * m)).ToArray(), Enumerable.Range(1, 9).Select(l => Up(Farm, l)[0]).ToArray());
+        var fd = c.Blueprint(Farm);
+        long firstMs = c.CityTuning.Rarity[(int)fd.Rarity].UpgradeMs;
+        double[] tmult = { 1, 2, 3, 5, 8, 12, 18, 24, 32 };
+        var st = new GameState();
+        Assert.Equal(tmult.Select(m => (long)Math.Ceiling(firstMs * m)).ToArray(), Enumerable.Range(1, 9).Select(l => CitySystem.UpgradeDurationMs(st, c, fd, l, 0)).ToArray());
         Assert.Equal(new long[] { 70, 65, 70, 680, 1200 }, new[] { 67.5, 65, 68, 683, 1234 }.Select(CitySystem.NiceRound));
     }
 
@@ -158,7 +159,8 @@ public class CityTests
     {
         var e = Engine();
         var s = Broke(e);
-        s.Wallet.Add(Currencies.Biomass, 180);
+        long price = CitySystem.PlaceCost(e.Content, e.Content.Blueprint(Farm));
+        s.Wallet.Add(Currencies.Biomass, price);
         GrantBlueprint(e, s, Farm);
         string uid = (string)Ok(e, ref s, new CityPlace { BlueprintId = Farm, X = 11, Y = 9 }, T0).Payload;
         Assert.Equal("bp_biomass_farm#1", uid);
@@ -242,7 +244,7 @@ public class CityTests
         var (e, s, t, uid) = FarmReady();
         long bio = s.Wallet.Get(Currencies.Biomass);
         Ok(e, ref s, new CityUpgrade { Uid = uid }, t);
-        Assert.Equal(bio - 150, s.Wallet.Get(Currencies.Biomass));
+        Assert.Equal(bio - CitySystem.UpgradeCost(e.Content, e.Content.Blueprint(Farm), 1)[0].Amount, s.Wallet.Get(Currencies.Biomass));
         Assert.Equal("upgrade already running", Fail(e, ref s, new CityUpgrade { Uid = uid }, t));
         Assert.Equal("cannot store while upgrading", Fail(e, ref s, new CityStore { Uid = uid }, t));
         e.Settle(s, t + 2 * Min + Hour); // 2 min at 60/h, then 1h at 66/h (+10%)
@@ -281,11 +283,12 @@ public class CityTests
     {
         var e = Engine();
         var s = Broke(e);
-        s.Wallet.Add(Currencies.Biomass, 180);
+        long price = CitySystem.PlaceCost(e.Content, e.Content.Blueprint(Farm));
+        s.Wallet.Add(Currencies.Biomass, price);
         GrantBlueprint(e, s, Farm);
         string uid = (string)Ok(e, ref s, new CityPlace { BlueprintId = Farm, X = 11, Y = 9 }, T0).Payload;
         Ok(e, ref s, new CityStore { Uid = uid }, T0 + 1000);
-        Assert.Equal(180, s.Wallet.Get(Currencies.Biomass));
+        Assert.Equal(price, s.Wallet.Get(Currencies.Biomass));
         Assert.Empty(s.City.Buildings);
         Assert.DoesNotContain(s.Timers.Active, x => x.Kind == CitySystem.TimerBuild);
     }

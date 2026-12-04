@@ -372,7 +372,7 @@ namespace RogueStars.Client.Screens
             var up = RSControls.Button(top, "", () => Run(new WormLevelUp { Levels = 1 }), max ? RSColor.Gray : RSColor.Green, 300, 230,
                 !max && State.Wallet.CanAfford(Currencies.Biomass, cost), null, 30, "LevelUp");
             var god = SummonKit.Img(up.transform, Resources.Load<Sprite>("Art/Story/Biomass/worm_god"), "GodWorm");
-            SummonKit.Place(god, new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(170, 130));
+            SummonKit.Place(god, new Vector2(0.5f, 1), new Vector2(0, -26), new Vector2(130, 100)); // smaller: clear of the top border
             god.raycastTarget = false;
             var cap = KitLabel.Label(up.transform, max ? "Max level" : "Level up", 34, Color.white, TMPro.TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Caption", false);
             SummonKit.Place(cap, new Vector2(0.5f, 0), new Vector2(0, 50), new Vector2(280, 44));

@@ -30,7 +30,8 @@ namespace RogueStars.Rules.Content
     }
 
     /// <summary>Which currencies a building is paid in (build and level-ups).</summary>
-    public enum BuildingCostType { Both, Biomass, Ore }
+    /// <summary>The one resource a building is placed and upgraded with (owner 2026-12-04: no two-resource buildings).</summary>
+    public enum BuildingCostType { Biomass, Ore }
 
     /// <summary>Placement skill kinds (City design §5). Distances are straight steps between the closest footprint tiles.</summary>
     public enum PlacementKind
@@ -133,7 +134,8 @@ namespace RogueStars.Rules.Content
         public int Height = 1;
         /// <summary>Copies a player may own of this building (CityTuningDef.Copies by rarity unless set).</summary>
         public int Copies = 1;
-        public BuildingCostType CostType = BuildingCostType.Both;
+        /// <summary>The one resource the building is placed and upgraded with (owner 2026-12-04: a single resource each, by theme).</summary>
+        public BuildingCostType CostType = BuildingCostType.Biomass;
         /// <summary>Production buildings: produced currency and rate per hour when placed (level 1, 1★).</summary>
         public string ProduceCurrency;
         public double BaseRatePerHour;
@@ -181,10 +183,13 @@ namespace RogueStars.Rules.Content
     [Serializable]
     public sealed class BuildingRarityTuning
     {
-        /// <summary>Build cost of a new copy (the "both" split; single-currency buildings convert, see CityTuningDef).</summary>
-        public long BuildOre, BuildBiomass, BuildMs;
-        /// <summary>First level-up (1 → 2), "both" split.</summary>
-        public long UpgradeOre, UpgradeBiomass, UpgradeMs;
+        /// <summary>
+        /// Placement cost band in the building's own resource (owner 2026-12-04: Common 500–1 000, Rare 3 000–5 000, Epic 7 000–8 000,
+        /// Legendary 25 000–50 000, Mythic 100 000): the rarity's buildings spread over it (CitySystem.PlaceCost).
+        /// </summary>
+        public long PlaceMin, PlaceMax, BuildMs;
+        /// <summary>The first level-up's time (1 → 2); later ones × CityTuningDef.LevelTimeMult.</summary>
+        public long UpgradeMs;
         /// <summary>Worker slots of production buildings at 1★.</summary>
         public int WorkerSlots;
         public int Copies;
@@ -205,12 +210,15 @@ namespace RogueStars.Rules.Content
         /// <summary>Level and star ladders: +StepPct per step, +MilestonePct at the milestone steps (7 × 10 + 2 × 15 = 100%).</summary>
         public double LadderStepPct = 10, LadderMilestonePct = 15;
         public int[] LadderMilestones = { 5, 10 };
-        /// <summary>Single-currency buildings: Biomass only = BiomassOnlyMult × the Biomass part, Ore only = OreOnlyMult × the Ore part.</summary>
-        public double BiomassOnlyMult = 3, OreOnlyMult = 1.5;
-        /// <summary>Level-up cost multiplier of the first cost, per level-up (index 0 = level 1 → 2 … index 8 = 9 → 10).</summary>
-        public double[] LevelCostMult = { 1, 2, 3, 5, 9, 15, 25, 45, 80 };
-        /// <summary>Level-up time growth per level (time × TimeGrowth^(level−1)).</summary>
-        public double TimeGrowth = 1.25;
+        /// <summary>The first level-up costs this share of the building's placement cost (owner 2026-12-04).</summary>
+        public double FirstUpgradeShare = 0.5;
+        /// <summary>
+        /// Level-up cost multiplier of the first level-up, per level-up (index 0 = level 1 → 2 … index 8 = 9 → 10; owner 2026-12-04:
+        /// the first upgrade is easy, then it gets steep right away; was 1, 2, 3, 5, 9, 15, 25, 45, 80).
+        /// </summary>
+        public double[] LevelCostMult = { 1, 3, 8, 20, 45, 100, 200, 400, 800 };
+        /// <summary>Level-up time multiplier of the first level-up's time, per level-up (owner 2026-12-04; was ×1.25 per level).</summary>
+        public double[] LevelTimeMult = { 1, 2, 3, 5, 8, 12, 18, 24, 32 };
         /// <summary>Storage of production buildings in hours of their current rate (before workers / placement).</summary>
         public double StorageHours = 8;
         public int MaxSquadSlots = 3;
@@ -299,11 +307,11 @@ namespace RogueStars.Rules.Content
             var t = CityTuning;
             t.Rarity = new[]
             {
-                new BuildingRarityTuning { BuildOre = 40,    BuildBiomass = 60,    BuildMs = 1 * Min,   UpgradeOre = 30,   UpgradeBiomass = 50,   UpgradeMs = 2 * Min,  WorkerSlots = 1, Copies = 3, Width = 1, Height = 1 },
-                new BuildingRarityTuning { BuildOre = 200,   BuildBiomass = 300,   BuildMs = 10 * Min,  UpgradeOre = 120,  UpgradeBiomass = 200,  UpgradeMs = 8 * Min,  WorkerSlots = 2, Copies = 3, Width = 2, Height = 1 },
-                new BuildingRarityTuning { BuildOre = 800,   BuildBiomass = 1200,  BuildMs = 1 * Hour,  UpgradeOre = 500,  UpgradeBiomass = 800,  UpgradeMs = 30 * Min, WorkerSlots = 2, Copies = 2, Width = 2, Height = 2 },
-                new BuildingRarityTuning { BuildOre = 3000,  BuildBiomass = 4500,  BuildMs = 4 * Hour,  UpgradeOre = 1800, UpgradeBiomass = 2800, UpgradeMs = 2 * Hour, WorkerSlots = 2, Copies = 2, Width = 3, Height = 2 },
-                new BuildingRarityTuning { BuildOre = 10000, BuildBiomass = 15000, BuildMs = 12 * Hour, UpgradeOre = 6000, UpgradeBiomass = 9000, UpgradeMs = 6 * Hour, WorkerSlots = 3, Copies = 1, Width = 3, Height = 3 },
+                new BuildingRarityTuning { PlaceMin = 500,    PlaceMax = 1000,   BuildMs = 1 * Min,   UpgradeMs = 2 * Min,  WorkerSlots = 1, Copies = 3, Width = 1, Height = 1 },
+                new BuildingRarityTuning { PlaceMin = 3000,   PlaceMax = 5000,   BuildMs = 10 * Min,  UpgradeMs = 8 * Min,  WorkerSlots = 2, Copies = 3, Width = 2, Height = 1 },
+                new BuildingRarityTuning { PlaceMin = 7000,   PlaceMax = 8000,   BuildMs = 1 * Hour,  UpgradeMs = 30 * Min, WorkerSlots = 2, Copies = 2, Width = 2, Height = 2 },
+                new BuildingRarityTuning { PlaceMin = 25000,  PlaceMax = 50000,  BuildMs = 4 * Hour,  UpgradeMs = 2 * Hour, WorkerSlots = 2, Copies = 2, Width = 3, Height = 2 },
+                new BuildingRarityTuning { PlaceMin = 100000, PlaceMax = 100000, BuildMs = 12 * Hour, UpgradeMs = 6 * Hour, WorkerSlots = 3, Copies = 1, Width = 3, Height = 3 },
             };
             t.PopOdds = new[]
             {
@@ -357,10 +365,10 @@ namespace RogueStars.Rules.Content
             // 2026-12-02: two mines = ~800 a day from the City at best)
             CityProduction("bp_diamond_mine", "Diamond Mine", Rarity.Epic, BuildingCostType.Ore, Currencies.Diamonds, 0.7,
                 Skill(PlacementKind.Cliffside, 30, 30, "+30% output on the land edge."));
-            CityPullBuilding("bp_token_relay", "Blueprint Relay", BuildingCostType.Both, Currencies.BlueprintTokens, "Research Scroll",
+            CityPullBuilding("bp_token_relay", "Blueprint Relay", BuildingCostType.Ore, Currencies.BlueprintTokens, "Research Scroll",
                 "Makes Research Scrolls: sealed blueprint scrolls from the archive. Pop one for 1 to X Blueprint pulls.",
                 Skill(PlacementKind.AcrossStreet, 30, 30, "+30% scroll speed facing a Signal Beacon across a street.", "bp_signal_beacon"));
-            CityPullBuilding("bp_signal_beacon", "Alien Signal Beacon", BuildingCostType.Both, Currencies.AlienTokens, "Incoming Transmission",
+            CityPullBuilding("bp_signal_beacon", "Alien Signal Beacon", BuildingCostType.Ore, Currencies.AlienTokens, "Incoming Transmission",
                 "Makes Incoming Transmissions: alien signals caught by the dish. Pop one for 1 to X Alien pulls.",
                 Skill(PlacementKind.Cliffside, 30, 30, "+30% transmission speed on the land edge."));
             CityPullBuilding("bp_part_fabricator", "Part Fabricator", BuildingCostType.Ore, Currencies.PartTokens, "Meteor Drop",
@@ -375,11 +383,11 @@ namespace RogueStars.Rules.Content
             pod.Milestones.Add(new StarMilestone { Stars = 5, Kind = BoonKind.SquadSlots, Value = 1, Description = "+1 squad slot" });
             pod.Milestones.Add(new StarMilestone { Stars = 10, Kind = BoonKind.SquadSlots, Value = 1, Description = "+1 squad slot" });
             pod.Boons.Add(new BuildingBoon { Kind = BoonKind.AlienDamagePct, Base = 10, GrowsWithStars = false });
-            var dome = CityDef("bp_barracks_dome", "Barracks Dome", Rarity.Legendary, BuildingCategory.Housing, BuildingCostType.Both,
+            var dome = CityDef("bp_barracks_dome", "Barracks Dome", Rarity.Legendary, BuildingCategory.Housing, BuildingCostType.Biomass,
                 "A fortified alien dome: stronger aliens in runs.",
                 Skill(PlacementKind.Aura, 10, 10, "Aura: aliens working in touching buildings get +10% work power."));
             dome.Boons.Add(new BuildingBoon { Kind = BoonKind.AlienDamagePct, Base = 5 });
-            var spire = CityDef("bp_command_spire", "Command Spire", Rarity.Mythic, BuildingCategory.Housing, BuildingCostType.Both,
+            var spire = CityDef("bp_command_spire", "Command Spire", Rarity.Mythic, BuildingCategory.Housing, BuildingCostType.Ore,
                 "The worm's seat of rule: more production in every building.",
                 Skill(PlacementKind.TouchPlaza, 30, 30, "Touching the plaza: +30% on its production bonus."));
             spire.Boons.Add(new BuildingBoon { Kind = BoonKind.ProductionPct, Base = 5, Placement = true });
@@ -399,7 +407,7 @@ namespace RogueStars.Rules.Content
                 "Better newborns: higher gene quality (genes are coming soon).",
                 Skill(PlacementKind.Neighbours, 20, 20, "+20% gene quality touching a Breeding Pen.", "bp_breeding_pen"));
             geneLab.Boons.Add(new BuildingBoon { Kind = BoonKind.BreedingQualityPct, Base = 5, Placement = true });
-            var lab = CityDef(LaboratoryId, "Laboratory", Rarity.Mythic, BuildingCategory.Utility, BuildingCostType.Both,
+            var lab = CityDef(LaboratoryId, "Laboratory", Rarity.Mythic, BuildingCategory.Utility, BuildingCostType.Biomass,
                 "Unlocks skill research: research stays locked until this building is placed. Stars add research slots; levels speed research up.", null);
             lab.Boons.Add(new BuildingBoon { Kind = BoonKind.ResearchSlots, Base = 1, GrowsWithLevel = false, GrowsWithStars = false, Whole = true });
             lab.Boons.Add(new BuildingBoon { Kind = BoonKind.ResearchSpeedPct, Base = 10, GrowsWithStars = false });
@@ -407,9 +415,9 @@ namespace RogueStars.Rules.Content
             lab.Milestones.Add(new StarMilestone { Stars = 10, Kind = BoonKind.ResearchSlots, Value = 1, Description = "+1 research slot" });
             // The Forge (owner, 2026-12-01): unlocked the moment its blueprint is pulled (Features.Forge); feeding spare parts, the
             // Replicator and the part slot forging are its work.
-            CityDef(ForgeId, "Forge", Rarity.Mythic, BuildingCategory.Utility, BuildingCostType.Both,
+            CityDef(ForgeId, "Forge", Rarity.Mythic, BuildingCategory.Utility, BuildingCostType.Ore,
                 "Feeds spare parts into Metal, replicates Mythics and forges extra slots into your best parts.", null);
-            var obs = CityDef("bp_observatory", "Observatory", Rarity.Rare, BuildingCategory.Utility, BuildingCostType.Both,
+            var obs = CityDef("bp_observatory", "Observatory", Rarity.Rare, BuildingCategory.Utility, BuildingCostType.Ore,
                 "Charts the stars: more XP in runs.",
                 Skill(PlacementKind.Cliffside, 20, 20, "+20% run XP on the land edge."));
             obs.Boons.Add(new BuildingBoon { Kind = BoonKind.RunXpPct, Base = 10, Placement = true });
@@ -424,11 +432,11 @@ namespace RogueStars.Rules.Content
                 "Stamina regenerates faster.",
                 Skill(PlacementKind.OpenGround, 20, 20, "+20% regen with 3+ empty land tiles touching.", null, 3));
             regen.Boons.Add(new BuildingBoon { Kind = BoonKind.StaminaRegenPct, Base = 10, Placement = true });
-            var depot = CityDef("bp_supply_depot", "Supply Depot", Rarity.Common, BuildingCategory.Boon, BuildingCostType.Both,
+            var depot = CityDef("bp_supply_depot", "Supply Depot", Rarity.Common, BuildingCategory.Boon, BuildingCostType.Biomass,
                 "Start every run with extra run coins.",
                 Skill(PlacementKind.Hearth, 20, 20, "Hearth: +20% run coins within 3 tiles of the fireplace.", null, 3));
             depot.Boons.Add(new BuildingBoon { Kind = BoonKind.RunStartCoins, Base = 20, Placement = true, Whole = true });
-            var scout = CityDef("bp_scout_post", "Scout Post", Rarity.Legendary, BuildingCategory.Boon, BuildingCostType.Both,
+            var scout = CityDef("bp_scout_post", "Scout Post", Rarity.Legendary, BuildingCategory.Boon, BuildingCostType.Biomass,
                 "Scouts warn you: skip bad event outcomes each run.",
                 Skill(PlacementKind.Outskirts, 0, 0, "Outskirts: +1 skip per run if 6+ tiles from the fireplace.", null, 6, 1));
             scout.Boons.Add(new BuildingBoon { Kind = BoonKind.SkipNegativeEvents, Base = 1, Placement = true, Whole = true });
@@ -437,7 +445,7 @@ namespace RogueStars.Rules.Content
                 Skill(PlacementKind.AcrossStreet, 0, 0, "+1 reroll facing Training Grounds across a street.", "bp_training_grounds", 0, 1));
             academy.Boons.Add(new BuildingBoon { Kind = BoonKind.DraftRerolls, Base = 1, Placement = true, Whole = true });
             // Mythic (owner, 2026-11-25: too strong stacked): one copy, 3×3; 10% → 30% at max, ≤ 39% with the +30% placement cap.
-            var stasis = CityDef("bp_stasis_beacon", "Stasis Beacon", Rarity.Mythic, BuildingCategory.Boon, BuildingCostType.Both,
+            var stasis = CityDef("bp_stasis_beacon", "Stasis Beacon", Rarity.Mythic, BuildingCategory.Boon, BuildingCostType.Ore,
                 "Slows the boss awakening meter.",
                 Skill(PlacementKind.Outskirts, 30, 30, "Outskirts: +30% if 6+ tiles from the fireplace.", null, 6));
             stasis.Boons.Add(new BuildingBoon { Kind = BoonKind.AwakeningSlowPct, Base = 10, Placement = true });

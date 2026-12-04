@@ -756,7 +756,7 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>The upgrade's cost type in words: Biomass, Ore or both.</summary>
-        public static string CostTypeName(BuildingCostType t) => t == BuildingCostType.Biomass ? "Biomass" : t == BuildingCostType.Ore ? "Ore" : "Biomass + Ore";
+        public static string CostTypeName(BuildingCostType t) => t == BuildingCostType.Ore ? "Ore" : "Biomass";
 
         private void Card()
         {
