@@ -98,12 +98,8 @@ namespace RogueStars.Client.World
         /// of the art's height. <see cref="Stand"/> stretches a standing card to the ground's real foreshortening within these limits.
         /// </summary>
         public const float ArtSinElevation = 0.5f;
-        /// <summary>
-        /// How far a card's height may follow the ground's foreshortening: fully for a ground piece (the plaza: low relief, its
-        /// floor must lie exactly on the ground), gently for buildings and everything else (seen steeply a real building looks
-        /// shorter, not taller: their bottom edge sits on its ground point, their height stays close to the art's).
-        /// </summary>
-        public const float GroundMinStretch = 0.3f, GroundMaxStretch = 2.5f, CardMinStretch = 0.85f, CardMaxStretch = 1.2f;
+        /// <summary>How far a ground piece's (the plaza's) height may follow the ground's foreshortening so its floor lies on the ground.</summary>
+        public const float GroundMinStretch = 0.3f, GroundMaxStretch = 2.5f;
 
         /// <summary>A standing card's placement, kept so it follows the camera (<see cref="Stand"/> every frame).</summary>
         private sealed class StandingCard
@@ -112,6 +108,9 @@ namespace RogueStars.Client.World
             public SpriteRenderer Main;
             public float Lift, K = 1;
             public bool Ground;
+            /// <summary>Its sprites in the world's order band and their order above the lowest of them (a building's windows, a walker's hat).</summary>
+            public SpriteRenderer[] Sprites;
+            public int[] Offsets;
             /// <summary>The scale its owner gave it, and the scale last written (a different one now: the owner set a new one).</summary>
             public Vector3 Base, Written;
         }
@@ -135,6 +134,7 @@ namespace RogueStars.Client.World
             else if (t.localScale != st.Written) st.Base = t.localScale; // its owner set a new scale since (a squash, a flip, a grow)
             st.Ground = ground;
             st.Flat = flat; st.Main = main; st.Lift = lift;
+            CaptureSprites(t, st);
             Stand(t, st);
         }
 
@@ -149,25 +149,56 @@ namespace RogueStars.Client.World
             t.localScale = st.Base; // the bottom edge at the intended scale
             var a = BottomOf(t, st.Main);
             Ground(PlaneOf(st.Flat + a), 0, out var pos, out var n, out var east, out var north);
-            Vector3 r = Cam != null ? pos - Cam.transform.localPosition : Vector3.zero;
-            if (r.sqrMagnitude < 1e-6f) r = ViewAt(n, north);
-            r.Normalize();
-            // owner 2026-12-04: a card never turns left or right with the camera: its width stays along the ground's east (the
-            // grid), it only tips back and forth (about east) to face the camera's ray as seen from the side. Its height follows
-            // how long the ground's depth looks from there: a ground point d behind the bottom edge falls on the art's floor at
-            // height d × ArtSinElevation
-            var f = Vector3.ProjectOnPlane(r, east);
-            if (f.sqrMagnitude < 1e-6f) f = ViewAt(n, north);
-            f.Normalize();
-            var up = Vector3.Cross(f, east).normalized; // with the card's right = east
-            float depth = Vector3.ProjectOnPlane(north, r).magnitude;
-            float k = Mathf.Clamp(depth / ArtSinElevation, st.Ground ? GroundMinStretch : CardMinStretch, st.Ground ? GroundMaxStretch : CardMaxStretch);
-            var rot = Quaternion.LookRotation(f, up);
+            // owner 2026-12-04: the camera always looks from the same direction: a card simply faces it (the camera's own turn), never
+            // turned or tipped on its own. Only a ground piece (the plaza) follows the ground's foreshortening in height so its floor
+            // lies on the ground; buildings and everything else keep the art's size.
+            var rot = Cam != null ? Cam.transform.localRotation : Quaternion.LookRotation(ViewAt(n, north), n);
+            float k = 1;
+            if (st.Ground)
+            {
+                // how long the ground's depth looks along the camera's actual line of sight to it (flatter near the horizon)
+                var ray = Cam != null ? (pos - Cam.transform.localPosition).normalized : rot * Vector3.forward;
+                float depth = Vector3.ProjectOnPlane(north, ray).magnitude;
+                k = Mathf.Clamp(depth / ArtSinElevation, GroundMinStretch, GroundMaxStretch);
+            }
             var scale = new Vector3(st.Base.x, st.Base.y * k, st.Base.z);
             t.localRotation = rot;
             t.localScale = scale;
             st.Written = scale; st.K = k;
             t.localPosition = pos + rot * new Vector3(-a.x, (st.Lift - a.y) * k, 0);
+            SortByDepth(st, pos);
+        }
+
+        /// <summary>The world's order band (Iso.Order: 30000 − …, a few per object above it); FX, glows and ground marks sit outside it.</summary>
+        public const int WorldOrderMin = 20000, WorldOrderMax = 30999;
+        /// <summary>Orders per world unit of camera depth (the band holds ~45 units of depth).</summary>
+        public const float OrderPerUnit = 20;
+
+        /// <summary>The sprites of a standing card in the world band and their offsets above the lowest (kept when it is re-sorted).</summary>
+        private static void CaptureSprites(Transform t, StandingCard st)
+        {
+            var all = t.GetComponentsInChildren<SpriteRenderer>(true);
+            var list = new List<SpriteRenderer>();
+            int min = int.MaxValue;
+            foreach (var sr in all)
+                if (sr.sortingOrder >= WorldOrderMin && sr.sortingOrder <= WorldOrderMax) { list.Add(sr); min = Mathf.Min(min, sr.sortingOrder); }
+            st.Sprites = list.ToArray();
+            st.Offsets = new int[list.Count];
+            for (int i = 0; i < list.Count; i++) st.Offsets[i] = list[i].sortingOrder - min;
+        }
+
+        /// <summary>
+        /// Owner 2026-12-04 ("fix ordering"): standing things draw by how far their ground contact (the bottom edge) is from the
+        /// camera, nearer ones over farther ones — not by their grid cell, which disagrees with the planet's curve and a building's
+        /// footprint. The plaza (a ground piece) keeps its own order under everything standing.
+        /// </summary>
+        private void SortByDepth(StandingCard st, Vector3 ground)
+        {
+            if (st.Ground || st.Sprites == null || st.Sprites.Length == 0 || Cam == null) return;
+            float z = Vector3.Dot(ground - Cam.transform.localPosition, Cam.transform.localRotation * Vector3.forward);
+            int baseOrder = Mathf.Clamp(30000 - Mathf.RoundToInt((z - 10) * OrderPerUnit), WorldOrderMin, WorldOrderMax - 20);
+            for (int i = 0; i < st.Sprites.Length; i++)
+                if (st.Sprites[i] != null) st.Sprites[i].sortingOrder = baseOrder + st.Offsets[i];
         }
 
         /// <summary>Every standing card faces the camera where it is now (cards of destroyed objects are dropped).</summary>

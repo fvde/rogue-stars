@@ -34,6 +34,40 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
+        public void StandingThings_DrawNearestOnTop_KeepingTheirOwnLayers()
+        {
+            // owner 2026-12-04 ("fix ordering"): by the camera depth of the ground contact, an object's parts keep their order
+            _world.EnsureTarget(1080, 2400);
+            _world.SetView(_world.Pos(10, 10), CityWorld.OverviewWidth);
+            var tex = new Texture2D(10, 10);
+            var sprite = Sprite.Create(tex, new Rect(0, 0, 10, 10), new Vector2(0.5f, 0), 10);
+            GameObject Card(string name, int order)
+            {
+                var g = new GameObject(name, typeof(SpriteRenderer));
+                g.transform.SetParent(_world.Root.transform, false);
+                var r = g.GetComponent<SpriteRenderer>(); r.sprite = sprite; r.sortingOrder = order;
+                var hat = new GameObject("Hat", typeof(SpriteRenderer)); hat.transform.SetParent(g.transform, false);
+                var h = hat.GetComponent<SpriteRenderer>(); h.sprite = sprite; h.sortingOrder = order + 2;
+                return g;
+            }
+            var far = Card("A", 29000);
+            var near = Card("B", 29900);
+            try
+            {
+                // the camera looks along +y on the grid: a lower y is nearer
+                _world.Place(far.transform, _world.Pos(12, 12), far.GetComponent<SpriteRenderer>());
+                _world.Place(near.transform, _world.Pos(8, 8), near.GetComponent<SpriteRenderer>());
+                _world.PlanetPass();
+                float Depth(GameObject g) => Vector3.Dot(g.transform.position - _world.Cam.transform.position, _world.Cam.transform.forward);
+                var (front, back) = Depth(near) < Depth(far) ? (near, far) : (far, near);
+                int fo = front.GetComponent<SpriteRenderer>().sortingOrder, bo = back.GetComponent<SpriteRenderer>().sortingOrder;
+                Assert.That(fo, Is.GreaterThan(bo), "the nearer one draws over the farther one, whatever its grid order said");
+                Assert.That(front.transform.Find("Hat").GetComponent<SpriteRenderer>().sortingOrder, Is.EqualTo(fo + 2), "its hat stays on it");
+            }
+            finally { Object.DestroyImmediate(far); Object.DestroyImmediate(near); Object.DestroyImmediate(tex); }
+        }
+
+        [Test]
         public void ATapReadsBackTheCityPointUnderIt()
         {
             _world.EnsureTarget(1080, 2400);
@@ -77,9 +111,8 @@ namespace RogueStars.Client.Tests
                             var at = _world.Pos(cx, cy);
                             _world.PlaceGround(go.transform, at, sr); // the plaza: its floor follows the ground fully
                             _world.PlanetPass();
-                            // owner 2026-12-04: never turned left or right with the camera: its width runs along the grid (east)
-                            CityWorld.Ground(_world.PlaneOf(at), 0, out _, out _, out var east, out _);
-                            Assert.That(Vector3.Dot(go.transform.localRotation * Vector3.right, east), Is.GreaterThan(0.9999f), $"card at cell {cx},{cy} turned sideways");
+                            // owner 2026-12-04: the camera always looks from the same direction: a card faces it, never turned on its own
+                            Assert.That(Quaternion.Angle(go.transform.localRotation, _world.Cam.transform.localRotation), Is.LessThan(0.01f), $"card at cell {cx},{cy} turned");
                             var basePx = _world.Cam.WorldToScreenPoint(go.transform.position);
                             if (basePx.z <= 0 || basePx.x < 60 || basePx.x > 1020 || basePx.y < 60 || basePx.y > 2340) continue; // on the screen only
                             const float h = 0.4f;
@@ -92,18 +125,19 @@ namespace RogueStars.Client.Tests
                             // what is left: perspective (the ground's depth lines lean towards the screen's centre off its middle,
                             // the grid-locked card stays upright) — ~10 px for 0.8 units near the screen's edge; the drift this
                             // fixed was hundreds of px
-                            float allowed = 4f + 14f * Mathf.Abs(basePx.x - 540f) / 540f; // grows towards the screen's sides
+                            // the card faces the camera (never turned on its own): perspective leaves a little off the screen's centre
+                            float allowed = 6f + 14f * Mathf.Abs(basePx.x - 540f) / 540f + 6f * Mathf.Abs(basePx.y - 1200f) / 1200f;
                             Assert.That(px, Is.LessThan(allowed), $"view at {centre}, card at cell {cx},{cy} (screen {basePx}): the art floor {px:0.0} px off its ground point");
                         }
                 }
                 Assert.That(checkedCards, Is.GreaterThan(10), "cards on the screen in every view");
 
-                // a building card: its bottom edge on its ground point, its height near the art's (seen steeply it never towers)
+                // a building card: its bottom edge on its ground point, the art's own size, facing the camera
                 _world.SetView(_world.Pos(10, 4), CityWorld.OverviewWidth);
                 go.transform.localScale = Vector3.one;
                 _world.Place(go.transform, _world.Pos(10, 2), sr);
                 _world.PlanetPass();
-                Assert.That(go.transform.localScale.y, Is.InRange(CityWorld.CardMinStretch, CityWorld.CardMaxStretch));
+                Assert.That(go.transform.localScale, Is.EqualTo(Vector3.one));
                 Assert.That(Vector3.Distance(go.transform.localPosition, _world.OnGround(_world.Pos(10, 2))), Is.LessThan(1e-3f), "its bottom edge on the ground point");
                 Debug.Log($"[CityPlanetTests] {checkedCards} cards, worst {worst:0.0} px");
             }
