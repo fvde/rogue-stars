@@ -100,7 +100,7 @@ namespace RogueStars.Client.Tests
                 Assert.That(FindNamed(n, "Face").GetComponent<Mask>(), Is.Not.Null, n.name + " is a round window");
                 Assert.That(FindNamed(n, "Biome"), Is.Not.Null, n.name + " shows its biome");
             }
-            Assert.That(FindNamed(n1, "Biome").GetComponent<Image>().sprite, Is.SameAs(ArtCatalog.Background(ArtCatalog.BiomeFor(C.MainLevel(1)))));
+            Assert.That(FindNamed(n1, "Biome").GetComponent<Image>().sprite, Is.SameAs(ArtCatalog.BattleBackground(C.MainLevel(1).Biome)));
             Assert.That(Texts(n2), Does.Contain(C.CampaignBiome(2).Name));
             Assert.That(Texts(n10), Does.Contain("10").And.Contain("CHEST").And.Not.Contain("BOSS"));
             Assert.That(((RectTransform)n10).sizeDelta, Is.EqualTo(new Vector2(PortalsScreen.LockedSize, PortalsScreen.LockedSize)));

@@ -12,13 +12,6 @@ namespace RogueStars.Client.UiKit
     public sealed class BiomeArt
     {
         public string Id;
-        /// <summary>Resources path of the full-frame, top-down, vertical ground image (null = plain procedural board).</summary>
-        public string Background;
-        /// <summary>
-        /// Resources path of a seamless (tileable) ground texture, preferred over <see cref="Background"/> when present: its
-        /// copies meet edge to edge. A full-frame background instead crossfades a soft band between upright copies.
-        /// </summary>
-        public string Ground;
         /// <summary>Resources folder of tile sprites: <c>&lt;folder&gt;/&lt;kind&gt;</c> (see <see cref="ArtCatalog.TileKey"/>) or <c>&lt;folder&gt;/slab</c>.</summary>
         public string Tiles;
         /// <summary>Resources folder of decor props scattered beside the path (<c>Art/Decor/&lt;biome&gt;/*.png</c>, any number).</summary>
@@ -29,13 +22,6 @@ namespace RogueStars.Client.UiKit
         public float GroundDim = 0.78f;
         /// <summary>Colour of the drawn placeholder rocks that stand in for decor props while the biome has no prop art.</summary>
         public Color Rock = new Color(0.42f, 0.38f, 0.36f, 1);
-    }
-
-    /// <summary>The ground drawn behind the path: its sprite and whether it tiles seamlessly (else crossfaded upright copies).</summary>
-    public struct GroundArt
-    {
-        public Sprite Sprite;
-        public bool Seamless;
     }
 
     /// <summary>
@@ -69,7 +55,7 @@ namespace RogueStars.Client.UiKit
         /// <summary>The look of boards without a mapped biome: the old dark cards as chunky slabs, no ground image.</summary>
         public static readonly BiomeArt Default = new BiomeArt
         {
-            Id = "default", Background = null, Tiles = null,
+            Id = "default", Tiles = null,
             SlabFace = Theme.Panel, SlabSide = Theme.Hex(0x140B0D), SlabEdge = Theme.Hex(0x0E0708), GroundDim = 1,
         };
 
@@ -94,7 +80,7 @@ namespace RogueStars.Client.UiKit
         /// <summary>A biome line: its own ground / decor folders, the tile set of <paramref name="tileSet"/> (null = its own tile folder).</summary>
         public static BiomeArt Make(string id, string tileSet, int face, int side, int edge, float dim, int rock) => new BiomeArt
         {
-            Id = id, Background = "Art/Boards/" + id + "/background", Ground = "Art/Boards/" + id + "/ground",
+            Id = id,
             Tiles = "Art/Boards/" + (tileSet ?? id) + "/tiles", Decor = "Art/Decor/" + id,
             SlabFace = Theme.Hex(face), SlabSide = Theme.Hex(side), SlabEdge = Theme.Hex(edge), GroundDim = dim, Rock = Theme.Hex(rock),
         };
@@ -199,20 +185,6 @@ namespace RogueStars.Client.UiKit
             return BiomeFor(FamilyOf(level));
         }
 
-        /// <summary>The full-frame ground image of a biome, or null.</summary>
-        public static Sprite Background(BiomeArt biome) => biome == null ? null : Load(biome.Background);
-
-        /// <summary>
-        /// The ground drawn behind the path: the biome's seamless ground texture when there is one, else its full-frame
-        /// background (crossfaded copies), else no sprite (the plain procedural board).
-        /// </summary>
-        public static GroundArt GroundOf(BiomeArt biome)
-        {
-            if (biome == null) return default;
-            var g = Load(biome.Ground);
-            if (g != null) return new GroundArt { Sprite = g, Seamless = true };
-            return new GroundArt { Sprite = Background(biome), Seamless = false };
-        }
 
         /// <summary>File name (without extension) of a tile kind's sprite in a biome's tile folder: "enemy", "shop", "boss_gate"…</summary>
         public static string TileKey(TileCategory c)
@@ -269,7 +241,7 @@ namespace RogueStars.Client.UiKit
         public const string SliceHudFolder = SliceRoot + "/Hud";
         /// <summary>Full-frame textures: <c>Art/Slice/Textures/&lt;id&gt;</c> (tile_top_moss, tile_side_rock; ground_meadow, backdrop_deep optional).</summary>
         public const string SliceTextures = SliceRoot + "/Textures";
-        /// <summary>Battle arenas (3/4 top-down, full-frame): <c>Art/Slice/Battle/&lt;id&gt;</c> (battle_meadow, battle_meadow_ruins).</summary>
+        /// <summary>Battle arenas (3/4 top-down, full-frame): <c>Art/Slice/Battle/&lt;id&gt;</c> (battle_&lt;biome&gt;_side / _boss, battle_star_arena_pvp).</summary>
         public const string SliceBattleFolder = SliceRoot + "/Battle";
         /// <summary>Battle mounts the worm rides by mount id: <c>Art/Slice/Mounts/&lt;mount id&gt;</c> (else <c>Art/Slice/Mounts/mount</c>).</summary>
         public const string SliceMounts = SliceRoot + "/Mounts";
@@ -328,11 +300,14 @@ namespace RogueStars.Client.UiKit
 
         public static Sprite SliceTexture(string id) => string.IsNullOrEmpty(id) ? null : Load(SliceTextures + "/" + id);
         public static Sprite SliceBattle(string id) => string.IsNullOrEmpty(id) ? null : Load(SliceBattleFolder + "/" + id);
-        /// <summary>Id of the shared side-view battle background (<c>Art/Slice/Battle/battle_meadow</c>), used for every biome for now.</summary>
-        public const string BattleDefault = "battle_meadow";
-        /// <summary>The side-view battle background of a biome: <c>battle_&lt;biome&gt;</c> when imported, else the shared default; null = the drawn arena.</summary>
+        /// <summary>
+        /// The biome whose battle backgrounds stand in for a biome without its own (owner 2026-12-04: lava; the old shared
+        /// battle_meadow is gone).
+        /// </summary>
+        public const string BattleFallbackBiome = "lava";
+        /// <summary>The side-view battle background of a biome (<c>battle_&lt;biome&gt;_side</c>), else lava's; null = the drawn arena.</summary>
         public static Sprite BattleBackground(string biomeId) =>
-            (string.IsNullOrEmpty(biomeId) ? null : SliceBattle("battle_" + biomeId)) ?? SliceBattle(BattleDefault);
+            (string.IsNullOrEmpty(biomeId) ? null : SliceBattle("battle_" + biomeId + "_side")) ?? SliceBattle("battle_" + BattleFallbackBiome + "_side");
         /// <summary>The battle mount's art (by mount id, else the generic one), or null (the drawn hover saucer).</summary>
         public static Sprite SliceMount(string mountId) => (string.IsNullOrEmpty(mountId) ? null : Load(SliceMounts + "/" + mountId)) ?? Load(SliceMounts + "/mount");
         public static Sprite SkillIcon(string skillId) => string.IsNullOrEmpty(skillId) ? null : Load(SkillFolder + "/" + skillId);

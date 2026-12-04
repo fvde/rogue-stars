@@ -25,7 +25,7 @@ namespace RogueStars.Client.Editor
             ti.spriteImportMode = SpriteImportMode.Single;
             ti.mipmapEnabled = false;
             ti.alphaIsTransparency = true;
-            ti.maxTextureSize = assetPath.Contains("/Art/Slice/Battle/battle_") && !assetPath.EndsWith("battle_meadow.png") ? 4096 : 2048; // the 1080 × 2400 layout backgrounds at full size
+            ti.maxTextureSize = assetPath.Contains("/Art/Slice/Battle/battle_") ? 4096 : 2048; // the 1080 × 2400 layout backgrounds at full size
             var s = new TextureImporterSettings();
             ti.ReadTextureSettings(s);
             s.spriteMeshType = SpriteMeshType.FullRect;

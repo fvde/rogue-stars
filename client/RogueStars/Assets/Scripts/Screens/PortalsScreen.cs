@@ -588,7 +588,7 @@ namespace RogueStars.Client.Screens
                 Ui.Stretch(face.rectTransform, faceInset, faceInset, faceInset, faceInset);
                 face.gameObject.AddComponent<Mask>().showMaskGraphic = true;
                 face.color = Theme.Hex(0x2A1E3A);
-                var art = ArtCatalog.Background(ArtCatalog.BiomeFor(lv));
+                var art = ArtCatalog.BattleBackground(lv.Biome); // the biome's own battle art (owner 2026-12-04: the old board backgrounds are gone)
                 if (art != null)
                 {
                     var biome = Ui.Panel(face.transform, locked ? new Color(0.32f, 0.3f, 0.38f, 1) : Color.white, "Biome");

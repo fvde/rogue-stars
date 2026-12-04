@@ -87,7 +87,7 @@ namespace RogueStars.Client.Screens
             var portal = level != null ? Content.Portal(level.PortalId) : null;
 
             // the dimmed arena behind everything
-            var bgBox = SliceKit.Backdrop(holder, ArtCatalog.BattleBackground(null), frameH, "Backdrop");
+            var bgBox = SliceKit.Backdrop(holder, ArtCatalog.BattleBackground(level?.Biome), frameH, "Backdrop"); // the run's biome arena
             Ui.Stretch(bgBox.transform.parent as RectTransform);
             var dim = Ui.Panel(holder, won ? new Color(0.03f, 0.03f, 0.06f, 0.86f) : new Color(0.06f, 0.02f, 0.04f, 0.9f), "Dim");
             dim.raycastTarget = false;

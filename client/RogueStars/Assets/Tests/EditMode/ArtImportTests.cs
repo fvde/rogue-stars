@@ -102,8 +102,9 @@ namespace RogueStars.Client.Tests
                 Assert.That(ArtCatalog.HubIcon(id), Is.Not.Null, "Art/Hub/Icons/" + id);
             foreach (var s in ArtCatalog.SkyStates) Assert.That(ArtCatalog.HubSceneArt("sky_" + s), Is.Not.Null, "sky_" + s);
             Assert.That(ArtCatalog.SliceMarker("elite"), Is.Not.Null);
-            Assert.That(ArtCatalog.SliceBattle(ArtCatalog.BattleDefault), Is.Not.Null, "the shared side-view battle background ships");
-            Assert.That(ArtCatalog.BattleBackground("any_biome_without_art"), Is.SameAs(ArtCatalog.SliceBattle(ArtCatalog.BattleDefault)), "no per-biome art: the default");
+            // owner 2026-12-04: no shared default any more; a biome without its own battle art uses lava's
+            Assert.That(ArtCatalog.BattleBackground("lava"), Is.Not.Null, "lava's side battle background ships");
+            Assert.That(ArtCatalog.BattleBackground("any_biome_without_art"), Is.SameAs(ArtCatalog.BattleBackground(ArtCatalog.BattleFallbackBiome)), "no per-biome art: lava's");
         }
 
         // ---- batch 2 (2026-11-26): aliens3 / enemies3 / skills-v2 / home planet ----

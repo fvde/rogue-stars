@@ -148,7 +148,6 @@ namespace RogueStars.Client.Tests
             {
                 var b = ArtCatalog.BiomeFor(fam);
                 Assert.That(b, Is.Not.SameAs(ArtCatalog.Default), fam + " is mapped");
-                Assert.That(ArtCatalog.GroundOf(b).Sprite, Is.Not.Null, fam + " → " + b.Id + " has a ground image");
                 biomes.Add(b.Id);
             }
             Assert.That(biomes.Count, Is.EqualTo(families.Length), "every family its own biome");
@@ -158,18 +157,6 @@ namespace RogueStars.Client.Tests
             foreach (var l in C.RunLevels.Values)
                 if (ArtCatalog.FamilyOf(l) != null) Assert.That(ArtCatalog.BiomeFor(l), Is.Not.SameAs(ArtCatalog.Default), l.Id + " (" + l.TilePoolId + ")");
             // the old per-biome tile slabs are gone (2026-12-01 package audit: the biome tile sets in Art/Board/Tiles replace them)
-            // a seamless ground wins over the full-frame background
-            var have = new HashSet<string> { "Art/Boards/lava/background", "Art/Boards/lava/ground" };
-            var bg = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 2, 2), Vector2.zero);
-            ArtCatalog.Loader = p => p == "Art/Boards/lava/ground" ? Fake : have.Contains(p) ? bg : null;
-            var g = ArtCatalog.GroundOf(ArtCatalog.BiomeById("lava"));
-            Assert.That(g.Sprite, Is.SameAs(Fake));
-            Assert.That(g.Seamless, Is.True);
-            ArtCatalog.Loader = p => p == "Art/Boards/lava/background" ? bg : null;
-            g = ArtCatalog.GroundOf(ArtCatalog.BiomeById("lava"));
-            Assert.That(g.Sprite, Is.SameAs(bg));
-            Assert.That(g.Seamless, Is.False);
-            Assert.That(ArtCatalog.GroundOf(ArtCatalog.Default).Sprite, Is.Null);
         }
 
         [Test]
@@ -182,8 +169,9 @@ namespace RogueStars.Client.Tests
                 if (!biome.Ready) continue; // a planned biome rotates once its ground art is in (CampaignBiomeDef.Ready)
                 var art = ArtCatalog.Biomes.Find(b => b.Id == biome.Id);
                 Assert.That(art, Is.Not.Null, biome.Id + " has a BiomeArt line");
-                Assert.That(ArtCatalog.Background(art), Is.Not.Null, biome.Id + " has a background (the portal window)");
-                Assert.That(ids.Add(art.Background), Is.True, "distinct art per biome");
+                // the portal window shows the biome's own battle art (owner 2026-12-04: the board backgrounds are gone)
+                Assert.That(ArtCatalog.SliceBattle("battle_" + biome.Id + "_side"), Is.Not.Null, biome.Id + " has its battle art (the portal window)");
+                Assert.That(ids.Add(biome.Id), Is.True, "distinct art per biome");
             }
             for (int n = 1; n <= 40; n++)
                 Assert.That(ArtCatalog.BiomeFor(C.MainLevel(n)).Id, Is.EqualTo(C.CampaignBiome(n).Id), "level " + n);

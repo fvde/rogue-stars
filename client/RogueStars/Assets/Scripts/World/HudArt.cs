@@ -317,7 +317,7 @@ namespace RogueStars.Client.World
         private static Sprite _arena;
 
         /// <summary>
-        /// The battle arena floor seen 3/4 top-down (placeholder for ArtCatalog slice-battle "battle_meadow"): a sandy clearing
+        /// The battle arena floor seen 3/4 top-down (the drawn stand-in when no battle art loads at all): a sandy clearing
         /// with a darker rock-and-reef band at the back, cracked stone slabs set into the sand, rocks and plants along the
         /// edges, pebbles and shells.
         /// </summary>

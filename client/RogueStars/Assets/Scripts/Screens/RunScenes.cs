@@ -360,7 +360,7 @@ namespace RogueStars.Client.Screens
         /// </summary>
         public static SliceHud Stage(RectTransform root, RectTransform frame, float s, ContentDb c, ActiveRun run, Sprite prop, Action onSkills, Action onCog, float propSize = 420)
         {
-            SliceKit.Backdrop(root, ArtCatalog.BattleBackground(null), SceneBottom * s, "Stage");
+            SliceKit.Backdrop(root, ArtCatalog.BattleBackground(run != null ? c?.RunLevel(run.LevelId)?.Biome : null), SceneBottom * s, "Stage"); // the run's biome arena
             frame.SetAsLastSibling(); // the frame's contents over the full-width backdrops
 
             // the hero group: the worm seated on its mount, sidekicks along the left edge

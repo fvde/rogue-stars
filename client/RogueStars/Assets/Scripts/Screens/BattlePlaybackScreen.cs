@@ -214,6 +214,11 @@ namespace RogueStars.Client.Screens
             _pvp = _battle.Fighters.Exists(f => f.Side == BattleSide.Enemy && f.Role == CombatRole.Worm);
             string layoutId = _pvp ? BattleLayouts.StarArena : BattleLayouts.BackgroundId(lvl?.Biome, bossFight);
             var layoutArt = ArtCatalog.SliceBattle(layoutId);
+            if (layoutArt == null && !_pvp) // a biome without its own battle art: lava's (owner 2026-12-04)
+            {
+                layoutId = BattleLayouts.BackgroundId(ArtCatalog.BattleFallbackBiome, bossFight);
+                layoutArt = ArtCatalog.SliceBattle(layoutId);
+            }
             _layout = layoutArt != null ? BattleLayouts.For(layoutId) : null;
             LayoutId = _layout != null ? layoutId : null;
             if (_layout != null)

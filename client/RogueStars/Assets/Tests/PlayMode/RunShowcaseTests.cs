@@ -313,11 +313,11 @@ namespace RogueStars.Client.PlayTests
             yield return Wait(1.4f);
             yield return Shot("p6c_board_boss_arena");
 
-            // 5. the battle "NEXT" strip on three backgrounds (the meadow and two board backdrops standing in for other arenas)
+            // 5. the battle "NEXT" strip on three backgrounds (lava's and two other biomes' arenas)
             var battle = SampleBattle(c);
-            foreach (var bg in new[] { (string)null, "Art/Boards/cloud_islands/background", "Art/Boards/lava/background" })
+            foreach (var bg in new[] { (string)null, "Art/Slice/Battle/battle_cloud_islands_side", "Art/Slice/Battle/battle_seabed_side" })
             {
-                string key = ArtCatalog.SliceBattleFolder + "/" + ArtCatalog.BattleDefault;
+                string key = ArtCatalog.SliceBattleFolder + "/battle_" + ArtCatalog.BattleFallbackBiome + "_side";
                 ArtCatalog.Loader = bg == null ? null : (Func<string, Sprite>)(p => Resources.Load<Sprite>(p == key ? bg : p));
                 var playback = new BattlePlaybackScreen(battle, new BattleHudContext { InRun = true });
                 _app.Router.Push(playback);
