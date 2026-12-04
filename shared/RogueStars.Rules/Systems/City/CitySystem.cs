@@ -157,12 +157,27 @@ namespace RogueStars.Rules.Systems
         // ---- growth and costs -----------------------------------------------------------------------
 
         /// <summary>Ladder bonus (fraction) at step n (1..10): +10% per step, +15% at 5 and 10. Ladder(1) = 0, Ladder(10) = 1.</summary>
-        public static double Ladder(ContentDb content, int n)
+        public static double Ladder(ContentDb content, int n) => Ladder(content, n, content.CityTuning.LadderStepPct, content.CityTuning.LadderMilestonePct);
+
+        /// <summary>A ladder of <paramref name="stepPct"/> per step and <paramref name="milestonePct"/> at the milestone steps.</summary>
+        public static double Ladder(ContentDb content, int n, double stepPct, double milestonePct)
         {
             var t = content.CityTuning;
             double v = 0;
-            for (int i = 2; i <= Math.Min(n, 10); i++) v += Array.IndexOf(t.LadderMilestones, i) >= 0 ? t.LadderMilestonePct : t.LadderStepPct;
+            for (int i = 2; i <= Math.Min(n, 10); i++) v += Array.IndexOf(t.LadderMilestones, i) >= 0 ? milestonePct : stepPct;
             return v / 100.0;
+        }
+
+        /// <summary>A Biomass or Ore production building (its levels climb the steeper production ladder).</summary>
+        public static bool BulkProducer(BlueprintDef def) =>
+            def != null && (def.ProduceCurrency == Currencies.Biomass || def.ProduceCurrency == Currencies.Ore);
+
+        /// <summary>Stars the blueprint needs for an upgrade to <paramref name="toLevel"/> (0 = none; owner 2026-12-04: 4★ for 4–7, 8★ for 8–10).</summary>
+        public static int StarsNeeded(ContentDb content, int toLevel)
+        {
+            int need = 0;
+            foreach (var g in content.CityTuning.UpgradeStarGates) if (toLevel >= g.Level) need = Math.Max(need, g.Stars);
+            return need;
         }
 
         /// <summary>Growth multiplier of a boon: 1 + level ladder + star ladder (each only if the boon grows with it).</summary>
@@ -198,9 +213,10 @@ namespace RogueStars.Rules.Systems
         /// </summary>
         public static long PlaceCost(ContentDb content, BlueprintDef def)
         {
+            if (def.PlaceCostOverride > 0) return def.PlaceCostOverride;
             var r = content.CityTuning.Rarity[(int)def.Rarity];
             var same = new List<string>();
-            foreach (var d in content.Blueprints.Values) if (d.Rarity == def.Rarity) same.Add(d.Id);
+            foreach (var d in content.Blueprints.Values) if (d.Rarity == def.Rarity && d.PlaceCostOverride <= 0) same.Add(d.Id);
             same.Sort(StringComparer.Ordinal);
             int i = Math.Max(0, same.IndexOf(def.Id));
             double f = same.Count > 1 ? (double)i / (same.Count - 1) : 0.5;
@@ -340,8 +356,14 @@ namespace RogueStars.Rules.Systems
 
 
         /// <summary>Growth multiplier of a production building (level and star ladders).</summary>
-        public static double ProductionGrowth(GameState state, ContentDb content, CityBuilding b) =>
-            Growth(content, null, Math.Max(1, b.Level), Stars(state, b.BlueprintId));
+        public static double ProductionGrowth(GameState state, ContentDb content, CityBuilding b)
+        {
+            var def = content.Blueprint(b.BlueprintId);
+            var t = content.CityTuning;
+            int level = Math.Max(1, b.Level);
+            double lv = BulkProducer(def) ? Ladder(content, level, t.BulkProductionStepPct, t.BulkProductionMilestonePct) : Ladder(content, level);
+            return 1 + lv + Ladder(content, Stars(state, b.BlueprintId));
+        }
 
         /// <summary>Production per hour before time-limited modifiers (0 when not running or not a production building).</summary>
         public static double BaseRatePerHour(GameState state, ContentDb content, CityBuilding b)
@@ -884,6 +906,8 @@ namespace RogueStars.Rules.Systems
             GameEngine.Require(b.TimerId == null, "upgrade already running");
             GameEngine.Require(b.Level < MaxLevel(ctx.Content), "max level");
             var def = ctx.Content.Blueprint(b.BlueprintId);
+            int need = StarsNeeded(ctx.Content, b.Level + 1);
+            GameEngine.Require(Stars(ctx.State, def.Id) >= need, "needs " + need + " stars");
             GameEngine.Require(ctx.State.Wallet.TrySpend(UpgradeCost(ctx.Content, def, b.Level)), "not enough resources");
             b.TimerId = TimerSystem.Start(ctx, TimerUpgrade, b.Uid, UpgradeDurationMs(ctx.State, ctx.Content, def, b.Level, ctx.NowMs)).Id;
             TimerSystem.CompleteDue(ctx);

@@ -923,9 +923,11 @@ namespace RogueStars.Client.Screens
                 else
                 {
                     var cost = CitySystem.UpgradeCost(Content, def, b.Level);
-                    bool can = State.Wallet.CanAfford(cost);
+                    int needStars = CitySystem.StarsNeeded(Content, b.Level + 1);
+                    bool starsOk = stars >= needStars; // owner 2026-12-04: levels 4–7 need 4★, 8–10 need 8★
+                    bool can = starsOk && State.Wallet.CanAfford(cost);
                     UpgradeCompare(card, urow, b, def, stars);
-                    var ub = Ui.Button(urow, "Upgrade", () => Run(new CityUpgrade { Uid = b.Uid }, r => { if (r != null && r.Ok) UpgradeFlash(); }), Theme.Hex(0xF6C94A), 230, 90, can, 30);
+                    var ub = Ui.Button(urow, starsOk ? "Upgrade" : "Needs " + needStars + "★", () => Run(new CityUpgrade { Uid = b.Uid }, r => { if (r != null && r.Ok) UpgradeFlash(); }), Theme.Hex(0xF6C94A), 230, 90, can, 30);
                     ub.name = "Upgrade";
                     var costs = Ui.Column(urow, 2, 0, null, "UpgradeCost");
                     Ui.Size(costs, -1, 90, 1);
@@ -935,7 +937,7 @@ namespace RogueStars.Client.Screens
                     {
                         var ci = SummonKit.Img(crow, SummonArt.CurrencyIcon(c.Currency), "CostIcon:" + c.Currency);
                         Ui.Size(ci, 40, 40, 0);
-                        var ct = Ui.Label(crow, Fmt.Num(c.Amount), 26, State.Wallet.Get(c.Currency) >= c.Amount ? Theme.Text : Theme.Bad, TextAnchor.MiddleLeft, "Cost:" + c.Currency);
+                        var ct = Ui.Label(crow, Fmt.CostNum(c.Amount), 26, State.Wallet.Get(c.Currency) >= c.Amount ? Theme.Text : Theme.Bad, TextAnchor.MiddleLeft, "Cost:" + c.Currency);
                         Ui.Size(ct, 90, 46, 0);
                     }
                     Ui.Label(costs, "Lv " + b.Level + " → " + (b.Level + 1) + " · " + CostTypeName(def.CostType) + " · " + Fmt.Duration(CitySystem.UpgradeDurationMs(State, Content, def, b.Level, Now)),
@@ -1084,7 +1086,7 @@ namespace RogueStars.Client.Screens
                     {
                         var ci = SummonKit.Img(crow, SummonArt.CurrencyIcon(c.Currency), "CostIcon:" + c.Currency);
                         Ui.Size(ci, 40, 40, 0);
-                        var ct = Ui.Label(crow, Fmt.Num(c.Amount), 26, State.Wallet.Get(c.Currency) >= c.Amount ? Theme.Text : Theme.Bad, TextAnchor.MiddleLeft, "Cost:" + c.Currency);
+                        var ct = Ui.Label(crow, Fmt.CostNum(c.Amount), 26, State.Wallet.Get(c.Currency) >= c.Amount ? Theme.Text : Theme.Bad, TextAnchor.MiddleLeft, "Cost:" + c.Currency);
                         Ui.Size(ct, 96, 52, 0);
                     }
                     Ui.Label(crow, "· " + Fmt.Duration(dig.Ms), 26, Theme.TextDim, TextAnchor.MiddleLeft, "DigTime");

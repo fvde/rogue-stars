@@ -141,6 +141,8 @@ namespace RogueStars.Rules.Content
         public double BaseRatePerHour;
         /// <summary>Pull buildings: the chances it makes (ProduceCurrency is null).</summary>
         public PullChanceDef Pull;
+        /// <summary>&gt; 0: this placement cost instead of the rarity band's (owner 2026-12-04: the Laboratory 25 000).</summary>
+        public long PlaceCostOverride;
         public List<BuildingBoon> Boons = new List<BuildingBoon>();
         public List<StarMilestone> Milestones = new List<StarMilestone>();
         /// <summary>Worker slots at 1★ (production: by rarity; others 1). Launch Pod: these are the squad slots.</summary>
@@ -219,6 +221,16 @@ namespace RogueStars.Rules.Content
         public double[] LevelCostMult = { 1, 3, 8, 20, 45, 100, 200, 400, 800 };
         /// <summary>Level-up time multiplier of the first level-up's time, per level-up (owner 2026-12-04; was ×1.25 per level).</summary>
         public double[] LevelTimeMult = { 1, 2, 3, 5, 8, 12, 18, 24, 32 };
+        /// <summary>
+        /// Biomass and Ore production buildings' level ladder (owner 2026-12-04: "make each upgrade more meaningful"): +20% per level,
+        /// +30% at levels 5 and 10 = ×3 at level 10 (the other buildings keep LadderStepPct / LadderMilestonePct: ×2).
+        /// </summary>
+        public double BulkProductionStepPct = 20, BulkProductionMilestonePct = 30;
+        /// <summary>
+        /// Upgrades to these levels need the blueprint at this many stars (owner 2026-12-04, every building): levels 4–7 need 4★,
+        /// levels 8–10 need 8★. (from level, stars)
+        /// </summary>
+        public (int Level, int Stars)[] UpgradeStarGates = { (4, 4), (8, 8) };
         /// <summary>Storage of production buildings in hours of their current rate (before workers / placement).</summary>
         public double StorageHours = 8;
         public int MaxSquadSlots = 3;
@@ -409,6 +421,7 @@ namespace RogueStars.Rules.Content
             geneLab.Boons.Add(new BuildingBoon { Kind = BoonKind.BreedingQualityPct, Base = 5, Placement = true });
             var lab = CityDef(LaboratoryId, "Laboratory", Rarity.Mythic, BuildingCategory.Utility, BuildingCostType.Biomass,
                 "Unlocks skill research: research stays locked until this building is placed. Stars add research slots; levels speed research up.", null);
+            lab.PlaceCostOverride = 25000; // owner 2026-12-04: cheaper than the Mythic band (100 000), the Laboratory must not wall research
             lab.Boons.Add(new BuildingBoon { Kind = BoonKind.ResearchSlots, Base = 1, GrowsWithLevel = false, GrowsWithStars = false, Whole = true });
             lab.Boons.Add(new BuildingBoon { Kind = BoonKind.ResearchSpeedPct, Base = 10, GrowsWithStars = false });
             lab.Milestones.Add(new StarMilestone { Stars = 5, Kind = BoonKind.ResearchSlots, Value = 1, Description = "+1 research slot" });

@@ -136,7 +136,8 @@ public class CityTests
             Assert.Single(build);
             Assert.Equal(CitySystem.CostCurrency(d), build[0].Currency);
             var band = bands[(int)d.Rarity];
-            Assert.InRange(build[0].Amount, band.lo, band.hi);
+            if (d.Id == ContentDb.LaboratoryId) Assert.Equal(25000, build[0].Amount); // owner 2026-12-04: the Laboratory 25 000
+            else Assert.InRange(build[0].Amount, band.lo, band.hi);
             var first = CitySystem.UpgradeCost(c, d, 1);
             Assert.Single(first);
             Assert.Equal(CitySystem.NiceRound(build[0].Amount * 0.5), first[0].Amount);
@@ -205,8 +206,11 @@ public class CityTests
         Assert.Equal(480, Stored(s, uid), 6);
         b.Level = 5;
         CitySystem.Owned(s, Farm).Stars = 10;
-        Assert.Equal(480 * (1 + 0.45 + 1.0), CitySystem.StorageCap(s, e.Content, b), 6);
-        Assert.Equal(60 * 2.45, CitySystem.BaseRatePerHour(s, e.Content, b), 6);
+        // level 5 on the Biomass / Ore producers' ladder (owner 2026-12-04: +20% per level, +30% at 5 and 10): +90%; 10 stars: +100%
+        Assert.Equal(480 * (1 + 0.9 + 1.0), CitySystem.StorageCap(s, e.Content, b), 6);
+        Assert.Equal(60 * 2.9, CitySystem.BaseRatePerHour(s, e.Content, b), 6);
+        b.Level = 10;
+        Assert.Equal(60 * (3.0 + 1.0), CitySystem.BaseRatePerHour(s, e.Content, b), 6); // ×3 from levels
     }
 
     [Fact]
@@ -247,12 +251,34 @@ public class CityTests
         Assert.Equal(bio - CitySystem.UpgradeCost(e.Content, e.Content.Blueprint(Farm), 1)[0].Amount, s.Wallet.Get(Currencies.Biomass));
         Assert.Equal("upgrade already running", Fail(e, ref s, new CityUpgrade { Uid = uid }, t));
         Assert.Equal("cannot store while upgrading", Fail(e, ref s, new CityStore { Uid = uid }, t));
-        e.Settle(s, t + 2 * Min + Hour); // 2 min at 60/h, then 1h at 66/h (+10%)
+        e.Settle(s, t + 2 * Min + Hour); // 2 min at 60/h, then 1h at 72/h (+20%: Biomass / Ore producers' ladder, owner 2026-12-04)
         Assert.Equal(2, CitySystem.Building(s, uid).Level);
-        Assert.Equal(2 + 66, Stored(s, uid), 6);
+        Assert.Equal(2 + 72, Stored(s, uid), 6);
         Assert.Equal(1, s.Counter("city_building_upgrades"));
         CitySystem.Building(s, uid).Level = 10;
         Assert.Equal("max level", Fail(e, ref s, new CityUpgrade { Uid = uid }, t + Hour * 2));
+    }
+
+    [Fact]
+    public void Upgrades_ToLevels4To7_Need4Stars_8To10_Need8Stars()
+    {
+        var (e, s, t, uid) = FarmReady();
+        var b = CitySystem.Building(s, uid);
+        Assert.Equal(0, CitySystem.StarsNeeded(e.Content, 3));
+        Assert.Equal(4, CitySystem.StarsNeeded(e.Content, 4));
+        Assert.Equal(4, CitySystem.StarsNeeded(e.Content, 7));
+        Assert.Equal(8, CitySystem.StarsNeeded(e.Content, 8));
+        Assert.Equal(8, CitySystem.StarsNeeded(e.Content, 10));
+        b.Level = 3;
+        CitySystem.Owned(s, Farm).Stars = 3;
+        Assert.Equal("needs 4 stars", Fail(e, ref s, new CityUpgrade { Uid = uid }, t));
+        CitySystem.Owned(s, Farm).Stars = 4;
+        Ok(e, ref s, new CityUpgrade { Uid = uid }, t);
+        e.Settle(s, t + 240 * Hour);
+        b = CitySystem.Building(s, uid);
+        Assert.Equal(4, b.Level);
+        b.Level = 7;
+        Assert.Equal("needs 8 stars", Fail(e, ref s, new CityUpgrade { Uid = uid }, t + 240 * Hour));
     }
 
     // ---- store, move, copies ----
@@ -265,7 +291,7 @@ public class CityTests
         e.Settle(s, t + Hour);
         long bio = s.Wallet.Get(Currencies.Biomass);
         Ok(e, ref s, new CityStore { Uid = uid }, t + Hour);
-        Assert.Equal(bio + 78, s.Wallet.Get(Currencies.Biomass)); // collected (rate at level 4: 60 × 1.3)
+        Assert.Equal(bio + 96, s.Wallet.Get(Currencies.Biomass)); // collected (rate at level 4: 60 × 1.6, the producers' ladder)
         var b = CitySystem.Building(s, uid);
         Assert.False(b.Placed);
         Assert.Equal(4, b.Level);
