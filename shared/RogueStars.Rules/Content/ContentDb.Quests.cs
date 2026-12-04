@@ -294,7 +294,8 @@ namespace RogueStars.Rules.Content
             T(Features.Parts, Reward.Cur(ProgressionCurrencies.PartAwakenCores, 1));
             T(Features.AlienPulls, Reward.Cur(Currencies.AlienTokens, 15));
             T(Features.Heroes, Reward.Cur(Currencies.HeroTickets, 5));
-            T(null, Dia(1000), Reward.Cur(Currencies.PartTokens, 20));
+            // the very end: a random Mythic part (owner 2026-12-04), on top of the Diamonds and tokens
+            T(Features.Parts, new Reward(RewardKinds.Part, RewardWildcard.Any, 1, (int)Rarity.Mythic), Dia(1000), Reward.Cur(Currencies.PartTokens, 20));
             // the last tile: every Week 1 quest done
             long all = 0;
             foreach (var q in Quests.Values) if (q.Kind == QuestKind.NewPlayer) all += q.Points;

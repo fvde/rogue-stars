@@ -388,5 +388,8 @@ public class QuestAvailabilityTests
         Assert.Equal(np.Count * ContentDb.NewPlayerQuestPoints, tiles.Last().Points);
         foreach (var kind in new[] { RewardKinds.Part, RewardKinds.Alien, RewardKinds.Blueprint })
             Assert.Contains(tiles, t => t.Rewards.Any(r => r.Kind == kind && r.Id == RewardWildcard.Any && r.Rarity == (int)Rarity.Mythic));
+        // the very end: a random Mythic part, shown on the last tile (owner 2026-12-04)
+        var end = tiles.Last().Rewards[0];
+        Assert.True(end.Kind == RewardKinds.Part && end.Id == RewardWildcard.Any && end.Rarity == (int)Rarity.Mythic);
     }
 }
