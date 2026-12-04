@@ -506,8 +506,8 @@ namespace RogueStars.Client.World.Terrain
                 float relief = 0.5f, lift = 0, rough = 0, dunes = 0, terr = 0, liquid = 0;
                 if (Fields != null)
                 {
-                    relief = Fields.Relief(s, t); lift = Fields.Lift(s, t); rough = Fields.Rough(s, t); dunes = Fields.Dunes(s, t);
-                    terr = Fields.Terraces(s, t); ash = Fields.Ash(s, t); crust = Fields.Crust(s, t); liquid = Fields.Liquid(s, t);
+                    var zv = Fields.At(s, t);
+                    relief = zv.Relief; lift = zv.Lift; rough = zv.Rough; dunes = zv.Dunes; terr = zv.Terraces; ash = zv.Ash; crust = zv.Crust; liquid = zv.Liquid;
                 }
                 // the zone's ground: rolling hills by its relief (the identity's character), a plateau's lift or a basin's dip,
                 // jagged rock, ash dunes (long crests across the path's direction, so they read from the camera)
@@ -683,7 +683,7 @@ namespace RogueStars.Client.World.Terrain
     {
         public string Biome;
         /// <summary>Chunk size; vertex spacing near the path (within NearBand), further out (MidBand) and beyond.</summary>
-        public float Chunk = 16, NearStep = 0.33f, MidStep = 1f, FarStep = 3.2f, NearBand = 14, MidBand = 45;
+        public float Chunk = 16, NearStep = 0.33f, MidStep = 0.5f, FarStep = 1.6f, NearBand = 14, MidBand = 30; // finer mid ground: lakes and zone edges (owner 2026-12-04)
         public float DistCell = 0.5f, LightCell = 1f, SkirtDepth = 1.5f;
         /// <summary>The path's bed: flat out to BedFlat from a tile centre at BedHeight (above the ground radius: the slabs sit in it), back to the landscape over BedRamp.</summary>
         public float BedFlat = 0.85f, BedRamp = 3.5f, BedHeight = 0.02f;

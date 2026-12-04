@@ -348,9 +348,17 @@ namespace RogueStars.Client.Screens
 
         // ---- build -------------------------------------------------------------------------------
 
+        private PortalLoading _portalWait;
+
         public override void Tick()
         {
             base.Tick();
+            // the planet's ground is made on a worker thread: a portal with the worm falling in covers the wait (owner 2026-12-04)
+            if (_world != null && _world.GroundPending && Application.isPlaying) // tests without a frame loop never finish the ground
+            {
+                if (_portalWait == null && Root != null) _portalWait = PortalLoading.Show(Root, ArtCatalog.Hero(State?.Run?.Active?.Loadout?.HeroId ?? State?.Heroes?.Equipped));
+            }
+            else if (_portalWait != null) { _portalWait.Dismiss(); _portalWait = null; }
             var run = State?.Run.Active;
             if (_coins != null) _coins.text = run != null ? Fmt.Num(run.Coins) : "-";
         }

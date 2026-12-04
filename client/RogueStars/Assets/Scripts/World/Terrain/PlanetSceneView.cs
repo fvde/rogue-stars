@@ -353,7 +353,7 @@ namespace RogueStars.Client.World.Terrain
                             for (int g = 0; g < 4; g++) homes.Add(mid + new Vector2((float)rng.NextDouble() - 0.5f, (float)rng.NextDouble() - 0.5f) * 3f);
                             continue;
                         }
-                        foreach (int c in z.Cells[p.Id]) if (z.EdgeDist[c] >= 1 && rng.NextDouble() < 0.15) spots.Add(z.CellCentre(c));
+                        foreach (int c in z.Cells[p.Id]) if (z.EdgeDist[c] >= 1 && rng.NextDouble() < 0.04) spots.Add(z.CellCentre(c));
                     }
                     for (int k = spots.Count - 1; k > 0; k--) { int j = rng.Next(k + 1); (spots[k], spots[j]) = (spots[j], spots[k]); }
                     homes.AddRange(spots);
@@ -709,6 +709,11 @@ namespace RogueStars.Client.World.Terrain
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = GlowMat();
             mr.shadowCastingMode = ShadowCastingMode.Off;
+            // in the biome's colour from the start (owner 2026-12-04: the volcano's crater shone white): a glow nobody animates keeps it
+            mr.GetPropertyBlock(_mpb);
+            var bloom = _set.Bloom; bloom.a = 0.6f;
+            _mpb.SetColor("_Color", bloom);
+            mr.SetPropertyBlock(_mpb);
         }
 
         private void AnimateFx(Piece pc, Vector3 fwd, float dt)

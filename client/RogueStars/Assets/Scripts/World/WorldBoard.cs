@@ -359,6 +359,9 @@ namespace RogueStars.Client.World
             foreach (var r in _groundChunks) if (r != null) r.gameObject.SetActive(false);
         }
 
+        /// <summary>The planet's ground for this biome is still being made (a loading cover hides the bare board meanwhile).</summary>
+        public bool GroundPending => Globe && !_groundShown && RogueStars.Client.World.Terrain.PlanetSurfaceSpec.For(_globeBiome) != null;
+
         /// <summary>Lays the ground's chunks once they are made (one renderer each; the shader bends them onto the planet).</summary>
         private bool ShowGround(float radius)
         {

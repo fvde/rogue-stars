@@ -138,6 +138,29 @@ namespace RogueStars.Client.PlayTests
             RogueStars.Client.World.Terrain.PlanetSurfaceGen.ForceIdentity = null;
         }
 
+        /// <summary>The wait for a run's planet ground (owner 2026-12-04): the portal turning, the worm falling into it; three stills.</summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator PortalWait()
+        {
+            SceneManager.LoadScene("Main");
+            yield return null;
+            yield return null;
+            _app = AppBootstrap.Current;
+            _dir = Path.Combine(Application.temporaryCachePath, "planet_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_dir);
+            _svc = new LocalGameService(_dir, "local_planet", "Wiggles", new ManualClock(T0), 11) { AdsDisabled = true };
+            _app.Start(_svc);
+            _shots = Environment.GetEnvironmentVariable("ROGUESTARS_SHOTS_DIR") ?? Path.Combine(_dir, "shots");
+            Directory.CreateDirectory(_shots);
+            SetupCapture();
+            yield return Wait(0.5f);
+            var wait = RogueStars.Client.Screens.PortalLoading.Show(_app.Router.Current.Root, RogueStars.Client.UiKit.ArtCatalog.Hero());
+            foreach (var t in new[] { 0.15f, 0.45f, 0.9f }) { yield return Wait(t); yield return Shot("portal_wait_" + t.ToString("0.00")); }
+            wait.Dismiss();
+            yield return Wait(0.6f);
+            Assert.That(wait == null, "it fades out and is gone");
+        }
+
         private IEnumerator BiomeSurface(string biome, string prefix, bool quick = false)
         {
             SceneManager.LoadScene("Main");

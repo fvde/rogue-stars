@@ -99,7 +99,10 @@ namespace RogueStars.Client.World.Terrain
     {
         public sealed class Patch
         {
-            public int Id; public ZoneType Type; public int Size;
+            public int Id; public ZoneType Type;
+            /// <summary>Its cells; <see cref="Area"/> in square units.</summary>
+            public int Size;
+            public float Area => Size * Cell * Cell;
             public Vector2 Centroid; public float MeanPathDistance;
             /// <summary>The patch's longest direction (unit) and its half-length / half-width along and across it (world units).</summary>
             public Vector2 Axis = Vector2.right; public float HalfLength, HalfWidth;
@@ -107,8 +110,10 @@ namespace RogueStars.Client.World.Terrain
         }
 
         /// <summary>Grid cell size (world units); the patches' sizes are in cells.</summary>
-        public const float Cell = 1f;
+        public const float Cell = 0.5f; // owner 2026-12-04: "higher resolution", the transitions were blocky at 1
+        /// <summary>Patch sizes (square units): a new patch's target, the smallest kept.</summary>
         public const int MinPatch = 150, MaxPatch = 550, MinKeep = 60;
+        private static int CellCount(float area) => Mathf.RoundToInt(area / (Cell * Cell));
         /// <summary>The path's zone: up to this far from a tile centre.</summary>
         public const float PathBuffer = 1.75f;
 
@@ -164,7 +169,7 @@ namespace RogueStars.Client.World.Terrain
                 if (Ids[seedCell] != -1) continue;
                 var patch = new Patch { Id = Patches.Count };
                 Patches.Add(patch);
-                int target = rng.Next(MinPatch, MaxPatch + 1);
+                int target = CellCount(rng.Next(MinPatch, MaxPatch + 1));
                 var sc = Centre(seedCell % W, seedCell / W);
                 frontier.Clear();
                 frontier.Add((0, seedCell));
@@ -189,7 +194,7 @@ namespace RogueStars.Client.World.Terrain
                     }
                 }
             }
-            for (int pass = 0; pass < 3; pass++) Smooth();
+            for (int pass = 0; pass < 6; pass++) Smooth();
             MergeSlivers();
             Measure(pathDistance);
             Edges();
@@ -288,7 +293,7 @@ namespace RogueStars.Client.World.Terrain
                 foreach (int id in Ids) if (id > 0) size[id]++;
                 for (int p = 1; p < Patches.Count; p++)
                 {
-                    if (size[p] == 0 || size[p] >= MinKeep) continue;
+                    if (size[p] == 0 || size[p] >= CellCount(MinKeep)) continue;
                     var border = new Dictionary<int, int>();
                     for (int y = 0; y < H; y++)
                         for (int x = 0; x < W; x++)
@@ -369,7 +374,7 @@ namespace RogueStars.Client.World.Terrain
             for (int i = bys.Count * 2 / 3; i < bys.Count; i++)
             {
                 var p = bys[i];
-                float score = p.Size * 0.01f - Mathf.Max(0, p.MeanPathDistance - 12) * 1.5f;
+                float score = p.Area * 0.01f - Mathf.Max(0, p.MeanPathDistance - 12) * 1.5f;
                 if (score > bestScore) { bestScore = score; best = p; }
             }
             if (def != null && best != null) best.Type = def;
@@ -408,7 +413,7 @@ namespace RogueStars.Client.World.Terrain
         /// <summary>A type fits a patch: its size, never fluid next to fluid, never the same type as a neighbour (two would read as one zone).</summary>
         private bool Fits(ZoneType t, Patch p)
         {
-            if (t.Role == ZoneRole.Defining || t.Role == ZoneRole.Path || p.Size < t.MinSize || p.Size > t.MaxSize) return false;
+            if (t.Role == ZoneRole.Defining || t.Role == ZoneRole.Path || p.Area < t.MinSize || p.Area > t.MaxSize) return false;
             foreach (int n in p.Neighbours)
             {
                 var o = Patches[n].Type;
@@ -464,8 +469,8 @@ namespace RogueStars.Client.World.Terrain
                     _lift[i] = Mathf.Max(_lift[i], crest * profile * profile * (3 - 2 * profile) * ends * Smooth(0.3f, 2f, e));
                 }
             }
-            foreach (var a in new[] { _relief, _rough, _dunes, _terr, _ash, _crust, _tone, _special }) Blur(a, 3);
-            Blur(_lift, 1); Blur(_liquid, 1);
+            foreach (var a in new[] { _relief, _rough, _dunes, _terr, _ash, _crust, _tone, _special }) Blur(a, 6);
+            Blur(_lift, 2); Blur(_liquid, 2);
         }
 
         private static float Smooth(float a, float b, float x) { float t = Mathf.Clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); }
@@ -496,15 +501,29 @@ namespace RogueStars.Client.World.Terrain
             return Mathf.Lerp(Mathf.Lerp(a[y * W + x], a[y * W + x + 1], fx), Mathf.Lerp(a[(y + 1) * W + x], a[(y + 1) * W + x + 1], fx), fy);
         }
 
-        public float Relief(float s, float t) => Bi(_relief, s, t);
-        public float Lift(float s, float t) => Bi(_lift, s, t);
-        public float Rough(float s, float t) => Bi(_rough, s, t);
-        public float Dunes(float s, float t) => Bi(_dunes, s, t);
-        public float Terraces(float s, float t) => Bi(_terr, s, t);
-        public float Ash(float s, float t) => Bi(_ash, s, t);
-        public float Crust(float s, float t) => Bi(_crust, s, t);
-        public float Tone(float s, float t) => Bi(_tone, s, t);
-        public float Liquid(float s, float t) => Bi(_liquid, s, t);
-        public float Special(float s, float t) => Bi(_special, s, t);
+        /// <summary>All of a point's zone values at once, read through a gentle noise warp so zone borders never follow the grid.</summary>
+        public struct Values { public float Relief, Lift, Rough, Dunes, Terraces, Ash, Crust, Tone, Liquid, Special; }
+
+        public Values At(float s, float t)
+        {
+            Warp(ref s, ref t);
+            return new Values
+            {
+                Relief = Bi(_relief, s, t), Lift = Bi(_lift, s, t), Rough = Bi(_rough, s, t), Dunes = Bi(_dunes, s, t), Terraces = Bi(_terr, s, t),
+                Ash = Bi(_ash, s, t), Crust = Bi(_crust, s, t), Tone = Bi(_tone, s, t), Liquid = Bi(_liquid, s, t), Special = Bi(_special, s, t),
+            };
+        }
+
+        /// <summary>Borders wobble by up to ~0.8 units (two octaves of noise at ~4 units).</summary>
+        private static void Warp(ref float s, ref float t)
+        {
+            var p = new Vector3(s / 4f, t / 4f, 7.3f);
+            s += (PlanetSurfaceGen.Fbm(p, 2) - 0.5f) * 1.6f;
+            t += (PlanetSurfaceGen.Fbm(p + new Vector3(17, 5, 0), 2) - 0.5f) * 1.6f;
+        }
+
+        public float Liquid(float s, float t) { Warp(ref s, ref t); return Bi(_liquid, s, t); }
+        public float Tone(float s, float t) { Warp(ref s, ref t); return Bi(_tone, s, t); }
+        public float Special(float s, float t) { Warp(ref s, ref t); return Bi(_special, s, t); }
     }
 }

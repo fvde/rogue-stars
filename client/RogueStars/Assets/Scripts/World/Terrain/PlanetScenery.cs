@@ -87,7 +87,7 @@ namespace RogueStars.Client.World.Terrain
             set.Critters.Add(new CritterKind { Id = "creature_bat", Size = 0.9f, Speed = 3.0f, Gait = CritterGait.Flap, StepHz = 7, Bob = 0.25f, MinAlt = 2.5f, MaxAlt = 5.5f, Count = 3, Zones = new[] { "antennas" } });
             // logical groups per zone type (owner 2026-12-04)
             set.Clusters.Add(C("plasma shore", ClusterRole.Shore, 7, "plasma", ("core", 1, 1, 0), ("debris", 0, 1, 1.6f)));
-            set.Clusters.Add(C("weeds", ClusterRole.Fill, 2.8f, "weeds", ("flora", 2, 3, 1.0f)));
+            set.Clusters.Add(C("weeds", ClusterRole.Fill, 2.8f, "weeds", ("flora", 2, 3, 1.0f), ("debris", 0, 1, 1.5f)));
             set.Clusters.Add(C("camp fire", ClusterRole.Centre, 1, "camp", ("core", 1, 1, 0), ("debris", 2, 3, 2.2f)).Lighted());
             set.Clusters.Add(C("camp ring", ClusterRole.Rim, 6, "camp", ("pipes", 1, 1, 0), ("scrap", 0, 1, 1.4f)));
             set.Clusters.Add(C("debris", ClusterRole.Fill, 5, "debris", ("debris", 1, 2, 1.4f), ("scrap", 0, 1, 1.8f)));
@@ -137,11 +137,11 @@ namespace RogueStars.Client.World.Terrain
             // logical groups per zone type (owner 2026-12-04)
             set.Clusters.Add(C("bog reeds", ClusterRole.Shore, 4, "bog", ("flora", 2, 3, 1.0f)));
             set.Clusters.Add(C("bog mushrooms", ClusterRole.Shore, 8, "bog", ("mushroom", 1, 2, 1.0f)).Lighted());
-            set.Clusters.Add(C("dead trees", ClusterRole.Fill, 2.8f, "dead_grove", ("tree", 1, 2, 1.6f), ("flora", 0, 1, 1.2f)));
-            set.Clusters.Add(C("reeds", ClusterRole.Fill, 2.6f, "reeds", ("flora", 2, 4, 0.9f)));
+            set.Clusters.Add(C("dead trees", ClusterRole.Fill, 2.8f, "dead_grove", ("tree", 1, 2, 1.6f), ("flora", 0, 2, 1.2f), ("mushroom", 0, 1, 1.3f)));
+            set.Clusters.Add(C("reeds", ClusterRole.Fill, 2.6f, "reeds", ("flora", 2, 4, 0.9f), ("bog", 0, 1, 1.6f)));
             set.Clusters.Add(C("frog pond", ClusterRole.Centre, 1, "frog_pond", ("pool", 1, 1, 0), ("flora", 2, 3, 1.9f)));
             set.Clusters.Add(C("pond edge", ClusterRole.Rim, 6, "frog_pond", ("flora", 1, 2, 0.8f)));
-            set.Clusters.Add(C("mushrooms", ClusterRole.Fill, 3.2f, "mushrooms", ("mushroom", 2, 3, 1.0f)).Lighted());
+            set.Clusters.Add(C("mushrooms", ClusterRole.Fill, 3.2f, "mushrooms", ("mushroom", 2, 3, 1.0f), ("flora", 0, 1, 1.2f)).Lighted());
             set.Clusters.Add(C("gas vents", ClusterRole.Fill, 6, "gas_vents", ("vent", 1, 1, 0), ("bog", 1, 1, 2.0f)).Lighted());
             set.Clusters.Add(C("mossy rocks", ClusterRole.Fill, 5, "mossy_rocks", ("boulder", 1, 3, 1.4f)));
             set.Clusters.Add(C("hill trees", ClusterRole.Foot, 7, "witch_hill", ("tree", 1, 1, 0), ("mushroom", 0, 1, 1.2f)));
@@ -180,9 +180,9 @@ namespace RogueStars.Client.World.Terrain
             set.Critters.Add(new CritterKind { Id = "creature_flying_insect", Size = 0.7f, Speed = 1.6f, Gait = CritterGait.Buzz, StepHz = 24, Bob = 0.15f, MinAlt = 1.0f, MaxAlt = 2.6f, Count = 4, Zones = new[] { "ember_meadow" } });
             // logical groups per zone type (owner 2026-12-04)
             set.Clusters.Add(C("shore crystals", ClusterRole.Shore, 7, "lava_lake", ("crystal", 1, 2, 1.2f), ("boulder", 0, 1, 1.5f)));
-            set.Clusters.Add(C("charred trees", ClusterRole.Fill, 2.6f, "charred_forest", ("tree", 1, 2, 1.4f)));
+            set.Clusters.Add(C("charred trees", ClusterRole.Fill, 2.6f, "charred_forest", ("tree", 1, 2, 1.4f), ("flora", 0, 2, 1.3f), ("boulder", 0, 1, 1.6f)));
             set.Clusters.Add(C("undergrowth", ClusterRole.Scatter, 6, "charred_forest", ("flora", 2, 3, 1.0f)));
-            set.Clusters.Add(C("ember flowers", ClusterRole.Fill, 3f, "ember_meadow", ("flora", 2, 4, 0.9f)));
+            set.Clusters.Add(C("ember flowers", ClusterRole.Fill, 3f, "ember_meadow", ("flora", 2, 4, 0.9f), ("crystal", 0, 1, 1.4f)));
             set.Clusters.Add(C("meadow tree", ClusterRole.Scatter, 2, "ember_meadow", ("tree", 1, 1, 0)));
             set.Clusters.Add(C("clearing stones", ClusterRole.Rim, 6.5f, "ash_clearing", ("boulder", 1, 1, 0), ("flora", 0, 1, 1.0f)));
             set.Clusters.Add(C("basalt columns", ClusterRole.Crest, 4.5f, "basalt_ridge", ("columns", 1, 1, 0), ("obsidian", 0, 1, 1.4f)));
@@ -276,7 +276,8 @@ namespace RogueStars.Client.World.Terrain
                     int n = m.Min + rng.Next(m.Max - m.Min + 1);
                     for (int i = 0; i < n; i++)
                     {
-                        float size = Mathf.Lerp(grp.MinSize, grp.MaxSize, Rnd());
+                        // its size within the group's range, then ±25% more (owner 2026-12-04: vary the size)
+                        float size = Mathf.Lerp(grp.MinSize, grp.MaxSize, Rnd()) * Mathf.Lerp(0.75f, 1.25f, Rnd());
                         if (!anchored) { anchored = Put(m.Group, s, t, size, true, c.Name, c.Lit); if (anchored) continue; }
                         for (int tries = 0; tries < 4; tries++)
                         {
@@ -358,11 +359,20 @@ namespace RogueStars.Client.World.Terrain
                         }
                         for (int k = spots.Count - 1; k > 0; k--) { int j = rng.Next(k + 1); (spots[k], spots[j]) = (spots[j], spots[k]); }
                         var taken2 = new List<Vector2>();
-                        int limit = c.Role == ClusterRole.Scatter ? Mathf.RoundToInt(c.Spacing * patch.Size / 300f + 0.5f) : int.MaxValue;
-                        float gap = c.Role == ClusterRole.Scatter ? 4 : c.Spacing;
+                        int limit = c.Role == ClusterRole.Scatter ? Mathf.RoundToInt(c.Spacing * patch.Area / 300f + 0.5f) : int.MaxValue;
+                        float gap0 = c.Role == ClusterRole.Scatter ? 4 : c.Spacing;
+                        var clumpOff = new Vector3(Rnd() * 100, Rnd() * 100, 3);
                         foreach (var q in spots)
                         {
                             if (taken2.Count >= limit) break;
+                            float gap = gap0;
+                            if (c.Role == ClusterRole.Fill)
+                            {
+                                // organic: a slow noise makes clumps (tight) and glades (empty) instead of an even spread
+                                float clump = PlanetSurfaceGen.Fbm(new Vector3(q.x / 6f, q.y / 6f, 0) + clumpOff, 2);
+                                if (clump < 0.36f) continue;
+                                gap = gap0 * Mathf.Lerp(1.5f, 0.6f, Mathf.InverseLerp(0.36f, 0.7f, clump)) * Mathf.Lerp(0.85f, 1.15f, Rnd());
+                            }
                             bool far = true;
                             foreach (var o in taken2) if ((o - q).sqrMagnitude < gap * gap) { far = false; break; }
                             if (!far) continue;
@@ -420,7 +430,7 @@ namespace RogueStars.Client.World.Terrain
                 }
                 Spread(inside, 6, 99, SpotKind.Bubbles, 1);
                 Spread(new List<Vector2>(inside), 10, 99, SpotKind.Vapour, 1.5f);
-                Spread(shore, 9, p.Size > 300 ? 3 : 2, SpotKind.Lamp, 1);
+                Spread(shore, 9, p.Area > 300 ? 3 : 2, SpotKind.Lamp, 1);
             }
             return list;
         }

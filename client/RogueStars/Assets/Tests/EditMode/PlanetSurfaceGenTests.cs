@@ -119,7 +119,7 @@ namespace RogueStars.Client.Tests
             {
                 var r = Gen(seed);
                 int seen = r.Scenery.FindAll(p => r.PathDistance(p.S, p.T) < 14).Count;
-                Assert.That(seen, Is.InRange(25, 300), r.Identity.Name + ": a measured amount where the camera looks (" + r.Scenery.Count + " in all)");
+                Assert.That(seen, Is.InRange(25, 450), r.Identity.Name + ": a measured amount where the camera looks (" + r.Scenery.Count + " in all)");
                 var groups = new HashSet<int>();
                 int alone = 0;
                 for (int i = 0; i < r.Scenery.Count; i++)
