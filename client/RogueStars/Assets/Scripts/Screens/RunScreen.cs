@@ -436,7 +436,7 @@ namespace RogueStars.Client.Screens
                         // board-game hop: eased step, arc, squash at take-off and landing, stretched in the air
                         float e = RunFx.Ease(t);
                         _tokenPos = Vector2.Lerp(from, to, e);
-                        _world?.PlaceToken(_tokenPos, Vector2.Lerp(cFrom, cTo, t < 0.5f ? 0 : 1), RunFx.HopScale(t));
+                        _world?.PlaceToken(_tokenPos, Vector2.Lerp(cFrom, cTo, e), RunFx.HopScale(t)); // its draw order follows where it is (no jump at mid-hop)
                         _world?.LiftToken(HopArc * Mathf.Sin(Mathf.Clamp01(t) * Mathf.PI));
                     }, () =>
                     {
@@ -596,7 +596,7 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>Tap on ROLL: the dice start tumbling now, then the roll goes out; its answer lands them (RollDice).</summary>
-        private void RollNow(ActiveRun r)
+        public void RollNow(ActiveRun r) // public: the perf probe rolls like the dice button
         {
             if (!RunFx.Skip && _holder != null)
             {

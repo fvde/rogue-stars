@@ -1779,14 +1779,14 @@ namespace RogueStars.Rules.Systems
         /// <summary>
         /// Fills the shop: <see cref="ShopTableDef.SkillOffers"/> skills, then the support offers on top (the heal while hurt, the
         /// stat perks). A reroll (<paramref name="reroll"/>) draws new skills and new stat perks (playtest 0.1.359: the perk stayed
-        /// the same; an unsold perk is redrawn, another stat than before when one is left). The heal stays as it is (it is one
-        /// fixed offer, a reroll could only draw it again), and a bought heal or perk stays sold.
+        /// the same; a perk is redrawn, another stat than before when one is left; owner 2026-12-04: bought perks too, so they can
+        /// be bought again). The heal stays as it is (it is one fixed offer, a reroll could only draw it again; a bought heal stays sold).
         /// </summary>
         private static void FillShop(ContentDb c, ActiveRun run, bool reroll = false)
         {
             var table = ShopTable(c, run);
-            var kept = reroll ? run.Shop.FindAll(o => o.Kind == ShopOfferKind.Heal || o.Kind == ShopOfferKind.Stat && o.Sold) : null;
-            var oldPerks = reroll ? run.Shop.FindAll(o => o.Kind == ShopOfferKind.Stat && !o.Sold) : null;
+            var kept = reroll ? run.Shop.FindAll(o => o.Kind == ShopOfferKind.Heal) : null;
+            var oldPerks = reroll ? run.Shop.FindAll(o => o.Kind == ShopOfferKind.Stat) : null;
             run.Shop.Clear();
             var pool = RunDraft.Eligible(c, run);
             long cheapest = CheapestSkillPrice(table);
@@ -1811,9 +1811,8 @@ namespace RogueStars.Rules.Systems
             ApplySale(table, run);
             if (kept != null)
             {
-                // a reroll: the heal and the sold perks as they were (in their order), the unsold perks drawn again
-                foreach (var o in kept) if (o.Kind == ShopOfferKind.Heal) run.Shop.Add(o);
-                foreach (var o in kept) if (o.Kind == ShopOfferKind.Stat) run.Shop.Add(o);
+                // a reroll: the heal as it was, every stat perk drawn again (a bought one is for sale again)
+                foreach (var o in kept) run.Shop.Add(o);
                 AddStatPerks(table, run, oldPerks.Count, oldPerks);
                 return;
             }

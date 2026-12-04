@@ -684,6 +684,8 @@ namespace RogueStars.Client.Screens
 
         /// <summary>Size of a status icon under a fighter (board 53) and the gap between icons.</summary>
         public const float StatusChipSize = 56, StatusGap = 14;
+        /// <summary>Effect tiles in a row under a fighter's bars before the next row starts.</summary>
+        public const int EffectColumns = 6;
 
         private FighterView Fighter(BattleFighterInfo f, int index, int count)
         {
@@ -791,6 +793,7 @@ namespace RogueStars.Client.Screens
             // the player's worm is the rigged worm in the hero's costume (a skin without a rig costume keeps its sprite and the code animation: UiWormRig.ShowsRig)
             // the opponent's worm in a duel is the rigged worm too, in its hero's costume, mirrored by its flip (owner 2026-12-03)
             if (hero != null && worm && (player || _pvp) && UiWormRig.ShowsRig(heroId)) v.Rig = UiWormRig.Attach(body, heroId);
+            if (v.Rig != null && v.Rig.Actor != null) v.Rig.Actor.Fierce = true; // in combat the worm looks angry (owner 2026-12-04)
             if (v.Rig == null && hero != null && f.Role != CombatRole.Mount) { v.Anim = UiCreature.Attach(body); if (v.Anim != null) v.Anim.AimScreen = player ? 1 : -1; }
             if (!worm && hero != null && f.Role != CombatRole.Mount) v.Motion = CombatantMotion.Attach(body, player ? 1 : -1); // breathes, recoils when hit
             v.FlashColor = hero != null ? new Color(1f, 0.45f, 0.42f) : Color.white; // a sprite cannot get whiter: it flashes red
@@ -806,32 +809,22 @@ namespace RogueStars.Client.Screens
                 eye.rectTransform.sizeDelta = new Vector2(16, 16);
             }
             // the status icons under the bars (board: icon + its count), centred like the bars
+            // one grid under the bars (owner 2026-12-04): left to right, buffs first then debuffs, EffectColumns a row, then the next row
             var chips = Ui.Rect(stack, "Status");
-            chips.anchorMin = new Vector2(0, 0); chips.anchorMax = new Vector2(1, 0); chips.pivot = new Vector2(0.5f, 1);
-            chips.sizeDelta = new Vector2(0, StatusChipSize); chips.anchoredPosition = new Vector2(0, (worm ? hpY - BarGap - RageBarHeight : hpY) - BarGap);
-            var h = chips.gameObject.AddComponent<HorizontalLayoutGroup>();
-            h.spacing = StatusGap; h.childAlignment = TextAnchor.MiddleCenter;
-            h.childControlWidth = true; h.childControlHeight = true; h.childForceExpandWidth = false; h.childForceExpandHeight = false;
+            chips.anchorMin = chips.anchorMax = new Vector2(0.5f, 0); chips.pivot = new Vector2(0.5f, 1);
+            chips.sizeDelta = new Vector2(EffectColumns * StatusChipSize + (EffectColumns - 1) * StatusGap, StatusChipSize);
+            chips.anchoredPosition = new Vector2(0, (worm ? hpY - BarGap - RageBarHeight : hpY) - BarGap);
+            var grid = chips.gameObject.AddComponent<GridLayoutGroup>();
+            grid.cellSize = new Vector2(StatusChipSize, StatusChipSize); grid.spacing = new Vector2(StatusGap, StatusGap);
+            grid.startCorner = GridLayoutGroup.Corner.UpperLeft; grid.startAxis = GridLayoutGroup.Axis.Horizontal;
+            grid.childAlignment = TextAnchor.UpperLeft;
+            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount; grid.constraintCount = EffectColumns;
+            chips.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             v.Chips = chips;
             // its effect tiles answer taps (their tooltips) although the bar stack under them lets taps through
             v.ChipGroup = chips.gameObject.AddComponent<CanvasGroup>();
             v.ChipGroup.ignoreParentGroups = true; v.ChipGroup.blocksRaycasts = true; v.ChipGroup.interactable = true;
-            if (worm)
-            {
-                // its buffs: a second row under the statuses, moved and scaled with them
-                var buffs = Ui.Rect(chips, "Buffs");
-                buffs.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-                // tappable (the tooltip) although the bar stack under it lets taps through
-                var bg = buffs.gameObject.AddComponent<CanvasGroup>();
-                bg.ignoreParentGroups = true; bg.blocksRaycasts = true; bg.interactable = true;
-                v.BuffGroup = bg;
-                buffs.anchorMin = new Vector2(0, 0); buffs.anchorMax = new Vector2(1, 0); buffs.pivot = new Vector2(0.5f, 1);
-                buffs.sizeDelta = new Vector2(0, StatusChipSize); buffs.anchoredPosition = new Vector2(0, -BarGap);
-                var bh = buffs.gameObject.AddComponent<HorizontalLayoutGroup>();
-                bh.spacing = StatusGap; bh.childAlignment = TextAnchor.MiddleCenter;
-                bh.childControlWidth = true; bh.childControlHeight = true; bh.childForceExpandWidth = false; bh.childForceExpandHeight = false;
-                v.Buffs = buffs;
-            }
+            if (worm) { v.Buffs = chips; v.BuffGroup = v.ChipGroup; } // the worm's buffs share the grid (first, before its debuffs)
             // #30: a shrunk fighter keeps a readable stack (each part grows about its own bottom centre)
             float shrink = root.localScale.x;
             if (shrink > 0 && shrink < MinBarScale)
@@ -1870,11 +1863,10 @@ namespace RogueStars.Client.Screens
             string key = string.Join(",", parts);
             if (key == v.ChipKey) return;
             v.ChipKey = key;
-            // the statuses go, the worm's buff row stays (it is rebuilt below)
-            for (int i = v.Chips.childCount - 1; i >= 0; i--)
-                if (v.Chips.GetChild(i) != v.Buffs) Ui.DestroyGo(v.Chips.GetChild(i).gameObject);
+            // rebuilt in order: buffs first (the guard, the worm's buffs), then the debuffs (statuses)
+            for (int i = v.Chips.childCount - 1; i >= 0; i--) Ui.DestroyGo(v.Chips.GetChild(i).gameObject);
             if (v.Guards > 0) GuardTile(v);
-            if (v.Buffs != null) { Ui.Clear(v.Buffs); BuffTiles(v); }
+            if (v.Buffs != null) BuffTiles(v);
             foreach (var kv in v.Statuses)
             {
                 // Heat close to its Supernova reads as dangerous: a hot red glow behind the tile, a pulse

@@ -39,6 +39,34 @@ public class PatrolTests
         Assert.False(e.Execute(ref s, new ClaimPatrol(), T0 + 32 * Hour).Ok, "nothing accrued right after a claim");
     }
 
+    /// <summary>Owner 2026-12-04: a Quick Patrol spends stamina, so the stamina quests count it; once Patrol unlocks the daily stamina quest asks for 60.</summary>
+    [Fact]
+    public void QuickPatrol_CountsAsStaminaSpent_AndTheStaminaQuestAsksFor60()
+    {
+        var (e, s) = Player(20);
+        s.Wallet.Add(Currencies.Stamina, 100);
+        long before = s.Counter("stamina_spent");
+        Assert.True(e.Execute(ref s, new QuickPatrol(), T0 + 60_000).Ok);
+        Assert.Equal(15, s.Counter("stamina_spent") - before);
+        var visible = RogueStars.Rules.Systems.QuestSystem.Visible(s, e.Content, RogueStars.Rules.Content.QuestKind.Daily, T0 + 60_000).ConvertAll(q => q.Id);
+        Assert.Contains("d_stamina_patrol", visible);
+        Assert.DoesNotContain("d_stamina", visible);
+        Assert.Equal(60, e.Content.Quests["d_stamina_patrol"].Target);
+    }
+
+    /// <summary>Owner 2026-12-04: every main level costs the same stamina (it rose by chapter).</summary>
+    [Fact]
+    public void EveryMainLevel_CostsTheSameStamina()
+    {
+        var c = RogueStars.Rules.Content.ContentDb.Default;
+        for (int n = 1; n <= 400; n++)
+        {
+            var l = c.MainLevel(n);
+            if (l == null) break;
+            Assert.Equal(c.Campaign.StaminaBase, l.StaminaCost);
+        }
+    }
+
     [Fact]
     public void QuickPatrol_ThreeTimesADay_For15Stamina_ThreeHoursEach()
     {

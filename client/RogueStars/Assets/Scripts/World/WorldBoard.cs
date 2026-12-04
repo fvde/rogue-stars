@@ -42,7 +42,21 @@ namespace RogueStars.Client.World
     public sealed class CurvedWorldDriver : MonoBehaviour
     {
         public WorldBoard Board;
-        private void LateUpdate() => Board?.ApplyCurve();
+        private void LateUpdate()
+        {
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            Board?.ApplyCurve();
+            BoardTimings.Curve += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
+        }
+    }
+
+    /// <summary>Accumulated CPU time (Stopwatch ticks) of the board's frame work, for performance probes (tests read and reset it).</summary>
+    public static class BoardTimings
+    {
+        public static long Curve, Scenery, Build;
+        public static int Builds;
+        public static void Reset() { Curve = Scenery = Build = 0; Builds = 0; }
+        public static double Ms(long ticks) => ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
     }
 
     /// <summary>What one tile of the world board is drawn with (landing tints its top and clears its marker).</summary>
@@ -117,6 +131,7 @@ namespace RogueStars.Client.World
         private readonly List<SpriteRenderer> _bossSprites = new List<SpriteRenderer>();
         /// <summary>Minibosses hovering over their lairs by the last build (tile id → enemy id; tests).</summary>
         public readonly Dictionary<int, string> MinibossesDrawn = new Dictionary<int, string>();
+        private readonly Dictionary<int, string> _minibossesBefore = new Dictionary<int, string>();
         private SpriteRenderer _tokenSprite;
         /// <summary>The worm's code animation (idle sway; slither while it hops). Null without the hero art.</summary>
         public WorldCreature TokenCreature { get; private set; }
@@ -570,7 +585,9 @@ namespace RogueStars.Client.World
             if (_scene != null)
             {
                 _scene.SetRadius(ground);
+                long ts = System.Diagnostics.Stopwatch.GetTimestamp();
                 _scene.Tick(Time.deltaTime, camPos, Cam.transform.localRotation, focusLon * GlobeRadius, (focus.x - focus.y) * GlobeH, _sunWorld);
+                BoardTimings.Scenery += System.Diagnostics.Stopwatch.GetTimestamp() - ts;
             }
             _groundCam.targetTexture = Cam.targetTexture;
             _groundCam.transform.localPosition = camPos;
@@ -583,14 +600,22 @@ namespace RogueStars.Client.World
             Flybys(camPos);
 
             DropOrphanSlabs();
-            foreach (var dead in _cards.Where(kv => kv.Key == null).Select(kv => kv).ToList()) _cards.Remove(dead.Key);
-            foreach (var dead in _pieceLamps.Where(kv => kv.Key == null).Select(kv => kv).ToList()) { if (dead.Value != null) Destroy(dead.Value.gameObject); _pieceLamps.Remove(dead.Key); }
+            // per frame without garbage (owner 2026-12-04: frame drops while moving; ~5 GCs a second came from these lists)
+            _deadKeys.Clear();
+            foreach (var kv in _cards) if (kv.Key == null) _deadKeys.Add(kv.Key);
+            foreach (var k in _deadKeys) _cards.Remove(k);
+            _deadKeys.Clear();
+            foreach (var kv in _pieceLamps) if (kv.Key == null) _deadKeys.Add(kv.Key);
+            foreach (var k in _deadKeys) { if (_pieceLamps[k] != null) Destroy(_pieceLamps[k].gameObject); _pieceLamps.Remove(k); }
             _litSprites.RemoveWhere(sr => sr == null);
-            foreach (var dead in _chips.Where(kv => kv.Key == null).Select(kv => kv).ToList()) { if (dead.Value != null) Destroy(dead.Value.gameObject); _chips.Remove(dead.Key); }
+            _deadKeys.Clear();
+            foreach (var kv in _chips) if (kv.Key == null) _deadKeys.Add(kv.Key);
+            foreach (var k in _deadKeys) { if (_chips[k] != null) Destroy(_chips[k].gameObject); _chips.Remove(k); }
             var root = _content.transform;
             var camFwd = Cam.transform.localRotation * Vector3.forward;
             var camUp = Cam.transform.localRotation * Vector3.up;
-            var tiles = new Dictionary<GameObject, TileView>();
+            var tiles = _tilesByGo;
+            tiles.Clear();
             foreach (var tv in _tiles.Values) if (tv.Go != null) tiles[tv.Go] = tv;
             TilePress(tiles);
             for (int i = 0; i < root.childCount; i++)
@@ -651,6 +676,8 @@ namespace RogueStars.Client.World
             LoopBossPlatform(camFwd);
         }
 
+        private readonly List<Transform> _deadKeys = new List<Transform>();
+        private readonly Dictionary<GameObject, TileView> _tilesByGo = new Dictionary<GameObject, TileView>();
         private Vector3 _sunWorld = new Vector3(0.3f, 0.8f, -0.5f);
         private Vector2 _aheadGrid = new Vector2(0.7071f, 0.7071f);
 
@@ -1910,6 +1937,13 @@ namespace RogueStars.Client.World
         /// </summary>
         public void Build(ActiveRun run, ContentDb content, int landingId, int tokenTile, IDictionary<int, int> branchPaths, int seed, int bossTile = int.MinValue)
         {
+            long tb = System.Diagnostics.Stopwatch.GetTimestamp();
+            try { BuildBoard(run, content, landingId, tokenTile, branchPaths, seed, bossTile); }
+            finally { BoardTimings.Build += System.Diagnostics.Stopwatch.GetTimestamp() - tb; BoardTimings.Builds++; }
+        }
+
+        private void BuildBoard(ActiveRun run, ContentDb content, int landingId, int tokenTile, IDictionary<int, int> branchPaths, int seed, int bossTile)
+        {
             if (bossTile == int.MinValue) bossTile = run.BossTile;
             if (_content != null) Destroy(_content);
             _content = new GameObject("Content") { layer = Layer };
@@ -1920,6 +1954,10 @@ namespace RogueStars.Client.World
             Token = TokenBody = TokenShadow = null;
             TokenCreature = null;
             Boss = null; BossTileDrawn = -1; _bossSprites.Clear();
+            // the miniboss the worm is landing on keeps its art until its fight shows (owner 2026-12-04: it turned into the icon as
+            // the worm arrived: the rules clear the lair on landing, before the fight's playback)
+            _minibossesBefore.Clear();
+            foreach (var kv in MinibossesDrawn) _minibossesBefore[kv.Key] = kv.Value;
             MinibossesDrawn.Clear();
             bool bossWaits = run.BossTile >= 0 && !run.BossFought && run.BossId != null && content.RunBosses.ContainsKey(run.BossId);
             var lairs = Lairs(run, content);
@@ -2081,7 +2119,7 @@ namespace RogueStars.Client.World
                 string marker = IsoArt.MarkerOf(cat);
                 if (bossWaits && t.Id == bossTile) marker = null; // the boss's tile: its own content is replaced by the fight
                 view.MarkerId = marker;
-                if (marker == "miniboss" && lairs.TryGetValue(t.Id, out var mbId) && !(landed && look.Cleared))
+                if (marker == "miniboss" && (lairs.TryGetValue(t.Id, out var mbId) || t.Id == landingId && _minibossesBefore.TryGetValue(t.Id, out mbId)) && !(landed && look.Cleared))
                 {
                     // the run's miniboss hovers over its lair, its own art (no skull marker)
                     var art = ArtCatalog.EnemyOrFamily(mbId, content, out _);
@@ -2144,7 +2182,7 @@ namespace RogueStars.Client.World
                 }
                 else
                 {
-                    PlaceBoss(TopOf(run.Tiles[bossTile]), CellOf(run.Tiles[bossTile]));
+                    PlaceBoss(TopOf(run.Tiles[bossTile]), SortCellOf(run.Tiles[bossTile])); // the worm's sort cell (owner 2026-12-04: they drew in the wrong order on the boss's tile)
                     BossTileDrawn = bossTile;
                     BossFocus = TopOf(run.Tiles[bossTile]) + new Vector2(0, HoverLift + BossHeight / 2);
                 }

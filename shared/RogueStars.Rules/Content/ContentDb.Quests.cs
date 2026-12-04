@@ -29,6 +29,8 @@ namespace RogueStars.Rules.Content
         public string Feature;
         /// <summary>Needs rewarded ads: hidden while ads are disabled (<see cref="ShopConfig.AdsDisabled"/>).</summary>
         public bool NeedsAds;
+        /// <summary>Hidden once this feature unlocks (a later quest of the same kind takes its place).</summary>
+        public string HiddenOnce;
         /// <summary>
         /// Achievements only: a repeating milestone every <see cref="Every"/> of the counter (claimed milestones are counted in
         /// <c>QuestState.AchievementClaims</c>); <see cref="Target"/> is the same number (the next milestone's distance).
@@ -98,6 +100,9 @@ namespace RogueStars.Rules.Content
             // single run of a Casual player has 7 or more picks.
             Q("d_skills", "Pick 5 run skills", QuestKind.Daily, "run_skills_drafted", 5, 20, 10, null);
             Q("d_stamina", "Spend 30 stamina", QuestKind.Daily, "stamina_spent", 30, 25, 10, null);
+            // once Portal Patrol unlocks (its Quick Patrol spends stamina too) the stamina quest asks for 60 (owner 2026-12-04)
+            Quests["d_stamina"].HiddenOnce = Features.Patrol;
+            Q("d_stamina_patrol", "Spend 60 stamina", QuestKind.Daily, "stamina_spent", 60, 25, 10, Features.Patrol);
             // Extras from the feature that makes them possible. The ad quest also hides while ads are off (QuestDef.NeedsAds).
             Q("d_shop", "Buy 1 shop item", QuestKind.Daily, "shop_items_bought", 1, 10, 5, null);
             Q("d_ad", "Watch 1 ad", QuestKind.Daily, "ads_watched", 1, 10, 5, null);

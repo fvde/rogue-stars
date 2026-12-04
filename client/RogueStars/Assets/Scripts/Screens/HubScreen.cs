@@ -124,6 +124,8 @@ namespace RogueStars.Client.Screens
         /// <summary>Width of a guide card (between the rails).</summary>
         public const float GuideWidth = 660;
 
+        private RectTransform _skyBox;
+
         protected override void Build(RectTransform body)
         {
             var bl = body.GetComponent<VerticalLayoutGroup>();
@@ -143,16 +145,34 @@ namespace RogueStars.Client.Screens
             float ox = (frameW - 1080 * _s) / 2, s = _s, dh = _h;
             Sky = CurrentSky();
             int stage = PlanetStage(State);
+            // how far the screen goes on under the frame (the nav bar's band): the sky reaches the screen's bottom (owner 2026-12-04)
+            float below = 0;
+            if (laidOut && Root != null)
+            {
+                var fc = new Vector3[4]; var rc = new Vector3[4];
+                BodyFrame.GetWorldCorners(fc); Root.GetWorldCorners(rc);
+                float k = Mathf.Max(1e-4f, BodyFrame.lossyScale.y);
+                below = Mathf.Max(0, (fc[0].y - rc[0].y) / k);
+            }
             bool calm = HubBackdrop.Enabled;
             // the holder (sky + the frame everything is placed in) and each block in it are keyed parts: a state change
             // rebuilds only the blocks whose content changed (in place)
-            var holder = Part(body, "holder", K(frameW, frameH, Sky, stage, calm), b =>
+            var holder = Part(body, "holder", K(frameW, frameH, Sky, stage, calm, Mathf.RoundToInt(below)), b =>
             {
                 var h = Ui.Rect(b, "HomeHolder");
                 Ui.Size(h, -1, frameH);
-                // the space backdrop by state (day / night / event / invasion), covering the frame at its own aspect (clipped)
-                h.gameObject.AddComponent<RectMask2D>();
-                var sky = Ui.Panel(h, Color.white, "Sky");
+                // the space backdrop by state (day / night / event / invasion), covering the frame and the band under it down to the
+                // screen's bottom (behind the nav bar) at its own aspect, clipped to that box
+                // on the screen's root, behind everything (the body's scroll viewport would clip it at the nav bar)
+                if (_skyBox != null) Ui.DestroyGo(_skyBox.gameObject);
+                var skyBox = Ui.Rect(Root != null ? Root : h, "SkyBox");
+                _skyBox = skyBox;
+                skyBox.SetAsFirstSibling();
+                skyBox.anchorMin = Vector2.zero; skyBox.anchorMax = Vector2.one;
+                skyBox.offsetMin = Vector2.zero;
+                skyBox.offsetMax = Root != null && BodyFrame != null ? new Vector2(0, BodyFrame.offsetMax.y) : Vector2.zero;
+                skyBox.gameObject.AddComponent<RectMask2D>();
+                var sky = Ui.Panel(skyBox, Color.white, "Sky");
                 sky.sprite = ScreenArt.Sky(Sky, stage); sky.raycastTarget = false;
                 Ui.Stretch(sky.rectTransform);
                 if (sky.sprite != null && sky.sprite.rect.height > 0)

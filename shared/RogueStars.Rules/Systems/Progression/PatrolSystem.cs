@@ -195,6 +195,7 @@ namespace RogueStars.Rules.Systems
             ctx.GrantAll(rewards);
             s.Patrol.QuickToday++;
             s.Count("patrol_quick");
+            s.Count("stamina_spent", t.QuickStamina); // a Quick Patrol spends stamina too: the stamina quests count it (owner 2026-12-04)
             ctx.Emit("patrol_quick", s.Patrol.QuickToday.ToString());
             return CommandResult.Success(new PatrolResult { Rewards = rewards, ElapsedMs = ms });
         }

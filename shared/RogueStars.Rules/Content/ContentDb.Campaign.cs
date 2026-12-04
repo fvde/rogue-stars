@@ -540,7 +540,7 @@ namespace RogueStars.Rules.Content
             double hpPct = (basis * (1 + c.EarlyHpPct(n) / 100.0) - 1) * 100, atkPct = (basis * (1 + c.EarlyAtkPct(n) / 100.0) - 1) * 100;
             if (Math.Abs(hpPct) > 0.01 || Math.Abs(atkPct) > 0.01)
                 l.Modifiers = new LevelModifiers { EnemyHpPct = Math.Round(hpPct, 2), EnemyAtkPct = Math.Round(atkPct, 2) };
-            l.StaminaCost = Math.Min(c.StaminaMax, c.StaminaBase + chapter);
+            l.StaminaCost = c.StaminaBase; // the same for every level (owner 2026-12-04: it rose by chapter up to StaminaMax)
             // A board segment; two dice walk ~twice as far per roll, so their segment is longer. The boss's awakening meter
             // ends the run (~23 rolls), MaxRolls is only the hard limit.
             l.Dice = step >= 6 ? 2 : 1;

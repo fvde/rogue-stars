@@ -369,7 +369,18 @@ namespace RogueStars.Client.UiKit
         public static Sprite PassTicket(string productId) => string.IsNullOrEmpty(productId) ? null : Load(PassTickets + "/" + productId);
 
         public static Sprite RunCharacter(string id) => string.IsNullOrEmpty(id) ? null : Load(RunCharacters + "/" + id);
-        public static Sprite RunProp(string id) => string.IsNullOrEmpty(id) ? null : Load(RunProps + "/" + id);
+        public static Sprite RunProp(string id)
+        {
+            // the run's chests are the owner's high-res kit v3 crates (owner 2026-12-04: "the chest assets in run look poorly")
+            if (id != null && ChestCrates.TryGetValue(id, out var crate)) { var c = Kit3Art.Get(Kit3Art.Rewards + crate); if (c != null) return c; }
+            return string.IsNullOrEmpty(id) ? null : Load(RunProps + "/" + id);
+        }
+
+        /// <summary>Run chest prop → kit v3 crate (closed).</summary>
+        public static readonly Dictionary<string, string> ChestCrates = new Dictionary<string, string>
+        {
+            { "chest_common", "crate_common_closed" }, { "chest_mythic", "crate_mythic_closed" }, { "chest_signature", "crate_legendary_closed" },
+        };
         /// <summary>
         /// A run reward / option icon. Max HP shows its own icon (approved 2026-11-28), else the HUD heart
         /// (<c>Art/Slice/Hud/heart</c>).

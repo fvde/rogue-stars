@@ -47,7 +47,10 @@ namespace RogueStars.Rules.Systems
         public static bool IsAvailable(GameState s, ContentDb content, QuestDef q, long nowMs)
         {
             if (q.Feature != null && !Features.IsUnlocked(s, content, q.Feature)) return false;
+            if (q.HiddenOnce != null && Features.IsUnlocked(s, content, q.HiddenOnce)) return false;
             if (q.NeedsAds && content.Shop.AdsDisabled) return false;
+            // a quest the player can run out of (owner 2026-12-04: "upgrading 5 buildings … eventually impossible"): only while enough is left
+            if (q.CounterKey == "city_building_upgrades" && CitySystem.UpgradesLeft(s, content) < q.Target) return false;
             if (q.Kind == QuestKind.NewPlayer)
                 return NewPlayerEventOpen(s, content, nowMs) && NewPlayerDay(s, content, nowMs) >= q.Day;
             return true;

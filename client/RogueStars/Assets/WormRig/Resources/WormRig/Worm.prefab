@@ -2715,3 +2715,12 @@ MonoBehaviour:
   interval: {x: 1.8, y: 4.5}
   doubleBlinkChance: 0.2
   seed: 0
+  fierce: 0
+  fierceEyes:
+  - {fileID: 21300000, guid: 133b54f442f984e68a9d2c049938de8a, type: 3}
+  - {fileID: 21300000, guid: 618f288d3ebc440fbab2844605e73ef8, type: 3}
+  mouth: {fileID: 3673421976159597927}
+  calmMouths:
+  - {fileID: 21300000, guid: 5b770f675943a4a85b9629a4e5443642, type: 3}
+  - {fileID: 21300000, guid: 791db7377bdd743e2953dfd88d0e12f0, type: 3}
+  fierceMouth: {fileID: 21300000, guid: 870b0d399823146dcb1c2dda4e6010fd, type: 3}

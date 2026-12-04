@@ -171,6 +171,14 @@ namespace RogueStars.Rules.Systems
 
         public static int MaxLevel(ContentDb content) => content.CityTuning.MaxLevel;
 
+        /// <summary>Building upgrades the city can still take: the placed buildings' levels below the cap (an unplaced one counts once placed).</summary>
+        public static int UpgradesLeft(GameState s, ContentDb content)
+        {
+            int max = MaxLevel(content), left = 0;
+            foreach (var b in s.City.Buildings) left += Math.Max(0, max - Math.Max(1, b.Level));
+            return left;
+        }
+
         /// <summary>Rounds a cost to clean numbers: under 100 to a multiple of 5, from 100 on to two significant digits (2 700, 8 400).</summary>
         public static long NiceRound(double v)
         {

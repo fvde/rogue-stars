@@ -16,6 +16,14 @@ namespace RogueStars.WormRig
         public Vector2 interval = new Vector2(1.8f, 4.5f);
 
         [Range(0, 1)] public float doubleBlinkChance = 0.2f;
+
+        [Header("Combat face (owner 2026-12-04: the worm looks angry in combat)")]
+        [Tooltip("While on, the idle face (open eyes, smile / closed mouth) shows the fierce eyes and mouth instead; keyed expressions still win.")]
+        public bool fierce;
+        public Sprite[] fierceEyes;
+        public SpriteRenderer mouth;
+        public Sprite[] calmMouths;
+        public Sprite fierceMouth;
         public int seed;
 
         const float Frame = 1f / 30f;
@@ -38,6 +46,16 @@ namespace RogueStars.WormRig
         public void Step(float dt)
         {
             if (eyes == null || eyes.Length == 0) return;
+            StepBlink(dt);
+            if (!fierce) return;
+            // the fierce face over the idle one: open eyes → squint, a calm mouth → flat (a blink's half / closed eyes stay)
+            for (int i = 0; i < eyes.Length && fierceEyes != null && i < fierceEyes.Length; i++)
+                if (eyes[i].sprite == open[i] && fierceEyes[i] != null) eyes[i].sprite = fierceEyes[i];
+            if (mouth != null && fierceMouth != null && calmMouths != null && System.Array.IndexOf(calmMouths, mouth.sprite) >= 0) mouth.sprite = fierceMouth;
+        }
+
+        private void StepBlink(float dt)
+        {
             if (_rng == null) ResetState(seed == 0 ? System.Environment.TickCount : seed);
             for (int i = 0; i < eyes.Length; i++)
                 if (eyes[i].sprite != open[i])

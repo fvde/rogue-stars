@@ -161,7 +161,48 @@ namespace RogueStars.Client.PlayTests
             Assert.That(wait == null, "it fades out and is gone");
         }
 
-        private IEnumerator BiomeSurface(string biome, string prefix, bool quick = false)
+        /// <summary>
+        /// Probe (owner 2026-12-04: "smooth 60 fps looking at the map, a noticeable drop when rolling and moving"): the board's frame
+        /// work at rest and while a roll plays (dice, hops, the camera following), per frame: the curved-world pass, the scenery,
+        /// board rebuilds. Logs "[Perf] …".
+        /// </summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator PlanetMovePerf()
+        {
+            yield return BiomeSurface("lava", "perf", true, keep: true);
+            var screen = (RunScreen)_app.Router.Current;
+            WorldBoard.GroundSync = false;
+            IEnumerator Measure(string label, float seconds)
+            {
+                RogueStars.Client.World.BoardTimings.Reset();
+                long gc0 = System.GC.CollectionCount(0); long mem0 = System.GC.GetTotalMemory(false);
+                int frames = 0; float worst = 0; var sw = System.Diagnostics.Stopwatch.StartNew(); long last = 0;
+                while (sw.Elapsed.TotalSeconds < seconds)
+                {
+                    yield return null; frames++;
+                    long now = sw.ElapsedTicks; worst = Mathf.Max(worst, (float)((now - last) * 1000.0 / System.Diagnostics.Stopwatch.Frequency)); last = now;
+                }
+                var bt = typeof(RogueStars.Client.World.BoardTimings);
+                Debug.Log("[Perf] " + label + ": " + frames + " frames, " + (sw.Elapsed.TotalMilliseconds / frames).ToString("0.0") + " ms/frame (worst " + worst.ToString("0") + ")"
+                    + " | curve " + (RogueStars.Client.World.BoardTimings.Ms(RogueStars.Client.World.BoardTimings.Curve) / frames).ToString("0.00")
+                    + " ms | scenery " + (RogueStars.Client.World.BoardTimings.Ms(RogueStars.Client.World.BoardTimings.Scenery) / frames).ToString("0.00")
+                    + " ms | builds " + RogueStars.Client.World.BoardTimings.Builds + " × " + (RogueStars.Client.World.BoardTimings.Builds > 0 ? (RogueStars.Client.World.BoardTimings.Ms(RogueStars.Client.World.BoardTimings.Build) / RogueStars.Client.World.BoardTimings.Builds).ToString("0") : "0")
+                    + " ms | GC0 " + (System.GC.CollectionCount(0) - gc0) + " | alloc " + ((System.GC.GetTotalMemory(false) - mem0) / 1024) + " KB");
+            }
+            yield return Measure("idle", 3f);
+            var run = _svc.State.Run.Active;
+            for (int k = 0; k < 3 && run != null && run.Phase == RunPhase.AwaitRoll; k++)
+            {
+                ((RunScreen)_app.Router.Current).RollNow(run); // as the dice button does: dice, hops, the camera following
+                yield return Measure("roll " + (k + 1), 3f);
+                while (!(_app.Router.Current is RunScreen)) { if (_app.Router.Current is BattlePlaybackScreen b) { b.PlayAll(); b.Continue(); } else _app.Router.Pop(); yield return null; }
+                run = _svc.State.Run.Active;
+            }
+            yield return Measure("idle again", 3f);
+            while (_app.Router.Current is RunScreen) { _app.Router.Pop(); yield return null; }
+        }
+
+        private IEnumerator BiomeSurface(string biome, string prefix, bool quick = false, bool keep = false)
         {
             SceneManager.LoadScene("Main");
             yield return null;
@@ -198,6 +239,7 @@ namespace RogueStars.Client.PlayTests
             Debug.Log("[Planet] lava level " + level.Number + " radius " + screen.World.GlobeRadius.ToString("0.0") + " ground chunks " + chunks);
             Assert.That(chunks, Is.GreaterThan(0), "the lava ground is laid");
             yield return Shot(prefix + "_default");
+            if (keep) yield break; // the caller goes on with the open board
             if (quick)
             {
                 // where each landmark lands on screen (viewport x / y; y > 1 = above the top)

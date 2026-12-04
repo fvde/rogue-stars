@@ -104,9 +104,9 @@ public class ShopVisitTests
     }
 
     [Fact]
-    public void Reroll_DrawsANewStatPerk_ButABoughtPerkStaysSold()
+    public void Reroll_DrawsANewStatPerk_ABoughtOneTooForSaleAgain()
     {
-        // playtest 0.1.359: the reroll also rerolls the stat perk; one already bought is not offered again by rerolling
+        // playtest 0.1.359: the reroll also rerolls the stat perk; owner 2026-12-04: a bought one too, for sale again
         var e = RunTestKit.Engine();
         var s = RunTestKit.StartRun(e);
         var run = s.Run.Active!;
@@ -129,8 +129,7 @@ public class ShopVisitTests
         Assert.True(RunTestKit.Exec(e, ref s, new RunShopBuy { Index = idx }).Ok);
         Assert.True(RunTestKit.Exec(e, ref s, new RunShopReroll()).Ok);
         var after = s.Run.Active!.Shop.Single(o => o.Kind == ShopOfferKind.Stat);
-        Assert.True(after.Sold);
-        Assert.Equal(bought, after.Stat.Stat);
+        Assert.False(after.Sold, "a reroll offers a perk for sale again");
         Assert.Equal(3, s.Run.Active.Shop.Count(o => o.Kind == ShopOfferKind.Skill));
     }
 }

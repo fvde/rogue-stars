@@ -207,32 +207,12 @@ namespace RogueStars.Client.Screens
                     new RevealOptions { Title = won ? "Run rewards" : "Kept rewards", Name = "RunReveal", Skip = SummonEventScreen.SkipAnimation });
             }
 
-            // no run stats (owner 2026-12-02: no level, skills, purchases …); the biome's reward chip stays (it is a reward)
-            var chips = new List<KeyValuePair<string, string>>();
-            bool biome = BiomeView.ResultReward(sum) != null; // [Ore icon] 340 with a "2×" tag (BiomeView.ResultPill)
-            if (biome) chips.Add(new KeyValuePair<string, string>(null, "BiomeRewardChip"));
-            float cw = chips.Count == 0 ? 0 : 1000f / chips.Count;
-            for (int i = 0; i < chips.Count; i++)
-            {
-                var pill = SliceKit.Pill(frame, s, 40 + cw * (i + 0.5f), 1712, cw - 16, 64, SliceKit.PillDark, chips[i].Value);
-                if (chips[i].Key == null) { BiomeView.ResultPill(pill.rectTransform, s, Content, sum); continue; }
-                var t = SliceKit.Chunky(pill.transform, chips[i].Key, (int)(30 * s), Color.white, TextAnchor.MiddleCenter, "Text");
-                Ui.Stretch(t.rectTransform, 8 * s, 0, 8 * s, 2 * s);
-                t.textWrappingMode = TextWrappingModes.Normal; t.enableAutoSizing = true; t.fontSizeMax = t.fontSize; t.fontSizeMin = (int)(18 * s);
-            }
+            // no run stats and no biome reward strip (owner 2026-12-04: "570 + Ore + 2×" between the rewards and the double button
+            // read as a leftover; the biome's reward is among the reward tiles)
             DoubleRewards(frame, s, sum);
 
-            // Continue (back to the portals) and the next level / try again
-            var cont = ResultButton(frame, s, "Continue", () => App.Router.Pop(), RSColor.Blue, new Color32(0x3E, 0x3A, 0x78, 255), 540, 1990, 460, 150, 72, "Button:Portals", "ContinueText");
-            // no "Next: Level n" (owner 2026-12-02): Continue, or the same level again
-            var target = level;
-            if (target != null)
-            {
-                var mode = sum.Mode;
-                string caption = won ? "Play again" : "Try again";
-                ResultButton(frame, s, caption, () => SignaturePick.StartRun(App, new RunStart { PortalId = target.PortalId, LevelId = target.Id, Mode = mode }, r => { if (r.Ok) App.Router.Replace(new RunScreen()); }),
-                    RSColor.Gold, new Color32(0xF2, 0x8A, 0x3A, 255), 540, 2150, 520, 100, 44, "Again", "AgainText");
-            }
+            // one way on (owner 2026-12-04): Return Home, to the home planet (no Play again / Try again)
+            ResultButton(frame, s, "Return Home", () => App.Router.Reset(new HubScreen()), RSColor.Blue, new Color32(0x3E, 0x3A, 0x78, 255), 540, 1990, 460, 150, 72, "Button:Portals", "ContinueText");
         }
 
         /// <summary>A modular button placed on the result frame (the legacy look when the modular assets are not built).</summary>

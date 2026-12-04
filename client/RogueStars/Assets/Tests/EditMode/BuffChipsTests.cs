@@ -41,8 +41,10 @@ namespace RogueStars.Client.Tests
             _f.App.Router.Push(screen);
             screen.PlayAll();
 
-            var row = Find(_f.App.Root, "Buffs");
-            Assert.That(row, Is.Not.Null, "the worm's buff row");
+            // owner 2026-12-04: one grid under the bars, buffs first then debuffs
+            var row = Find(_f.App.Root, "Status");
+            Assert.That(row, Is.Not.Null, "the worm's effect grid");
+            Assert.That(row.GetComponent<GridLayoutGroup>(), Is.Not.Null);
             // owner 2026-12-04: one shared effect tile per effect, its stacks on the bottom-right
             string Text(string tile) => Find(Find(row, "Effect:" + tile), "Count").GetComponent<TMP_Text>().text;
             Assert.That(Text("buff:" + StatId.Atk), Is.EqualTo("2"), "two ATK stacks");

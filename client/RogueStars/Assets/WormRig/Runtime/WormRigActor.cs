@@ -165,6 +165,13 @@ namespace RogueStars.WormRig
         }
 
         /// <summary>Puts the whole rig on a render layer (a dedicated camera draws it).</summary>
+        /// <summary>The fierce combat face over the idle one (owner 2026-12-04: the worm looks angry in combat).</summary>
+        public bool Fierce
+        {
+            get { var b = GetComponentInChildren<WormBlink>(true); return b != null && b.fierce; }
+            set { foreach (var b in GetComponentsInChildren<WormBlink>(true)) b.fierce = value; }
+        }
+
         public void SetLayer(int layer)
         {
             foreach (Transform t in GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
