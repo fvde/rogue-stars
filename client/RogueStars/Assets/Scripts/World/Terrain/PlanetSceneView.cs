@@ -98,22 +98,24 @@ namespace RogueStars.Client.World.Terrain
 
         private Sprite Art(string id)
         {
-            if (Sprites.TryGetValue(id, out var s) && s != null) return s;
-            s = Resources.Load<Sprite>(_set.Folder + id);
-            Sprites[id] = s;
-            if (s != null && !Visible.ContainsKey(id))
+            // keyed by the biome's folder: the packs share ids (prop_landmark, prop_boulder_1 …), each has its own art
+            string key = _set.Folder + id;
+            if (Sprites.TryGetValue(key, out var s) && s != null) return s;
+            s = Resources.Load<Sprite>(key);
+            Sprites[key] = s;
+            if (s != null && !Visible.ContainsKey(key))
             {
                 var o = RogueStars.Client.UiKit.KitArt.OpaqueRect(s);
-                Visible[id] = o.width > 0 ? new Vector2(o.width, o.height) / s.pixelsPerUnit : (Vector2)s.bounds.size;
+                Visible[key] = o.width > 0 ? new Vector2(o.width, o.height) / s.pixelsPerUnit : (Vector2)s.bounds.size;
             }
             return s;
         }
 
-        private Vector2 VisibleSize(string id) => Visible.TryGetValue(id, out var v) ? v : Vector2.one;
+        private Vector2 VisibleSize(string id) => Visible.TryGetValue(_set.Folder + id, out var v) ? v : Vector2.one;
 
         private Material FxMat(string tex, bool additive)
         {
-            string key = tex + (additive ? "+" : "");
+            string key = _set.Folder + tex + (additive ? "+" : ""); // per biome: the packs share particle ids
             if (Mats.TryGetValue(key, out var m) && m != null) return m;
             var shader = Resources.Load<Shader>("Planet/ParticleSprite");
             m = new Material(shader) { mainTexture = Resources.Load<Texture2D>(_set.Folder + tex), name = "fx_" + key };

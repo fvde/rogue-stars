@@ -122,7 +122,23 @@ namespace RogueStars.Client.PlayTests
         [UnityTest, Timeout(600000)]
         public IEnumerator PlanetShipwreckSurface() => BiomeSurface("shipwreck", "shipwreck");
 
-        private IEnumerator BiomeSurface(string biome, string prefix)
+        /// <summary>
+        /// Every area identity of every 3D biome (owner 2026-12-04: "define an identity at generation time"): the same level with each
+        /// identity forced, one still from the default camera and one turned to the side.
+        /// </summary>
+        [UnityTest, Timeout(1200000)]
+        public IEnumerator PlanetIdentities()
+        {
+            foreach (var spec in RogueStars.Client.World.Terrain.PlanetSurfaceSpec.All)
+                foreach (var id in spec.Identities)
+                {
+                    RogueStars.Client.World.Terrain.PlanetSurfaceGen.ForceIdentity = id.Name;
+                    yield return BiomeSurface(spec.Biome, "id_" + spec.Biome + "_" + id.Name.Replace(' ', '_'), true);
+                }
+            RogueStars.Client.World.Terrain.PlanetSurfaceGen.ForceIdentity = null;
+        }
+
+        private IEnumerator BiomeSurface(string biome, string prefix, bool quick = false)
         {
             SceneManager.LoadScene("Main");
             yield return null;
@@ -159,6 +175,27 @@ namespace RogueStars.Client.PlayTests
             Debug.Log("[Planet] lava level " + level.Number + " radius " + screen.World.GlobeRadius.ToString("0.0") + " ground chunks " + chunks);
             Assert.That(chunks, Is.GreaterThan(0), "the lava ground is laid");
             yield return Shot(prefix + "_default");
+            if (quick)
+            {
+                // where each landmark lands on screen (viewport x / y; y > 1 = above the top)
+                var gr = screen.World.GroundResult;
+                if (gr != null && screen.World.Scenery != null)
+                    foreach (var l in gr.Landmarks)
+                    {
+                        screen.World.Scenery.Point(l.S, l.T, gr.GroundAt(l.S, l.T), out var top, out _, out _);
+                        screen.World.Scenery.Point(l.S, l.T, 0, out var foot, out _, out _);
+                        var vt = screen.World.Cam.WorldToViewportPoint(screen.World.Root.transform.TransformPoint(top));
+                        var vf = screen.World.Cam.WorldToViewportPoint(screen.World.Root.transform.TransformPoint(foot));
+                        Debug.Log("[Landmark] " + prefix + " " + l.Kind + " at s " + l.S.ToString("0") + " t " + l.T.ToString("0") + " d " + gr.PathDistance(l.S, l.T).ToString("0.0") + " h " + gr.GroundAt(l.S, l.T).ToString("0.0") + " top " + vt.ToString("0.00") + " foot " + vf.ToString("0.00"));
+                    }
+                screen.World.GlobeYaw = 70;
+                yield return Wait(0.3f);
+                yield return Shot(prefix + "_side");
+                screen.World.GlobeYaw = 0;
+                WorldBoard.GroundSync = false;
+                while (_app.Router.Current is RunScreen) { _app.Router.Pop(); yield return null; }
+                yield break;
+            }
             var sol = GlobeCamera.Current();
             Debug.Log("[Planet] camera: R/d " + sol.RadiusPerDistance.ToString("0.00") + " pitch " + sol.Pitch.ToString("0.0") + " spot at " + (sol.SpotOnScreen * 100).ToString("0") + "%");
             foreach (var (edge, fill, fov) in new[] { (30f, 0.8f, 40f), (35f, 0.7f, 40f), (35f, 0.8f, 30f), (35f, 0.8f, 55f) })

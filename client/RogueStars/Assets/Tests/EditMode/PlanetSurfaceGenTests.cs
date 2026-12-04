@@ -87,7 +87,7 @@ namespace RogueStars.Client.Tests
         {
             var r = Gen();
             Assert.GreaterOrEqual(r.Volcanoes.Count, 2);
-            foreach (var v in r.Volcanoes) Assert.Greater(Mathf.Abs(v.y - Mathf.Sin(v.x / 0.95f * 0.12f) * 6), 10f, "beside the camera's band, not on the path");
+            foreach (var v in r.Volcanoes) Assert.Greater(Mathf.Abs(v.y - Mathf.Sin(v.x / 0.95f * 0.12f) * 6), 6f, "beside the path, not on it");
             float lava = 0, glow = 0, shade = 1;
             foreach (var c in r.Chunks) { foreach (var col in c.Colors) { lava = Mathf.Max(lava, col.r); shade = Mathf.Min(shade, col.a); } foreach (var u in c.Uv2) glow = Mathf.Max(glow, u.y); }
             Assert.Greater(lava, 0.9f, "molten lava somewhere");
@@ -108,27 +108,100 @@ namespace RogueStars.Client.Tests
             }
         }
 
-        /// <summary>The lava scenery: plenty of it, varied, never on the path's bed, never in the lava, nothing overlapping.</summary>
+        /// <summary>
+        /// The scenery (owner 2026-12-04, "less is more"): fewer pieces in logical groups, varied, never on the path's bed, never in
+        /// the lava, nothing overlapping, nothing taller than the view allows at its distance from the path.
+        /// </summary>
         [Test]
-        public void SceneryStandsOffThePath_OutOfTheLava_Varied()
+        public void SceneryStandsOffThePath_OutOfTheLava_InGroups()
         {
-            var r = Gen();
-            Assert.Greater(r.Scenery.Count, 80);
-            var groups = new HashSet<int>();
-            foreach (var p in r.Scenery)
+            for (int seed = 1; seed <= 6; seed++)
             {
-                groups.Add(p.Group);
-                Assert.GreaterOrEqual(r.PathDistance(p.S, p.T), PlanetScenery.PathClearance - 1e-3f, p.Id);
-                Assert.LessOrEqual(r.LavaAt(p.S, p.T), 0.1f, p.Id + " in lava");
-            }
-            Assert.GreaterOrEqual(groups.Count, 7, "boulders, crystals, vents, flora, obsidian, decals …");
-            for (int i = 0; i < r.Scenery.Count; i++)
-                for (int j = i + 1; j < r.Scenery.Count; j++)
+                var r = Gen(seed);
+                int seen = r.Scenery.FindAll(p => r.PathDistance(p.S, p.T) < 14).Count;
+                Assert.That(seen, Is.InRange(25, 130), r.Identity.Name + ": a measured amount where the camera looks (" + r.Scenery.Count + " in all)");
+                var groups = new HashSet<int>();
+                int alone = 0;
+                for (int i = 0; i < r.Scenery.Count; i++)
                 {
-                    var a = r.Scenery[i]; var b = r.Scenery[j];
-                    float d = new Vector2(a.S - b.S, a.T - b.T).magnitude;
-                    Assert.Greater(d, 0.3f * Mathf.Min(a.Size, b.Size), a.Id + " on " + b.Id);
+                    var p = r.Scenery[i];
+                    groups.Add(p.Group);
+                    float d = r.PathDistance(p.S, p.T);
+                    Assert.GreaterOrEqual(d, PlanetScenery.PathClearance - 1e-3f, p.Id);
+                    Assert.LessOrEqual(r.LavaAt(p.S, p.T), 0.1f, p.Id + " in lava");
+                    if (!Lava.Scenery.Groups[p.Group].Flat) Assert.LessOrEqual(p.Size, PlanetScenery.HeightCap(d) + 1e-3f, p.Id + " too tall for its place");
+                    bool near = false;
+                    for (int j = 0; j < r.Scenery.Count && !near; j++)
+                        if (j != i && new Vector2(p.S - r.Scenery[j].S, p.T - r.Scenery[j].T).magnitude < 4.5f) near = true;
+                    if (!near) alone++;
+                    for (int j = i + 1; j < r.Scenery.Count; j++)
+                    {
+                        var b = r.Scenery[j];
+                        Assert.Greater(new Vector2(p.S - b.S, p.T - b.T).magnitude, 0.3f * Mathf.Min(p.Size, b.Size), p.Id + " on " + b.Id);
+                    }
                 }
+                Assert.GreaterOrEqual(groups.Count, 4, r.Identity.Name + ": varied");
+                Assert.Less(alone, r.Scenery.Count * 0.35f, r.Identity.Name + ": most pieces stand in groups");
+            }
+        }
+
+        /// <summary>Each map has an identity of its biome (owner 2026-12-04), the same for the same map, different maps differ.</summary>
+        [Test]
+        public void EachMapHasAnIdentity()
+        {
+            Assert.AreEqual(Gen(3).Identity.Name, Gen(3).Identity.Name);
+            var names = new HashSet<string>();
+            for (int seed = 1; seed <= 12; seed++) names.Add(Gen(seed).Identity.Name);
+            Assert.GreaterOrEqual(names.Count, 2, "different maps, different identities");
+            foreach (var spec in PlanetSurfaceSpec.All) Assert.GreaterOrEqual(spec.Identities.Length, 2, spec.Biome);
+        }
+
+        /// <summary>Clear zones: big areas of one kind; a lake is a wide body of lava, never at the path.</summary>
+        [Test]
+        public void ZonesAreLarge_LakesStayOffThePath()
+        {
+            bool sawLake = false;
+            for (int seed = 1; seed <= 12; seed++)
+            {
+                var r = Gen(seed);
+                var w = new float[5];
+                int pure = 0, n = 0;
+                for (float s = r.Area.xMin; s < r.Area.xMax; s += 3)
+                    for (float t = r.Area.yMin; t < r.Area.yMax; t += 3)
+                    {
+                        r.Zones.Weights(s, t, w);
+                        n++; if (Mathf.Max(w) > 0.9f) pure++;
+                        float lake = r.Zones.Lake(s, t);
+                        if (lake > 0.5f) { sawLake = true; Assert.Greater(r.PathDistance(s, t), 3.5f, "a lake at the path"); }
+                    }
+                Assert.Greater(pure, n * 0.55f, "most of the land clearly one zone");
+            }
+            Assert.IsTrue(sawLake, "lakes somewhere");
+        }
+
+        /// <summary>
+        /// The viewing angle (owner 2026-12-04): beside the path the ground stays under the view's envelope (never hiding the tiles
+        /// from the camera's 45°); far out it may rise high (the landmarks).
+        /// </summary>
+        [Test]
+        public void GroundBesideThePathStaysUnderTheView()
+        {
+            for (int seed = 1; seed <= 6; seed++)
+            {
+                var r = Gen(seed);
+                float tallest = 0;
+                foreach (var c in r.Chunks)
+                    for (int i = 0, side = Mathf.RoundToInt(Lava.Chunk / c.Step) + 1; i < side * side; i++) // the ground itself, not the skirts
+                    {
+                        var v = c.Vertices[i];
+                        float d = r.PathDistance(v.z, v.x);
+                        if (d < 12) Assert.LessOrEqual(v.y, Lava.Envelope(d) + 0.4f, "at " + d.ToString("0.0") + " from the path");
+                        if (d < 4.5f) Assert.LessOrEqual(v.y, 2.2f, "right beside the path the ground stays low");
+                        if (d < 12) Assert.GreaterOrEqual(v.y, -Lava.Floor(d) - 1.3f, "no chasm beside the path at " + d.ToString("0.0"));
+                        tallest = Mathf.Max(tallest, v.y);
+                    }
+                Assert.Greater(tallest, 10f, r.Identity.Name + ": a landmark rises far out");
+            }
         }
 
         /// <summary>Critters roam: they move, stay around home, never step onto the path's bed or into lava; flyers keep their height band.</summary>

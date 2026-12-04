@@ -259,6 +259,8 @@ namespace RogueStars.Client.World
         private ActiveRun _lastRun;
         /// <summary>The map's living scenery (tests; null without a 3D ground).</summary>
         public RogueStars.Client.World.Terrain.PlanetSceneView Scenery => _scene;
+        /// <summary>The map's generated ground (null until made; tests and tools).</summary>
+        public RogueStars.Client.World.Terrain.PlanetSurfaceGen.Result GroundResult => _ground?.Result;
         private readonly List<MeshRenderer> _groundChunks = new List<MeshRenderer>();
         private bool _groundShown;
         /// <summary>Tests: generate the ground on the calling thread (the board opens with it in place).</summary>
@@ -340,7 +342,7 @@ namespace RogueStars.Client.World
             var spec = RogueStars.Client.World.Terrain.PlanetSurfaceSpec.For(_globeBiome);
             if (spec == null) { DropGround(); return; }
             float horizon = Mathf.Round(GlobeHorizon() + 10);
-            string key = run.RunId + "|" + run.LevelId + "|" + run.Tiles.Count + "|" + _globeA0 + "|" + horizon;
+            string key = run.RunId + "|" + run.LevelId + "|" + run.Tiles.Count + "|" + _globeA0 + "|" + horizon + "|" + RogueStars.Client.World.Terrain.PlanetSurfaceGen.ForceIdentity;
             if (_ground != null && _ground.Key == key) return;
             DropGround();
             int seed = (run.RunId ?? "").GetHashCode() ^ (run.LevelId ?? "").GetHashCode();

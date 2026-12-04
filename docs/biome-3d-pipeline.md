@@ -60,7 +60,36 @@ disc, a dish / pylon / crane for columns and trees): map them by role, the glow 
   height band, how many, and `View` (Side = the art faces right; Front); `FacesLeft` when a side-view critter came back
   facing left (the swamp's leech).
 
-Add the biome to `PlanetSurfaceSpec.All` with its `SceneSet` (and, if it needs it, its own terrain numbers).
+- `Clusters` (owner 2026-12-04, "less is more"): the biome's **logical groups**, an anchor and its companions in a ring
+  (vents with their cracks, crystals at the lava's shore, charred trees with flowers, a pond ringed by reeds), each grown in
+  the zone kinds it belongs to where it fits (distance, liquid near, slope); `Edge = true` ones are the gentle low dressing
+  right beside the path. `ZoneDensity` says how many grow per zone. Groups have no weights of their own any more.
+
+Add the biome to `PlanetSurfaceSpec.All` with its `SceneSet`, its terrain numbers and its **identities** (step 3b).
+
+## 3b. Identity, zones, landmarks, the view (owner 2026-12-04)
+
+`Scripts/World/Terrain/PlanetLayout.cs`. Each map picks one `AreaIdentity` of its biome from its seed (lava: ash hills,
+jagged peaks, lava lakes; swamp: bog lowlands, mossy mounds; shipwreck: crash plain, scrap ridges). An identity sets:
+
+- the ground's character: `Relief`, `Terraces` (0 smooth rolling .. 1 sharp risers), `Ridged` (round hills .. jagged
+  ridges), `Scale`, `Rubble`, `Channels`;
+- the zone mix: `ZoneMap` splits the land into ~18-unit Voronoi zones (Open, Grove, Rocks, Lake, Vents), each shaping its
+  ground (rocks rougher, groves gentle, a lake zone holds one wide body of the liquid, never at the path) and growing its own
+  clusters;
+- its **landmark** (Volcano, Hill with a piece on its crooked top, Crater with a piece in it), every `LandmarkEvery` units.
+
+**The view decides placement.** The camera looks along the path from behind and above at 45° through a narrow portrait
+wedge: about ±5 units of the path near the worm, ±10 near the horizon, and the small planet sinks anything further. So:
+
+- beside the tiles (< 3.5 units) only low pieces; `PlanetScenery.HeightCap(d)` grows with the distance, free from 9;
+- the ground stays under `PlanetSurfaceSpec.Envelope(d)` (gentle to 4.5 units, then steep: landmarks may climb) and above
+  `Floor(d)` (no chasm beside the path: the board would hang over a void); channels are never deeper than half their
+  width (a narrow deep rift shows no bottom at 45°);
+- a landmark stands 6–10 units beside the path's line, the first ~28 units ahead of the start; where the path fills the
+  view (a loop) it goes beyond the path's end and rises behind the boss, past the top of the screen;
+- check placement with `PlanetBoardShowcaseTests.PlanetIdentities`: a still per identity plus each landmark's viewport
+  position in the log (`[Landmark] … top (x, y)`: x in 0..1 is on screen).
 
 ## 4. The ground (mesh generation)
 
