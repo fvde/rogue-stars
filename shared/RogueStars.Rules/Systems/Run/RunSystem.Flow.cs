@@ -295,7 +295,7 @@ namespace RogueStars.Rules.Systems
                     Consume(c, run, tile, def);
                     break;
                 case TileCategory.Loot:
-                    AddLoot(c, run, Math.Max(1, (int)def.Value));
+                    AddLoot(ctx, run, Math.Max(1, (int)def.Value));
                     Consume(c, run, tile, def);
                     break;
                 case TileCategory.Treasure:
@@ -1002,44 +1002,103 @@ namespace RogueStars.Rules.Systems
         public static double LootLuck(ContentDb c, ActiveRun run) => BattleSimulator.FinalStats(WormSpec(c, run), c).Value(StatId.LootLuck);
 
         /// <summary>
-        /// Adds reward chests (events, Treasure Pods) to the pending loot; each raises Danger. A chest is one loot roll plus
-        /// RunTuning.RewardChestCompletionPct of the level's completion rewards in bulk resources (playtest 0.1.325: an event's
-        /// payout scales with the level like the run's own, so a good event is a notable share of the run).
+        /// Adds reward chests (events, Treasure Pods) to the pending loot; each raises Danger. A chest is ONE of a loot roll, two
+        /// resource rolls or pull tokens (RunTuning.ChestLootWeight …, owner 2026-12-04), see <see cref="ChestRewards"/>.
         /// </summary>
-        private static void AddLoot(ContentDb c, ActiveRun run, int count)
+        private static void AddLoot(CommandContext ctx, ActiveRun run, int count)
         {
+            var c = ctx.Content;
+            long level = Math.Max(1, ctx.State.Counter(Requirements.MainLevelCounter));
             for (int i = 0; i < count; i++)
             {
-                int start = run.PendingLoot.Count;
-                RollLoot(c, run, true);
-                foreach (var r in RewardChestBundle(c, Level(c, run)))
-                {
-                    // one line per resource per chest: the bundle joins the roll's own line of that resource
-                    var same = run.PendingLoot.FindIndex(start, p => p.Kind == RewardKinds.Currency && p.Id == r.Id);
-                    if (same >= 0) run.PendingLoot[same].Amount += r.Amount; else run.PendingLoot.Add(r);
-                }
+                run.Danger++;
+                foreach (var r in ChestRewards(c, ctx.State, level, run.Rng)) run.PendingLoot.Add(r);
             }
+        }
+
+        /// <summary>The pull types a chest's loot roll and tokens can be: those the player has unlocked (Part before any).</summary>
+        public static List<GachaType> ChestPullTypes(GameState s, ContentDb c)
+        {
+            var list = new List<GachaType>();
+            if (Features.IsUnlocked(s, c, Features.PartPulls)) list.Add(GachaType.Part);
+            if (Features.IsUnlocked(s, c, Features.AlienPulls)) list.Add(GachaType.Alien);
+            if (Features.IsUnlocked(s, c, Features.Blueprints)) list.Add(GachaType.Blueprint);
+            if (list.Count == 0) list.Add(GachaType.Part);
+            return list;
+        }
+
+        /// <summary>
+        /// One reward chest at main level <paramref name="level"/> (pure on <paramref name="rng"/>): a loot roll (a standard-banner pull,
+        /// Mythic odds × (1 + level / ChestMythicDoubleLevel), up to ×2; the other tiers share the rest in their own proportions), two
+        /// Medium resource rolls of two different resources (± ChestBandPct, rounded), or 1 pull token (1–2 from level 100, 1–3 from 250).
+        /// </summary>
+        public static List<Reward> ChestRewards(ContentDb c, GameState s, long level, Rng rng) => ChestRewards(c, s, level, rng, out _);
+
+        public enum ChestPayout { Loot, Resources, Tokens }
+
+        public static List<Reward> ChestRewards(ContentDb c, GameState s, long level, Rng rng, out ChestPayout payout)
+        {
+            var t = c.RunTuning;
+            var list = new List<Reward>();
+            var types = ChestPullTypes(s, c);
+            int kind = rng.PickWeighted(new[] { t.ChestLootWeight, t.ChestResourceWeight, t.ChestTokenWeight });
+            payout = kind == 0 ? ChestPayout.Loot : kind == 2 ? ChestPayout.Tokens : ChestPayout.Resources;
+            if (kind == 0 && c.GachaConfig.Types.TryGetValue(types[rng.Range(0, types.Count)], out var def) && def.Tiers.Count > 0)
+            {
+                var item = ChestPull(def, level, t.ChestMythicDoubleLevel, rng);
+                if (item != null) { list.Add(item); return list; }
+            }
+            payout = kind == 2 ? ChestPayout.Tokens : ChestPayout.Resources;
+            if (kind == 2)
+            {
+                long n = 1 + (level >= t.ChestThreeTokensFrom ? rng.Range(0, 3) : level >= t.ChestTwoTokensFrom ? rng.Range(0, 2) : 0);
+                var type = types[rng.Range(0, types.Count)];
+                list.Add(Reward.Cur(c.GachaConfig.Types[type].TokenCurrency, n));
+                return list;
+            }
+            var pool = t.RewardChestCurrencies.FindAll(cur => c.RewardValues.PerHour.ContainsKey(cur));
+            for (int i = 0; i < t.ChestResourceRolls && pool.Count > 0; i++)
+            {
+                int pick = rng.Range(0, pool.Count);
+                string cur = pool[pick];
+                pool.RemoveAt(pick); // two different resources
+                double band = c.RewardValues.ChestBandPct / 100.0;
+                long amount = NiceAmount(c.RewardValue(level, cur, RewardSize.Medium) * (1 - band + 2 * band * rng.NextDouble()));
+                if (amount > 0) list.Add(Reward.Cur(cur, amount));
+            }
+            return list;
+        }
+
+        /// <summary>The chest's loot roll: one standard-banner item of <paramref name="def"/>, the Mythic weight raised with the level.</summary>
+        public static Reward ChestPull(GachaTypeDef def, long level, long doubleAt, Rng rng)
+        {
+            double total = 0, mythic = 0;
+            foreach (var tier in def.Tiers) { total += Math.Max(0, tier.Weight); if (tier.Tier == Rarity.Mythic) mythic += Math.Max(0, tier.Weight); }
+            if (total <= 0) return null;
+            double pM = mythic / total, pM2 = Math.Min(0.95, pM * (1 + Math.Min(1.0, (double)level / Math.Max(1, doubleAt))));
+            double rest = pM < 1 ? (1 - pM2) / (1 - pM) : 0;
+            var weights = new double[def.Tiers.Count];
+            for (int i = 0; i < weights.Length; i++)
+            {
+                double p = Math.Max(0, def.Tiers[i].Weight) / total;
+                weights[i] = def.Tiers[i].Tier == Rarity.Mythic ? pM2 * (p / Math.Max(1e-12, pM)) : p * rest;
+            }
+            int ti = rng.PickWeighted(weights);
+            if (ti < 0) return null;
+            var pool = def.Tiers[ti].Pool;
+            if (pool.Count == 0) return null;
+            var pw = new double[pool.Count];
+            for (int i = 0; i < pw.Length; i++) pw[i] = pool[i].Weight;
+            int pi = rng.PickWeighted(pw);
+            if (pi < 0) return null;
+            var e = pool[pi];
+            return new Reward(e.Kind, e.Id, e.Amount, e.Rarity);
         }
 
         /// <summary>Currencies a Burrow floor scales (bulk resources; not Diamonds, pull currencies or Awaken Cores).</summary>
         public static bool BurrowScales(string currency) =>
             currency == Currencies.Biomass || currency == Currencies.Ore || currency == Currencies.Grain || currency == Currencies.Fuel
             || currency == Currencies.GearCores || currency == Currencies.HeroXp || currency == Currencies.Data || currency == Currencies.Metal;
-
-        /// <summary>The bulk resources one reward chest adds on the level (its share of the level's completion rewards, rounded).</summary>
-        public static List<Reward> RewardChestBundle(ContentDb c, LevelDef level)
-        {
-            var list = new List<Reward>();
-            if (level == null) return list;
-            var t = c.RunTuning;
-            foreach (var r in level.CompletionRewards)
-            {
-                if (r.Kind != RewardKinds.Currency || !t.RewardChestCurrencies.Contains(r.Id)) continue;
-                long amount = NiceAmount(r.Amount * t.RewardChestCompletionPct / 100.0);
-                if (amount > 0) list.Add(Reward.Cur(r.Id, amount));
-            }
-            return list;
-        }
 
         /// <summary>Round numbers for shown amounts: whole below 10, steps of 5 below 100, 10 below 1 000, 50 below 10 000, then 500.</summary>
         public static long NiceAmount(double x)
@@ -1650,7 +1709,7 @@ namespace RogueStars.Rules.Systems
                         RefreshMaxHp(c, run);
                     }
                         break;
-                    case RunEffectKind.Loot: AddLoot(c, run, Math.Max(1, (int)e.Value)); break;
+                    case RunEffectKind.Loot: AddLoot(ctx, run, Math.Max(1, (int)e.Value)); break;
                     case RunEffectKind.PendingReward:
                         if (e.Reward == null) break;
                         if (e.Param == BiomeChestParam)

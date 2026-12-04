@@ -597,12 +597,15 @@ namespace RogueStars.Rules.Content
         /// </summary>
         public int MaxAccountLootOffersPerRun = 3;
         /// <summary>
-        /// Every event / Treasure Pod reward chest also pays this % of the level's completion amount of each bulk resource in
-        /// <see cref="RewardChestCurrencies"/> (playtest 0.1.325: a 1-chest event ≈ 15% of the run's completion payout, a 2-chest
-        /// event ≈ 30%, at every level), rounded (RunSystem.NiceAmount), on top of its loot roll.
+        /// A reward chest (events, Treasure Pods; owner 2026-12-04: "a chest should be a big win") pays ONE of: a loot roll (a pull on
+        /// the standard banner of a pull type the player has, its Mythic odds doubling by <see cref="ChestMythicDoubleLevel"/>), two
+        /// resource rolls (each a Medium reward, ContentDb.RewardValue, ± its band), or 1–3 pull tokens (2 from
+        /// <see cref="ChestTwoTokensFrom"/>, 3 from <see cref="ChestThreeTokensFrom"/>). The weights pick which.
         /// </summary>
-        public double RewardChestCompletionPct = 10;
-        /// <summary>The bulk resources a reward chest scales with the level's completion rewards (never Diamonds or tokens).</summary>
+        public double ChestLootWeight = 1, ChestResourceWeight = 1, ChestTokenWeight = 1;
+        public int ChestResourceRolls = 2;
+        public long ChestTwoTokensFrom = 100, ChestThreeTokensFrom = 250, ChestMythicDoubleLevel = 500;
+        /// <summary>The bulk resources a chest's resource rolls pick from (never Diamonds or tokens).</summary>
         public List<string> RewardChestCurrencies = new List<string> { Currencies.Biomass, Currencies.Ore, Currencies.Data, Currencies.Fuel };
         /// <summary>
         /// Biome events (docs/design/biomes): on a main campaign level every Strange Signal event tile draws one of the level

@@ -239,7 +239,7 @@ public class RunLengthTests(ITestOutputHelper output)
                 var loot = o.Lines.Where(l => l.Kind == OutcomeKind.AccountLoot).ToList();
                 Assert.All(loot, l => Assert.NotNull(l.Reward));
                 Assert.Equal(loot.Count, loot.Select(l => l.Id).Distinct().Count()); // one line per resource
-                Assert.Contains(loot, l => l.Id == Currencies.Biomass);              // the chest's share of the level's rewards
+                Assert.NotEmpty(loot);                                               // the chest: a loot roll, resources or tokens
                 Assert.Contains(o.Lines, l => l.Kind == OutcomeKind.Danger && l.Amount == 1);
                 Assert.DoesNotContain(o.Lines, l => !l.Good && l.Kind != OutcomeKind.Danger); // biomes pass: one gain, no price on the lucky outcome
             }
@@ -267,8 +267,7 @@ public class RunLengthTests(ITestOutputHelper output)
         Assert.False(o.Chance);
         Assert.Contains(o.Lines, l => l.Kind == OutcomeKind.Battle && l.Id == "won");
         var podLoot = o.Lines.Where(l => l.Kind == OutcomeKind.AccountLoot).ToList(); // 2 chests, merged per resource
-        Assert.Contains(podLoot, l => l.Id == Currencies.Biomass);
-        Assert.Contains(podLoot, l => l.Id == Currencies.Ore);
+        Assert.NotEmpty(podLoot); // each chest: a loot roll, two resource rolls or pull tokens (owner 2026-12-04)
         Assert.Equal(podLoot.Count, podLoot.Select(l => l.Id + l.Reward!.Kind).Distinct().Count());
 
         run = s.Run.Active!;
