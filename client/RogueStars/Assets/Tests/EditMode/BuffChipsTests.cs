@@ -43,19 +43,42 @@ namespace RogueStars.Client.Tests
 
             var row = Find(_f.App.Root, "Buffs");
             Assert.That(row, Is.Not.Null, "the worm's buff row");
-            string Text(string chip) => Find(Find(row, chip), "Stacks").GetComponent<TMP_Text>().text;
-            // owner 2026-12-03: the number of stacks, not the amount
-            Assert.That(Text("Buff:ask_mercurix_1:" + (int)StatId.Atk), Is.EqualTo("2"), "two stacks of the same source");
-            Assert.That(Find(Find(row, "Buff:ask_mercurix_1:" + (int)StatId.Atk), "Glyph").GetComponent<Image>().sprite, Is.Not.Null, "the source's icon (the alien)");
-            Assert.That(Find(row, "Buff:ask_whirrbit_1:" + (int)StatId.ComboChance), Is.Null, "an ended buff is gone");
-            Assert.That(Text("Buff:e_arm_strike_sk1:p" + (int)PrimedBuff.NextHit), Is.EqualTo("1"), "a primed next hit");
-            Assert.That(Text("Buff:l_head_keen_sk1:p" + (int)PrimedBuff.SureCrit), Is.EqualTo("2"), "three sure crits, one used");
-            Assert.That(Text("Buff:counter:hero_noodle_ninja_ability"), Is.EqualTo("2"), "the kit counter as a buff");
+            // owner 2026-12-04: one shared effect tile per effect, its stacks on the bottom-right
+            string Text(string tile) => Find(Find(row, "Effect:" + tile), "Count").GetComponent<TMP_Text>().text;
+            Assert.That(Text("buff:" + StatId.Atk), Is.EqualTo("2"), "two ATK stacks");
+            Assert.That(Find(Find(row, "Effect:buff:" + StatId.Atk), "Icon").GetComponent<Image>().sprite, Is.Not.Null, "an icon (the stat's, else the source's)");
+            Assert.That(Find(row, "Effect:buff:" + StatId.ComboChance), Is.Null, "an ended buff is gone");
+            Assert.That(Text("primed:" + PrimedBuff.NextHit), Is.EqualTo("1"), "a primed next hit");
+            Assert.That(Text("primed:" + PrimedBuff.SureCrit), Is.EqualTo("2"), "three sure crits, one used");
+            Assert.That(Text("counter:hero_noodle_ninja_ability"), Is.EqualTo("2"), "the kit counter as a buff");
 
-            // a tap shows the skill that gave it
-            Find(row, "Buff:ask_mercurix_1:" + (int)StatId.Atk).GetComponent<Button>().onClick.Invoke();
-            Assert.That(SkillTooltip.IsOpen, Is.True);
-            SkillTooltip.Close();
+            // a tap: the tooltip with its origins, each with how many stacks it gave
+            Find(row, "Effect:buff:" + StatId.Atk).GetComponent<Button>().onClick.Invoke();
+            Assert.That(EffectTooltip.IsOpen, Is.True);
+            var src = Find(EffectTooltip.Current, "Source:ask_mercurix_1");
+            Assert.That(src, Is.Not.Null, "the alien's skill as an origin");
+            Assert.That(Find(src, "Count").GetComponent<TMP_Text>().text, Is.EqualTo("×2"));
+            EffectTooltip.Close();
+        }
+
+        [Test]
+        public void EnemyStatuses_ShowTheirOrigins_AndHowManyStacksEachGave()
+        {
+            var b = new BattleResult { Winner = BattleSide.Player, Rounds = 1 };
+            b.Fighters.Add(new BattleFighterInfo { Index = 0, Name = "Worm", Role = CombatRole.Worm, Side = BattleSide.Player, Targetable = true, MaxHp = 1000, StartHp = 1000, EndHp = 1000, Alive = true });
+            b.Fighters.Add(new BattleFighterInfo { Index = 1, Id = "ember_imp", Name = "Imp", Role = CombatRole.Enemy, Side = BattleSide.Enemy, Targetable = true, MaxHp = 300, StartHp = 300, EndHp = 300, Alive = true });
+            b.Log.Add(new BattleLogEntry { Round = 1, Actor = 0, Target = 1, Action = BattleAction.StatusApplied, Status = StatusId.Bleed, Stacks = 2, SkillId = "bleed_serrated", TargetHp = 300 });
+            b.Log.Add(new BattleLogEntry { Round = 1, Actor = 0, Target = 1, Action = BattleAction.StatusApplied, Status = StatusId.Bleed, Stacks = 3, TargetHp = 300 }); // a plain hit
+            var screen = new BattlePlaybackScreen(b);
+            _f.App.Router.Push(screen);
+            screen.PlayAll();
+            var tile = Find(_f.App.Root, "Effect:status:" + StatusId.Bleed);
+            Assert.That(tile, Is.Not.Null, "the enemy's Bleed as an effect tile");
+            Assert.That(Find(tile, "Count").GetComponent<TMP_Text>().text, Is.EqualTo("3"));
+            tile.GetComponent<Button>().onClick.Invoke();
+            Assert.That(Find(Find(EffectTooltip.Current, "Source:bleed_serrated"), "Count").GetComponent<TMP_Text>().text, Is.EqualTo("×2"));
+            Assert.That(Find(Find(EffectTooltip.Current, "Source:actor:0"), "Count").GetComponent<TMP_Text>().text, Is.EqualTo("×1"), "the worm's own hit");
+            EffectTooltip.Close();
         }
 
         [Test]

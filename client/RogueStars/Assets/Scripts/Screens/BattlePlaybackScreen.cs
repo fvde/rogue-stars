@@ -54,6 +54,9 @@ namespace RogueStars.Client.Screens
             public CanvasGroup Group;
             public double HpNow, ShieldNow, RageNow;
             public readonly Dictionary<StatusId, int> Statuses = new Dictionary<StatusId, int>();
+            /// <summary>Per status: the stacks each origin gave (a skill id, or "actor:&lt;index&gt;" for a plain hit).</summary>
+            public readonly Dictionary<StatusId, Dictionary<string, int>> StatusFrom = new Dictionary<StatusId, Dictionary<string, int>>();
+            public CanvasGroup ChipGroup;
             public string ChipKey = "";
             public bool Visible = true;
             public bool Dead;
@@ -810,6 +813,9 @@ namespace RogueStars.Client.Screens
             h.spacing = StatusGap; h.childAlignment = TextAnchor.MiddleCenter;
             h.childControlWidth = true; h.childControlHeight = true; h.childForceExpandWidth = false; h.childForceExpandHeight = false;
             v.Chips = chips;
+            // its effect tiles answer taps (their tooltips) although the bar stack under them lets taps through
+            v.ChipGroup = chips.gameObject.AddComponent<CanvasGroup>();
+            v.ChipGroup.ignoreParentGroups = true; v.ChipGroup.blocksRaycasts = true; v.ChipGroup.interactable = true;
             if (worm)
             {
                 // its buffs: a second row under the statuses, moved and scaled with them
@@ -996,6 +1002,7 @@ namespace RogueStars.Client.Screens
                 if (v.Stack.gameObject.activeSelf != on) v.Stack.gameObject.SetActive(on);
                 if (v.Group != null) v.StackGroup.alpha = v.Group.alpha;
                 if (v.BuffGroup != null) v.BuffGroup.alpha = v.StackGroup.alpha; // its own group ignores the stack's fade
+                if (v.ChipGroup != null) v.ChipGroup.alpha = v.StackGroup.alpha;
             }
         }
 
@@ -1085,6 +1092,18 @@ namespace RogueStars.Client.Screens
                     break;
                 case BattleAction.StatusApplied:
                     if (target == null) break;
+                    {
+                        // who gave how many (owner 2026-12-04: the tooltip lists the origins and their stacks)
+                        target.Statuses.TryGetValue(e.Status, out int before);
+                        int gained = Math.Max(1, e.Stacks) - before;
+                        if (gained > 0)
+                        {
+                            if (!target.StatusFrom.TryGetValue(e.Status, out var from)) target.StatusFrom[e.Status] = from = new Dictionary<string, int>();
+                            string src = e.SkillId ?? "actor:" + e.Actor;
+                            from.TryGetValue(src, out int had);
+                            from[src] = had + gained;
+                        }
+                    }
                     target.Statuses[e.Status] = Math.Max(1, e.Stacks);
                     // a conversion (Fallout Wounds: consumed Bleed becomes Radiation) reads as one
                     if (e.SkillId == "mythic_fallout_wounds") Popup(target, "BLEED → RADIATION", StatusColor(e.Status), animate, 36);
@@ -1119,7 +1138,7 @@ namespace RogueStars.Client.Screens
                     break;
                 case BattleAction.StatusRemoved:
                     if (target == null) break;
-                    if (e.Stacks <= 0) target.Statuses.Remove(e.Status); else target.Statuses[e.Status] = e.Stacks;
+                    if (e.Stacks <= 0) { target.Statuses.Remove(e.Status); target.StatusFrom.Remove(e.Status); } else target.Statuses[e.Status] = e.Stacks;
                     if (e.Status == StatusId.Heat) Popup(target, "COOLED", StatusColor(StatusId.Chill), animate, 32);
                     break;
                 case BattleAction.Supernova:
@@ -1137,6 +1156,7 @@ namespace RogueStars.Client.Screens
                     break;
                 case BattleAction.StatusExpired:
                     target?.Statuses.Remove(e.Status);
+                    target?.StatusFrom.Remove(e.Status);
                     break;
                 case BattleAction.StatusResisted:
                     if (target != null) Popup(target, "RESIST", Theme.TextDim, animate, 32);
@@ -1765,28 +1785,49 @@ namespace RogueStars.Client.Screens
             if (target != null) { target.HpNow = e.TargetHp; target.ShieldNow = e.TargetShield; target.RageNow = e.TargetRage; }
         }
 
-        /// <summary>The guard chip: the guard icon with the hits a Block holds, or an alien Guard's % ("-20%").</summary>
-        private static void GuardChip(RectTransform chips, int guards, long pct)
+        /// <summary>The guard tile: the hits a Block holds, or an alien Guard's % ("-20%"); its origins are the guarding sidekicks.</summary>
+        private void GuardTile(FighterView v)
         {
-            var chip = StatusIcon(chips, ArtCatalog.StatusIcon("guard") ?? HudArt.Icon("shield"), pct > 0 ? "-" + pct + "%" : guards.ToString(), Color.white, "Guard");
-            chip.Find("Glyph").name = "Icon";
-            chip.Find("Stacks").name = "Count";
+            var info = new EffectInfo
+            {
+                Key = "guard", Title = "Guard", Tone = EffectTone.Buff, Icon = ArtCatalog.StatusIcon("guard") ?? HudArt.Icon("shield"),
+                Count = v.GuardPct > 0 ? "-" + v.GuardPct + "%" : v.Guards.ToString(),
+                Body = v.GuardPct > 0 ? "The next hit on it deals " + v.GuardPct + "% less." : "Blocks the next " + v.Guards + (v.Guards == 1 ? " hit." : " hits."),
+            };
+            EffectTile.Build(v.Chips, info, StatusChipSize);
         }
 
-        /// <summary>
-        /// One status under a fighter as on the board: its icon (<see cref="StatusChipSize"/>) with the count beside its foot in
-        /// white outlined digits ("Glyph", "Stacks").
-        /// </summary>
-        private static RectTransform StatusIcon(RectTransform chips, Sprite icon, string count, Color countColor, string name)
+        /// <summary>A status on a fighter as an effect tile: its icon and stacks, what it does (the glossary) and who gave the stacks.</summary>
+        private EffectInfo StatusEffect(FighterView v, StatusId id, int stacks)
         {
-            float tw = 16 + 15 * count.Length;
-            var chip = Ui.Rect(chips, name);
-            Ui.Size(chip, StatusChipSize + tw - 4, StatusChipSize, 0);
-            var g = KitV2.Icon(chip, icon, 0, 0, StatusChipSize, StatusChipSize, "Glyph");
-            g.raycastTarget = false;
-            var n = KitV2.Text(chip, count, StatusChipSize - 4, StatusChipSize - 30, tw, 30, 26.7f, countColor, TextAnchor.MiddleLeft, "Stacks");
+            string name = SkillText.StatusName(id);
+            var entry = SkillGlossary.Entry(Content, name.ToLowerInvariant()) ?? SkillGlossary.Entry(Content, id.ToString().ToLowerInvariant());
+            var info = new EffectInfo
+            {
+                Key = "status:" + id, Title = name, Body = entry?.Text, Icon = StatusArt.Icon(id), Count = stacks.ToString(),
+                Tone = EffectTone.Debuff,
+            };
+            if (v.StatusFrom.TryGetValue(id, out var from))
+            {
+                var list = new List<EffectSource>();
+                foreach (var kv in from) list.Add(Source(kv.Key, kv.Value));
+                info.Sources = EffectTile.Normalise(list, stacks);
+            }
+            return info;
+        }
 
-            return chip;
+        /// <summary>An origin of an effect: a skill (its icon, else what carries it; its name) or a fighter's plain hit.</summary>
+        private EffectSource Source(string key, int count)
+        {
+            if (key.StartsWith("actor:") && int.TryParse(key.Substring(6), out int idx))
+            {
+                var f = idx >= 0 && idx < _battle.Fighters.Count ? _battle.Fighters[idx] : null;
+                var icon = f != null ? FighterSprite(f, Content, out _, out _, f.Role == CombatRole.Worm ? State?.Heroes?.Equipped : null) : null;
+                return new EffectSource { Key = key, Icon = icon, Name = f != null ? f.Name : "Attack", Count = count };
+            }
+            var sk = Content.Skill(key);
+            string nm = sk?.Name ?? Content.RageAttack(key)?.Name ?? key;
+            return new EffectSource { Key = key, Icon = SkillArt.Of(Content, key) ?? HudArt.Icon("power"), Name = nm, Count = count };
         }
 
         /// <summary>Current bar values of fighter <paramref name="index"/> (tests).</summary>
@@ -1815,7 +1856,11 @@ namespace RogueStars.Client.Screens
             v.Rage.Set(Frac(v.RageNow, rageMax));
             // status icons: rebuilt only when they change
             var parts = new List<string>();
-            foreach (var kv in v.Statuses) parts.Add(kv.Key + ":" + kv.Value);
+            foreach (var kv in v.Statuses)
+            {
+                parts.Add(kv.Key + ":" + kv.Value);
+                if (v.StatusFrom.TryGetValue(kv.Key, out var from)) foreach (var f in from) parts.Add(f.Key + "=" + f.Value);
+            }
             parts.Add("guard:" + v.Guards + ":" + v.GuardPct);
             if (v.Buffs != null)
             {
@@ -1828,20 +1873,22 @@ namespace RogueStars.Client.Screens
             // the statuses go, the worm's buff row stays (it is rebuilt below)
             for (int i = v.Chips.childCount - 1; i >= 0; i--)
                 if (v.Chips.GetChild(i) != v.Buffs) Ui.DestroyGo(v.Chips.GetChild(i).gameObject);
-            if (v.Guards > 0) GuardChip(v.Chips, v.Guards, v.GuardPct);
-            if (v.Buffs != null) { Ui.Clear(v.Buffs); BuffChips(v); }
+            if (v.Guards > 0) GuardTile(v);
+            if (v.Buffs != null) { Ui.Clear(v.Buffs); BuffTiles(v); }
             foreach (var kv in v.Statuses)
             {
-                // Heat close to its Supernova reads as dangerous: a hot red glow behind the icon, a yellow count, a pulse
+                // Heat close to its Supernova reads as dangerous: a hot red glow behind the tile, a pulse
                 bool danger = kv.Key == StatusId.Heat && kv.Value >= HeatDangerAt(Content);
-                var chip = StatusIcon(v.Chips, StatusArt.Icon(kv.Key), kv.Value.ToString(), danger ? Theme.Hex(0xFFE04A) : Color.white,
-                    "Status:" + kv.Key + (danger ? ":Danger" : ""));
+                var tile = EffectTile.Build(v.Chips, StatusEffect(v, kv.Key, kv.Value), StatusChipSize);
                 if (!danger) continue;
-                var glow = KitV2.Place(chip, "DangerGlow", -6, -6, StatusChipSize + 12, StatusChipSize + 12);
+                tile.name += ":Danger";
+                var glow = KitV2.Place(tile, "DangerGlow", -8, -8, StatusChipSize + 16, StatusChipSize + 16);
+                glow.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
                 var gi = glow.gameObject.AddComponent<Image>();
                 gi.sprite = UiShapes.Circle; gi.color = new Color(1f, 0.18f, 0.18f, 0.55f); gi.raycastTarget = false;
                 glow.SetAsFirstSibling();
-                if (Application.isPlaying) UiPulse.On(chip.Find("Glyph").GetComponent<Image>(), 0.12f, 0.6f, 0.75f);
+                var icon = tile.Find("Icon");
+                if (Application.isPlaying && icon != null) UiPulse.On(icon.GetComponent<Image>(), 0.12f, 0.6f, 0.75f);
             }
         }
 
@@ -1994,40 +2041,81 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>
-        /// The worm's buff icons (owner 2026-12-03): one per source skill and stat with its number of stacks (how long each lasts is
-        /// tracked per stack, not shown), then its kit counters (the mount's charge, a hero's counter) with their value. Icon: the
-        /// source skill's (else the part / alien / hero / mount that gives it, SkillArt) on a green disc; a tap shows the source
-        /// skill (SkillTooltip).
+        /// The worm's buffs as effect tiles (owner 2026-12-04): one tile per effect — a stat buff (all its stacks, from every skill
+        /// that gave one), a primed one-shot (next hit, next rage attack, DEF ignore, sure crits), a kit counter (the mount's charge,
+        /// a hero's counter) — with its stacks; the tooltip lists the skills and how many each gave.
         /// </summary>
-        private void BuffChips(FighterView v)
+        private void BuffTiles(FighterView v)
         {
-            var groups = new List<KeyValuePair<string, ShownBuff>>();
+            var stat = new Dictionary<StatId, (double flat, double pct, Dictionary<string, int> from, int n)>();
+            var primed = new Dictionary<PrimedBuff, (double value, Dictionary<string, int> from, int n)>();
             foreach (var b in _heroBuffs)
             {
-                string key = b.SkillId + ":" + (b.Primed != PrimedBuff.None ? "p" + (int)b.Primed : ((int)b.Stat).ToString());
-                int at = groups.FindIndex(g => g.Key == key);
-                // a stat buff counts its stacks (entries); a primed one its charges (sure crits keep their count)
-                int stacks = b.Primed == PrimedBuff.None ? 1 : b.Count;
-                if (at < 0) groups.Add(new KeyValuePair<string, ShownBuff>(key, new ShownBuff { SkillId = b.SkillId, Count = stacks }));
-                else groups[at].Value.Count += stacks;
+                string src = b.SkillId ?? "?";
+                if (b.Primed == PrimedBuff.None)
+                {
+                    stat.TryGetValue(b.Stat, out var g);
+                    var from = g.from ?? new Dictionary<string, int>();
+                    from.TryGetValue(src, out int had); from[src] = had + 1;
+                    stat[b.Stat] = (g.flat + b.Flat, g.pct + b.Pct, from, g.n + 1);
+                }
+                else
+                {
+                    primed.TryGetValue(b.Primed, out var g);
+                    var from = g.from ?? new Dictionary<string, int>();
+                    from.TryGetValue(src, out int had); from[src] = had + b.Count;
+                    primed[b.Primed] = (g.value + b.Value, from, g.n + b.Count);
+                }
             }
-            foreach (var g in groups) BuffChip(v, g.Value.SkillId, g.Value.Count, "Buff:" + g.Key);
+            foreach (var kv in stat)
+            {
+                var mod = new StatMod(kv.Key, kv.Value.flat, kv.Value.pct);
+                string what = SkillText.Stat(mod) ?? kv.Key.ToString();
+                var info = new EffectInfo { Key = "buff:" + kv.Key, Title = what, Body = what + " while it lasts (each stack runs out on its own).", Tone = EffectTone.Buff, Count = kv.Value.n.ToString() };
+                Fill(info, kv.Value.from, kv.Value.n, StatIcon(kv.Key));
+                EffectTile.Build(v.Buffs, info, StatusChipSize);
+            }
+            foreach (var kv in primed)
+            {
+                string title, body;
+                switch (kv.Key)
+                {
+                    case PrimedBuff.SureCrit: title = "Sure crit"; body = "Your next " + (kv.Value.n == 1 ? "attack crits." : kv.Value.n + " attacks crit."); break;
+                    case PrimedBuff.NextRage: title = "Next rage attack +" + Fmt.Num(kv.Value.value) + "%"; body = "Your next rage attack deals " + Fmt.Num(kv.Value.value) + "% more damage."; break;
+                    case PrimedBuff.NextDefIgnore: title = "Armor break"; body = "Your next hit ignores " + Fmt.Num(kv.Value.value) + "% of the target's DEF."; break;
+                    default: title = "Next hit +" + Fmt.Num(kv.Value.value) + "%"; body = "Your next hit deals " + Fmt.Num(kv.Value.value) + "% more damage."; break;
+                }
+                var info = new EffectInfo { Key = "primed:" + kv.Key, Title = title, Body = body, Tone = EffectTone.Buff, Count = kv.Value.n.ToString() };
+                Fill(info, kv.Value.from, kv.Value.n, null);
+                EffectTile.Build(v.Buffs, info, StatusChipSize);
+            }
             foreach (var kv in _heroCounters)
-                if (kv.Value > 0) BuffChip(v, kv.Key, kv.Value, "Buff:counter:" + kv.Key);
+            {
+                if (kv.Value <= 0) continue;
+                var sk = Content.Skill(kv.Key);
+                int level = _skillLevels.TryGetValue(kv.Key, out var lv) ? lv : 1;
+                var info = new EffectInfo
+                {
+                    Key = "counter:" + kv.Key, Title = sk?.Name ?? kv.Key, Body = sk != null ? SkillText.Full(Content, sk, level) : null,
+                    Tone = EffectTone.Neutral, Count = kv.Value.ToString(), Icon = SkillArt.Of(Content, kv.Key) ?? HudArt.Icon("power"),
+                };
+                info.Sources.Add(Source(kv.Key, (int)kv.Value));
+                EffectTile.Build(v.Buffs, info, StatusChipSize);
+            }
         }
 
-        private void BuffChip(FighterView v, string skillId, long count, string name)
+        /// <summary>The origins of a buff and its icon: the stat's own icon, else (one origin, or in doubt) the top origin's.</summary>
+        private void Fill(EffectInfo info, Dictionary<string, int> from, int total, Sprite statIcon)
         {
-            var icon = SkillArt.Of(Content, skillId) ?? HudArt.Icon("power");
-            var chip = StatusIcon(v.Buffs, icon, count.ToString(), Theme.Hex(0x9CFF7A), name);
-            var disc = KitV2.Place(chip, "BuffDisc", -4, -4, StatusChipSize + 8, StatusChipSize + 8);
-            var di = disc.gameObject.AddComponent<Image>();
-            di.sprite = UiShapes.Circle; di.color = new Color(0.25f, 0.85f, 0.35f, 0.45f); di.raycastTarget = false;
-            disc.SetAsFirstSibling();
-            if (skillId == null) return;
-            int level = _skillLevels.TryGetValue(skillId, out var lv) ? lv : 1;
-            SkillTileView.Tappable(chip, Content, () => SkillTip.Of(skillId, level)); // tap: the skill that gave it
+            var list = new List<EffectSource>();
+            foreach (var kv in from) list.Add(Source(kv.Key, kv.Value));
+            info.Sources = EffectTile.Normalise(list, total);
+            info.Icon = statIcon ?? (info.Sources.Count > 0 ? info.Sources[0].Icon : null) ?? HudArt.Icon("power");
         }
+
+        /// <summary>A stat's own icon where the kit has one (ATK, DEF, HP), else null (the buff shows its source's icon).</summary>
+        private static Sprite StatIcon(StatId st) =>
+            st == StatId.Atk ? KitArt.Get("icon_atk") : st == StatId.Def ? KitArt.Get("icon_def") : st == StatId.Hp ? KitArt.Get("icon_hp") : null;
 
         private void RefreshHero()
         {

@@ -1,3 +1,5 @@
+using System.Linq;
+using UnityEngine.UI;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -77,6 +79,12 @@ namespace RogueStars.Client.PlayTests
                     yield return Wait(0.3f);
                     Assert.That(playback.LayoutId, Is.EqualTo("battle_" + biome + (boss ? "_boss" : "_side")));
                     yield return Shot(playback.LayoutId + "_a");
+                    // mid-fight: the shared effect tiles on the worm and the enemies, then one tile's tooltip (owner 2026-12-04)
+                    yield return Wait(6f);
+                    yield return Shot(playback.LayoutId + "_mid");
+                    var tile = playback.Root.GetComponentsInChildren<Button>(true).FirstOrDefault(x => x.name.StartsWith("Effect:status:")) ??
+                               playback.Root.GetComponentsInChildren<Button>(true).FirstOrDefault(x => x.name.StartsWith("Effect:"));
+                    if (tile != null) { tile.onClick.Invoke(); yield return Wait(0.3f); yield return Shot(playback.LayoutId + "_tip"); RogueStars.Client.Screens.EffectTooltip.Close(); }
                     playback.PlayAll();
                     playback.Continue();
                     yield return Wait(0.3f);
