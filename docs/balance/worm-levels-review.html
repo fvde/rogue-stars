@@ -1,0 +1,69 @@
+<html><head><meta charset="utf-8"><title>Worm levels review</title></head><body>
+<h1>Worm levels: review</h1>
+<p><i>4 December 2026 · current content (shared/RogueStars.Rules/Content/ContentDb.Worm.cs) and a fresh simulator run (365 days, 2 seeds, Casual F2P, Active F2P, Active Whale, Hardcore Whale).</i></p>
+
+<h2>Summary</h2>
+<ul>
+<li>The worm level itself is nearly worthless after the first ~25 levels: each level adds the same flat +25 HP / +5 ATK / +2.5 DEF while its price grows from 81 to 216 k Biomass by level 100. Players buy levels for what they unlock (a talent tier every 8 levels, +3% every 25).</li>
+<li>The real worm power is the percentages: every completed talent tier gives +5% HP, ATK and DEF, every 25th level +3%. They multiply the <b>whole</b> worm stat block, including parts, the hero and the mount collection (not only the worm's base stats, as the content comment says). By level 70 that is about +50%.</li>
+<li>Pace: the Active F2P worm is level 36 after a month, 59 after six months, 70 after a year (2 seeds). After day 180 the worm gets 2–3 upgrades a month and goes up to 69–91 days without one.</li>
+<li>The cap is far out of reach: 500 levels and 60 talent tiers cost 9.5 B and 0.29 B Biomass. In a year players reach level 54–87 and talent tier ~10. Levels 200–500 and tiers 25–60 are content nobody sees.</li>
+<li>Biomass is fully spent every day (≈100% of income) and shared with the City and the digs: the worm competes with buildings for the same currency.</li>
+</ul>
+
+<h2>1. How it works today</h2>
+<ul>
+<li><b>Unlock:</b> Worm Level &amp; Talents opens at main level 3 (first day for every profile).</li>
+<li><b>Levels 1–500</b>, paid in Biomass: the step from level <i>l</i> to <i>l</i>+1 costs 80 · l<sup>1.5</sup> · 1.01<sup>l</sup>. One tap buys a level; "+10" buys ten.</li>
+<li><b>Per level:</b> +25 HP, +5 ATK, +2.5 DEF (flat). <b>Every 25 levels:</b> +3% HP, ATK and DEF.</li>
+<li><b>Base worm:</b> 900 HP, 90 ATK, 20 DEF, 100 Speed, 5% crit chance, 50% crit damage.</li>
+<li><b>Talent road, 60 tiers:</b> tier <i>t</i> opens at worm level 3 + 8·(t−1) (3, 11, 19 … 475). Each tier has three buttons (HP, ATK, DEF) with 5 ranks, rising to 15 ranks by tier 51; a rank costs 150·t<sup>1.7</sup> and 15% more per rank. With all three buttons maxed, "rank up" (5× the base rank price) completes the tier.</li>
+<li><b>Tier completion:</b> +5% HP, ATK and DEF, plus a perk in a cycle of five: +5 max Stamina (tiers 1, 6, 11 …), +4% run coins (2, 7, 12 …), +1 draft reroll per run (5, 15, 25 …); tiers 3, 4, 8, 9, 10 … have no perk.</li>
+<li><b>Markers:</b> the Levels tab and the Worm nav tab show "!" when a worm level or a talent rank is affordable (fixed 3 Dec: worm levels were missing).</li>
+</ul>
+
+<h2>2. The numbers</h2>
+<h3>Level cost (Biomass)</h3>
+<table border="1" cellpadding="4"><tr><th>Levels</th><th>First step</th><th>Last step</th><th>Whole band</th></tr><tr><td>1→10</td><td>81</td><td>2.4k</td><td>9.5k</td></tr><tr><td>10→25</td><td>2.8k</td><td>11.9k</td><td>103.8k</td></tr><tr><td>25→50</td><td>12.8k</td><td>44.7k</td><td>675.1k</td></tr><tr><td>50→75</td><td>46.5k</td><td>106.3k</td><td>1.8M</td></tr><tr><td>75→100</td><td>109.6k</td><td>211k</td><td>3.9M</td></tr><tr><td>100→150</td><td>216.4k</td><td>640.8k</td><td>20M</td></tr><tr><td>150→200</td><td>653.8k</td><td>1.6M</td><td>54M</td></tr><tr><td>200→300</td><td>1.7M</td><td>8.1M</td><td>414.5M</td></tr><tr><td>300→400</td><td>8.2M</td><td>33.8M</td><td>1.8B</td></tr><tr><td>400→500</td><td>34.3M</td><td>127.8M</td><td>7.2B</td></tr></table>
+<h3>Talent tiers (sample)</h3>
+<table border="1" cellpadding="4"><tr><th>Tier</th><th>Opens at worm level</th><th>Ranks per button</th><th>First rank</th><th>Whole tier</th><th>Flat stats when done (HP/ATK/DEF)</th><th>Perk</th></tr><tr><td>1</td><td>3</td><td>5</td><td>150</td><td>3.7k</td><td>+75 / +15 / +7.5</td><td>+5 max Stamina</td></tr><tr><td>2</td><td>11</td><td>5</td><td>487</td><td>11.9k</td><td>+100 / +20.5 / +10</td><td>+4% run coins</td></tr><tr><td>3</td><td>19</td><td>5</td><td>971</td><td>23.8k</td><td>+130 / +25.5 / +12.5</td><td>–</td></tr><tr><td>5</td><td>35</td><td>5</td><td>2.3k</td><td>56.7k</td><td>+180 / +36 / +18</td><td>+1 draft reroll</td></tr><tr><td>10</td><td>75</td><td>6</td><td>7.5k</td><td>223.7k</td><td>+372 / +75 / +37.2</td><td>–</td></tr><tr><td>15</td><td>115</td><td>7</td><td>15k</td><td>531k</td><td>+616 / +123.9 / +61.6</td><td>+1 draft reroll</td></tr><tr><td>20</td><td>155</td><td>8</td><td>24.4k</td><td>1M</td><td>+920 / +183.2 / +92</td><td>–</td></tr><tr><td>30</td><td>235</td><td>10</td><td>48.7k</td><td>2.7M</td><td>+1670 / +334 / +167</td><td>–</td></tr><tr><td>40</td><td>315</td><td>12</td><td>79.4k</td><td>5.6M</td><td>+2640 / +526.8 / +264</td><td>–</td></tr><tr><td>50</td><td>395</td><td>14</td><td>116k</td><td>10.2M</td><td>+3808 / +761.6 / +380.8</td><td>–</td></tr><tr><td>60</td><td>475</td><td>15</td><td>158.1k</td><td>15.4M</td><td>+4875 / +973.5 / +487.5</td><td>–</td></tr></table>
+<p>Every tier also gives +5% HP, ATK and DEF when completed.</p>
+<h3>A level vs a talent rank at the same point</h3>
+<table border="1" cellpadding="4"><tr><th>Worm level</th><th>Next level costs</th><th>Its power</th><th>Open tier</th><th>A talent rank costs (avg)</th><th>Its power</th><th>Rank's power per Biomass vs the level's</th></tr><tr><td>10</td><td>2.8k</td><td>18.75</td><td>1</td><td>195</td><td>3.8</td><td>3×</td></tr><tr><td>25</td><td>12.8k</td><td>18.75</td><td>3</td><td>1.3k</td><td>6.4</td><td>3×</td></tr><tr><td>50</td><td>46.5k</td><td>18.75</td><td>6</td><td>4.3k</td><td>10.2</td><td>6×</td></tr><tr><td>75</td><td>109.6k</td><td>18.75</td><td>10</td><td>10.3k</td><td>15.6</td><td>9×</td></tr><tr><td>100</td><td>216.4k</td><td>18.75</td><td>13</td><td>17k</td><td>19.5</td><td>13×</td></tr><tr><td>150</td><td>653.8k</td><td>18.75</td><td>19</td><td>34.1k</td><td>27.4</td><td>28×</td></tr><tr><td>200</td><td>1.7M</td><td>18.75</td><td>25</td><td>57.1k</td><td>35.2</td><td>54×</td></tr><tr><td>300</td><td>8.2M</td><td>18.75</td><td>38</td><td>132.7k</td><td>52.2</td><td>173×</td></tr></table>
+<p>Power uses the game's weights (HP 0.2, ATK 2, DEF 1.5); the levels' and tiers' percentages are left out on both sides.</p>
+
+<h2>3. Where players are (simulator, median)</h2>
+<table border="1" cellpadding="4"><tr><th>Profile</th><th>Day 1</th><th>Day 7</th><th>Day 30</th><th>Day 90</th><th>Day 180</th><th>Day 365</th></tr>
+<tr><td>Casual F2P</td><td>1</td><td>11</td><td>19</td><td>29.5</td><td>40</td><td>53.5</td></tr>
+<tr><td>Active F2P</td><td>6.5</td><td>16.5</td><td>36</td><td>50.5</td><td>59</td><td>69.5</td></tr>
+<tr><td>Active Whale</td><td>7</td><td>16</td><td>35.5</td><td>51</td><td>60.5</td><td>73</td></tr>
+<tr><td>Hardcore Whale</td><td>11</td><td>25.5</td><td>39</td><td>53.5</td><td>69</td><td>87</td></tr></table>
+<ul>
+<li><b>Talent tier</b> follows the level gate: about tier 9–10 at day 365 (Active), tier 2 after a week.</li>
+<li><b>Cadence:</b> worm upgrades (levels and ranks) per 30 days: 13–26 in days 1–60, 4–6 in days 61–180, 2–3 in days 181–365.</li>
+<li><b>Longest stretch without a worm upgrade</b> in days 181–365: 91 (Casual F2P), 81 (Active F2P), 69 (Active Whale), 70 days (Hardcore Whale; its last worm upgrade on day 296).</li>
+<li><b>Runs per worm level:</b> 12–17 won frontier runs pay one level (worm level is the most expensive sink in runs; a building level costs 5–24, a part level 2–4 runs of Ore).</li>
+<li>The 27 November report had Active F2P at worm level 117 on day 365. The City redesign (digs and buildings share Biomass) is the difference.</li>
+</ul>
+
+<h2>4. Findings</h2>
+<ol>
+<li><b>Flat level stats, growing price.</b> At level 100 a level costs 216 k Biomass for about 19 power; a talent rank there gives ~13× more power per Biomass. The level is a key, not a reward. Players don't feel a level-up, only the tier it opens.</li>
+<li><b>The percentages carry the system and are understated.</b> +5% per tier and +3% per 25 levels multiply parts, hero and mount collection stats too, so the talent road is the strongest long-term power source in the game. The content comment ("of the worm's base stats") and the tier card text don't say that.</li>
+<li><b>Dead cap.</b> Levels 200–500 (9.4 B Biomass) and tiers 25–60 are out of reach for years. The level number (e.g. "70/500") reads as slow progress.</li>
+<li><b>Long walls after the first months.</b> 2–3 worm upgrades a month and gaps of 2–3 months make the Levels tab a dead screen for most of the year. Biomass goes to the City first in the bot's order; real players will also feel the competition.</li>
+<li><b>Perk gaps.</b> Half the tiers have no perk (3, 4, 8, 9, 10 …); the perk list is short (stamina, run coins, rerolls).</li>
+<li><b>Two currencies of pacing, one bar.</b> Worm levels and City buildings both spend Biomass; the player has no signal which is the better buy.</li>
+</ol>
+
+<h2>5. Options to decide</h2>
+<ol>
+<li><b>Make the level count:</b> grow the flat stats with the level (e.g. +2% of the level-1 values more per level), or replace them with a small % per level, so each level stays worth its price.</li>
+<li><b>Cut the cap to what players reach:</b> e.g. 150 levels and 20 tiers now, more added with content later; or keep 500 but steepen early and flatten late so the curve fits the simulator's 1–2-year range.</li>
+<li><b>Smooth the cadence:</b> lower the level cost exponent (1.5 → 1.3) or the 1.01<sup>l</sup> growth, so Active players keep 6–10 worm upgrades a month in the second half-year; or move the Biomass weight from levels to talent ranks (more, cheaper ranks).</li>
+<li><b>Say what tiers really do:</b> tier card text "+5% HP, ATK and DEF of your whole worm (parts and hero included)", and the running total on the Levels tab.</li>
+<li><b>Fill the perk cycle:</b> one perk per tier (e.g. +1% XP gain, +1 starting skill choice, +2% Biomass from runs), keeping them simple.</li>
+<li><b>Biomass split:</b> a separate worm currency, or a share of Biomass income earmarked for the worm, if the City should not slow the worm down.</li>
+</ol>
+<p><i>Sources: ContentDb.Worm.cs, WormSystem.WormBaseStats (the percentages go into the loadout's worm stat block that parts, hero and collections also add to), simulator run tools/RogueStars.Sim --days 365 --seeds 2 (4 Dec), docs/balance/progression-report.md (27 Nov).</i></p>
+</body></html>
