@@ -153,6 +153,61 @@ namespace RogueStars.Client.PlayTests
         }
 
         [UnityTest, Timeout(900000)]
+        public IEnumerator WormLevelsAndCityBuild()
+        {
+            SceneManager.LoadScene("Main");
+            yield return null;
+            yield return null;
+            _app = AppBootstrap.Current;
+            _dir = Path.Combine(Application.temporaryCachePath, "p308_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_dir);
+            _clock = new ManualClock(T0);
+            _svc = new LocalGameService(_dir, "local_p308", "Wiggles", _clock, 11);
+            _app.Start(_svc);
+            string env = Environment.GetEnvironmentVariable("ROGUESTARS_SHOTS_DIR");
+            _shots = !string.IsNullOrEmpty(env) ? env : Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Screenshots", "run"));
+            Directory.CreateDirectory(_shots);
+            SetupCapture();
+            yield return Wait(0.4f);
+
+            _svc.DevGrantStarterKit();
+            foreach (PartSlot slot in Enum.GetValues(typeof(PartSlot)))
+                foreach (var uid in PartsSystem.SortedPartUids(_svc.State))
+                {
+                    if (PartsSystem.IsEquipped(_svc.State, uid)) continue;
+                    if (_svc.ExecuteNow(new PartEquip { Uid = uid, Slot = slot }).Ok) break;
+                }
+            var c = _svc.Content;
+            _svc.State.Counters[Requirements.MainLevelCounter] = 12;
+            for (int i = 1; i <= 12; i++) _svc.State.Run.Levels[c.MainLevelId(i)] = new LevelProgress { Cleared = true, Clears = 1, Feats = new List<bool> { true, true, false } };
+            _svc.DevSetFlag(Features.DevUnlockAllFlag, true);
+            _svc.Refresh(_ => { });
+            foreach (var f in c.FeatureOrder) { _svc.State.Onboarding.Unlocked[f.Id] = T0; _svc.State.Onboarding.Celebrated.Add(f.Id); }
+            RunScreen.BoardSpeed = 1;
+
+            // owner 2026-12-04: the reworked worm Levels tab and the City's build mode on our own controls
+            _svc.State.Worm.Level = 14;
+            _svc.State.Wallet.Add(Currencies.Biomass, 50000);
+            _svc.Refresh(_ => { });
+            _app.Router.Reset(new HubScreen());
+            var worm = new WormScreen { StartTab = WormScreen.WormTab.Levels };
+            _app.Router.Push(worm);
+            yield return Wait(0.8f);
+            yield return Shot("worm_levels");
+            _app.Router.Reset(new HubScreen());
+            _app.Open("city");
+            yield return Wait(1.2f);
+            if (_app.Router.Current is CityScreen city)
+            {
+                city.EnterEdit();
+                yield return Wait(0.8f);
+                yield return Shot("city_build_mode");
+                var info = _app.Root.GetComponentsInChildren<Button>(false).FirstOrDefault(btn => btn.name.StartsWith("Info:"));
+                if (info != null) { info.onClick.Invoke(); yield return Wait(0.5f); yield return Shot("city_build_info"); }
+            }
+        }
+
+        [UnityTest, Timeout(900000)]
         public IEnumerator Showcase()
         {
             SceneManager.LoadScene("Main");

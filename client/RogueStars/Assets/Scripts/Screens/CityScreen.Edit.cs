@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using RogueStars.Client.App;
 using RogueStars.Client.UiKit;
 using RogueStars.Client.World;
+using RogueStars.UI;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
@@ -479,11 +480,11 @@ namespace RogueStars.Client.Screens
         private void BuildEdit()
         {
             // top bar: title, hint, Done (no Save: every edit is already applied)
-            var top = Ui.RoundPanel(_overlay, new Color(0.1f, 0.07f, 0.2f, 0.94f), 32, "EditBar");
+            var top = KitPanel(_overlay, "EditBar");
             var trt = top.rectTransform;
             trt.anchorMin = new Vector2(0, 1); trt.anchorMax = new Vector2(1, 1); trt.pivot = new Vector2(0.5f, 1);
             trt.sizeDelta = new Vector2(-28, 112); trt.anchoredPosition = new Vector2(0, -14);
-            var title = SliceKit.Chunky(top.transform, "Build mode", 44, Color.white, TextAnchor.MiddleLeft, "Title");
+            var title = KitLabel.Label(top.transform, "Build mode", 44, Color.white, TMPro.TextAlignmentOptions.MidlineLeft, true, KitLabelStyle.Outlined, "Title", false);
             SummonKit.Place(title, new Vector2(0, 0.5f), new Vector2(28, 14), new Vector2(420, 60));
             var hint = Ui.Label(top.transform, Hint(_tool), 22, Theme.Cream, TextAnchor.MiddleLeft, "Hint");
             HintBeforeDone(hint);
@@ -499,31 +500,42 @@ namespace RogueStars.Client.Screens
             Ui.Stretch(row, 16, 0, 16, 0);
             var hl = row.GetComponent<HorizontalLayoutGroup>();
             hl.childForceExpandWidth = true; hl.childAlignment = TextAnchor.MiddleCenter;
-            ToolButton(row, "↶", "Undo" + (Undo.Count > 0 ? " " + Undo.Count : ""), UndoLast, "EditUndo", false, Undo.Count > 0);
-            ToolButton(row, "⟳", "Rotate", RotateGhost, "EditRotate", false, _ghost != null && Content.Blueprint(_ghost.BlueprintId)?.Width != Content.Blueprint(_ghost.BlueprintId)?.Height);
-            ToolButton(row, "▦", "Street", () => SetTool(CityTool.Street), "Tool:" + CityTool.Street, _tool == CityTool.Street, true);
-            ToolButton(row, "⌫", "Erase", () => SetTool(CityTool.Erase), "Tool:" + CityTool.Erase, _tool == CityTool.Erase, true);
-            ToolButton(row, "✥", "Move", () => SetTool(CityTool.Move), "Tool:" + CityTool.Move, _tool == CityTool.Move, true);
-            ToolButton(row, "▣", "Store", () => SetTool(CityTool.Store), "Tool:" + CityTool.Store, _tool == CityTool.Store, true);
+            ToolButton(row, "back", "Undo" + (Undo.Count > 0 ? " " + Undo.Count : ""), UndoLast, "EditUndo", false, Undo.Count > 0);
+            ToolButton(row, "refresh", "Rotate", RotateGhost, "EditRotate", false, _ghost != null && Content.Blueprint(_ghost.BlueprintId)?.Width != Content.Blueprint(_ghost.BlueprintId)?.Height);
+            ToolButton(row, "map", "Street", () => SetTool(CityTool.Street), "Tool:" + CityTool.Street, _tool == CityTool.Street, true);
+            ToolButton(row, "recycle", "Erase", () => SetTool(CityTool.Erase), "Tool:" + CityTool.Erase, _tool == CityTool.Erase, true);
+            ToolButton(row, "forward", "Move", () => SetTool(CityTool.Move), "Tool:" + CityTool.Move, _tool == CityTool.Move, true);
+            ToolButton(row, "inventory", "Store", () => SetTool(CityTool.Store), "Tool:" + CityTool.Store, _tool == CityTool.Store, true);
 
             Rail(true);
             if (_ghost != null) GhostChipPin();
         }
 
-        private void ToolButton(Transform row, string glyph, string caption, Action onClick, string name, bool active, bool enabled)
+        /// <summary>A build tool: the modular button (owner 2026-12-04: our own controls) with its 03 kit icon over its caption; gold while active.</summary>
+        private void ToolButton(Transform row, string icon, string caption, Action onClick, string name, bool active, bool enabled)
         {
-            var b = Ui.Button(row, "", onClick, active ? Theme.Hex(0x7C5CE0) : new Color(0.16f, 0.12f, 0.3f, 0.95f), -1, 140, enabled, 20);
-            b.name = name;
-            var g = SliceKit.Chunky(b.transform, glyph, 54, Color.white, TextAnchor.MiddleCenter, "Glyph");
-            SummonKit.Place(g, new Vector2(0.5f, 1), new Vector2(0, -12), new Vector2(120, 70));
-            var t = SliceKit.Chunky(b.transform, caption, 26, Color.white, TextAnchor.MiddleCenter, "Caption");
-            SummonKit.Place(t, new Vector2(0.5f, 0), new Vector2(0, 14), new Vector2(150, 36));
+            var st = RSControls.Button(row, "", onClick, active ? RSColor.Gold : RSColor.Blue, -1, 140, enabled, null, 26, name);
+            var art = SummonKit.Img(st.transform, Kit3Art.Get(KitMeta.Icon(icon)), "Icon");
+            SummonKit.Place(art, new Vector2(0.5f, 1), new Vector2(0, -14), new Vector2(72, 72));
+            art.raycastTarget = false;
+            var t = KitLabel.Label(st.transform, caption, 26, Color.white, TMPro.TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Caption", false);
+            SummonKit.Place(t, new Vector2(0.5f, 0), new Vector2(0, 12), new Vector2(150, 36));
+        }
+
+        /// <summary>A kit panel (05 frame_plain) for the build mode's bars and chips; tinted by <paramref name="tint"/>.</summary>
+        private static Image KitPanel(Transform parent, string name, Color? tint = null)
+        {
+            var rt = Ui.Rect(parent, name);
+            var img = rt.gameObject.AddComponent<Image>();
+            if (!Kit3Art.Apply(img, Kit3Art.Get(Kit3Art.Panels + "frame_plain"))) KitV2.PanelSkin(img);
+            if (tint.HasValue) img.color = tint.Value;
+            return img;
         }
 
         /// <summary>The ghost's chip: the reason or the bonus; a waiting ghost adds ✓ (when valid), Store for a picked-up building and ✕.</summary>
         private void GhostChipPin()
         {
-            var bg = Ui.RoundPanel(_pinLayer, _ghost.Ok ? new Color(0.12f, 0.45f, 0.24f, 0.95f) : new Color(0.62f, 0.14f, 0.16f, 0.95f), 26, "GhostChip");
+            var bg = KitPanel(_pinLayer, "GhostChip", _ghost.Ok ? new Color(0.62f, 1f, 0.7f, 1f) : new Color(1f, 0.6f, 0.6f, 1f));
             _chipBg = bg;
             var rt = bg.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
@@ -531,7 +543,7 @@ namespace RogueStars.Client.Screens
             rt.sizeDelta = new Vector2(560, 66);
             _chipPin = _pins.Count;
             _pins.Add(new Pin { Rt = rt, World = GhostFoot(), Offset = new Vector2(0, -0.62f * _size.x / _width), Clamp = true });
-            var t = SliceKit.Chunky(bg.transform, _ghost.Chip ?? "", 28, Color.white, TextAnchor.MiddleCenter, "Text");
+            var t = KitLabel.Label(bg.transform, _ghost.Chip ?? "", 28, Color.white, TMPro.TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Text", false);
             Ui.Stretch(t.rectTransform, 12, 0, 12, 0);
             _chipText = t;
             if (_ghostDragging) return;
@@ -542,7 +554,7 @@ namespace RogueStars.Client.Screens
             buttons.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
             if (_ghost.Ok) Ui.Button(buttons, "✓ " + (_ghost.Move ? "Move here" : _ghost.Uid != null ? "Place" : "Build"), () => DropGhost(), Theme.Good, 230, 72, true, 28).name = "GhostOk";
             if (_ghost.Move) Ui.Button(buttons, "Store", () => StoreBuilding(_ghost.Uid), Theme.Bad, 150, 72, true, 28).name = "GhostStore";
-            Ui.Button(buttons, "✕", CancelGhost, new Color(0.25f, 0.2f, 0.4f, 1), 80, 72, true, 30).name = "GhostCancel";
+            RSControls.RoundButton(buttons, "close", null, null, CancelGhost, RSColor.Gray, 72, "GhostCancel");
         }
 
         /// <summary>
@@ -551,7 +563,7 @@ namespace RogueStars.Client.Screens
         /// </summary>
         private void Rail(bool edit)
         {
-            var rail = Ui.RoundPanel(_overlay, new Color(0.08f, 0.06f, 0.16f, 0.9f), 30, "Rail");
+            var rail = KitPanel(_overlay, "Rail");
             var rrt = rail.rectTransform;
             float top = edit ? 140 : 130, bottom = edit ? 186 : 204;
             rrt.anchorMin = new Vector2(1, 0); rrt.anchorMax = new Vector2(1, 1); rrt.pivot = new Vector2(1, 0.5f);
@@ -588,31 +600,49 @@ namespace RogueStars.Client.Screens
         /// <summary>Height of a build rail card: picture 104, name 48, the line under it.</summary>
         public const float RailCardHeight = 206;
 
+        /// <summary>
+        /// A build rail card (owner 2026-12-04: our own controls): the building on its rarity tile (the modular universal tile; Streets
+        /// on the Common one), the outlined name and the line under it, the copies as a kit pill, and an info button that opens the
+        /// building's tooltip without placing it. Active (its ghost is out) = a gold rim; disabled = dimmed, not draggable.
+        /// </summary>
         private void RailCard(Transform parent, ScrollRect scroll, string name, BlueprintDef def, string bp, string uid, string title, string sub, string count, bool enabled, bool active)
         {
-            var card = Ui.RoundPanel(parent, active ? Theme.Hex(0x5A44B0) : enabled ? new Color(0.98f, 0.94f, 0.84f, 1) : new Color(0.45f, 0.42f, 0.5f, 1), 22, name);
-            Ui.Size(card, -1, RailCardHeight); // compact: the name right under the picture (owner 2026-12-02: a big gap between them)
-            if (def != null) UiShapes.Outline(card.rectTransform, Theme.RarityColor(def.Rarity), 22, 5);
-            var art = SummonKit.Img(card.transform, def != null ? CityArt.Building(def) : CityArt.Tile(), "Art");
-            SummonKit.Place(art, new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(120, 104));
+            var card = Ui.Rect(parent, name);
+            Ui.Size(card, -1, RailCardHeight);
+            var hit = card.gameObject.AddComponent<Image>(); hit.color = new Color(1, 1, 1, 0); // the drag source's hit area
+            var tile = SummonKit.Img(card, null, "Tile");
+            SummonKit.Place(tile, new Vector2(0.5f, 1), new Vector2(0, -2), new Vector2(124, 124));
+            if (!RSControls.ApplyTile(tile, RSControls.TileOf(def != null ? (int)def.Rarity : 0))) tile.color = new Color(1, 1, 1, 0);
+            tile.raycastTarget = false;
+            if (active) UiShapes.Outline(tile.rectTransform, Theme.Gold, 24, 6);
+            var art = SummonKit.Img(tile.transform, def != null ? CityArt.Building(def) : CityArt.Tile(), "Art");
+            SummonKit.Place(art, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(100, 90));
+            art.raycastTarget = false;
             if (def == null) art.color = new Color32(0xE6, 0xCC, 0x94, 255);
-            var dark = active ? Color.white : new Color(0.16f, 0.1f, 0.2f);
-            var tt = Ui.Label(card.transform, title, 22, dark, TextAnchor.MiddleCenter, "Title");
-            tt.fontStyle = FontStyles.Bold;
-            tt.textWrappingMode = TextWrappingModes.Normal;
-            SummonKit.Place(tt, new Vector2(0.5f, 1), new Vector2(0, -116), new Vector2(190, 48));
+            var tt = KitLabel.Label(card, title, 22, Color.white, TMPro.TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Title", true);
+            SummonKit.Place(tt, new Vector2(0.5f, 1), new Vector2(0, -128), new Vector2(194, 44));
             string foot = def != null ? def.Width + "×" + def.Height + " · " : "";
-            var st = Ui.Label(card.transform, foot + sub, 17, active ? Color.white : new Color(0.35f, 0.28f, 0.36f), TextAnchor.MiddleCenter, "Sub");
-            st.textWrappingMode = TextWrappingModes.Normal;
-            SummonKit.Place(st, new Vector2(0.5f, 1), new Vector2(0, -162), new Vector2(194, 40));
+            var st = KitLabel.Label(card, foot + sub, 18, Theme.Cream, TMPro.TextAlignmentOptions.Center, false, KitLabelStyle.Outlined, "Sub", true);
+            SummonKit.Place(st, new Vector2(0.5f, 1), new Vector2(0, -170), new Vector2(198, 36));
             if (count != null)
             {
-                var chip = Ui.RoundPanel(card.transform, new Color(0.12f, 0.08f, 0.2f, 0.9f), 14, "Count");
-                SummonKit.Place(chip, new Vector2(1, 1), new Vector2(-6, -6), new Vector2(64, 34));
-                var ct = Ui.Label(chip.transform, count, 20, Color.white, TextAnchor.MiddleCenter, "Text");
-                Ui.Stretch(ct.rectTransform);
+                var chip = Kit.Pill(card, count, null, Color.white, "Count", 34);
+                chip.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                SummonKit.Place(chip, new Vector2(1, 1), new Vector2(-12, -6), new Vector2(66, 34));
             }
-            if (!enabled && def != null) return; // over the cap / can't afford: dimmed, not draggable
+            if (def != null)
+            {
+                // the building's tooltip right from the rail (owner 2026-12-04: "see building tooltips without placing them")
+                var info = RSControls.RoundButton(card, null, Kit3Art.Get(KitMeta.Icon("info")), null, null, RSColor.Blue, 52, "Info:" + def.Id);
+                var irt = (RectTransform)info.transform;
+                if (!info.TryGetComponent<LayoutElement>(out var ile)) ile = info.gameObject.AddComponent<LayoutElement>();
+                ile.ignoreLayout = true;
+                SummonKit.Place(irt, new Vector2(0, 1), new Vector2(2, -2), new Vector2(52, 52));
+                var d = def;
+                info.Button.onClick.AddListener(() => ItemTip.Show(App.ModalLayer, irt, RewardKinds.Blueprint, d.Id, d.Name, d.Rarity, Content, State));
+            }
+            if (!enabled) card.gameObject.AddComponent<CanvasGroup>().alpha = 0.55f;
+            if (!enabled && def != null) return; // over the cap / can't afford: dimmed, not draggable (its info still opens)
             var src = card.gameObject.AddComponent<CityDragSource>();
             src.Screen = this; src.BlueprintId = bp; src.Uid = uid; src.Scroll = scroll; src.Horizontal = false;
         }

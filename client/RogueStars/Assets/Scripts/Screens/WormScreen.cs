@@ -6,6 +6,7 @@ using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
+using RogueStars.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -338,69 +339,89 @@ namespace RogueStars.Client.Screens
 
         // ---- Levels: talent stat cards and the progression track --------------------------------------------------------
 
+        /// <summary>
+        /// The Levels tab (owner 2026-12-04 rework: "just the current level, the current tier and the total stat gains"): the level box
+        /// with the big Level up button on its right (the god worm from the Biomass story, the cost under it; no +10), the current
+        /// talent tier's cards, and the total stat gains of levels, talents and tiers with the ATK / HP / DEF icons.
+        /// </summary>
         private void LevelsView(RectTransform body, CombatLoadout loadout)
         {
             var cfg = Content.WormConfig;
             long cost = WormSystem.NextLevelCost(State, Content);
-            var head = Kit.Card(body, KitTone.Raised, 22, 12, "LevelCard");
-            var who = Ui.Row(head, 100, 18, null, 0, "Who");
+            var tier = WormSystem.CurrentTier(State, Content);
+            var top = Ui.Row(body, 230, 16, null, 0, "LevelRow");
+            top.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+            var head = Kit.Card(top, KitTone.Raised, 20, 6, "LevelCard");
+            Ui.Size(head, -1, 230, 1);
+            var who = Ui.Row(head, 190, 16, null, 0, "Who");
+            who.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
             var portrait = Ui.Rect(who, "WormPortrait");
-            Ui.Size(portrait, 120, 100, 0);
+            Ui.Size(portrait, 150, 150, 0);
             var img = portrait.gameObject.AddComponent<Image>();
             img.sprite = HeaderSprite(State); img.preserveAspect = true; img.raycastTarget = false;
             UiCreature.Attach(img);
-            var names = Ui.Column(who, 2, 0, null, "Names");
+            var names = Ui.Column(who, 4, 0, null, "Names");
             names.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
             Ui.Size(names, -1, -1, 1);
-            Ui.Display(names, "Worm level " + State.Worm.Level, Theme.FontTitle, Theme.Text);
-            Ui.Label(names, "Power " + Fmt.Num(loadout.Power) + "  ·  max level " + cfg.MaxLevel, Theme.FontSmall, Theme.TextDim);
-            if (State.Worm.Level >= cfg.MaxLevel || cost < 0) Note(head, "Max level");
-            else
+            KitLabel.Label(names, "Level " + State.Worm.Level, 52, Color.white, TMPro.TextAlignmentOptions.MidlineLeft, true, KitLabelStyle.Outlined, "WormLevel", false);
+            KitLabel.Label(names, tier != null ? "Talent tier " + (tier.Index + 1) : "All tiers done", 30, Theme.Gold, TMPro.TextAlignmentOptions.MidlineLeft, true, KitLabelStyle.Outlined, "CurrentTier", false);
+            KitLabel.Label(names, "Power " + Fmt.Num(loadout.Power), 24, Theme.Cream, TMPro.TextAlignmentOptions.MidlineLeft, false, KitLabelStyle.Outlined, "Power", false);
+
+            // the big Level up button right of the box, the god worm on it
+            bool max = State.Worm.Level >= cfg.MaxLevel || cost < 0;
+            var up = RSControls.Button(top, "", () => Run(new WormLevelUp { Levels = 1 }), max ? RSColor.Gray : RSColor.Green, 300, 230,
+                !max && State.Wallet.CanAfford(Currencies.Biomass, cost), null, 30, "LevelUp");
+            var god = SummonKit.Img(up.transform, Resources.Load<Sprite>("Art/Story/Biomass/worm_god"), "GodWorm");
+            SummonKit.Place(god, new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(170, 130));
+            god.raycastTarget = false;
+            var cap = KitLabel.Label(up.transform, max ? "Max level" : "Level up", 34, Color.white, TMPro.TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Caption", false);
+            SummonKit.Place(cap, new Vector2(0.5f, 0), new Vector2(0, 50), new Vector2(280, 44));
+            if (!max)
             {
-                var row = Ui.Row(head, 90, 10);
-                Kit.Button(row, "Level up\n<size=22>" + Fmt.Pay(cost, Currencies.Biomass) + "</size>", () => Run(new WormLevelUp { Levels = 1 }), KitButtonColor.Positive, -1, 90, State.Wallet.CanAfford(Currencies.Biomass, cost), 30);
-                Kit.Button(row, "+10", () => Run(new WormLevelUp { Levels = 10 }), KitButtonColor.Secondary, 160, 90);
-                // owner 2026-12-04: what a level gives is on show
-                var gain = WormSystem.LevelGain(Content, State.Worm.Level);
-                Ui.Label(head, "Next level: " + StatLine(gain), 24, Theme.Good, TextAnchor.MiddleLeft, "NextLevelGain");
+                var price = KitLabel.Label(up.transform, Fmt.Pay(cost, Currencies.Biomass), 26, Theme.Cream, TMPro.TextAlignmentOptions.Center, false, KitLabelStyle.Outlined, "Cost", false);
+                SummonKit.Place(price, new Vector2(0.5f, 0), new Vector2(0, 14), new Vector2(280, 34));
             }
 
-            var tier = WormSystem.CurrentTier(State, Content);
             if (tier != null) TalentCards(body, tier);
             else Note(body, "All talent tiers completed.");
-            Breakdown(body);
-            Track(body, tier);
+            TotalGains(body);
         }
 
-        /// <summary>"+30 HP · +5 ATK · +2.5 DEF" (one decimal where it has one).</summary>
-        private static string StatLine(StatBlock b)
-        {
-            var parts = new List<string>();
-            foreach (var st in new[] { StatId.Hp, StatId.Atk, StatId.Def })
-                if (b.Flat.TryGetValue(st, out var v) && v != 0) parts.Add("+" + Fmt.OneDecimal(v) + " " + (StatLook.TryGetValue(st, out var l) ? l.abbr : st.ToString()));
-            return parts.Count > 0 ? string.Join(" · ", parts) : "—";
-        }
+        /// <summary>The worm stat icons of the kit (ATK, HP, DEF; the battle HUD's), else the 03 icon.</summary>
+        private static Sprite StatSprite(StatId st) =>
+            (st == StatId.Atk ? KitArt.Get("icon_atk") : st == StatId.Def ? KitArt.Get("icon_def") : st == StatId.Hp ? KitArt.Get("icon_hp") : null)
+            ?? Kit3Art.Get(KitMeta.StatIcon(st));
 
         /// <summary>
-        /// What the worm level system gives in all (owner 2026-12-04, "make how much the level gives transparent"): the levels' and the
-        /// talents' flat stats, the tiers' percent (of the whole worm) and the tier bonuses earned.
+        /// The total stat gains of the worm level system (owner 2026-12-04): per stat (HP, ATK, DEF) the levels' and talents' flat
+        /// points and the tiers' percent of the whole worm, each on its stat icon; the tier bonuses earned under them.
         /// </summary>
-        private void Breakdown(RectTransform body)
+        private void TotalGains(RectTransform body)
         {
             var x = WormSystem.Explain(State, Content);
-            var card = Kit.Card(body, KitTone.Raised, 18, 6, "LevelBreakdown");
-            Kit.Title(card, "Your worm level gives", 30, Theme.Gold, TextAnchor.MiddleLeft, "BreakdownTitle");
-            void Line(string name, string what, string id)
+            Kit.Ribbon(body, "Total stat gains", new Color32(0x5A, 0x4A, 0x9C, 255), 76);
+            var row = Ui.Row(body, 150, 12, null, 0, "TotalGains");
+            foreach (var st in new[] { StatId.Hp, StatId.Atk, StatId.Def })
             {
-                var t = Ui.Label(card, "<b>" + name + "</b>  " + what, 24, Theme.Text, TextAnchor.MiddleLeft, id);
-                t.richText = true; t.textWrappingMode = TMPro.TextWrappingModes.Normal;
+                double flat = (x.Levels.Flat.TryGetValue(st, out var a) ? a : 0) + (x.Talents.Flat.TryGetValue(st, out var t) ? t : 0);
+                var card = Kit.Card(row, KitTone.Raised, 12, 2, "Gain:" + st);
+                Ui.Size(card, -1, 150, 1);
+                var line = Ui.Row(card, 120, 10, null, 0, "Line");
+                line.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+                var icon = SummonKit.Img(line, StatSprite(st), "Icon");
+                Ui.Size(icon.rectTransform, 84, 84, 0, 0);
+                var col = Ui.Column(line, 0, 0, null, "Values");
+                col.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+                Ui.Size(col, -1, -1, 1);
+                KitLabel.Label(col, "+" + Fmt.Num(Math.Round(flat)), 38, Color.white, TMPro.TextAlignmentOptions.MidlineLeft, true, KitLabelStyle.Outlined, "Flat", false);
+                if (x.TierPct > 0) KitLabel.Label(col, "+" + Fmt.Whole(x.TierPct) + "%", 26, Theme.Good, TMPro.TextAlignmentOptions.MidlineLeft, true, KitLabelStyle.Outlined, "Pct", false);
             }
-            Line("Levels", StatLine(x.Levels), "FromLevels");
-            Line("Talents", StatLine(x.Talents), "FromTalents");
-            Line("Tiers", x.TierPct > 0 ? "+" + Fmt.Whole(x.TierPct) + "% HP, ATK and DEF of your whole worm (parts and hero included)" : "complete a tier for +5% HP, ATK and DEF", "FromTiers");
-            var bonus = new List<string>();
-            foreach (var kv in x.Bonuses) bonus.Add("+" + Fmt.Whole(kv.Value) + "% " + kv.Key);
-            Line("Bonuses", bonus.Count > 0 ? string.Join(" · ", bonus) : "each completed tier adds one", "FromBonuses");
+            if (x.Bonuses.Count > 0)
+            {
+                var bonus = new List<string>();
+                foreach (var kv in x.Bonuses) bonus.Add("+" + Fmt.Whole(kv.Value) + "% " + kv.Key);
+                Ui.Label(body, "Tier bonuses: " + string.Join(" · ", bonus), 24, Theme.Gold, TextAnchor.MiddleCenter, "TierBonuses");
+            }
         }
 
         /// <summary>The current tier's three upgrade buttons as stat cards (HP, ATK, DEF) and the tier completion button.</summary>
@@ -429,10 +450,8 @@ namespace RogueStars.Client.Screens
                 var discRow = Ui.Row(card, 80, 0, null, 0, "IconRow");
                 discRow.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
                 discRow.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
-                var disc = Ui.Dot(discRow, look.Item2, 76, "Icon");
-                UiShapes.Outline(disc.rectTransform, Theme.Shade(look.Item2, 0.5f), 38, 4);
-                var dt = Kit.Title(disc.transform, look.Item1, 24, Color.white, TextAnchor.MiddleCenter, "Abbr");
-                Ui.Stretch(dt.rectTransform);
+                var disc = SummonKit.Img(discRow, StatSprite(st), "Icon"); // the stat's kit icon (owner 2026-12-04: existing assets)
+                Ui.Size(disc.rectTransform, 76, 76, 0, 0);
                 double total = btn.PerRank == null ? 0 : (btn.PerRank.Percent != 0 ? btn.PerRank.Percent : btn.PerRank.Flat) * rank;
                 var tt = Kit.Title(card, "+" + (btn.PerRank != null && btn.PerRank.Percent != 0 ? Fmt.Pct(total) : Fmt.Whole(total)), 34, Color.white, TextAnchor.MiddleCenter, "Total");
                 Ui.Size(tt, -1, 44, 1);
@@ -442,95 +461,6 @@ namespace RogueStars.Client.Screens
             }
             Kit.Button(body, "Complete tier (" + Fmt.Pay(tier.RankUpCost, Currencies.Biomass) + ")", () => Run(new WormTalentTierUp()), KitButtonColor.Primary, -1, 84,
                 allCapped && levelOk && State.Wallet.CanAfford(Currencies.Biomass, tier.RankUpCost));
-        }
-
-        /// <summary>The tier's glyph: its perk's, or "%" for a tier whose reward is the +5% ATK / DEF / HP alone.</summary>
-        private static string PerkGlyph(TalentPerk p) =>
-            p == null ? "%" : p.Kind == TalentPerkKinds.StaminaCap ? "ST" : p.Kind == TalentPerkKinds.RunCoinsPercent ? "$" : p.Kind == TalentPerkKinds.DraftRerolls ? "RR" :
-            p.Stat != null && StatLook.TryGetValue(p.Stat.Stat, out var l) ? l.abbr : "+";
-
-        private static Color PerkColor(TalentPerk p) =>
-            p == null ? Theme.Gold : p.Kind == TalentPerkKinds.StaminaCap ? Theme.Warn : p.Kind == TalentPerkKinds.RunCoinsPercent ? Theme.Hex(0xE3C567) :
-            p.Kind == TalentPerkKinds.DraftRerolls ? Theme.Purple : p.Stat != null && StatLook.TryGetValue(p.Stat.Stat, out var l) ? l.color : Theme.Blue;
-
-        private sealed class TrackItem { public int Level; public string Kind, Title, Text, Glyph; public Color Color; public bool Done; }
-
-        /// <summary>
-        /// The vertical progression track: worm levels climb the gold spine (highest at the top), talent tiers hang off it as
-        /// reward cards (their perk), every milestone level a banner (the milestone's % stats), a marker where the worm is now.
-        /// Completed items carry a check.
-        /// </summary>
-        private void Track(RectTransform body, TalentTier current)
-        {
-            var cfg = Content.WormConfig;
-            int cur = State.Worm.Level;
-            int ci = current != null ? current.Index : cfg.TalentTiers.Count;
-            int lo = ci > 0 ? cfg.TalentTiers[ci - 1].RequiredWormLevel : 0;
-            int hi = ci + 3 < cfg.TalentTiers.Count ? cfg.TalentTiers[ci + 3].RequiredWormLevel : cfg.MaxLevel;
-            var items = new List<TrackItem>();
-            foreach (var t in cfg.TalentTiers)
-                if (t.RequiredWormLevel >= lo && t.RequiredWormLevel <= hi)
-                    items.Add(new TrackItem { Level = t.RequiredWormLevel, Kind = "tier", Title = "Tier " + (t.Index + 1), Text = t.RewardText(), Done = t.Index < ci,
-                        Glyph = PerkGlyph(t.Perk), Color = PerkColor(t.Perk) });
-            if (cfg.MilestoneEvery > 0)
-                for (int l = cfg.MilestoneEvery; l <= hi; l += cfg.MilestoneEvery)
-                {
-                    if (l < lo) continue;
-                    var parts = new List<string>();
-                    foreach (var m in cfg.MilestoneStats) parts.Add("+" + Fmt.Pct(m.Percent) + " " + Fmt.StatName(m.Stat));
-                    items.Add(new TrackItem { Level = l, Kind = "milestone", Title = "Level " + l, Text = string.Join(", ", parts), Done = cur >= l });
-                }
-            items.Add(new TrackItem { Level = cur, Kind = "now", Title = "You are here" });
-            items.Sort((a, b) =>
-            {
-                int c = b.Level.CompareTo(a.Level);
-                return c != 0 ? c : string.CompareOrdinal(b.Kind, a.Kind); // same level: milestone above tier above the marker
-            });
-
-            Kit.Ribbon(body, "Worm levels", new Color32(0x5A, 0x4A, 0x9C, 255), 76);
-            var col = Ui.Column(body, 0, 0, null, "Track");
-            int side = 0;
-            foreach (var it in items)
-            {
-                var row = Ui.Row(col, 0, 0, null, 0, "TrackRow:" + it.Kind + ":" + it.Level);
-                Ui.Size(row, -1, it.Kind == "now" ? 90 : it.Kind == "milestone" ? 170 : 230, 1);
-                if (it.Kind == "milestone")
-                {
-                    row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
-                    var banner = Kit.Card(row, KitTone.Raised, 16, 4, "Milestone");
-                    banner.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
-                    Ui.Size(banner, 820, 150, 0);
-                    Kit.Title(banner, it.Title, 38, Theme.Gold, TextAnchor.MiddleCenter, "Title");
-                    Ui.Label(banner, it.Text, 24, Theme.Text, TextAnchor.MiddleCenter, "Text");
-                    if (it.Done) Kit.CornerBadge(banner, "OK", Theme.Good, "Done", 56);
-                    continue;
-                }
-                bool left = it.Kind == "tier" && side++ % 2 == 0;
-                var leftHalf = Ui.Rect(row, "Left"); Ui.Size(leftHalf, -1, -1, 1);
-                var spine = Ui.Rect(row, "Spine"); Ui.Size(spine, 90, -1, 0);
-                var rightHalf = Ui.Rect(row, "Right"); Ui.Size(rightHalf, -1, -1, 1);
-                var bar = Ui.Panel(spine, it.Level > cur ? Theme.Shade(Theme.Gold, 0.55f) : Theme.Gold, "SpineBar");
-                var brt = bar.rectTransform;
-                brt.anchorMin = new Vector2(0.5f, 0); brt.anchorMax = new Vector2(0.5f, 1); brt.sizeDelta = new Vector2(18, 0);
-                bool now = it.Kind == "now";
-                var chip = Kit.LevelBadge(spine, "Lv " + (now ? cur : it.Level), now ? Theme.Good : Color.white, 40, "LevelChip");
-                chip.anchorMin = chip.anchorMax = new Vector2(0.5f, 0.5f);
-                chip.pivot = new Vector2(0.5f, 0.5f);
-                chip.anchoredPosition = Vector2.zero;
-                chip.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-                var csf = chip.gameObject.AddComponent<ContentSizeFitter>();
-                csf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize; csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-                if (it.Kind != "tier") continue;
-                var half = left ? leftHalf : rightHalf;
-                var card = Kit.Card(half, it.Done ? KitTone.Well : KitTone.Raised, 14, 4, "Reward:" + it.Title);
-                Ui.Stretch(card, left ? 0 : 6, 10, left ? 6 : 0, 10);
-                card.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
-                var node = Kit.HexNode(card, it.Color, it.Glyph, null, 86, false, it.Done, "PerkNode");
-                Ui.Size(node, 86, 86, 0, 0);
-                Kit.Title(card, it.Title, 30, it.Done ? Theme.TextDim : Theme.Gold, TextAnchor.MiddleCenter, "Title");
-                Ui.Label(card, it.Text, 22, it.Done ? Theme.TextDim : Theme.Text, TextAnchor.MiddleCenter, "Perk");
-                if (it.Done) Kit.CornerBadge(card, "OK", Theme.Good, "Done", 48);
-            }
         }
     }
 }
