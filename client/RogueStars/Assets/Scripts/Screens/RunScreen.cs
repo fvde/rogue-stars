@@ -356,7 +356,7 @@ namespace RogueStars.Client.Screens
             // the planet's ground is made on a worker thread: a portal with the worm falling in covers the wait (owner 2026-12-04)
             if (_world != null && _world.GroundPending && Application.isPlaying) // tests without a frame loop never finish the ground
             {
-                if (_portalWait == null && Root != null) _portalWait = PortalLoading.Show(Root, ArtCatalog.Hero(State?.Run?.Active?.Loadout?.HeroId ?? State?.Heroes?.Equipped));
+                if (_portalWait == null && Root != null) _portalWait = PortalLoading.Show(Root, State?.Run?.Active?.Loadout?.HeroId ?? State?.Heroes?.Equipped);
             }
             else if (_portalWait != null) { _portalWait.Dismiss(); _portalWait = null; }
             var run = State?.Run.Active;

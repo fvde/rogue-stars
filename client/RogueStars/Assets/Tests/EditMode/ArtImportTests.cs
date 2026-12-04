@@ -71,7 +71,7 @@ namespace RogueStars.Client.Tests
             var plan = ArtImportRules.PlanSlice("/assets", ArtImportRules.ReadPicks(File.ReadAllText(PicksPath)));
             var dests = plan.Select(i => i.Dest).ToList();
             Assert.That(dests, Is.Unique, "two picks never write the same file");
-            var want = new List<string> { "Art/Hero/hero_worm.png", "Art/Slice/Markers/elite.png" };
+            var want = new List<string> { "Art/Slice/Markers/elite.png" };
             want.AddRange(new[] { "tab_worm", "patrol", "chapter_rewards", "profile_level", "play_button", "shop", "pass", "event" }.Select(i => "Art/Hub/Icons/" + i + ".png"));
             want.AddRange(ArtCatalog.SkyStates.Select(s => "Art/Hub/Scene/sky_" + s + ".png"));
             want.AddRange(new[] { "skull", "heart", "coin", "book", "exp", "dice", "pedestal", "boss_rail_top", "cog" }.Select(i => "Art/Slice/Hud/" + i + ".png"));
@@ -546,7 +546,7 @@ namespace RogueStars.Client.Tests
             Assert.That(body, Is.Not.Null);
             Assert.That(ArtCatalog.WormIcon(), Is.SameAs(ArtCatalog.HubIcon("tab_worm")).And.Not.SameAs(body));
             // the body stands on its footprint (ArtImportSettings: the hero is standing art)
-            Assert.That(ArtImportSettings.IsStanding("Assets/Art/Resources/Art/Hero/hero_worm.png"), Is.True);
+            Assert.That(ArtImportSettings.IsStanding("Assets/Art/Resources/Art/Hero/worm_still.png"), Is.True);
             var c = SpriteContact.Of(body);
             Assert.That(c.Y / body.rect.height, Is.InRange(0.05f, 0.3f), "the pivot is the ground contact, not the centre");
             Assert.That(c.X / body.rect.width, Is.InRange(0.35f, 0.65f));

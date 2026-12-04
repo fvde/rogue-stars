@@ -54,7 +54,7 @@ namespace RogueStars.Client.Tests
                 var skin = ArtCatalog.HeroSkin(h);
                 Assert.That(skin, Is.Not.Null, h + ": Art/Hero/Skins/" + h);
                 Assert.That(skin.rect.width, Is.EqualTo(512).And.EqualTo(skin.rect.height), h + ": the base worm's canvas (untrimmed)");
-                Assert.That(Vector2.Distance(skin.pivot, ArtCatalog.Hero().pivot), Is.LessThan(1f), h + ": stands where the base worm stands");
+                Assert.That(skin.pivot.y / skin.rect.height, Is.LessThan(0.34f), h + ": stands on its feet (its own ground contact; the old base worm it was painted on is gone)");
                 var root = SummonKit.FeaturedArt(new GameObject("t", typeof(RectTransform)).transform, SummonEventType.Hero, h);
                 Assert.That(root.GetComponentInChildren<UnityEngine.UI.Image>().sprite, Is.SameAs(skin), h);
                 Assert.That(Names(root), Does.Not.Contain("HeroHat").And.Not.Contain("HeroCape"), h + ": no code-drawn outfit over the skin");

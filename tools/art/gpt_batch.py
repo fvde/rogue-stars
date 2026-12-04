@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.abspath(os.pat
 STATE = os.path.expanduser("~/AI/out/art-state.json")
 SKILLS_CS = os.path.join(REPO, "shared/RogueStars.Rules/Content/ContentDb.Skills.cs")
 KIT_DOC = os.path.join(REPO, "docs/design/ui-kit-v2.md")
-STYLE_REFS = {"base_worm.png": "~/AI/assets/hero/hero_worm/O_s1.png",
+STYLE_REFS = {"base_worm.png": "~/Projects/rogue-stars/client/RogueStars/Assets/Art/Resources/Art/Hero/worm_still.png",
               "hero_star_knight.png": "~/AI/assets/hero-skins/hero_star_knight/O_s1.png",
               "hero_void_pirate.png": "~/AI/assets/hero-skins/hero_void_pirate/O_s1.png",
               "hero_sparkplug.png": "~/AI/assets/hero-skins/hero_sparkplug/O_s1.png",

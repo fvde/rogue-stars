@@ -51,7 +51,7 @@ namespace RogueStars.Client.UiKit
         /// The hero worm's body (transparent, square, legless, walking left): board token, battle, home planet, rest scene.
         /// Imported as standing art (ArtImportSettings: its pivot is the ground contact). Icons use <see cref="WormIcon"/>.
         /// </summary>
-        public const string HeroWorm = "Art/Hero/hero_worm";
+        public const string HeroWorm = "Art/Hero/worm_still"; // the rigged worm's rest pose (owner 2026-12-04: the old un-animated worm is gone)
         /// <summary>
         /// The hero skins (owner-made, 2026-11-28): <c>Art/Hero/Skins/&lt;hero id&gt;</c>, the worm in that hero's outfit on the
         /// base worm's 512 canvas (same frame, same ground contact), standing art like it. <see cref="Hero(string)"/> picks them.

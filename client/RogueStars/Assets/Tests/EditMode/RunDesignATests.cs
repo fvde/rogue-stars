@@ -416,7 +416,7 @@ namespace RogueStars.Client.Tests
         public void Art_IsImported_HeroIsTheToken()
         {
             ArtCatalog.Loader = null;
-            Assert.That(ArtCatalog.Hero(), Is.Not.Null, "Assets/Art/Resources/Art/Hero/hero_worm.png is a sprite");
+            Assert.That(ArtCatalog.Hero(), Is.Not.Null, "Assets/Art/Resources/Art/Hero/worm_still.png is a sprite");
             Assert.That(ArtCatalog.Background(ArtCatalog.BiomeById("lava")), Is.Not.Null, "lava ground imported");
             Assert.That(ArtCatalog.Background(ArtCatalog.BiomeById("seabed")), Is.Not.Null, "seabed ground imported");
 

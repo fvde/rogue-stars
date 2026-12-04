@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """App icon and loading screen with the REAL worm (owner request 2026-11-28 via gameplay): only the backgrounds are generated
-(packages brand-icon-bg, brand-loading); the existing hero_worm sprite is placed on top, so the worm is exactly the game's worm.
+(packages brand-icon-bg, brand-loading); the base worm (worm_still, the rig's rest pose) is placed on top, so the worm is exactly the game's worm.
 
 Runs in the ComfyUI venv:
     brand_compose.py icon <icon_bg.png> <out_dir>      -> app_icon_full.png (1024), app_icon_fg.png (432, worm in the central
@@ -12,7 +12,7 @@ import os, sys
 import numpy as np
 from PIL import Image
 
-WORM = os.path.expanduser("~/Projects/rogue-stars/client/RogueStars/Assets/Art/Resources/Art/Hero/hero_worm.png")
+WORM = os.path.expanduser("~/Projects/rogue-stars/client/RogueStars/Assets/Art/Resources/Art/Hero/worm_still.png")
 
 
 def worm(height):

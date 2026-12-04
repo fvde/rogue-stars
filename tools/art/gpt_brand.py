@@ -20,7 +20,7 @@ ASSETS = H("~/AI/assets"); PROC = H("~/AI/out/processed")
 ART = os.path.join(REPO, "client/RogueStars/Assets/Art")
 STATE = json.load(open(H("~/AI/out/art-state.json")))
 
-STYLE = {"base_worm.png": f"{ASSETS}/hero/hero_worm/O_s1.png", "hero_star_knight.png": f"{ASSETS}/hero-skins/hero_star_knight/O_s1.png",
+STYLE = {"base_worm.png": os.path.expanduser("~/Projects/rogue-stars/client/RogueStars/Assets/Art/Resources/Art/Hero/worm_still.png"), "hero_star_knight.png": f"{ASSETS}/hero-skins/hero_star_knight/O_s1.png",
          "hero_void_pirate.png": f"{ASSETS}/hero-skins/hero_void_pirate/O_s1.png", "hero_sparkplug.png": f"{ASSETS}/hero-skins/hero_sparkplug/O_s1.png",
          "loading_screen.png": f"{ASSETS}/loading/loading_bg/O_s1.png", "keyart_battle_portrait.png": f"{ASSETS}/loading/keyart_battle_portrait/O_s1.png",
          "keyart_battle_landscape.png": f"{ASSETS}/loading/keyart_battle_landscape/O_s1.png"}

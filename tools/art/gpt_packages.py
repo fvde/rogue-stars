@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.abspath(os.pat
 CONTENT = os.path.join(REPO, "shared/RogueStars.Rules/Content")
 PKG = os.path.join(ROOT, "packages")
 STATE = json.load(open(os.path.expanduser("~/AI/out/art-state.json")))
-STYLE = {"base_worm.png": "~/AI/assets/hero/hero_worm/O_s1.png", "hero_star_knight.png": "~/AI/assets/hero-skins/hero_star_knight/O_s1.png",
+STYLE = {"base_worm.png": "~/Projects/rogue-stars/client/RogueStars/Assets/Art/Resources/Art/Hero/worm_still.png", "hero_star_knight.png": "~/AI/assets/hero-skins/hero_star_knight/O_s1.png",
          "hero_beast_tamer.png": "~/AI/assets/hero-skins/hero_beast_tamer/O_s1.png", "loading_screen.png": "~/AI/assets/loading/loading_bg/O_s1.png",
          "keyart_battle.png": "~/AI/assets/loading/keyart_battle_portrait/O_s1.png"}
 

@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-BASE = os.path.expanduser("~/Projects/rogue-stars/client/RogueStars/Assets/Art/Resources/Art/Hero/hero_worm.png")
+BASE = os.path.expanduser("~/Projects/rogue-stars/client/RogueStars/Assets/Art/Resources/Art/Hero/worm_still.png")
 SKINS = os.path.expanduser("~/AI/out/processed/hero-skins-v2")
 PIECES = os.path.expanduser("~/AI/out/processed/hero-skin-accessories")
 OUT = os.path.expanduser("~/AI/out/processed/hero-skins-dressed")

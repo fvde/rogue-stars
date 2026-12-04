@@ -241,7 +241,7 @@ namespace RogueStars.Client.Editor
             { "ui-kit-v2-bits", ("Art/Ui/Kit", true) },
             { "mounts-redo", ("Art/Slice/Mounts", true) },
             // hero art import (2026-11-28): the owner-made hero skins, one per hero id on the base worm's 512 canvas (NOT trimmed:
-            // the same frame as Art/Hero/hero_worm, so pivots and animation bounds line up; ArtCatalog.Hero(heroId)), the loading
+            // the same frame as Art/Hero/worm_still, so pivots and animation bounds line up; ArtCatalog.Hero(heroId)), the loading
             // screen art (LoadingArt: loading_bg and the battle key art, full frame), the power fist (KitV2.PowerIcon, renamed to
             // power_icon) and the kit v2 icons (the Growth Fund rail icon, the portal map's NEXT node ring), trimmed like kit icons
             { "hero-skins", ("Art/Hero/Skins", false) },

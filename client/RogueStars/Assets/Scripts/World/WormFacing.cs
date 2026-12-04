@@ -1,7 +1,7 @@
 namespace RogueStars.Client.World
 {
     /// <summary>
-    /// Which way the worm faces. The hero worm art (<c>Art/Hero/hero_worm</c>) faces LEFT, but battles put the enemies on the
+    /// Which way the worm faces. The hero worm art (<c>Art/Hero/worm_still</c>, the rig's rest pose) faces LEFT, but battles put the enemies on the
     /// right and the board path climbs to the right: the art is mirrored (<c>flip</c> = true) while the worm looks right.
     /// </summary>
     public static class WormFacing

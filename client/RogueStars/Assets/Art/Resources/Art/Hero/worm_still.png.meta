@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 1fe3cdc962d884d3a8e11d898d55e69b
+guid: 3f67c743d46864d3fabc63fb0b5b2ebe
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 5061618436612167434
-    second: hero_worm_0
+      213: 3959152419525117893
+    second: worm_still_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -50,7 +50,7 @@ TextureImporter:
   spriteExtrude: 1
   spriteMeshType: 0
   alignment: 9
-  spritePivot: {x: 0.53125, y: 0.15929595}
+  spritePivot: {x: 0.44140625, y: 0.16543433}
   spritePixelsToUnits: 100
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
@@ -128,7 +128,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: hero_worm_0
+      name: worm_still_0
       rect:
         serializedVersion: 2
         x: 0
@@ -143,8 +143,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: a0716d6862b7e3640800000000000000
-      internalID: 5061618436612167434
+      spriteID: 5c74c69262cb1f630800000000000000
+      internalID: 3959152419525117893
       vertices: []
       indices: 
       edges: []

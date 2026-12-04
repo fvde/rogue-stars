@@ -154,7 +154,7 @@ namespace RogueStars.Client.PlayTests
             Directory.CreateDirectory(_shots);
             SetupCapture();
             yield return Wait(0.5f);
-            var wait = RogueStars.Client.Screens.PortalLoading.Show(_app.Router.Current.Root, RogueStars.Client.UiKit.ArtCatalog.Hero());
+            var wait = RogueStars.Client.Screens.PortalLoading.Show(_app.Router.Current.Root, null);
             foreach (var t in new[] { 0.15f, 0.45f, 0.9f }) { yield return Wait(t); yield return Shot("portal_wait_" + t.ToString("0.00")); }
             wait.Dismiss();
             yield return Wait(0.6f);

@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 from scipy import ndimage as ndi
 
-BASE = os.path.expanduser("~/Projects/rogue-stars/client/RogueStars/Assets/Art/Resources/Art/Hero/hero_worm.png")
+BASE = os.path.expanduser("~/Projects/rogue-stars/client/RogueStars/Assets/Art/Resources/Art/Hero/worm_still.png")
 OUT = os.path.expanduser("~/AI/out/processed/hero-skins-v2")
 COMFY = os.path.expanduser("~/AI/ComfyUI"); API = "http://127.0.0.1:8188"
 FACE = (105, 195, 280, 315)          # eyes + mouth + cheeks on the 512 px base sprite: kept as is

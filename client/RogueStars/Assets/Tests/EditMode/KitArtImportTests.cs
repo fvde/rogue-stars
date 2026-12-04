@@ -54,7 +54,7 @@ namespace RogueStars.Client.Tests
                 Assert.That(skin, Is.Not.Null, h);
                 Assert.That(skin.Trim, Is.False, h + ": the base worm's 512 canvas (pivot and bounds line up)");
             }
-            Assert.That(At("Art/Hero/hero_worm.png").Source, Does.EndWith("hero/hero_worm/O_s1.png"));
+            Assert.That(At("Art/Hero/hero_worm.png"), Is.Null, "the old un-animated worm is gone (owner 2026-12-04): the base worm is the rig's still, worm_still.png");
             foreach (var id in new[] { "loading_bg", "keyart_battle_landscape", "keyart_battle_portrait" })
                 Assert.That(At("Art/Ui/Loading/" + id + ".png").Trim, Is.False, id + ": full frame");
             Assert.That(At("Art/Ui/Kit/power_icon.png"), Is.Null, "THE power icon comes from the owner's four icons (IconsImportRules), not a pick");

@@ -82,7 +82,7 @@
       "canvas": 512,
       "long_side": 462,
       "align": "bottom",
-      "note": "hero skins painted onto the base worm (tools/art/hero_skin_paint.py): canvas, size and position are the base worm's own (hero_worm.png), so the size spec is the base worm's; costumes may be white (chef, knight highlights)",
+      "note": "hero skins painted onto the base worm (tools/art/hero_skin_paint.py): canvas, size and position are the base worm's own (worm_still.png, the rig's rest pose), so the size spec is the base worm's; costumes may be white (chef, knight highlights)",
       "audit_skip": [
         "white"
       ]

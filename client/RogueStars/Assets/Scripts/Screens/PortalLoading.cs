@@ -1,4 +1,5 @@
 using RogueStars.Client.UiKit;
+using RogueStars.Client.World.Anim;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -18,7 +19,7 @@ namespace RogueStars.Client.Screens
 
         public bool Done => _fadeAt >= 0;
 
-        public static PortalLoading Show(RectTransform parent, Sprite worm)
+        public static PortalLoading Show(RectTransform parent, string heroId)
         {
             var rt = Ui.Rect(parent, "PortalLoading");
             rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
@@ -37,8 +38,9 @@ namespace RogueStars.Client.Screens
             var w = Ui.Rect(rt, "Worm");
             w.anchorMin = w.anchorMax = new Vector2(0.5f, 0.45f); w.sizeDelta = new Vector2(260, 260);
             var wimg = w.gameObject.AddComponent<Image>();
-            wimg.sprite = worm; wimg.preserveAspect = true; wimg.raycastTarget = false;
-            wimg.enabled = worm != null;
+            // the rigged worm in the hero's costume (as in battle and on the board); a skin without a rig costume keeps its sprite
+            wimg.sprite = ArtCatalog.Hero(heroId); wimg.preserveAspect = true; wimg.raycastTarget = false;
+            if (UiWormRig.ShowsRig(heroId)) UiWormRig.Attach(wimg, heroId);
             pl._worm = w;
             return pl;
         }

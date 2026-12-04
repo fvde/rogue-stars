@@ -33,7 +33,7 @@ namespace RogueStars.Client.World.Anim
 
         public static readonly Dictionary<string, CreatureSpec> Overrides = new Dictionary<string, CreatureSpec>
         {
-            { "hero_worm", new CreatureSpec { Bend = 1.25f, Squash = 1.1f } },
+            { "worm_still", new CreatureSpec { Bend = 1.25f, Squash = 1.1f } },
             { "alien_glimmerfly", new CreatureSpec { Hover = true, Attack = CreatureAttack.Swoop, Speed = 1.2f, Bend = 0.6f, Squash = 0.5f } },
             { "spark_drone", new CreatureSpec { Hover = true, Attack = CreatureAttack.Swoop, Speed = 1.3f, Bend = 0.5f, Squash = 0.4f } },
             { "elite_rift_echo", new CreatureSpec { Hover = true, Attack = CreatureAttack.Swoop, Bend = 0.8f, Squash = 0.5f } },
@@ -53,7 +53,7 @@ namespace RogueStars.Client.World.Anim
         {
             if (key != null && Overrides.TryGetValue(key, out var o)) return o;
             // a hero skin (Art/Hero/Skins/<hero id>) is the hero worm in an outfit: it moves like the worm
-            if (key != null && key.StartsWith("hero_", System.StringComparison.Ordinal)) return Overrides["hero_worm"];
+            if (key != null && (key.StartsWith("hero_", System.StringComparison.Ordinal) || key == "worm_still")) return Overrides["worm_still"];
             if (aspect > TallAspect) return new CreatureSpec { Bend = 1.2f, Squash = 0.85f };
             if (aspect < WideAspect) return new CreatureSpec { Bend = 0.55f, Squash = 1.35f, Attack = CreatureAttack.Slam, Amp = 0.9f };
             return new CreatureSpec();

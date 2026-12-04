@@ -241,12 +241,10 @@ namespace RogueStars.Client.Editor
             catch (System.IO.IOException) { return default; }
         }
 
-        /// <summary>The file whose ground contact <paramref name="path"/> uses: a hero skin → the base worm (<c>Art/Hero/hero_worm.png</c>), else itself.</summary>
-        public static string ContactSource(string path)
-        {
-            const string skins = "/Art/Hero/Skins/";
-            int i = path == null ? -1 : path.IndexOf(skins, System.StringComparison.Ordinal);
-            return i < 0 ? path : path.Substring(0, i) + "/Art/Hero/hero_worm.png";
-        }
+        /// <summary>
+        /// The file whose ground contact <paramref name="path"/> uses: itself. (Hero skins used the old base worm's, painted on its
+        /// body; that worm is gone since 2026-12-04 — the base worm is the rig's still now — so each skin stands on its own feet.)
+        /// </summary>
+        public static string ContactSource(string path) => path;
     }
 }

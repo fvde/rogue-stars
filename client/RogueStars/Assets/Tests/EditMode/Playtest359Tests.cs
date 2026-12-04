@@ -50,7 +50,7 @@ namespace RogueStars.Client.Tests
         [Test]
         public void Battle_EveryFightersBars_AreCentredUnderItsArt()
         {
-            ArtCatalog.Loader = p => p == "Art/Hero/hero_worm" || p.StartsWith("Art/Enemies/") ? Fake : null;
+            ArtCatalog.Loader = p => p == ArtCatalog.HeroWorm || p.StartsWith("Art/Enemies/") ? Fake : null;
             var b = new BattleResult { Winner = BattleSide.Player, Rounds = 1 };
             b.Fighters.Add(new BattleFighterInfo { Index = 0, Name = "Worm", Role = CombatRole.Worm, Side = BattleSide.Player, Targetable = true, MaxHp = 1000, StartHp = 1000, EndHp = 1000, Alive = true });
             b.Fighters.Add(new BattleFighterInfo { Index = 1, Id = "cinder_hound", Name = "Hound", Role = CombatRole.Enemy, Side = BattleSide.Enemy, Targetable = true, MaxHp = 300, StartHp = 300, EndHp = 0 });
