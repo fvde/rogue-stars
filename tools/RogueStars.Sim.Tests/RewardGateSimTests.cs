@@ -1,3 +1,7 @@
+// BALANCE TESTS — REPORT, NEVER ADJUST (owner 2026-12-04). A failure here is a finding for the owner. Never change content
+// (targets, days, amounts, prices, curves, weights, unlock levels), this test's bands / thresholds / expectations, or the sim
+// player's behaviour to make it pass. Report the test, actual vs expected and the cause, then wait for the owner's explicit
+// decision. See docs/agent-workflow.md "Balance tests".
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
 using RogueStars.Sim;

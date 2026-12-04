@@ -1,3 +1,6 @@
+// BALANCE TESTS — REPORT, NEVER ADJUST (owner 2026-12-04). The economy numbers pinned here (reward amounts, prices, curves,
+// quest targets / days, stamina costs, odds) change only on the owner's explicit decision. A failure is a finding to report
+// (actual vs expected, cause, options), never a reason to edit content or the expectation. See docs/agent-workflow.md "Balance tests".
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;

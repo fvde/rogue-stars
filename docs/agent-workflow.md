@@ -34,7 +34,22 @@ Working without agents:
 6. **Batched art imports.** Approved picks from the art session are collected and imported in one importer run, not one run
    per message.
 
+## Balance tests: report, never adjust (owner 2026-12-04)
+
+A failing balance test (the sim suite `tools/RogueStars.Sim.Tests`, and any rules test that pins an economy number: prices,
+reward amounts, curves, quest targets, quest days, stamina costs, odds, bands) is a **finding for the owner**, not a task.
+
+- **Never** change content (targets, days, amounts, prices, curves, weights, unlock levels) to make a balance test pass.
+- **Never** widen, loosen or move a test's band, threshold or expectation to make it pass.
+- **Never** change the sim player's behaviour just to make a target reachable.
+- Stop, and report: which test, the actual vs expected numbers, what caused it, and the options. Wait for the owner's explicit
+  decision. If the owner names no option, nothing changes.
+- A failing balance test blocks the push and the release until the owner has decided.
+- Only a change the owner explicitly asked for (with its numbers) may move a balance number or a band; name the owner's
+  decision and its date in the comment next to it.
+
 ## Still required
 
 - Unity only with `-batchmode`, one instance machine-wide (wait while `pgrep -x Unity` finds one).
-- All tests green before anything is pushed; releases only with the owner's explicit OK.
+- All tests green before anything is pushed; releases only with the owner's explicit OK. A red balance test is never made
+  green by adjusting numbers (see "Balance tests" above): report it and wait.
