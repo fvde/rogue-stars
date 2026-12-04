@@ -648,6 +648,65 @@ def city_3d_refs():
 
 
 # ---------------------------------------------------------------- categories
+
+# ---- legacy art refresh (owner 2026-12-04, review of the legacy art page: "queue for a chatgpt refresh") ----------------------------
+# Every asset still in its pre-ChatGPT version that the game uses, except what already has a high-quality replacement (kit v3 / the
+# modular tiles and bars / the v2 kit pieces mapped to v3) and the loading background. Each item's own sprite is its sample: redraw it.
+LEGACY_REFRESH = {
+    "legacy_creatures": [("Enemies", "elite_burrow_horror", "elite: Burrow Horror"), ("Enemies", "elite_grub_mother", "elite: Grub Mother"),
+        ("Enemies", "elite_null_wraith", "elite: Null Wraith"), ("Enemies", "elite_rift_echo", "elite: Rift Echo"),
+        ("Enemies", "elite_stalker_prime", "elite: Stalker Prime"), ("Sidekicks", "sk_drone", "sidekick drone (flies beside the worm in battle)"),
+        ("Run/Characters", "black_marketeer", "run event character: the black-market trader"), ("Run/Characters", "camp_cook", "run event character: the campfire cook"),
+        ("Run/Characters", "cursed_vendor", "run event character: the cursed vendor"), ("Run/Characters", "shopkeeper", "run shop: the shopkeeper behind the counter")],
+    "legacy_props": [("Run/Props", "abandoned_cart", "run board event prop"), ("Run/Props", "campfire_big", "run board campfire"),
+        ("Run/Props", "event_shrine", "run board event marker: a shrine"), ("Run/Props", "event_wreck", "run board event marker: a wreck")] +
+        [("Slice/SetPieces", n, "large set piece standing inside a loop of the run path") for n in
+         ("alien_tree", "burrow_mound", "burrow_mound_2", "burrow_mound_3", "crashed_saucer", "crashed_saucer_2", "crystal_spire", "crystal_spire_2",
+          "giant_mushroom", "giant_mushroom_2", "giant_mushroom_3", "portal_well", "ruined_arch", "ruined_arch_2", "time_clock", "time_clock_2")],
+    "legacy_icons": [("Hub/Icons", n, "hub button icon") for n in ("challenges", "invasion", "observatory")] +
+        [("Run/Icons", n, "run reward / option icon") for n in ("blessing", "coins_big", "coins_small", "curse", "heal", "max_hp", "reroll", "sale_tag", "skill_book", "tombstone")] +
+        [("Summon/Icons", n, "summon event tab / reward icon") for n in ("exchange", "packs", "pass", "reactor", "shards", "star", "tasks")] +
+        [("Skills", n, "run skill icon") for n in ("crit_keen", "gen_power", "gen_vitality", "sig_alien", "sig_bleed", "sig_combo", "sig_counter", "sig_fire", "sig_lightning", "sig_radiation", "sig_time")] +
+        [("Status", n, "battle status effect icon") for n in ("bleed", "charm", "chill", "delay", "exposed", "freeze", "guard", "heat", "radiation", "shock", "stun")] +
+        [("Slice/Hud", n, "run HUD icon") for n in ("book", "boss_rail_top", "coin", "dice", "exp", "heart", "pedestal", "skull")],
+    "legacy_ui": [("Result", n, "run result screen") for n in ("banner", "crest_broken", "crown")] +
+        [("Hub/Scene", n, "home screen sky behind the planet") for n in ("sky_day", "sky_night")] +
+        [("Ui/Kit", n, "UI kit piece") for n in ("backdrop_aliens", "backdrop_lab", "backdrop_menu", "backdrop_worm", "icon_exp", "icon_growth_fund", "icon_hp",
+            "list_button", "map_node_next", "pip_gem_blue", "pip_gem_gold", "pip_gem_purple", "pip_strip", "power_plate", "slot_badge", "slot_glyph_body",
+            "slot_glyph_head", "slot_glyph_legs", "slot_glyph_tail", "speed_button")],
+}
+
+ART = os.path.join(REPO, "client/RogueStars/Assets/Art/Resources/Art")
+
+
+def legacy_files(cat):
+    """Each item's own sprite as its sample, under its full id (variants like crashed_saucer_2 are separate samples: copied to
+    <tmp>/<id>/<id>.png, where sid_of keeps the whole id)."""
+    tmp = tempfile.mkdtemp(prefix="legacy_")
+    out = []
+    for f, n, _ in LEGACY_REFRESH[cat]:
+        src = os.path.join(ART, f, n + ".png")
+        if not os.path.exists(src): continue
+        os.makedirs(os.path.join(tmp, n), exist_ok=True)
+        dst = os.path.join(tmp, n, n + ".png"); shutil.copy(src, dst); out.append(dst)
+    return out
+
+
+def legacy_req(cat):
+    out = []
+    for f, n, used in LEGACY_REFRESH[cat]:
+        p = os.path.join(ART, f, n + ".png")
+        if not os.path.exists(p): continue
+        out.append({"id": n, "name": n.replace("_", " "), "used_for": used, "game_path": f + "/" + n, "size": list(Image.open(p).size),
+                    "task": "redraw this legacy (pre-ChatGPT) art in the current quality: same subject, silhouette, framing and canvas size"})
+    return out
+
+
+def legacy_cat(cat, title, notes, refs):
+    # rework mode: the samples ARE the legacy art to redraw (each requested item points at its own sample)
+    return dict(title=title, samples=lambda: legacy_files(cat), max_samples=200, req=lambda: legacy_req(cat), size=None, anchor="as its sample",
+                refs=refs, notes=notes)
+
 CATS = {
     "city_3d_planet": dict(title="The City as a 3D planet (ground and a few props)", samples=city_3d_samples, max_samples=12, req=req_city_3d,
         size=[1024, 1024], anchor="per asset (see kind)", refs=city_3d_refs, rework=False,
@@ -685,6 +744,28 @@ CATS = {
         req=req_all_creatures, size=[512, 512], anchor="bottom-center",
         refs=lambda: in_game_sprites("Aliens", ["alien_nebulisk", "alien_solarch", "alien_voxorr"]),
         notes="Every creature the worm fights, per biome (biome_* fields: its fantasy and palette; one biome's creatures belong together). samples/ holds every enemy, elite and boss as the game shows it now: refine each to the current style (the newest bosses and references/style/), do not redesign it; the requested ones without a sample are new designs. Regular enemies are small and readable, elites bigger and armoured, bosses imposing and filling the frame. Face LEFT (enemies stand on the right of the battle screen)."),
+    "legacy_creatures": legacy_cat("legacy_creatures", "Legacy refresh: creatures (5 elites, the drone, 4 run characters)",
+        "Owner review 2026-12-04: these creatures are still in their first, pre-ChatGPT version. Each one's sample in samples/ is the sprite the game "
+        "shows now: redraw it in the current quality (references/style/ shows approved creatures), same character, pose and role. Elites face LEFT "
+        "(they stand on the right of the battle screen); the drone faces RIGHT; the run characters face the camera. Full body, transparent "
+        "background, no ground or shadow. Keep each sample's canvas size (manifest.json).",
+        lambda: in_game_sprites("Enemies", ["boss_gloop_matriarch", "elite_frost_knight", "elite_reef_guardian"])),
+    "legacy_props": legacy_cat("legacy_props", "Legacy refresh: run props and set pieces",
+        "Owner review 2026-12-04: the props and set pieces the run board still draws in their first, pre-ChatGPT version. Redraw each sample in "
+        "the current quality: same object, same three-quarter view from about 30° above, base at the bottom centre, transparent background, no "
+        "cast shadow (the game adds its own). Variants (_2, _3) stay recognisably the same object with a different shape. Keep each sample's "
+        "canvas size (manifest.json).", lambda: in_game_sprites("Enemies", ["elite_frost_knight"])),
+    "legacy_icons": legacy_cat("legacy_icons", "Legacy refresh: icons (hub, run, summon, skills, status, HUD)",
+        "Owner review 2026-12-04: icons still in their first, pre-ChatGPT version (the ones with a newer kit v3 icon are left out). Redraw each "
+        "sample in the current icon quality: same meaning and main shape, chunky cartoon, navy outline, transparent background, centred, "
+        "readable at 48 px. Status icons must stay distinct from each other at a glance. Keep each sample's canvas size (manifest.json).",
+        lambda: in_game_kit_icons(["icon_diamond", "icon_run_coin", "icon_atk", "icon_def"])),
+    "legacy_ui": legacy_cat("legacy_ui", "Legacy refresh: UI kit pieces and screen art (dedicated package)",
+        "Owner review 2026-12-04: UI pieces and screen art still in their first, pre-ChatGPT version (everything with a kit v3 or modular "
+        "replacement is left out, and the loading background). Redraw each sample in the current UI kit quality: same purpose, same shape and "
+        "9-slice-friendly borders where the sample has them (plain edges, details in the corners), transparent background unless the sample "
+        "is a full backdrop or sky. Keep each sample's canvas size exactly (manifest.json): the game slices and places them by size.",
+        lambda: in_game_kit_icons(["icon_diamond", "icon_atk"])),
     "missing_creatures": dict(title="The remaining enemies: elites and bosses without art", samples=missing_creature_samples, max_samples=40,
         req=req_missing_creatures, size=[1024, 1024], anchor="bottom-center", rework=False,
         refs=lambda: [os.path.join(REPO, "client/RogueStars/Assets/Art/Resources/Art/Enemies", f) for f in ("boss_gloop_matriarch.png", "boss_magma_tyrant.png", "elite_frost_knight.png", "elite_reef_guardian.png") if os.path.exists(os.path.join(REPO, "client/RogueStars/Assets/Art/Resources/Art/Enemies", f))],
