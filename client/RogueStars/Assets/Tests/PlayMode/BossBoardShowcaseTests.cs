@@ -79,11 +79,19 @@ namespace RogueStars.Client.PlayTests
             _svc.Refresh(_ => { });
             foreach (var f in c.FeatureOrder) { _svc.State.Onboarding.Unlocked[f.Id] = T0; _svc.State.Onboarding.Celebrated.Add(f.Id); }
 
-            var level = c.MainLevel(5);
-            var start = _svc.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Normal, SignatureId = null });
-            Assert.That(start.Ok, Is.True, start.Error);
-            var run = _svc.State.Run.Active;
-            if (run.Phase == RunPhase.Signature) { _svc.ExecuteNow(new RunPickSignature { SignatureId = run.StartSignatures[0] }); run = _svc.State.Run.Active; }
+            // the first main level whose path has a lair a few tiles in (the campaign's boards change)
+            ActiveRun run = null;
+            for (int n = 2; n <= 12 && run == null; n++)
+            {
+                var level = c.MainLevel(n);
+                var start = _svc.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Normal, SignatureId = null });
+                Assert.That(start.Ok, Is.True, start.Error);
+                run = _svc.State.Run.Active;
+                if (run.Phase == RunPhase.Signature) { _svc.ExecuteNow(new RunPickSignature { SignatureId = run.StartSignatures[0] }); run = _svc.State.Run.Active; }
+                var p = MainPath(run);
+                if (p.FindIndex(id => run.Tiles[id].TileId == "miniboss") <= 4) { _svc.ExecuteNow(new RunAbandon()); run = null; }
+            }
+            Assert.That(run, Is.Not.Null, "a level with a lair on its path");
             run.RunStats.Add(new StatMod(StatId.Hp, 0, 400));
             run.RunStats.Add(new StatMod(StatId.Atk, 0, 300));
 

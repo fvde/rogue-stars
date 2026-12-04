@@ -497,7 +497,7 @@ namespace RogueStars.Client.Tests
                 Assert.That(def.ArtId, Is.Null, id + ": no stand-in any more");
                 var own = ArtCatalog.Enemy(id);
                 Assert.That(own, Is.Not.Null, id);
-                Assert.That(own.rect.width, Is.EqualTo(512).And.EqualTo(own.rect.height), id + ": square like the other elites");
+                Assert.That(own.rect.width, Is.EqualTo(own.rect.height), id + ": square like the other elites (1024 since they are drawn bigger, owner 2026-12-04)");
                 Assert.That(own.pivot / own.rect.size, Is.EqualTo(ArtCatalog.Enemy("elite_frost_knight").pivot / ArtCatalog.Enemy("elite_frost_knight").rect.size), id + ": the elites' pivot");
                 Assert.That(ArtCatalog.EnemyOrFamily(id, content, out bool family), Is.SameAs(own), id);
                 Assert.That(family, Is.False, id + ": drawn as itself, not at the stand-in scale");

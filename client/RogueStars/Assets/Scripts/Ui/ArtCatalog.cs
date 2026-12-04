@@ -64,7 +64,7 @@ namespace RogueStars.Client.UiKit
         /// <summary>Battle-scoped sidekicks (drones) by sidekick id (sk_drone…); without art HudArt.Drone is drawn.</summary>
         public const string SidekickFolder = "Art/Sidekicks";
         /// <summary>A boss / elite drawn with a regular enemy's sprite of its family is drawn this much bigger.</summary>
-        public const float BossFamilyScale = 1.3f, EliteFamilyScale = 1.15f;
+        public const float BossFamilyScale = 2.1f, EliteFamilyScale = 1.5f; // owner 2026-12-04: bosses +60%, elites +30% (were 1.3 / 1.15)
 
         /// <summary>The look of boards without a mapped biome: the old dark cards as chunky slabs, no ground image.</summary>
         public static readonly BiomeArt Default = new BiomeArt

@@ -2389,7 +2389,7 @@ namespace RogueStars.Client.World
         }
 
         /// <summary>Height of the hovering boss / minibosses (world units; the worm is <see cref="WormHeight"/>).</summary>
-        public const float BossHeight = 2.5f, MinibossHeight = 2.0f;
+        public const float BossHeight = 4.0f, MinibossHeight = 2.6f; // owner 2026-12-04: bosses +60%, elites +30% (were 2.5 / 2.0)
         /// <summary>Board-local middle of the boss's body (the camera's point when it pans over to the boss).</summary>
         public Vector2 BossFocus { get; private set; }
 
