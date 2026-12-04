@@ -297,8 +297,22 @@ namespace RogueStars.Client.World
             mr.shadowCastingMode = ShadowCastingMode.Off;
             mr.receiveShadows = true;
 
-            // the city's land map (land, streets, plaza, rubble) and the build grid: curved meshes on the planet
-            _landMat = new Material(shader) { name = "city_land" };
+            // the city's land map (land, streets, plaza, rubble) and the build grid: curved meshes on the planet. With the home city
+            // art pack (owner 2026-12-04) the land is the pack's seamless textures, chosen per spot by the painted kind maps
+            var landShader = Resources.Load<Shader>("Planet/CityLand");
+            var landTex = City3D("tex_land");
+            TexturedLand = landShader != null && landTex != null;
+            if (TexturedLand)
+            {
+                _landMat = new Material(landShader) { name = "city_land_textured" };
+                _landMat.SetTexture("_LandTex", landTex);
+                _landMat.SetTexture("_StreetTex", City3D("tex_street") ?? landTex);
+                _landMat.SetTexture("_PlazaTex", City3D("tex_plaza") ?? landTex);
+                _landMat.SetTexture("_WildTex", City3D("tex_wild") ?? _rawGround);
+                _landMat.SetTexture("_GardenTex", City3D("tex_garden") ?? landTex);
+                _landMat.SetFloat("_Tile", LandTile);
+            }
+            else _landMat = new Material(shader) { name = "city_land" };
             _landMat.SetFloat("_Cutoff", 0.5f);
             _land = MeshChild("Land", _landMat);
             _gridMat = new Material(shader) { name = "city_grid", color = Color.white };
@@ -328,6 +342,133 @@ namespace RogueStars.Client.World
             WorldBoard.RealLightQuality(true);
             PlaceCamera();
         }
+
+        // ---- the home city art pack's scenery and sky (owner 2026-12-04) ------------------------------------------------------
+
+        private readonly List<GameObject> _scenery = new List<GameObject>();
+        private string _sceneryFor;
+        private SpriteRenderer _sky;
+
+        /// <summary>Scenery pieces around the city at most (rocks, spires, crystals, decals), within the City's sprite budget.</summary>
+        public const int SceneryMax = 16;
+        /// <summary>How far past the city map's edge the scenery reaches (flat units).</summary>
+        public const float SceneryFar = 6f;
+
+        /// <summary>The scenery's pieces now (tests).</summary>
+        public int SceneryCount => _scenery.Count;
+
+        /// <summary>
+        /// The raw planet around the city: the pack's rocks, spires and glow crystals standing (lit, with shadows; the crystals glow
+        /// at night) and moss / pebble decals lying flat, on a fixed scatter over the map and around it, never on the land that is
+        /// yours (<paramref name="onLand"/>: dug land, streets, the plaza and a margin). Rebuilt when the land changes (<paramref name="key"/>).
+        /// </summary>
+        private void SyncScenery(Rect map, System.Func<Vector2, bool> onLand, string key)
+        {
+            if (_planetRoot == null || key == _sceneryFor) return;
+            _sceneryFor = key;
+            foreach (var go in _scenery) if (go != null) Gone(go);
+            _scenery.Clear();
+            var rocks = Sprites("prop_rock_1", "prop_rock_2", "prop_rock_3", "prop_rock_4");
+            var spires = Sprites("prop_spire_1", "prop_spire_2");
+            var crystals = Sprites("prop_crystal_1", "prop_crystal_2");
+            var decals = Sprites("decal_moss", "decal_pebbles");
+            if (rocks.Count + spires.Count + crystals.Count + decals.Count == 0) return;
+            var outer = new Rect(map.xMin - SceneryFar, map.yMin - SceneryFar / 2, map.width + 2 * SceneryFar, map.height + SceneryFar);
+            const float step = 2.6f;
+            // every candidate spot, then the nearest to the plaza first (the budget goes where the player looks)
+            var spots = new List<(Vector2 at, int ix, int iy)>();
+            for (float y = outer.yMin; y < outer.yMax; y += step / 2)
+                for (float x = outer.xMin; x < outer.xMax; x += step)
+                {
+                    int ix = Mathf.RoundToInt(x * 10), iy = Mathf.RoundToInt(y * 10);
+                    if (WorldBoard.Hash(31, ix, iy, 0) > 0.3f) continue; // sparse
+                    var at = new Vector2(x + (WorldBoard.Hash(31, ix, iy, 1) - 0.5f) * step, y + (WorldBoard.Hash(31, ix, iy, 2) - 0.5f) * step / 2);
+                    if (onLand(at)) continue; // never on your land
+                    spots.Add((at, ix, iy));
+                }
+            spots.Sort((a, b) => (a.at - _planeOrigin).sqrMagnitude.CompareTo((b.at - _planeOrigin).sqrMagnitude));
+            int n = 0;
+            foreach (var (at, ix, iy) in spots)
+            {
+                if (n >= SceneryMax) break;
+                float pick = WorldBoard.Hash(31, ix, iy, 3), size = WorldBoard.Hash(31, ix, iy, 4);
+                bool flip = WorldBoard.Hash(31, ix, iy, 5) > 0.5f;
+                if (pick < 0.3f && decals.Count > 0) Decal(decals[(ix + iy & 0x7fffffff) % decals.Count], at, Mathf.Lerp(1.6f, 2.6f, size));
+                else if (pick < 0.68f && rocks.Count > 0) Prop(rocks[(ix * 3 + iy & 0x7fffffff) % rocks.Count], at, Mathf.Lerp(0.9f, 1.7f, size), flip, false);
+                else if (pick < 0.86f && crystals.Count > 0) Prop(crystals[(ix + iy * 5 & 0x7fffffff) % crystals.Count], at, Mathf.Lerp(0.8f, 1.3f, size), flip, true);
+                else if (spires.Count > 0) Prop(spires[(ix + iy & 0x7fffffff) % spires.Count], at, Mathf.Lerp(2.2f, 3.2f, size), flip, false);
+                else continue;
+                n++;
+            }
+        }
+
+        private static List<Sprite> Sprites(params string[] ids)
+        {
+            var list = new List<Sprite>();
+            foreach (var id in ids) { var s = Resources.Load<Sprite>("Art/City3D/" + id); if (s != null) list.Add(s); }
+            return list;
+        }
+
+        /// <summary>A standing piece, <paramref name="height"/> ground units tall, its ground contact on <paramref name="flat"/>.</summary>
+        private void Prop(Sprite sprite, Vector2 flat, float height, bool flip, bool glow)
+        {
+            var holder = new GameObject("Scenery:" + sprite.name) { layer = Layer };
+            holder.transform.SetParent(_planetRoot.transform, false);
+            var sr = new GameObject("Sprite") { layer = Layer }.AddComponent<SpriteRenderer>();
+            sr.transform.SetParent(holder.transform, false);
+            sr.sprite = sprite; sr.flipX = flip; sr.sortingOrder = 29000;
+            float k = height / Mathf.Max(0.01f, sprite.bounds.size.y);
+            sr.transform.localScale = new Vector3(k, k, 1);
+            Lit(sr);
+            if (glow) SelfLight(sr); // the glow crystals light themselves at night
+            Place(holder.transform, flat, sr);
+            Caster(sr, holder.transform);
+            _scenery.Add(holder);
+        }
+
+        /// <summary>A decal lying flat on the raw ground, <paramref name="width"/> ground units wide.</summary>
+        private void Decal(Sprite sprite, Vector2 flat, float width)
+        {
+            var sr = new GameObject("Scenery:" + sprite.name) { layer = Layer }.AddComponent<SpriteRenderer>();
+            sr.transform.SetParent(_planetRoot.transform, false);
+            sr.sprite = sprite; sr.sortingOrder = -29995;
+            float k = width / Mathf.Max(0.01f, sprite.bounds.size.x);
+            sr.transform.localScale = new Vector3(k, k, 1);
+            Lit(sr);
+            PlaceFlat(sr.transform, flat, 0.03f);
+            _scenery.Add(sr.gameObject);
+        }
+
+        /// <summary>The pack's sky behind the planet (a sprite on the camera's far plane, filling the view), else the plain space colour.</summary>
+        private void SyncSky()
+        {
+            if (Cam == null) return;
+            if (_sky == null)
+            {
+                var sprite = Resources.Load<Sprite>("Art/City3D/sky_city");
+                if (sprite == null) return;
+                var go = new GameObject("CitySky") { layer = Layer };
+                go.transform.SetParent(Cam.transform, false);
+                _sky = go.AddComponent<SpriteRenderer>();
+                _sky.sprite = sprite;
+                _sky.sortingOrder = -32000;
+            }
+            float far = Cam.farClipPlane * 0.9f;
+            float h = 2 * far * Mathf.Tan(Cam.fieldOfView * Mathf.Deg2Rad / 2), w = h * Mathf.Max(0.1f, Cam.aspect);
+            var b = _sky.sprite.bounds.size;
+            float k = Mathf.Max(w / b.x, h / b.y);
+            _sky.transform.localPosition = new Vector3(0, 0, far);
+            _sky.transform.localRotation = Quaternion.identity;
+            _sky.transform.localScale = new Vector3(k, k, 1);
+        }
+
+        /// <summary>Whether the land is drawn with the home city art pack's textures (CityLand shader), else the painted colours.</summary>
+        public bool TexturedLand { get; private set; }
+        /// <summary>Ground units per tile of the land textures (a cell is ~1.2).</summary>
+        public const float LandTile = 3f;
+
+        /// <summary>A texture of the home city art pack (Art/City3D), or null while it is missing.</summary>
+        public static Texture2D City3D(string id) => Resources.Load<Texture2D>("Art/City3D/" + id);
 
         private MeshRenderer MeshChild(string name, Material mat)
         {
@@ -364,9 +505,10 @@ namespace RogueStars.Client.World
         }
 
         /// <summary>The land map and the build grid laid on the planet: curved patches over their textures' map rects.</summary>
-        private void LayPlanetMaps(Rect land, Rect grid)
+        private void LayPlanetMaps(Rect land, Rect grid, Texture2D kinds2 = null)
         {
             _landMat.mainTexture = _terrainTex;
+            if (TexturedLand && kinds2 != null) _landMat.SetTexture("_Kinds2", kinds2);
             _gridMat.mainTexture = _gridTex;
             Patch(_land.GetComponent<MeshFilter>().sharedMesh, land, 0.02f);
             Patch(_gridMesh.GetComponent<MeshFilter>().sharedMesh, grid, 0.05f);
@@ -378,6 +520,7 @@ namespace RogueStars.Client.World
             var verts = new Vector3[(N + 1) * (N + 1)];
             var norms = new Vector3[verts.Length];
             var uvs = new Vector2[verts.Length];
+            var ground = new Vector2[verts.Length]; // the ground plane point (the land textures tile in ground units)
             for (int j = 0; j <= N; j++)
                 for (int i = 0; i <= N; i++)
                 {
@@ -385,7 +528,7 @@ namespace RogueStars.Client.World
                     var p = new Vector2(flat.xMin + fx * flat.width, flat.yMin + fy * flat.height);
                     Ground(PlaneOf(p), lift, out var pos, out var n, out _, out _);
                     int k = j * (N + 1) + i;
-                    verts[k] = pos; norms[k] = n; uvs[k] = new Vector2(fx, fy);
+                    verts[k] = pos; norms[k] = n; uvs[k] = new Vector2(fx, fy); ground[k] = PlaneOf(p);
                 }
             var tris = new int[N * N * 6];
             int t = 0;
@@ -397,7 +540,7 @@ namespace RogueStars.Client.World
                     tris[t++] = b; tris[t++] = c; tris[t++] = d;
                 }
             mesh.Clear();
-            mesh.vertices = verts; mesh.normals = norms; mesh.uv = uvs; mesh.triangles = tris;
+            mesh.vertices = verts; mesh.normals = norms; mesh.uv = uvs; mesh.uv2 = ground; mesh.triangles = tris;
             mesh.RecalculateBounds();
         }
 
@@ -417,6 +560,7 @@ namespace RogueStars.Client.World
             Cam.fieldOfView = PlanetFov;
             Cam.transform.localPosition = focus - dir * dist;
             Cam.transform.localRotation = Quaternion.LookRotation(dir, Vector3.ProjectOnPlane(n, dir).normalized);
+            SyncSky();
         }
 
         private Vector2 PlanetToOverlay(Vector2 local, Vector2 size)

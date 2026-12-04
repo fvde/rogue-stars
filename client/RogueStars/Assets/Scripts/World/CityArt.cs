@@ -425,10 +425,10 @@ namespace RogueStars.Client.World
                 }
         }
 
-        public Texture2D ToTexture(string name, Texture2D reuse = null)
+        public Texture2D ToTexture(string name, Texture2D reuse = null, bool linear = false)
         {
             var tex = reuse != null && reuse.width == W && reuse.height == H ? reuse
-                : new Texture2D(W, H, TextureFormat.RGBA32, false) { name = name, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                : new Texture2D(W, H, TextureFormat.RGBA32, false, linear) { name = name, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             tex.SetPixels32(Px);
             tex.Apply(false, false);
             return tex;
@@ -546,6 +546,55 @@ namespace RogueStars.Client.World
                     cv.Soft(centre + new Vector2(0, -0.05f), span * 0.95f, span * 0.95f * CityIso.StepY / CityIso.StepX, Shadow, 0.42f);
                 }
             return cv;
+        }
+
+        /// <summary>
+        /// The kind maps of the City's land for the CityLand shader (owner 2026-12-04, the home city art pack), same shapes as
+        /// <see cref="Paint"/>: <paramref name="a"/> R street, G plaza, B unopened land, A coverage (the rest is settled land);
+        /// <paramref name="b"/> R diggable, G garden (a spring cell).
+        /// </summary>
+        public static void PaintKinds(CellKind[] kinds, int w, int h, Func<float, float, Vector2> pos, Rect bounds, out CityCanvas a, out CityCanvas b)
+        {
+            a = new CityCanvas(bounds, Ppu);
+            b = new CityCanvas(bounds, Ppu);
+            var land = new Color32(0, 0, 0, 255);
+            var street = new Color32(255, 0, 0, 255);
+            var plaza = new Color32(0, 255, 0, 255);
+            var wild = new Color32(0, 0, 255, 255);
+            var none = new Color32(0, 0, 0, 255);
+            var dig = new Color32(255, 0, 0, 255);
+            var garden = new Color32(0, 255, 0, 255);
+            bool StreetLike(int x, int y) => x >= 0 && y >= 0 && x < w && y < h && (kinds[y * w + x] == CellKind.Street || kinds[y * w + x] == CellKind.Plaza);
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    var k = kinds[y * w + x];
+                    if (k == CellKind.Void) continue;
+                    var c = Corners(pos, x, y);
+                    switch (k)
+                    {
+                        case CellKind.Rubble: a.Fill(c, wild); b.Fill(c, none); break;
+                        case CellKind.RubbleOpen: a.Fill(c, wild); b.Fill(c, dig); break;
+                        case CellKind.Plaza: a.Fill(c, plaza); b.Fill(c, none); break;
+                        case CellKind.Spring: a.Fill(c, land); b.Fill(c, garden); break;
+                        default: a.Fill(c, land); b.Fill(c, none); break;
+                    }
+                }
+            // the streets over the land: a centre square and an arm toward every connected neighbour
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    if (kinds[y * w + x] != CellKind.Street) continue;
+                    int mask = RogueStars.Client.App.StreetTiles.Mask(StreetLike, x, y);
+                    const float hw = 0.36f;
+                    var cv = a;
+                    void Q(float x0, float y0, float x1, float y1) => Quad(cv, pos, x0, y0, x1, y1, street);
+                    Q(x - hw, y - hw, x + hw, y + hw);
+                    if ((mask & 1) != 0) Q(x, y - hw, x + 0.5f, y + hw);
+                    if ((mask & 4) != 0) Q(x - 0.5f, y - hw, x, y + hw);
+                    if ((mask & 2) != 0) Q(x - hw, y, x + hw, y + 0.5f);
+                    if ((mask & 8) != 0) Q(x - hw, y - 0.5f, x + hw, y);
+                }
         }
 
         private static Vector2[] Inset(Vector2[] c, float k)

@@ -95,7 +95,7 @@ namespace RogueStars.Client.World
         public const int PlazaOrder = -29985;
         /// <summary>The plaza art (null: the code-drawn stand-ins, the campfire and the saucer).</summary>
         public SpriteRenderer PlazaArt => _plaza;
-        private Texture2D _terrainTex, _gridTex;
+        private Texture2D _terrainTex, _gridTex, _kinds2Tex;
         private string _terrainKey;
         private readonly Dictionary<string, BuildingView> _buildings = new Dictionary<string, BuildingView>();
         private readonly List<SpriteRenderer> _features = new List<SpriteRenderer>();
@@ -287,16 +287,41 @@ namespace RogueStars.Client.World
             var shadows = new List<RectInt>(); // none painted: the buildings throw real shadows on the planet
             var bounds = CityTerrain.Bounds(kinds, g.W, g.H, Pos);
             LandBounds = Rect.MinMaxRect(bounds.xMin + 1.5f, bounds.yMin + 1f, bounds.xMax - 1.5f, bounds.yMax - 1f);
-            CityTerrain.Walls = false; // the map lies flat on the planet: no iso walls
-            var cv = CityTerrain.Paint(kinds, g.W, g.H, Pos, shadows, bounds);
-            CityTerrain.Walls = true;
-            _terrainTex = cv.ToTexture("CityTerrain", _terrainTex);
+            // the raw planet's rocks and crystals around your land (the home city art pack), never on it (a cell's margin)
+            SyncScenery(bounds, p =>
+            {
+                var gp = ToGrid(p);
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        var cell = CityWorld.CellOf(gp + new Vector2(dx * 0.6f, dy * 0.6f));
+                        if (cell.x < 0 || cell.y < 0 || cell.x >= g.W || cell.y >= g.H) continue;
+                        var k = kinds[cell.y * g.W + cell.x];
+                        if (k == CityTerrain.CellKind.Land || k == CityTerrain.CellKind.Street || k == CityTerrain.CellKind.Plaza || k == CityTerrain.CellKind.Spring) return true;
+                    }
+                return false;
+            }, key);
+            CityCanvas cv;
+            if (TexturedLand)
+            {
+                // the home city art pack: kind maps the CityLand shader turns into the pack's textures
+                CityTerrain.PaintKinds(kinds, g.W, g.H, Pos, bounds, out cv, out var kinds2);
+                _terrainTex = cv.ToTexture("CityKinds", _terrainTex, true);
+                _kinds2Tex = kinds2.ToTexture("CityKinds2", _kinds2Tex, true);
+            }
+            else
+            {
+                CityTerrain.Walls = false; // the map lies flat on the planet: no iso walls
+                cv = CityTerrain.Paint(kinds, g.W, g.H, Pos, shadows, bounds);
+                CityTerrain.Walls = true;
+                _terrainTex = cv.ToTexture("CityTerrain", _terrainTex);
+            }
 
             var gv = CityTerrain.Grid(kinds, g.W, g.H, Pos, bounds);
             _gridTex = gv.ToTexture("CityGrid", _gridTex);
             // the land map and the build grid lie on the planet (curved meshes over the baked textures' map rect)
             LayPlanetMaps(new Rect(bounds.min, new Vector2(cv.W / CityTerrain.Ppu, cv.H / CityTerrain.Ppu)),
-                new Rect(bounds.min, new Vector2(gv.W / CityTerrain.GridPpu, gv.H / CityTerrain.GridPpu)));
+                new Rect(bounds.min, new Vector2(gv.W / CityTerrain.GridPpu, gv.H / CityTerrain.GridPpu)), _kinds2Tex);
         }
 
         private void SyncPlaza(ContentDb c)
@@ -1365,6 +1390,7 @@ namespace RogueStars.Client.World
             if (Target != null) { Target.Release(); UnityEngine.Object.DestroyImmediate(Target); Target = null; }
             if (_terrainTex != null) UnityEngine.Object.DestroyImmediate(_terrainTex);
             if (_gridTex != null) UnityEngine.Object.DestroyImmediate(_gridTex);
+            if (_kinds2Tex != null) UnityEngine.Object.DestroyImmediate(_kinds2Tex);
             if (_outlineMat != null) UnityEngine.Object.DestroyImmediate(_outlineMat);
             DisposePlanet();
             if (Root != null) Destroy(Root);
