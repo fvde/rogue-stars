@@ -87,7 +87,9 @@ public class QuestAvailabilityTests
         var (e, s) = At(1);
         Assert.Equal(new[] { "d_ad", "d_battles", "d_login", "d_runs", "d_shop", "d_skills", "d_stamina" },Visible(e, s, QuestKind.Daily).Select(q => q.Id).ToArray());
         Assert.Equal(new[] { "w_bosses", "w_daily", "w_runs" }, Visible(e, s, QuestKind.Weekly).Select(q => q.Id).ToArray());
-        Assert.Equal(new[] { "np_runs_3" }, Visible(e, s, QuestKind.NewPlayer).Select(q => q.Id).ToArray()); // day 1 of the event, no worm level yet
+        // day 1 of Week 1 at level 1: the quests that need no later feature (Parts is level 1's own unlock)
+        Assert.Equal(new[] { "np_battles_50", "np_clear_3", "np_clear_8", "np_equip_6", "np_login_1", "np_part_levels_20", "np_pulls_part_10" },
+            Visible(e, s, QuestKind.NewPlayer).Select(q => q.Id).ToArray());
     }
 
     /// <summary>Counters that only move once a feature exists: the quest reading one must be gated by that feature (or a later one).</summary>
@@ -171,7 +173,7 @@ public class QuestAvailabilityTests
         var c = ContentDb.Default;
         Assert.Null(c.Quest("d_pull")); // a Part pull costs tokens or Diamonds: replaced by picking run skills
         Assert.Equal("run_skills_drafted", c.Quest("d_skills")!.CounterKey);
-        // np_pulls_10 (day 3): the Parts unlock's free 10× pull is exactly 10 pulls, no token needed
+        // np_pulls_part_10 (day 1): the Parts unlock's free 10× pull is exactly 10 pulls, no token needed
         var e = Engine(); var s = Player(e);
         s.Counters[Requirements.MainLevelCounter] = 1;
         Ok(e, ref s, new LobbyPopupShown { PopupId = "tick" }, TestHelpers.T0);
@@ -180,7 +182,7 @@ public class QuestAvailabilityTests
         long tokens = Bal(s, Currencies.PartTokens);
         Ok(e, ref s, new GachaPull { PullType = GachaType.Part, Count = 10, Payment = GachaPayment.Free }, TestHelpers.T0);
         Assert.Equal(tokens, Bal(s, Currencies.PartTokens));
-        Assert.True(QuestSystem.IsComplete(s, c.Quest("np_pulls_10")!));
+        Assert.True(QuestSystem.IsComplete(s, c.Quest("np_pulls_part_10")!));
     }
 
     // ---- rewards: points only, the chests pay ------------------------------------------------------------------------
@@ -311,9 +313,10 @@ public class QuestAvailabilityTests
         const long Soon = 15; // the City: the longest the early game holds a reward (about a week for Casual F2P, capped stashes)
         // Gear Cores and the awakening core wait for a part that needs them (stash, released later): fine in the later chests.
         bool Held(Reward r) => r.Id != Currencies.GearCores && r.Id != ProgressionCurrencies.PartAwakenCores && UseLevel(c, r) > Soon;
+        // a chest bound to a feature (Week 1's snake) opens only with it: held only if its reward's use comes later still
         foreach (var chest in c.PointChests)
             foreach (var r in chest.Rewards)
-                Assert.False(Held(r), $"{chest.Track} chest {chest.Points} pays {r.Id}: no use before level {UseLevel(c, r)}");
+                Assert.False(Held(r) && Level(c, chest.Feature) < UseLevel(c, r), $"{chest.Track} chest {chest.Points} pays {r.Id}: no use before level {UseLevel(c, r)}");
         foreach (var q in c.Quests.Values.Where(q => q.Kind == QuestKind.NewPlayer || q.Kind == QuestKind.Achievement))
             foreach (var r in q.Rewards)
                 Assert.False(Held(r) && Level(c, q.Feature) < UseLevel(c, r), $"{q.Id} pays {r.Id}: no use before level {UseLevel(c, r)}");
@@ -374,11 +377,16 @@ public class QuestAvailabilityTests
     }
 
     [Fact]
-    public void NewPlayerEvent_EveryDayHasOneQuest_AllReachableByTheirFeatures()
+    public void NewPlayerEvent_EveryDayHasItsSet_EachQuestPaysWeek1Points()
     {
         var c = ContentDb.Default;
-        var np = c.Quests.Values.Where(q => q.Kind == QuestKind.NewPlayer).OrderBy(q => q.Day).ToList();
-        Assert.Equal(Enumerable.Range(1, c.Retention.NewPlayerEventDays), np.Select(q => q.Day));
-        foreach (var q in np) Assert.True(q.Target > 0 && q.Rewards.Count > 0, q.Id);
+        var np = c.Quests.Values.Where(q => q.Kind == QuestKind.NewPlayer).ToList();
+        Assert.Equal(Enumerable.Range(1, c.Retention.NewPlayerEventDays), np.Select(q => q.Day).Distinct().OrderBy(d => d));
+        foreach (var q in np) Assert.True(q.Target > 0 && q.Points == ContentDb.NewPlayerQuestPoints && q.Rewards.Count == 0, q.Id);
+        // the snake: a tile every NewPlayerTileEvery points, up to everything the quests pay; a random Mythic part, alien and blueprint
+        var tiles = c.PointChests.Where(x => x.Track == PointTrack.NewPlayer).ToList();
+        Assert.Equal(np.Count * ContentDb.NewPlayerQuestPoints, tiles.Last().Points);
+        foreach (var kind in new[] { RewardKinds.Part, RewardKinds.Alien, RewardKinds.Blueprint })
+            Assert.Contains(tiles, t => t.Rewards.Any(r => r.Kind == kind && r.Id == RewardWildcard.Any && r.Rarity == (int)Rarity.Mythic));
     }
 }

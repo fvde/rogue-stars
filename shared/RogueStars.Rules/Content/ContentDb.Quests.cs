@@ -39,7 +39,8 @@ namespace RogueStars.Rules.Content
         public long Every;
     }
 
-    public enum PointTrack { Daily, Weekly }
+    /// <summary>Daily and weekly quest points; NewPlayer: the Week 1 questline's points, filling its reward snake (never reset).</summary>
+    public enum PointTrack { Daily, Weekly, NewPlayer }
 
     [Serializable]
     public sealed class PointChestDef
@@ -51,6 +52,8 @@ namespace RogueStars.Rules.Content
         public int RandomTokens;
         /// <summary>This many tokens of EACH pull type the player has unlocked.</summary>
         public int TokensEachType;
+        /// <summary>Claimable only once this feature is unlocked (Week 1: a Mythic blueprint waits for the City, owner 2026-12-04).</summary>
+        public string Feature;
     }
 
     [Serializable]
@@ -58,9 +61,7 @@ namespace RogueStars.Rules.Content
     {
         /// <summary>7-day login cycle: a missed day pauses the cycle, it never resets (no streak loss).</summary>
         public List<List<Reward>> LoginCycle = new List<List<Reward>>();
-        /// <summary>New-player event day rewards (index 0 = day 1).</summary>
-        public List<List<Reward>> NewPlayerDays = new List<List<Reward>>();
-        /// <summary>New-player event length in days (day rewards unlock one per day).</summary>
+        /// <summary>New-player event length in days (its quests unlock one day's set per day).</summary>
         public int NewPlayerEventDays = 7;
         /// <summary>Extra days to claim leftovers after the event.</summary>
         public int NewPlayerGraceDays = 3;
@@ -75,6 +76,9 @@ namespace RogueStars.Rules.Content
         public readonly Dictionary<string, QuestDef> Quests = new Dictionary<string, QuestDef>();
         public readonly List<PointChestDef> PointChests = new List<PointChestDef>();
         public readonly RetentionConfig Retention = new RetentionConfig();
+
+        /// <summary>Week 1: points per new-player quest and the points between two tiles of its reward snake.</summary>
+        public const long NewPlayerQuestPoints = 10, NewPlayerTileEvery = 30;
 
         public QuestDef Quest(string id) => id != null && Quests.TryGetValue(id, out var q) ? q : null;
 
@@ -137,20 +141,90 @@ namespace RogueStars.Rules.Content
             A("a_arena", "Win 50 arena fights", "arena_wins", 50, Features.Arena, Dia(50));
             A("a_invasion_top", "Be top contributor of an invasion", "invasion_top_contributor", 1, Features.Invasions, Dia(100));
 
-            // New-player 7-day event quests (absolute counters, unlock per day). Targets follow what a Casual F2P bot (about 15 minutes a
-            // day, one run a day) reaches by that day (docs/balance/daily-quests.md); Active and Hardcore are far ahead of them.
-            void NP(int day, string id, string name, string counter, long target, string feature, params Reward[] rewards)
+            // Week 1 (owner 2026-12-04: "crucial time", "your reward too stingy", "some days there isn't even anything"): a questline of
+            // about ten quests a day, each worth NewPlayerQuestPoints on the Week 1 snake (PointTrack.NewPlayer chests below). Every
+            // quest is gated by the feature it needs and offered on the day an Active F2P player (an hour a day) has it: its targets
+            // sit just under what the simulated Active F2P bot reaches by the end of that day (seeds 2 and 5, QuestSimTests), so an
+            // active player finishes each day's set in about an hour. Login quests make sure every day has something.
+            void NP(int day, string id, string name, string counter, long target, string feature = null, bool ads = false)
             {
-                Q(id, name, QuestKind.NewPlayer, counter, target, 0, 0, feature, rewards);
+                Q(id, name, QuestKind.NewPlayer, counter, target, NewPlayerQuestPoints, 0, feature);
                 Quests[id].Day = day;
+                Quests[id].NeedsAds = ads;
             }
-            NP(1, "np_runs_3", "Complete 3 runs", "runs_completed", 3, null, Dia(50));
-            NP(2, "np_worm_5", "Reach worm level 5", "worm_level_max", 5, Features.WormLevel, Dia(50));
-            NP(3, "np_pulls_10", "Do 10 Part pulls", "pulls_part", 10, Features.PartPulls, Reward.Cur(Currencies.PartTokens, 5)); // the free 10× pull of the Parts unlock is exactly 10
-            NP(4, "np_runs_5", "Complete 5 runs", "runs_completed", 5, null, Dia(80));
-            NP(5, "np_battles_50", "Win 50 battles", "run_battles_won", 50, null, Dia(80));
-            NP(6, "np_worm_11", "Reach worm level 11", "worm_level_max", 11, Features.WormLevel, Dia(100));
-            NP(7, "np_bosses_8", "Defeat 8 bosses", "run_bosses_killed", 8, null, Reward.Cur(Currencies.AlienTokens, 10));
+            string ML = Requirements.MainLevelCounter, WL = Requirements.WormLevelCounter, Days = Systems.QuestSystem.ActiveDaysCounter;
+            for (int d = 1; d <= 7; d++) NP(d, "np_login_" + d, d == 1 ? "Log in" : "Log in on " + d + " days", Days, d);
+            // day 1: the first levels, Parts, worm levels, Aliens, minibosses
+            NP(1, "np_clear_3", "Clear level 3", ML, 3);
+            NP(1, "np_clear_8", "Clear level 8", ML, 8);
+            NP(1, "np_battles_50", "Win 50 battles", "run_battles_won", 50);
+            NP(1, "np_pulls_part_10", "Do 10 Part pulls", "pulls_part", 10, Features.PartPulls);
+            NP(1, "np_equip_6", "Equip 6 parts", "part_equips", 6, Features.Parts);
+            NP(1, "np_part_levels_20", "Upgrade parts 20 times", "part_levels", 20, Features.Parts);
+            NP(1, "np_worm_5", "Reach worm level 5", WL, 5, Features.WormLevel);
+            NP(1, "np_pulls_alien_10", "Do 10 Alien pulls", "pulls_alien", 10, Features.AlienPulls);
+            NP(1, "np_minibosses_5", "Defeat 5 minibosses", "run_minibosses_killed", 5, Features.RunMiniboss);
+            // day 2: the City and its Blueprints, Portal Patrol
+            NP(2, "np_clear_12", "Clear level 12", ML, 12);
+            NP(2, "np_clear_15", "Clear level 15", ML, 15);
+            NP(2, "np_battles_180", "Win 180 battles", "run_battles_won", 180);
+            NP(2, "np_talents_25", "Reach 25 talent ranks", "worm_talent_ranks", 25, Features.WormLevel);
+            NP(2, "np_worm_9", "Reach worm level 9", WL, 9, Features.WormLevel);
+            NP(2, "np_build_3", "Build 3 buildings", "city_buildings_built", 3, Features.BiomassFarm);
+            NP(2, "np_pulls_bp_10", "Do 10 Blueprint pulls", "pulls_blueprint", 10, Features.Blueprints);
+            NP(2, "np_quick_2", "Use Quick Patrol 2 times", "patrol_quick", 2, Features.Patrol);
+            NP(2, "np_stamina_150", "Spend 150 stamina", "stamina_spent", 150);
+            NP(2, "np_ads_10", "Watch 10 ads", "ads_watched", 10, null, true);
+            // day 3: Heroes
+            NP(3, "np_clear_18", "Clear level 18", ML, 18);
+            NP(3, "np_hero_10", "Do 10 Hero summons", "summon_pulls_total", 10, Features.Heroes);
+            NP(3, "np_runs_22", "Complete 22 runs", "runs_completed", 22);
+            NP(3, "np_pulls_part_40", "Do 40 Part pulls", "pulls_part", 40, Features.PartPulls);
+            NP(3, "np_feed_60", "Feed 60 parts", "parts_fed", 60, Features.Parts);
+            NP(3, "np_skills_160", "Pick 160 run skills", "run_skills_drafted", 160);
+            NP(3, "np_minibosses_45", "Defeat 45 minibosses", "run_minibosses_killed", 45, Features.RunMiniboss);
+            NP(3, "np_stamina_220", "Spend 220 stamina", "stamina_spent", 220);
+            NP(3, "np_daily_20", "Finish 20 daily quests", "daily_quests_claimed", 20);
+            // day 4
+            NP(4, "np_clear_20", "Clear level 20", ML, 20);
+            NP(4, "np_skills_220", "Pick 220 run skills", "run_skills_drafted", 220);
+            NP(4, "np_battles_340", "Win 340 battles", "run_battles_won", 340);
+            NP(4, "np_pulls_alien_35", "Do 35 Alien pulls", "pulls_alien", 35, Features.AlienPulls);
+            NP(4, "np_quick_6", "Use Quick Patrol 6 times", "patrol_quick", 6, Features.Patrol);
+            NP(4, "np_build_6", "Build 6 buildings", "city_buildings_built", 6, Features.BiomassFarm);
+            NP(4, "np_hero_28", "Do 28 Hero summons", "summon_pulls_total", 28, Features.Heroes);
+            NP(4, "np_shop_6", "Buy 6 shop items", "shop_items_bought", 6);
+            NP(4, "np_daily_27", "Finish 27 daily quests", "daily_quests_claimed", 27);
+            // day 5
+            NP(5, "np_bosses_32", "Defeat 32 bosses", "run_bosses_killed", 32);
+            NP(5, "np_battles_420", "Win 420 battles", "run_battles_won", 420);
+            NP(5, "np_pulls_bp_30", "Do 30 Blueprint pulls", "pulls_blueprint", 30, Features.Blueprints);
+            NP(5, "np_pulls_part_75", "Do 75 Part pulls", "pulls_part", 75, Features.PartPulls);
+            NP(5, "np_stamina_380", "Spend 380 stamina", "stamina_spent", 380);
+            NP(5, "np_minibosses_85", "Defeat 85 minibosses", "run_minibosses_killed", 85, Features.RunMiniboss);
+            NP(5, "np_hero_36", "Do 36 Hero summons", "summon_pulls_total", 36, Features.Heroes);
+            NP(5, "np_skills_280", "Pick 280 run skills", "run_skills_drafted", 280);
+            NP(5, "np_daily_34", "Finish 34 daily quests", "daily_quests_claimed", 34);
+            // day 6
+            NP(6, "np_clear_21", "Clear level 21", ML, 21);
+            NP(6, "np_runs_40", "Complete 40 runs", "runs_completed", 40);
+            NP(6, "np_battles_520", "Win 520 battles", "run_battles_won", 520);
+            NP(6, "np_pulls_alien_50", "Do 50 Alien pulls", "pulls_alien", 50, Features.AlienPulls);
+            NP(6, "np_build_10", "Build 10 buildings", "city_buildings_built", 10, Features.BiomassFarm);
+            NP(6, "np_hero_45", "Do 45 Hero summons", "summon_pulls_total", 45, Features.Heroes);
+            NP(6, "np_feed_105", "Feed 105 parts", "parts_fed", 105, Features.Parts);
+            NP(6, "np_quick_10", "Use Quick Patrol 10 times", "patrol_quick", 10, Features.Patrol);
+            NP(6, "np_daily_41", "Finish 41 daily quests", "daily_quests_claimed", 41);
+            // day 7
+            NP(7, "np_runs_45", "Complete 45 runs", "runs_completed", 45);
+            NP(7, "np_bosses_45", "Defeat 45 bosses", "run_bosses_killed", 45);
+            NP(7, "np_battles_600", "Win 600 battles", "run_battles_won", 600);
+            NP(7, "np_pulls_part_105", "Do 105 Part pulls", "pulls_part", 105, Features.PartPulls);
+            NP(7, "np_pulls_bp_55", "Do 55 Blueprint pulls", "pulls_blueprint", 55, Features.Blueprints);
+            NP(7, "np_build_14", "Build 14 buildings", "city_buildings_built", 14, Features.BiomassFarm);
+            NP(7, "np_hero_52", "Do 52 Hero summons", "summon_pulls_total", 52, Features.Heroes);
+            NP(7, "np_stamina_540", "Spend 540 stamina", "stamina_spent", 540);
+            NP(7, "np_daily_48", "Finish 48 daily quests", "daily_quests_claimed", 48);
 
             void Chest(PointTrack track, long points, params Reward[] rewards)
             {
@@ -186,14 +260,43 @@ namespace RogueStars.Rules.Content
             lc.Add(L(Reward.Cur(Currencies.GearCores, 50)));
             lc.Add(L(Dia(80), Reward.Cur(Currencies.AlienTokens, 2)));
 
-            var np = Retention.NewPlayerDays;
-            np.Add(L(Dia(100)));
-            np.Add(L(Reward.Cur(Currencies.PartTokens, 5)));
-            np.Add(L(Reward.Cur(Currencies.Stamina, 60)));
-            np.Add(L(Dia(150)));
-            np.Add(L(Reward.Cur(Currencies.BlueprintTokens, 5)));
-            np.Add(L(Reward.Cur(Currencies.AlienTokens, 5)));
-            np.Add(L(Dia(300), Reward.Cur(Currencies.PartTokens, 10)));
+            // The Week 1 snake (owner 2026-12-04): a reward tile every NewPlayerTileEvery points, laid out like the hero event's pull
+            // snake. About three tiles a day for an active player; the random Mythic part closes day 1, the Mythic alien comes with
+            // the Aliens, the Mythic blueprint only with the City (level 15). Feature-bound tiles wait until their feature unlocks.
+            int tile = 0;
+            void T(string feature, params Reward[] r)
+            {
+                var c = new PointChestDef { Track = PointTrack.NewPlayer, Points = ++tile * NewPlayerTileEvery, Feature = feature };
+                c.Rewards.AddRange(r);
+                PointChests.Add(c);
+            }
+            T(null, Dia(100));
+            T(Features.PartPulls, Reward.Cur(Currencies.PartTokens, 10));
+            T(Features.Parts, new Reward(RewardKinds.Part, RewardWildcard.Any, 1, (int)Rarity.Mythic));
+            T(null, Reward.Cur(Currencies.Stamina, 60));
+            T(Features.AlienPulls, Reward.Cur(Currencies.AlienTokens, 10));
+            T(null, Dia(200));
+            T(Features.WormLevel, Reward.Cur(Currencies.Biomass, 5000));
+            T(Features.Blueprints, Reward.Cur(Currencies.BlueprintTokens, 10));
+            T(Features.Aliens, new Reward(RewardKinds.Alien, RewardWildcard.Any, 1, (int)Rarity.Mythic));
+            T(null, Dia(300));
+            T(Features.PartPulls, Reward.Cur(Currencies.PartTokens, 15));
+            T(Features.Parts, Reward.Cur(Currencies.GearCores, 100));
+            T(Features.AlienPulls, Reward.Cur(Currencies.AlienTokens, 10));
+            T(Features.Heroes, Reward.Cur(Currencies.HeroTickets, 1));
+            T(Features.BiomassFarm, new Reward(RewardKinds.Blueprint, RewardWildcard.Any, 1, (int)Rarity.Mythic));
+            T(null, Dia(400));
+            T(Features.Blueprints, Reward.Cur(Currencies.BlueprintTokens, 10));
+            T(null, Reward.Cur(Currencies.Stamina, 100));
+            T(Features.PartPulls, Reward.Cur(Currencies.PartTokens, 20));
+            T(Features.Parts, Reward.Cur(ProgressionCurrencies.PartAwakenCores, 1));
+            T(Features.AlienPulls, Reward.Cur(Currencies.AlienTokens, 15));
+            T(Features.Heroes, Reward.Cur(Currencies.HeroTickets, 5));
+            T(null, Dia(1000), Reward.Cur(Currencies.PartTokens, 20));
+            // the last tile: every Week 1 quest done
+            long all = 0;
+            foreach (var q in Quests.Values) if (q.Kind == QuestKind.NewPlayer) all += q.Points;
+            PointChests[PointChests.Count - 1].Points = all;
         }
     }
 }

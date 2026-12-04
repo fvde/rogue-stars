@@ -20,7 +20,6 @@ namespace RogueStars.Rules.Systems
             e.Register<QuestClaimAll>(HandleClaimAll);
             e.Register<QuestClaimChest>(HandleChest);
             e.Register<LoginClaim>(HandleLogin);
-            e.Register<NewPlayerClaim>(HandleNewPlayer);
         }
 
         // ---- queries ---------------------------------------------------------------------------
@@ -75,7 +74,8 @@ namespace RogueStars.Rules.Systems
         {
             var list = new List<QuestDef>();
             foreach (var q in content.Quests.Values) if (q.Kind == kind && IsAvailable(s, content, q, nowMs)) list.Add(q);
-            list.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
+            // Week 1: the days in order (its login first), then by id
+            list.Sort((a, b) => a.Day != b.Day ? a.Day.CompareTo(b.Day) : string.CompareOrdinal(a.Id, b.Id));
             return list;
         }
 
@@ -142,6 +142,7 @@ namespace RogueStars.Rules.Systems
             if (def.Kind == QuestKind.Daily) { s.Quests.DailyPoints += def.Points; s.Count("daily_quests_claimed"); }
             else if (def.Kind == QuestKind.Weekly) { s.Quests.WeeklyPoints += def.Points; s.Count("weekly_quests_claimed"); }
             else if (def.Kind == QuestKind.Achievement) s.Count("achievements_claimed", times);
+            else if (def.Kind == QuestKind.NewPlayer) s.Quests.NewPlayerPoints += def.Points;
             ShopSystem.AddSeasonXp(s, def.SeasonXp);
             foreach (var r in def.Rewards) ctx.Grant(new Reward(r.Kind, r.Id, r.Amount * times, r.Rarity));
             ctx.Emit("quest_claimed", def.Id);
@@ -172,10 +173,8 @@ namespace RogueStars.Rules.Systems
             int chests = 0;
             foreach (var c in ctx.Content.PointChests)
             {
-                long points = c.Track == PointTrack.Daily ? s.Quests.DailyPoints : s.Quests.WeeklyPoints;
-                string key = c.Track + ":" + c.Points;
-                if (points < c.Points || s.Quests.ChestsClaimed.Contains(key)) continue;
-                s.Quests.ChestsClaimed.Add(key);
+                if (!ChestClaimable(s, ctx.Content, c, ctx.NowMs)) continue;
+                s.Quests.ChestsClaimed.Add(ChestKey(c));
                 ctx.GrantAll(c.Rewards);
                 GrantChestTokens(ctx, c);
                 chests++;
@@ -190,15 +189,30 @@ namespace RogueStars.Rules.Systems
             PointChestDef chest = null;
             foreach (var c in ctx.Content.PointChests) if (c.Track == cmd.Track && c.Points == cmd.Points) chest = c;
             GameEngine.Require(chest != null, "unknown chest");
-            long points = cmd.Track == PointTrack.Daily ? s.Quests.DailyPoints : s.Quests.WeeklyPoints;
-            GameEngine.Require(points >= chest.Points, "not enough points");
-            string key = cmd.Track + ":" + cmd.Points;
-            GameEngine.Require(!s.Quests.ChestsClaimed.Contains(key), "already claimed");
-            s.Quests.ChestsClaimed.Add(key);
+            GameEngine.Require(TrackPoints(s, cmd.Track) >= chest.Points, "not enough points");
+            GameEngine.Require(!s.Quests.ChestsClaimed.Contains(ChestKey(chest)), "already claimed");
+            GameEngine.Require(chest.Feature == null || Features.IsUnlocked(s, ctx.Content, chest.Feature), "feature locked");
+            GameEngine.Require(chest.Track != PointTrack.NewPlayer || NewPlayerEventOpen(s, ctx.Content, ctx.NowMs), "event over");
+            s.Quests.ChestsClaimed.Add(ChestKey(chest));
             ctx.GrantAll(chest.Rewards);
             GrantChestTokens(ctx, chest);
             return CommandResult.Success();
         }
+
+        /// <summary>A track's points now (the Week 1 snake: the new-player points).</summary>
+        public static long TrackPoints(GameState s, PointTrack track) =>
+            track == PointTrack.Daily ? s.Quests.DailyPoints : track == PointTrack.Weekly ? s.Quests.WeeklyPoints : s.Quests.NewPlayerPoints;
+
+        public static string ChestKey(PointChestDef c) => c.Track + ":" + c.Points;
+
+        /// <summary>
+        /// A point chest that can be opened now: its points reached, not opened, its feature unlocked (Week 1: the Mythic blueprint
+        /// waits for the City), the Week 1 snake only while its event (with the grace days) is open.
+        /// </summary>
+        public static bool ChestClaimable(GameState s, ContentDb c, PointChestDef chest, long nowMs) =>
+            TrackPoints(s, chest.Track) >= chest.Points && !s.Quests.ChestsClaimed.Contains(ChestKey(chest))
+            && (chest.Feature == null || Features.IsUnlocked(s, c, chest.Feature))
+            && (chest.Track != PointTrack.NewPlayer || NewPlayerEventOpen(s, c, nowMs));
 
         /// <summary>The pull token currencies of the Signals the player has unlocked (Part first; before any, just Part).</summary>
         public static List<string> UnlockedTokenTypes(GameState s, ContentDb c)
@@ -244,19 +258,6 @@ namespace RogueStars.Rules.Systems
             s.Count("login_days");
             ctx.GrantAll(cycle[idx]);
             return CommandResult.Success(idx + 1);
-        }
-
-        private static CommandResult HandleNewPlayer(NewPlayerClaim cmd, CommandContext ctx)
-        {
-            var s = ctx.State;
-            var days = ctx.Content.Retention.NewPlayerDays;
-            GameEngine.Require(cmd.Day >= 1 && cmd.Day <= days.Count, "invalid day");
-            GameEngine.Require(NewPlayerEventOpen(s, ctx.Content, ctx.NowMs), "event over");
-            GameEngine.Require(NewPlayerDay(s, ctx.Content, ctx.NowMs) >= cmd.Day, "day not reached");
-            GameEngine.Require(!s.Quests.NewPlayerDaysClaimed.Contains(cmd.Day), "already claimed");
-            s.Quests.NewPlayerDaysClaimed.Add(cmd.Day);
-            ctx.GrantAll(days[cmd.Day - 1]);
-            return CommandResult.Success();
         }
     }
 }

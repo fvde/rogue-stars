@@ -11,25 +11,39 @@ namespace RogueStars.Sim.Tests;
 /// </summary>
 public class QuestSimTests
 {
+    /// <summary>
+    /// Week 1 (owner 2026-12-04): an Active F2P player (an hour a day) finishes every day's set of new-player quests on that day
+    /// (seeds 2 and 5); Hardcore too. A Casual player (15 minutes a day) gets the first day's set within the event and grace days.
+    /// </summary>
     [Theory]
-    [InlineData("Casual", 10)] // the event is 7 days plus 3 grace days
-    [InlineData("Active", 7)]
-    [InlineData("Hardcore", 7)]
-    public void NewPlayerQuests_AreReachable(string profile, int days)
+    [InlineData("Active", 2)]
+    [InlineData("Active", 5)]
+    [InlineData("Hardcore", 2)]
+    public void Week1Quests_AnActivePlayer_FinishesEachDaysSet_OnItsDay(string profile, int seed)
     {
-        var p = new SimPlayer(TimeProfile.ByName(profile), SpendProfile.F2P, 2);
+        var p = new SimPlayer(TimeProfile.ByName(profile), SpendProfile.F2P, seed);
         var reached = new Dictionary<string, int>();
-        for (int d = 0; d < days; d++)
+        var np = p.C.Quests.Values.Where(q => q.Kind == QuestKind.NewPlayer).ToList();
+        for (int d = 0; d < 7; d++)
         {
             p.PlayDay(d);
-            foreach (var q in p.C.Quests.Values.Where(q => q.Kind == QuestKind.NewPlayer))
-                if (!reached.ContainsKey(q.Id) && p.S.Counter(q.CounterKey) >= q.Target) reached[q.Id] = d + 1;
+            foreach (var q in np)
+                if (!reached.ContainsKey(q.Id) && p.S.Counter(q.CounterKey) >= q.Target && (q.NeedsAds == false || !p.C.Shop.AdsDisabled)) reached[q.Id] = d + 1;
         }
-        foreach (var q in p.C.Quests.Values.Where(q => q.Kind == QuestKind.NewPlayer))
-        {
-            Assert.True(reached.ContainsKey(q.Id), $"{profile}: {q.Id} ({q.Name}) not reached in {days} days");
-            if (profile != "Casual") Assert.True(reached[q.Id] <= q.Day + 1, $"{profile}: {q.Id} reached on day {reached[q.Id]}, offered on day {q.Day}");
-        }
+        var late = np.Where(q => !reached.ContainsKey(q.Id) || reached[q.Id] > q.Day)
+            .Select(q => $"{q.Id} (day {q.Day}: {(reached.TryGetValue(q.Id, out var r) ? "day " + r : p.S.Counter(q.CounterKey) + "/" + q.Target)})").ToList();
+        Assert.True(late.Count == 0, profile + " " + seed + ": " + string.Join("; ", late));
+        // and the whole snake opens by the end of the week
+        Assert.True(p.S.Quests.NewPlayerPoints >= np.Count * ContentDb.NewPlayerQuestPoints, p.S.Quests.NewPlayerPoints + " Week 1 points");
+    }
+
+    [Fact]
+    public void Week1Quests_ACasualPlayer_GetsTheFirstDaysSet()
+    {
+        var p = new SimPlayer(TimeProfile.Casual, SpendProfile.F2P, 2);
+        for (int d = 0; d < 10; d++) p.PlayDay(d);
+        var missing = p.C.Quests.Values.Where(q => q.Kind == QuestKind.NewPlayer && q.Day == 1 && p.S.Counter(q.CounterKey) < q.Target).Select(q => q.Id).ToList();
+        Assert.True(missing.Count == 0, string.Join(", ", missing));
     }
 
     [Fact]

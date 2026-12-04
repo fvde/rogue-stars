@@ -268,7 +268,7 @@ public class RunQuestTests(ITestOutputHelper output)
             Assert.Equal(1 + node.Battle!.Escorts, enemies.Count);
             Assert.Equal(level.MinibossId, enemies[0].Id);
             // harder than the level's elite fight (an elite at +EliteBonusPct and one ordinary enemy): more HP and ATK in total
-            double scale = c.ThreatMultiplier(run.Threat), common = c.RunTuning.BoardEnemyPct, elite = common + c.RunTuning.EliteBonusPct;
+            double scale = c.ThreatMultiplier(run.Threat), common = RunSystem.RunGrowthPct(c, run), elite = common + c.RunTuning.EliteBonusPct;
             var eliteFight = new List<CombatantSpec>
             {
                 BattleSimulator.BuildEnemy(c, level.ElitePool[0], scale, elite + level.Modifiers.EnemyAtkPct, elite + level.Modifiers.EnemyHpPct, level.Modifiers.EnemyDefPct),

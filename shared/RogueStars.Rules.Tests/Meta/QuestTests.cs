@@ -103,18 +103,32 @@ public class QuestTests
     }
 
     [Fact]
-    public void NewPlayerEvent_DayUnlocks_AndWindow()
+    public void Week1_QuestsPayPoints_TheSnakeTilesOpen_FeatureBoundTilesWait_AndTheWindowCloses()
     {
         var e = Engine(); var s = Player(e);
-        Ok(e, ref s, new NewPlayerClaim { Day = 1 }, TestHelpers.T0);
-        Fail(e, ref s, new NewPlayerClaim { Day = 1 }, TestHelpers.T0);
-        Fail(e, ref s, new NewPlayerClaim { Day = 2 }, TestHelpers.T0);
-        Ok(e, ref s, new NewPlayerClaim { Day = 2 }, Day0 + D);
-        Assert.DoesNotContain(QuestSystem.Visible(s, e.Content, QuestKind.NewPlayer, Day0 + D), q => q.Day > 2);
-        s.Count("runs_completed", 3);
-        Ok(e, ref s, new QuestClaim { QuestId = "np_runs_3" }, Day0 + D);
-        Ok(e, ref s, new NewPlayerClaim { Day = 7 }, Day0 + 9 * D); // grace
-        Assert.Equal("event over", Fail(e, ref s, new NewPlayerClaim { Day = 6 }, Day0 + 10 * D));
+        var c = e.Content;
+        // every day has its set (owner 2026-12-04: "some days there isn't even anything")
+        for (int d = 1; d <= 7; d++) Assert.True(c.Quests.Values.Count(q => q.Kind == QuestKind.NewPlayer && q.Day == d) >= 8, "day " + d);
+        Assert.DoesNotContain(QuestSystem.Visible(s, c, QuestKind.NewPlayer, Day0 + D), q => q.Day > 2);
+        s.Counters[Requirements.MainLevelCounter] = 8;
+        s.Count("run_battles_won", 50);
+        foreach (var id in new[] { "np_clear_3", "np_clear_8", "np_battles_50" }) Ok(e, ref s, new QuestClaim { QuestId = id }, Day0);
+        Assert.Equal(30, s.Quests.NewPlayerPoints);
+        var first = c.PointChests.First(x => x.Track == PointTrack.NewPlayer);
+        Assert.Equal(30, first.Points);
+        Ok(e, ref s, new QuestClaimChest { Track = PointTrack.NewPlayer, Points = 30 }, Day0);
+        Assert.Equal("already claimed", Fail(e, ref s, new QuestClaimChest { Track = PointTrack.NewPlayer, Points = 30 }, Day0));
+        Assert.Equal("not enough points", Fail(e, ref s, new QuestClaimChest { Track = PointTrack.NewPlayer, Points = 60 }, Day0));
+        // the Mythic blueprint waits for the City (level 15)
+        var bp = c.PointChests.Single(x => x.Track == PointTrack.NewPlayer && x.Rewards.Any(r => r.Kind == RewardKinds.Blueprint));
+        Assert.Equal(Features.BiomassFarm, bp.Feature);
+        s.Quests.NewPlayerPoints = bp.Points;
+        Assert.Equal("feature locked", Fail(e, ref s, new QuestClaimChest { Track = PointTrack.NewPlayer, Points = bp.Points }, Day0 + D));
+        Assert.False(QuestSystem.ChestClaimable(s, c, bp, Day0 + D));
+        // the snake's points never reset with the days; the event closes after its grace days
+        e.Settle(s, Day0 + 3 * D);
+        Assert.Equal(bp.Points, s.Quests.NewPlayerPoints);
+        Assert.Equal("event over", Fail(e, ref s, new QuestClaimChest { Track = PointTrack.NewPlayer, Points = 60 }, Day0 + 10 * D));
     }
 
     [Fact]

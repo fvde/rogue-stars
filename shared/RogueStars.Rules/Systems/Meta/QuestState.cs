@@ -36,8 +36,8 @@ namespace RogueStars.Rules.Systems
         public int LoginCycleIndex;
         public long LastLoginDay = long.MinValue;
 
-        // New-player event: claimed day numbers (1-based)
-        public HashSet<int> NewPlayerDaysClaimed = new HashSet<int>();
+        /// <summary>Week 1: points from new-player quests (the snake's progress; never reset).</summary>
+        public long NewPlayerPoints;
 
         // Returning-player gift
         public long LastReturningGiftMs;

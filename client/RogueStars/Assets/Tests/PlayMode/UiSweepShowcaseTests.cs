@@ -113,7 +113,7 @@ namespace RogueStars.Client.PlayTests
             yield return Shot("13_passes");
             yield return OpenScreen("quests");
             yield return Shot("14_quests_daily");
-            foreach (var tab in new[] { "Weekly", "Achieve", "Login", "Newbie" }) { yield return Tab(tab); yield return Shot("15_quests_" + tab.ToLowerInvariant()); }
+            foreach (var tab in new[] { "Weekly", "Achieve", "Login", "Week 1" }) { yield return Tab(tab); yield return Shot("15_quests_" + tab.ToLowerInvariant()); }
             yield return OpenScreen("aliens");
             yield return Shot("16_aliens");
             if (ClickFirst(_app.Root, "Alien:")) { yield return Wait(0.6f); yield return Shot("17_alien_detail"); Ui.Clear(_app.ModalLayer); }

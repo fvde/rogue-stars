@@ -134,7 +134,7 @@ namespace RogueStars.Sim
                 case RunAutoStep or RunBurrowDescend or RunBurrowCashOut or RunRevive or RunAbandon:
                     return S.Run.Active != null ? Mode(S.Run.Active.Mode) : 0;
                 case CityCollect: return 3;
-                case LoginClaim or NewPlayerClaim or QuestClaimAll or QuestClaimChest or SeasonPassClaimAll or MailClaimAll
+                case LoginClaim or QuestClaimAll or QuestClaimChest or SeasonPassClaimAll or MailClaimAll
                     or FeatureCelebrate or TutorialAdvance or SummonTaskClaimAll or SummonMilestoneClaim or SummonPassClaimAll: return 4;
                 case ArenaFightResult or RogueStars.Rules.Systems.ArenaWeekEnd: return 5;
                 case LiveOpsApplyOutcome or InvasionRecordDamage: return 6;
@@ -302,9 +302,6 @@ namespace RogueStars.Sim
         private void Claims()
         {
             if (QuestSystem.CanClaimLogin(S, C, Now)) Exec(new LoginClaim());
-            for (int d = 1; d <= C.Retention.NewPlayerDays.Count; d++)
-                if (!S.Quests.NewPlayerDaysClaimed.Contains(d) && QuestSystem.NewPlayerEventOpen(S, C, Now) && QuestSystem.NewPlayerDay(S, C, Now) >= d)
-                    Exec(new NewPlayerClaim { Day = d });
             foreach (var f in OnboardingSystem.PendingCelebrations(S, C)) Exec(new FeatureCelebrate { FeatureId = f });
             foreach (var t in C.TutorialSteps.Values.OrderBy(t => t.Id, StringComparer.Ordinal))
                 if (!OnboardingSystem.IsStepDone(S, t.Id)) Exec(new TutorialAdvance { Step = t.Id });
@@ -325,7 +322,8 @@ namespace RogueStars.Sim
                 }
             if (S.Mail.Inbox.Any(MailSystem.HasUnclaimed)) Exec(new MailClaimAll());
             if (C.Quests.Values.Any(q => QuestSystem.CanClaim(S, C, q, Now))) Exec(new QuestClaimAll());
-            foreach (var chest in C.PointChests) Exec(new QuestClaimChest { Track = chest.Track, Points = chest.Points });
+            foreach (var chest in C.PointChests)
+                if (QuestSystem.ChestClaimable(S, C, chest, Now)) Exec(new QuestClaimChest { Track = chest.Track, Points = chest.Points });
             if (Unlocked(Features.SeasonPass)) Exec(new SeasonPassClaimAll());
 
             // Arena shop: Awaken Cores first (weekly limit); spare medals above two weeks of cores go to the other items.

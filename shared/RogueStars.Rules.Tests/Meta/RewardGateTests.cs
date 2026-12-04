@@ -165,11 +165,12 @@ public class RewardGateTests
         var r = Ok(e, ref s, new LoginClaim(), t); // day 1 of the cycle: Diamonds (always usable)
         Assert.Contains(r.Events, ev => ev.Type == "reward" && ev.Args[1] == Currencies.Diamonds);
         Assert.DoesNotContain(r.Events, ev => ev.Type == "reward_stashed");
-        r = Ok(e, ref s, new NewPlayerClaim { Day = 2 }, t + D); // 5 Part Signal tokens: the Signal opens on day 4
+        Ok(e, ref s, new LoginClaim(), t + D);
+        r = Ok(e, ref s, new LoginClaim(), t + 2 * D); // day 3 of the cycle: 2 Part Signal tokens, the Signal is still locked
         Assert.Contains(r.Events, ev => ev.Type == "reward_stashed" && ev.Args[1] == Currencies.PartTokens);
         Assert.DoesNotContain(r.Events, ev => ev.Type == "reward");
         Assert.Equal(0, Bal(s, Currencies.PartTokens));
-        Assert.Equal(5, RewardGate.Stashed(s, Currencies.PartTokens));
+        Assert.Equal(2, RewardGate.Stashed(s, Currencies.PartTokens));
     }
 
     [Fact]
@@ -213,17 +214,17 @@ public class RewardGateTests
     public void FeatureUnlock_ReleasesTheStash_RecordedForTheUnlockMoment()
     {
         var e = Engine(); var s = Player(e); long t = TestHelpers.T0;
-        Ok(e, ref s, new NewPlayerClaim { Day = 2 }, t + D);
-        Assert.Equal(5, RewardGate.Stashed(s, Currencies.PartTokens));
+        for (int d = 0; d < 3; d++) Ok(e, ref s, new LoginClaim(), t + d * D); // the login cycle's day 3: 2 Part Signal tokens
+        Assert.Equal(2, RewardGate.Stashed(s, Currencies.PartTokens));
         // Part Signal (with Parts, level 1): the unlock grants its free 10× pull and releases the 5 stashed tokens.
         s.Counters[Requirements.MainLevelCounter] = 12;
         for (int day = 2; day <= 4; day++) Ok(e, ref s, new LobbyPopupShown(), t + day * D); // one group per day: City, Worm Level, Part Signal
         Assert.True(Features.IsUnlocked(s, e.Content, Features.PartPulls));
-        Assert.Equal(5, Bal(s, Currencies.PartTokens));
+        Assert.Equal(2, Bal(s, Currencies.PartTokens));
         Assert.Equal(1, s.Gacha.FreePulls(GachaType.Part));
         Assert.Equal(0, RewardGate.Stashed(s, Currencies.PartTokens));
         var released = RewardGate.ReleasedAt(s, Features.PartPulls);
-        Assert.Contains(released, r => r.Id == Currencies.PartTokens && r.Amount == 5);
+        Assert.Contains(released, r => r.Id == Currencies.PartTokens && r.Amount == 2);
     }
 
     [Fact]

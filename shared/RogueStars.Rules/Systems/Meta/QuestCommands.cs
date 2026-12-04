@@ -19,8 +19,4 @@ namespace RogueStars.Rules.Systems
     /// <summary>Claim today's daily login reward (next day of the 7-day cycle).</summary>
     [Serializable]
     public sealed class LoginClaim : GameCommand { }
-
-    /// <summary>Claim a new-player event day reward (1-based day).</summary>
-    [Serializable]
-    public sealed class NewPlayerClaim : GameCommand { public int Day; }
 }

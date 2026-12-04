@@ -142,91 +142,31 @@ namespace RogueStars.Client.Screens
             return Mathf.Max(560, frame.rect.width - pads);
         }
 
-        /// <summary>Milestones per row of the progress snake; the size of a row and of its reward tile.</summary>
-        public const int SnakeColumns = 4;
-        public const float SnakeRow = 210, SnakeTile = 124, SnakeLine = 14;
-
         /// <summary>
-        /// The pull progress (owner 2026-12-02: downwards, now there is room): the event's pull milestones on a snake line, left to right,
-        /// then right to left on the next row, each its reward tile (a tap: its tooltip; a ready one claims) with its pull count under
-        /// it; the line fills as the pulls come in. The last (300) is another copy of the featured one.
+        /// The pull progress (owner 2026-12-02: downwards, now there is room): the event's pull milestones on the shared reward snake
+        /// (<see cref="RewardSnake"/>), each its reward tile with its pull count under it. The last (300) is another copy of the featured one.
         /// </summary>
         private void ProgressTrack(RectTransform b, SummonEventTypeDef def, SummonEventProgress prog)
         {
             int pulls = prog?.Pulls ?? 0;
             Kit.Ribbon(b, "Pull progress · " + pulls + " pulls").name = "ProgressRibbon";
-            int n = def.Milestones.Count, rows = (n + SnakeColumns - 1) / SnakeColumns;
-            float w = _contentW, cellW = w / SnakeColumns;
-            var area = Ui.Rect(b, "Track");
-            Ui.Size(area, w, rows * SnakeRow + 10, 0, 0);
-            Vector2 Center(int i)
-            {
-                int r = i / SnakeColumns, c = i % SnakeColumns;
-                if (r % 2 == 1) c = SnakeColumns - 1 - c;
-                return new Vector2((c + 0.5f) * cellW, -(r * SnakeRow + SnakeTile / 2 + 16));
-            }
-            var lines = Ui.Rect(area, "Line");
-            Ui.Stretch(lines);
-            // the line between steps, under the tiles: the dark track and its fill (done green, the open step part blue)
-            int prev = 0;
-            for (int i = 0; i < n; i++)
+            var steps = new List<RewardSnake.Step>();
+            for (int i = 0; i < def.Milestones.Count; i++)
             {
                 var m = def.Milestones[i];
-                float fill = m.Pulls <= prev ? 1 : Mathf.Clamp01((float)(pulls - prev) / (m.Pulls - prev));
-                if (i > 0) Segment(lines, Center(i - 1), Center(i), fill, "Seg:" + m.Pulls);
-                prev = m.Pulls;
-            }
-            for (int i = 0; i < n; i++)
-            {
-                var m = def.Milestones[i];
-                var reward = SummonEventSystem.Resolve(m.Rewards[0], prog?.FeaturedId);
-                bool claimed = prog != null && prog.Claimed.Contains(SummonEventSystem.MilestoneKey(m.Pulls));
-                bool ready = SummonEventSystem.MilestoneClaimable(prog, m);
-                var col = Ui.Rect(area, "Milestone:" + m.Pulls);
-                col.anchorMin = col.anchorMax = new Vector2(0, 1); col.pivot = new Vector2(0.5f, 0.5f);
-                col.sizeDelta = new Vector2(cellW, SnakeRow); col.anchoredPosition = Center(i) + new Vector2(0, -(SnakeRow / 2 - SnakeTile / 2 - 16));
-                var t = RewardTiles.Tile(col, reward, Content, SnakeTile, claimed ? "claimed" : ready ? "ready" : "open");
-                t.anchorMin = t.anchorMax = new Vector2(0.5f, 1); t.pivot = new Vector2(0.5f, 1); t.anchoredPosition = new Vector2(0, -16);
-                if (ready)
+                steps.Add(new RewardSnake.Step
                 {
-                    var btn = t.GetComponent<Button>();
-                    btn.onClick.RemoveAllListeners();
-                    int pullsAt = m.Pulls;
-                    btn.onClick.AddListener(() => Run(new SummonMilestoneClaim { EventType = Type, Pulls = pullsAt }, r => RewardSheet.Show(App, pullsAt + " pulls", r)));
-                    KitV2.Badge(t, "Ready");
-                }
-                bool last = i == n - 1;
-                var label = KitLabel.Label(col, m.Pulls + (last ? " · copy!" : ""), 24, ready ? Theme.Good : pulls >= m.Pulls ? Theme.Gold : Color.white, TextAlignmentOptions.Center, false, KitLabelStyle.Outlined, "Pulls", false);
-                var lr = label.rectTransform;
-                lr.anchorMin = lr.anchorMax = new Vector2(0.5f, 1); lr.pivot = new Vector2(0.5f, 1);
-                lr.sizeDelta = new Vector2(cellW, 34); lr.anchoredPosition = new Vector2(0, -(16 + SnakeTile + 8));
+                    At = m.Pulls, Reward = SummonEventSystem.Resolve(m.Rewards[0], prog?.FeaturedId),
+                    Claimed = prog != null && prog.Claimed.Contains(SummonEventSystem.MilestoneKey(m.Pulls)),
+                    Ready = SummonEventSystem.MilestoneClaimable(prog, m),
+                    Label = m.Pulls + (i == def.Milestones.Count - 1 ? " · copy!" : ""),
+                });
             }
-        }
-
-        /// <summary>One piece of the snake line from <paramref name="a"/> to <paramref name="b"/> (straight: same row or one row down), filled to <paramref name="fill"/>.</summary>
-        private static void Segment(RectTransform parent, Vector2 a, Vector2 b, float fill, string name)
-        {
-            var track = Ui.Rect(parent, name);
-            track.anchorMin = track.anchorMax = new Vector2(0, 1);
-            bool vertical = Mathf.Abs(a.x - b.x) < 1;
-            float len = vertical ? Mathf.Abs(a.y - b.y) : Mathf.Abs(a.x - b.x);
-            track.pivot = new Vector2(0, 0.5f);
-            track.sizeDelta = new Vector2(len, SnakeLine);
-            track.anchoredPosition = a;
-            // point it from a towards b
-            float angle = vertical ? (b.y < a.y ? -90 : 90) : (b.x < a.x ? 180 : 0);
-            track.localRotation = Quaternion.Euler(0, 0, angle);
-            var bg = track.gameObject.AddComponent<Image>();
-            bg.raycastTarget = false;
-            UiShapes.Round(bg, SnakeLine / 2);
-            bg.color = Theme.Hex(0x2B2847);
-            if (fill <= 0) return;
-            var f = Ui.Rect(track, "Fill");
-            f.anchorMin = Vector2.zero; f.anchorMax = new Vector2(fill, 1); f.offsetMin = f.offsetMax = Vector2.zero;
-            var fi = f.gameObject.AddComponent<Image>();
-            fi.raycastTarget = false;
-            UiShapes.Round(fi, SnakeLine / 2);
-            fi.color = fill >= 1 ? Theme.Good : Theme.Blue;
+            RewardSnake.Build(b, _contentW, Content, steps, pulls, i =>
+            {
+                int pullsAt = def.Milestones[i].Pulls;
+                Run(new SummonMilestoneClaim { EventType = Type, Pulls = pullsAt }, r => RewardSheet.Show(App, pullsAt + " pulls", r));
+            });
         }
 
         private string OwnedLine(string id)

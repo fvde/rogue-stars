@@ -97,7 +97,7 @@ namespace RogueStars.Client.PlayTests
             yield return Shot("e_quests_achieve");
             yield return Tab("Login");
             yield return Shot("e_quests_login");
-            yield return Tab("Newbie");
+            yield return Tab("Week 1");
             yield return Shot("e_quests_newbie");
 
             // the shared reveal: a crate opening, then the cards (a Legendary part and a Mythic alien among them)

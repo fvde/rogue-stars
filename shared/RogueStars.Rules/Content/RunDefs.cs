@@ -638,10 +638,12 @@ namespace RogueStars.Rules.Content
         public List<int> EnemyLevelCount = new List<int> { 1, 1, 2, 3 };
         public double EliteBonusPct = 20;
         /// <summary>
-        /// HP/ATK % of every board fight (enemy, elite, miniboss and event fights; not the boss): a ~23-roll run has ~8 fights,
-        /// so each one is a little softer than the threat curve alone (GDD §3.3).
+        /// Board fights (enemy, elite, miniboss, event and quest fights; not the boss) grow across the run (owner 2026-12-04:
+        /// "dying before the first shop, then steamrolling"): their HP/ATK start at <see cref="RunStartEnemyPct"/> and double
+        /// (+<see cref="RunEnemyGrowthPct"/> %) by the run's last roll, in a straight line over its rolls. −36 keeps the run's
+        /// average where the old flat −15 % + 1 % a roll had it (×0.96 over a ~23-roll run): ×0.64 at the start, ×1.28 at the end.
         /// </summary>
-        public double BoardEnemyPct = -15;
+        public double RunStartEnemyPct = -36, RunEnemyGrowthPct = 100;
         public double MinibossBonusPct = 0;
         public double CampfireEnemyBonusPct = 12;
         public int CampfireRadius = 4;
@@ -743,12 +745,6 @@ namespace RogueStars.Rules.Content
         public int ShopsPerRun = 3;
         /// <summary>Run coins for a beaten miniboss on top of its enemy coins (it pays no XP: its reward is the mythic choice).</summary>
         public long MinibossCoins = 30;
-        /// <summary>
-        /// Board fights (enemies, elites, minibosses, event fights) get +this HP/ATK % per roll of the run so far: the boss's
-        /// forces grow with the run while the worm's build grows from ~0 to 20–40 skills and perks. 1.0 (was 0.8 with ~28-roll
-        /// runs): the ~22-roll run reaches the boss with the same ~22% growth.
-        /// </summary>
-        public double EnemyPctPerRoll = 1.0;
         /// <summary>
         /// The Burrow (owner 2026-12-02): floor 1 matches the main level <see cref="BurrowBaseBelowFrontier"/> below the player's
         /// frontier; each floor deeper ×<see cref="BurrowFloorGrowth"/> enemy strength; its currency rewards ×<see cref="BurrowRewardPerFloor"/>

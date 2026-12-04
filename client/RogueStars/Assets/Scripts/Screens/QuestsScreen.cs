@@ -13,10 +13,10 @@ namespace RogueStars.Client.Screens
     /// <summary>Daily / weekly quests with point chests, achievements, login calendar and the new-player event.</summary>
     public sealed class QuestsScreen : UiScreen
     {
-        private static readonly string[] Tabs = { "Daily", "Weekly", "Achieve", "Login", "Newbie" };
+        private static readonly string[] Tabs = { "Daily", "Weekly", "Achieve", "Login", "Week 1" };
         private int _tab;
 
-        private static readonly string[] RibbonTitles = { "Daily Quests", "Weekly Quests", "Achievements", "Daily Login", "New Player" };
+        private static readonly string[] RibbonTitles = { "Daily Quests", "Weekly Quests", "Achievements", "Daily Login", "Week 1" };
 
         public override string Title => RibbonTitles[_tab]; // the open tab's name ("Daily Quests", "Weekly Quests" …)
         /// <summary>No text header (owner 2026-12-02): the page's banner names it.</summary>
@@ -38,7 +38,8 @@ namespace RogueStars.Client.Screens
             var dots = new[]
             {
                 AnyClaimable(QuestKind.Daily), AnyClaimable(QuestKind.Weekly), AnyClaimable(QuestKind.Achievement),
-                QuestSystem.CanClaimLogin(State, Content, Now), QuestSystem.NewPlayerEventOpen(State, Content, Now) && AnyClaimable(QuestKind.NewPlayer),
+                QuestSystem.CanClaimLogin(State, Content, Now), QuestSystem.NewPlayerEventOpen(State, Content, Now) && (AnyClaimable(QuestKind.NewPlayer)
+                    || Content.PointChests.Exists(c => c.Track == PointTrack.NewPlayer && QuestSystem.ChestClaimable(State, Content, c, Now))),
             };
             var tabs = new List<SideTabs.Tab>();
             for (int i = 0; i < Tabs.Length; i++) tabs.Add(new SideTabs.Tab(i.ToString(), Tabs[i], icons[i], dots[i]));
@@ -403,52 +404,45 @@ namespace RogueStars.Client.Screens
             });
         }
 
+        /// <summary>
+        /// Week 1 (owner 2026-12-04): its questline's points fill a reward snake like the hero event's (RewardSnake); a tile bound to
+        /// a feature not unlocked yet (the Mythic blueprint before the City) waits, "Lv N" under it. Then the open quests.
+        /// </summary>
         private void NewPlayer(RectTransform body)
         {
-            var days = Content.Retention.NewPlayerDays;
-            if (!QuestSystem.NewPlayerEventOpen(State, Content, Now)) { Note(body, "The new-player event has ended."); return; }
+            if (!QuestSystem.NewPlayerEventOpen(State, Content, Now)) { Note(body, "Week 1 has ended."); return; }
             int today = QuestSystem.NewPlayerDay(State, Content, Now);
-            Note(body, "Day " + today + " of the new-player event.");
-            for (int d = 1; d <= days.Count; d++)
+            long points = State.Quests.NewPlayerPoints;
+            var tiles = new List<PointChestDef>();
+            foreach (var c in Content.PointChests) if (c.Track == PointTrack.NewPlayer) tiles.Add(c);
+            Kit.Ribbon(body, "Week 1 · day " + Mathf.Min(today, Content.Retention.NewPlayerEventDays) + " · " + points + " / " + (tiles.Count > 0 ? tiles[tiles.Count - 1].Points : 0) + " points").name = "Week1Ribbon";
+            var steps = new List<RewardSnake.Step>();
+            foreach (var c in tiles)
             {
-                int day = d;
-                bool claimed = State.Quests.NewPlayerDaysClaimed.Contains(day);
-                bool can = !claimed && day <= today;
-                // the same row as the quests: the reward's art in a hexagon, the claimable day in frame_gold with the one "!"
-                var rowCard = Kit.Card(body, claimed ? KitTone.Well : KitTone.Raised, 12, 4, "NewPlayerDay" + day);
-                if (can) KitMeta.Skin(rowCard, Kit3Art.Panels + "frame_gold", new Vector4(44, 36, 44, 30));
-                rowCard.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
-                var row = Ui.Row(rowCard, 110, 14);
-                var hl = row.GetComponent<HorizontalLayoutGroup>();
-                hl.childForceExpandWidth = false; hl.childForceExpandHeight = false; hl.childAlignment = TextAnchor.MiddleLeft;
-                // the day, then its rewards as tiles (owner playtest 2026-12-02: no reward text)
-                var lab = Kit.Title(row, "Day " + day, 34, claimed ? Theme.TextDim : Theme.Text, TextAnchor.MiddleLeft, "DayTitle");
-                Ui.Size(lab, 110, 100, 0);
-                var tiles = RewardTiles.Row(row, days[day - 1], Content, State, Now, 100, "DayRewards", claimed ? "claimed" : day > today ? "locked" : "ready");
-                if (can) foreach (Transform tl in tiles) TapToClaim((RectTransform)tl, () => ClaimNewPlayerDay(day));
-                Ui.Size(tiles, -1, 100, 1);
-                if (claimed)
+                bool locked = c.Feature != null && !Features.IsUnlocked(State, Content, c.Feature);
+                var f = locked ? Content.Feature(c.Feature) : null;
+                steps.Add(new RewardSnake.Step
                 {
-                    var done = Ui.Rect(row, "Claimed");
-                    Ui.Size(done, 220, 96, 0, 0);
-                    KitMeta.Check(done, 84, new Vector2(0.5f, 0.5f), Vector2.zero);
-                    continue;
-                }
-                var b = Kit.Button(row, day <= today ? "Claim" : "Locked", () => ClaimNewPlayerDay(day), day > today ? KitButtonColor.Secondary : KitButtonColor.Positive, 220, 76, can);
-                if (can) KitV2.Badge((RectTransform)b.transform, "Todo");
+                    At = c.Points, Reward = c.Rewards[0],
+                    Claimed = State.Quests.ChestsClaimed.Contains(QuestSystem.ChestKey(c)),
+                    Ready = QuestSystem.ChestClaimable(State, Content, c, Now),
+                    Locked = locked,
+                    Label = locked && f != null ? c.Points + " · Lv " + Features.UnlockLevel(f)
+                        : c.Points + (c.Rewards[0].Id == RewardWildcard.Any && c.Rewards[0].Rarity == (int)Rarity.Mythic ? " · Mythic" : ""),
+                });
             }
-            KitMeta.TitleBanner(body, Kit3Art.Banners + "banner_chapter", "New-player quests", 640, "NewPlayerQuests", 40);
-            QuestList(body, QuestKind.NewPlayer);
-        }
-
-        private void ClaimNewPlayerDay(int day)
-        {
-            Run(new NewPlayerClaim { Day = day }, r =>
+            float w = ContentWidth(body);
+            RewardSnake.Build(body, w, Content, steps, points, i =>
             {
-                if (r == null || !r.Ok) return;
-                ClaimFlash("NewPlayerDay" + day);
-                RewardSheet.Show(App, "Day " + day, r);
-            });
+                var chest = tiles[i];
+                Run(new QuestClaimChest { Track = PointTrack.NewPlayer, Points = chest.Points }, r =>
+                {
+                    if (r == null || !r.Ok) return;
+                    RewardSheet.Show(App, "Week 1 · " + chest.Points + " points", r);
+                });
+            }, "Week1Snake");
+            KitMeta.TitleBanner(body, Kit3Art.Banners + "banner_chapter", "Week 1 quests", 640, "NewPlayerQuests", 40);
+            QuestList(body, QuestKind.NewPlayer);
         }
     }
 }

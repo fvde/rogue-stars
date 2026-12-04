@@ -623,6 +623,17 @@ namespace RogueStars.Rules.Systems
         }
 
         /// <summary>The run's enemy multiplier: the threat curve at its threat × its extra scale (the Burrow's depth).</summary>
+        /// <summary>
+        /// Board fights' HP/ATK % from the run's progress (owner 2026-12-04): RunStartEnemyPct at the first roll, doubled
+        /// (+RunEnemyGrowthPct %) at the last, in a straight line over the run's rolls (pure).
+        /// </summary>
+        public static double RunGrowthPct(ContentDb c, ActiveRun run)
+        {
+            var t = c.RunTuning;
+            double f = run.MaxRolls > 0 ? Math.Min(1.0, (double)run.Rolls / run.MaxRolls) : 0;
+            return (100 + t.RunStartEnemyPct) * (1 + t.RunEnemyGrowthPct / 100 * f) - 100;
+        }
+
         public static double EnemyScale(ContentDb c, ActiveRun run) => c.ThreatMultiplier(run.Threat) * (run.ThreatScale > 0 ? run.ThreatScale : 1);
 
         /// <summary>
@@ -644,8 +655,7 @@ namespace RogueStars.Rules.Systems
             var level = Level(c, run);
             var mods = level.Modifiers;
             double scale = EnemyScale(c, run);
-            // The boss's forces grow while the run (and the worm's build) grows: +EnemyPctPerRoll per roll so far.
-            double common = DangerPct(c, run) + bonusPct + t.BoardEnemyPct + t.EnemyPctPerRoll * run.Rolls;
+            double common = DangerPct(c, run) + bonusPct + RunGrowthPct(c, run);
             var list = new List<CombatantSpec>();
             if (enemyId != null)
             {

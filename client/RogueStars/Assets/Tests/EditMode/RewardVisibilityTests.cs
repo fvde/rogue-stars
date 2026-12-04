@@ -152,7 +152,7 @@ namespace RogueStars.Client.Tests
         {
             Unlock(Features.Parts);
             _f.App.Open("quests");
-            var all = AllTabTexts("Login", "Newbie");
+            var all = AllTabTexts("Login", "Week 1");
             Assert.That(all.Any(t => System.Text.RegularExpressions.Regex.IsMatch(t, @"\d (Schematic|Signal)s?\b") || t.Contains("Data")), Is.False, string.Join(" | ", all.Where(t => t.Contains("Day"))));
         }
 

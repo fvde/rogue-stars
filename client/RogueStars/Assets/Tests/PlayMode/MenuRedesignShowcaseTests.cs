@@ -172,7 +172,7 @@ namespace RogueStars.Client.PlayTests
                 yield return Scroll(0f);
                 yield return Shot("q1b_quests_daily_scrolled");
                 yield return Scroll(1f);
-                foreach (var tab in new[] { "Weekly", "Achieve", "Login", "Newbie" })
+                foreach (var tab in new[] { "Weekly", "Achieve", "Login", "Week 1" })
                 {
                     yield return OpenTab(tab);
                     yield return Wait(1.5f);

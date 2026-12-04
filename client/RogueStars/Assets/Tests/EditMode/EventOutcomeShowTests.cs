@@ -127,7 +127,8 @@ namespace RogueStars.Client.Tests
         [Test]
         public void SecondDefeat_AfterTheRevive_EndsTheRun()
         {
-            var screen = EventOnScreen("training_dummy", run => run.WormHp = 1);
+            // +100 % enemy HP/ATK: the run's first fights are its weakest now (owner 2026-12-04), the retry must be lost too
+            var screen = EventOnScreen("training_dummy", run => { run.WormHp = 1; run.Danger = 20; });
             Choose(screen, "training_dummy", "Spar with an elite");
             Assert.That(S.Run.Active.Phase, Is.EqualTo(RunPhase.Defeated));
             S.Wallet.Add(Currencies.Diamonds, 10_000);
