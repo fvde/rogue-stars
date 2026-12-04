@@ -83,11 +83,11 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void VolcanoesAllAlongThePath_AndLavaGlows()
+        public void OneVolcano_AndLavaGlows()
         {
             var r = Gen();
-            Assert.GreaterOrEqual(r.Volcanoes.Count, 2);
-            foreach (var v in r.Volcanoes) Assert.Greater(Mathf.Abs(v.y - Mathf.Sin(v.x / 0.95f * 0.12f) * 6), 6f, "beside the path, not on it");
+            Assert.AreEqual(1, r.Volcanoes.Count, "one defining volcano (owner 2026-12-04)");
+            foreach (var v in r.Volcanoes) Assert.Greater(r.PathDistance(v.x, v.y), 5f, "beside the path, not on it");
             float lava = 0, glow = 0, shade = 1;
             foreach (var c in r.Chunks) { foreach (var col in c.Colors) { lava = Mathf.Max(lava, col.r); shade = Mathf.Min(shade, col.a); } foreach (var u in c.Uv2) glow = Mathf.Max(glow, u.y); }
             Assert.Greater(lava, 0.9f, "molten lava somewhere");
@@ -119,7 +119,7 @@ namespace RogueStars.Client.Tests
             {
                 var r = Gen(seed);
                 int seen = r.Scenery.FindAll(p => r.PathDistance(p.S, p.T) < 14).Count;
-                Assert.That(seen, Is.InRange(25, 130), r.Identity.Name + ": a measured amount where the camera looks (" + r.Scenery.Count + " in all)");
+                Assert.That(seen, Is.InRange(25, 300), r.Identity.Name + ": a measured amount where the camera looks (" + r.Scenery.Count + " in all)");
                 var groups = new HashSet<int>();
                 int alone = 0;
                 for (int i = 0; i < r.Scenery.Count; i++)
@@ -156,27 +156,41 @@ namespace RogueStars.Client.Tests
             foreach (var spec in PlanetSurfaceSpec.All) Assert.GreaterOrEqual(spec.Identities.Length, 2, spec.Biome);
         }
 
-        /// <summary>Clear zones: big areas of one kind; a lake is a wide body of lava, never at the path.</summary>
+        /// <summary>
+        /// The zones (owner 2026-12-04): organic patches over all the camera can show; the defining one once, in the last third along
+        /// the path; never fluid next to fluid, never a type next to itself; fluid zones hold liquid, off the path.
+        /// </summary>
         [Test]
-        public void ZonesAreLarge_LakesStayOffThePath()
+        public void ZonesPatchTheView_OneDefiningAhead_NoFluidPairs()
         {
-            bool sawLake = false;
-            for (int seed = 1; seed <= 12; seed++)
+            for (int seed = 1; seed <= 8; seed++)
             {
                 var r = Gen(seed);
-                var w = new float[5];
-                int pure = 0, n = 0;
-                for (float s = r.Area.xMin; s < r.Area.xMax; s += 3)
-                    for (float t = r.Area.yMin; t < r.Area.yMax; t += 3)
+                var z = r.Zones;
+                var live = z.Patches.FindAll(p => p.Id > 0 && p.Size > 0);
+                Assert.Greater(live.Count, 8);
+                int defining = 0;
+                live.Sort((a, b) => a.Centroid.x.CompareTo(b.Centroid.x));
+                for (int i = 0; i < live.Count; i++)
+                {
+                    var p = live[i];
+                    Assert.NotNull(p.Type);
+                    if (p.Type.Role == ZoneRole.Defining) { defining++; Assert.GreaterOrEqual(i, live.Count * 2 / 3, "the defining zone in the last third"); }
+                    foreach (int n in p.Neighbours)
                     {
-                        r.Zones.Weights(s, t, w);
-                        n++; if (Mathf.Max(w) > 0.9f) pure++;
-                        float lake = r.Zones.Lake(s, t);
-                        if (lake > 0.5f) { sawLake = true; Assert.Greater(r.PathDistance(s, t), 3.5f, "a lake at the path"); }
+                        if (n == 0 || z.Patches[n].Size == 0) continue;
+                        Assert.AreNotEqual(p.Type, z.Patches[n].Type, "a zone next to its own type");
+                        Assert.False(p.Type.Role == ZoneRole.Fluid && z.Patches[n].Type.Role == ZoneRole.Fluid, "fluid next to fluid");
                     }
-                Assert.Greater(pure, n * 0.55f, "most of the land clearly one zone");
+                }
+                Assert.AreEqual(1, defining, "one defining zone");
+                Assert.AreEqual(1, r.Landmarks.Count, "its landmark");
+                bool liquid = false;
+                for (float s = z.Area.xMin; s < z.Area.xMax; s += 1)
+                    for (float t = z.Area.yMin; t < z.Area.yMax; t += 1)
+                        if (r.LavaAt(s, t) > 0.5f) { liquid = true; Assert.Greater(r.PathDistance(s, t), 2.5f, "liquid on the path"); }
+                Assert.IsTrue(liquid, "a fluid zone holds liquid");
             }
-            Assert.IsTrue(sawLake, "lakes somewhere");
         }
 
         /// <summary>

@@ -83,7 +83,7 @@ namespace RogueStars.Client.World.Terrain
                 // the biome's ground textures (Art/Lava3D tex_*: repeating, mip-mapped)
                 void Tex(string prop, string id) { if (id != null) { var t = Resources.Load<Texture2D>(set.Folder + id); if (t != null) m.SetTexture(prop, t); } }
                 m.SetColor("_GlowColor", set.GlowColor); // the hazard liquid's own light, baked beyond the point lights
-                Tex("_Basalt", set.Basalt); Tex("_AshTex", set.AshTex); Tex("_CliffTex", set.Cliff); Tex("_CrustTex", set.Crust); Tex("_LavaTex", set.LavaTex); Tex("_PathTex", set.PathTex);
+                Tex("_Basalt", set.Basalt); Tex("_AshTex", set.AshTex); Tex("_CliffTex", set.Cliff); Tex("_CrustTex", set.Crust); Tex("_LavaTex", set.LavaTex); Tex("_PathTex", set.PathTex); Tex("_ZoneTex", set.ZoneTex);
             }
             return Mats[biome] = m;
         }

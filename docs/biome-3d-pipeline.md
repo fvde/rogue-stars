@@ -135,3 +135,13 @@ its gait. It stands on the highest ground under its footprint and is drawn a lit
 - `PlanetBoardShowcaseTests` (PlayMode, without -nographics): one line per biome on the shared `BiomeSurface(biome, prefix)`
   (`PlanetLavaSurface`, `PlanetSwampSurface`, `PlanetShipwreckSurface`): stills by day, close, night, side and the boss's dawn — add the new biome's
   line and look at every shot.
+
+## Placeholders waiting for art (2026-12-04)
+
+Requested in the `zone_fluid_3d` package (`tools/art/gpt_packages.py`). Until the owner's art arrives these files are stand-ins
+made from each pack's own art (darkened / tinted copies), under their final names — dropping the real files over them is the
+whole swap:
+
+- `Lava3D/tex_obsidian.png` (obsidian field ground), `ToxicSwamp3D/tex_wet_mud.png` (reed marsh, bog shore, gas vents);
+- `Lava3D/fx_lava_bubble.png`, `fx_crust_plate.png`, `fx_heat.png`; `ToxicSwamp3D/fx_slime_bubble.png`, `fx_mist.png`;
+  `Shipwreck3D/fx_plasma_bubble.png`, `fx_arc.png`.

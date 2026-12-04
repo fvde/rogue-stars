@@ -539,6 +539,40 @@ def biome_3d_cat(biome_id):
               "cartoon style and outline of samples/. Every asset has its own canvas size in manifest.json.")
 
 
+def req_zone_fluid():
+    """Zone ground textures and fluid particles for the 3D run biomes (owner 2026-12-04: zones need their own ground, fluids need life)."""
+    tex = "seamless TILEABLE square texture seen straight from above (orthographic), soft even light, no baked shadows, no objects, fully opaque"
+    fxs = "particle sprite, transparent background, centred, in full colour as named (the game does not tint it)"
+    out = [
+        ("Lava3D/tex_obsidian", "Obsidian ground", "ground texture", [1024, 1024],
+         "glossy black volcanic glass ground: broken obsidian plates with sharp conchoidal fractures, faint purple and deep red reflections on the "
+         "glassy faces, thin dark seams between plates. " + tex),
+        ("ToxicSwamp3D/tex_wet_mud", "Wet mud", "ground texture", [1024, 1024],
+         "wet glistening swamp mud: dark brown-olive mud with shallow water puddles that catch a soft green sheen, small footprints of ooze, "
+         "a few flattened reed stalks pressed into it. " + tex),
+        ("Lava3D/fx_lava_bubble", "Lava bubble", "particle texture", [256, 256],
+         "a single bubble of molten lava bursting on a lava lake's surface, seen from about 45° above: a glowing orange-yellow dome splitting open, "
+         "a few bright droplets flying up. " + fxs),
+        ("Lava3D/fx_crust_plate", "Floating crust plate", "particle texture", [256, 256],
+         "a flat plate of cooling dark lava crust floating on molten lava, seen straight from above: dark grey-black, irregular rounded outline, "
+         "thin glowing orange cracks across it, soft transparent edge. " + fxs),
+        ("Lava3D/fx_heat", "Heat shimmer", "particle texture", [256, 256],
+         "a soft wavy wisp of rising heat haze over lava: very faint warm orange, mostly transparent, vertical and wavy, no hard edges. " + fxs),
+        ("ToxicSwamp3D/fx_slime_bubble", "Slime bubble", "particle texture", [256, 256],
+         "a single thick bubble of toxic green slime swelling and popping on a bog, seen from about 45° above: glossy lime-green dome with a "
+         "highlight, a few slime droplets. " + fxs),
+        ("ToxicSwamp3D/fx_mist", "Bog mist", "particle texture", [512, 256],
+         "a low, wide, soft wisp of pale greenish mist drifting over a swamp: very soft, mostly transparent, horizontal, no hard edges. " + fxs),
+        ("Shipwreck3D/fx_plasma_bubble", "Plasma bubble", "particle texture", [256, 256],
+         "a single glowing bubble of violet plasma bursting on a plasma pool, seen from about 45° above: bright purple-pink dome splitting open, "
+         "tiny bright sparks. " + fxs),
+        ("Shipwreck3D/fx_arc", "Plasma arc", "particle texture", [256, 256],
+         "a small crackling electric arc jumping just above a plasma pool's surface: a short bright violet-white zigzag with a soft purple glow "
+         "around it. " + fxs),
+    ]
+    return [{"id": i, "name": n, "kind": k, "size": sz, "visual": v} for i, n, k, sz, v in out]
+
+
 def req_city_3d():
     """The City as a 3D planet (owner 2026-12-03): a flat, raw planet like the cutscenes; kept simple, the buildings carry the look."""
     T, D, P, F = "ground texture", "decal", "standing prop", "particle texture"
@@ -598,6 +632,16 @@ CATS = {
               "stand upright, three-quarter view, base at the bottom centre. Particles are soft sprites the game tints; the glow is a ROUND disc. "
               "Match the cartoon style and outline of samples/. Every asset has its own canvas size in manifest.json."),
     **{"%s_3d_level" % b: biome_3d_cat(b) for b in ("toxic_swamp", "shipwreck", "gas_giant", "cloud_islands")},
+    "zone_fluid_3d": dict(title="3D run zones: two ground textures and fluid particles (lava, swamp, shipwreck)", samples=lambda: [os.path.join(REPO, "client/RogueStars/Assets/Art/Resources/Art", f) for f in
+            ("Lava3D/tex_basalt.png", "Lava3D/tex_lava.png", "Lava3D/fx_smoke.png", "Lava3D/fx_lava_splash.png", "ToxicSwamp3D/tex_ground.png", "ToxicSwamp3D/tex_liquid.png",
+             "ToxicSwamp3D/fx_splash.png", "Shipwreck3D/tex_liquid.png", "Shipwreck3D/fx_spark.png") if os.path.exists(os.path.join(REPO, "client/RogueStars/Assets/Art/Resources/Art", f))],
+        max_samples=12, req=req_zone_fluid, size=[256, 256], anchor="per asset (see kind)", refs=lambda: [os.path.join(ROOT, "refs/lava_3d_approved.png")] if os.path.exists(os.path.join(ROOT, "refs/lava_3d_approved.png")) else [],
+        rework=False,
+        notes="Additions to the approved 3D run packs (samples/ shows their existing ground textures, liquids and particles; references/style/"
+              "lava_3d_approved.png shows a run level in the game). Each id says its biome folder (Lava3D, ToxicSwamp3D, Shipwreck3D). Ground "
+              "textures are seamless, straight from above, fully opaque, and must sit next to the pack's own textures without looking foreign. "
+              "Particles are in full colour (the game does not tint these); they animate on lakes of the biome's liquid. Match the cartoon style "
+              "and outline of samples/. Every asset has its own canvas size in manifest.json."),
     "lava_3d_level": dict(title="3D run level: Lava Fields (all assets)", samples=lava_samples, max_samples=20, req=req_lava_3d, size=[1024, 1024], anchor="per asset (see kind)",
         refs=lambda: [os.path.join(ROOT, "refs/current_3d_board_lava.png")] if os.path.exists(os.path.join(ROOT, "refs/current_3d_board_lava.png")) else [],
         rework=False,

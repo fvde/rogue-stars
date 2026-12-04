@@ -14,6 +14,7 @@ Shader "RogueStars/PlanetTerrain"
         _CrustTex ("Crust", 2D) = "grey" {}
         _LavaTex ("Lava", 2D) = "white" {}
         _PathTex ("Path", 2D) = "grey" {}
+        _ZoneTex ("Zone ground (obsidian, wet mud …)", 2D) = "grey" {}
         _Tiles ("Tile sizes: basalt, ash, cliff, crust", Vector) = (6, 8, 5, 5)
         _Tiles2 ("Tile sizes: lava, path", Vector) = (7, 2.7, 0, 0)
         _PlanetR ("Planet radius", Float) = 100
@@ -26,13 +27,13 @@ Shader "RogueStars/PlanetTerrain"
     #include "UnityCG.cginc"
     #include "AutoLight.cginc"
     #include "Lighting.cginc"
-    sampler2D _MainTex, _Basalt, _AshTex, _CliffTex, _CrustTex, _LavaTex, _PathTex;
+    sampler2D _MainTex, _Basalt, _AshTex, _CliffTex, _CrustTex, _LavaTex, _PathTex, _ZoneTex;
     float4 _Tiles, _Tiles2;
     float _PlanetR, _HazeFar;
     fixed4 _AmbientColor, _GlowColor, _Haze;
     float _RsNight; // 0 day .. 1 night (WorldBoard's sun cycle; a global, never a material property)
     float3 Ambient() { return _AmbientColor.rgb * lerp(float3(1, 1, 1), float3(0.32, 0.4, 0.75), _RsNight); }
-    struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float2 uv2 : TEXCOORD1; float2 uv3 : TEXCOORD2; fixed4 color : COLOR; };
+    struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float2 uv2 : TEXCOORD1; float2 uv3 : TEXCOORD2; float2 uv4 : TEXCOORD3; fixed4 color : COLOR; };
 
     // the strip point (t, h, s) on the planet and its normal, object space
     void Bend(float3 sp, float3 stripNormal, out float4 pos, out float3 normal)
@@ -48,20 +49,25 @@ Shader "RogueStars/PlanetTerrain"
     }
 
     // the ground's colour at a strip point (the masks pick the textures)
-    float3 Albedo(float3 sp, float3 stripN, fixed4 mask, float bed, out float lavaAmount, out float3 lavaCol)
+    // mask.a: the zone's second-texture share (ash, moss, sand); tone: the zone's (0 dark and cool .. 0.5 as painted .. 1 light and warm)
+    float3 Albedo(float3 sp, float3 stripN, fixed4 mask, float bed, float tone, float zone, out float lavaAmount, out float3 lavaCol)
     {
         float2 g = float2(sp.z, sp.x);
         float3 n = normalize(stripN);
         float var1 = tex2D(_MainTex, g / 23.0).r, var2 = tex2D(_MainTex, g / 61.0 + 0.37).r;
-        float3 col = lerp(tex2D(_Basalt, g / _Tiles.x).rgb, tex2D(_AshTex, g / _Tiles.y).rgb,
-                          smoothstep(0.52, 0.7, var1 * 0.6 + var2 * 0.4) * saturate((n.y - 0.85) * 6.0));
+        // the zone decides the mix (owner 2026-12-04: varied ground per zone), broken up by noise, the second texture on the flats
+        float share = saturate(mask.a * 1.4 - 0.2 + (var1 * 0.6 + var2 * 0.4 - 0.5) * 0.9) * saturate((n.y - 0.7) * 4.0);
+        float3 col = lerp(tex2D(_Basalt, g / _Tiles.x).rgb, tex2D(_AshTex, g / _Tiles.y).rgb, share);
         col = lerp(col, tex2D(_CrustTex, g / _Tiles.w).rgb, saturate(mask.b * 1.3));
+        col = lerp(col, tex2D(_ZoneTex, g / _Tiles.x).rgb, saturate(zone * 1.3 - 0.15 + (var1 - 0.5) * 0.4)); // the zone's own ground (obsidian, wet mud)
         float3 an = abs(n);
         float wx = an.x / max(1e-4, an.x + an.z);
         float3 cliff = lerp(tex2D(_CliffTex, float2(sp.z, sp.y) / _Tiles.z).rgb, tex2D(_CliffTex, float2(sp.x, sp.y) / _Tiles.z).rgb, wx);
         col = lerp(col, cliff, saturate(mask.g * 1.4));
         col = lerp(col, tex2D(_PathTex, g / _Tiles2.y).rgb, saturate(bed * 1.2));
         col *= 0.85 + 0.3 * var2;
+        float3 dark = float3(0.4, 0.4, 0.55), light = float3(1.45, 1.3, 1.08);
+        col *= tone < 0.5 ? lerp(dark, float3(1, 1, 1), tone * 2) : lerp(float3(1, 1, 1), light, tone * 2 - 1);
         float2 flow = float2(_Time.y * 0.03, _Time.y * 0.017);
         lavaCol = max(tex2D(_LavaTex, g / _Tiles2.x + flow).rgb, tex2D(_LavaTex, g / (_Tiles2.x * 1.7) - flow * 0.6).rgb * 0.9) * (0.9 + 0.1 * sin(_Time.y * 1.6 + var1 * 9));
         lavaAmount = saturate(mask.r);
@@ -80,7 +86,7 @@ Shader "RogueStars/PlanetTerrain"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdbase
-            struct v2f { float4 pos : SV_POSITION; float3 sp : TEXCOORD0; float3 sn : TEXCOORD1; fixed4 mask : COLOR; float4 light : TEXCOORD2; float3 wpos : TEXCOORD3; float3 wn : TEXCOORD4; float dist : TEXCOORD5; SHADOW_COORDS(6) };
+            struct v2f { float4 pos : SV_POSITION; float3 sp : TEXCOORD0; float3 sn : TEXCOORD1; fixed4 mask : COLOR; float4 light : TEXCOORD2; float3 wpos : TEXCOORD3; float3 wn : TEXCOORD4; float2 dist : TEXCOORD5; SHADOW_COORDS(6) };
             v2f vert (appdata v)
             {
                 v2f o;
@@ -92,15 +98,15 @@ Shader "RogueStars/PlanetTerrain"
                 o.wpos = mul(unity_ObjectToWorld, pos).xyz;
                 o.wn = UnityObjectToWorldNormal(nrm);
                 o.mask = v.color;
-                o.light = float4(v.uv2.x, v.uv2.y, v.uv3.x, 0); // occlusion, glow, bed
-                o.dist = length(UnityObjectToViewPos(pos));
+                o.light = float4(v.uv2.x, v.uv2.y, v.uv3.x, v.uv3.y); // occlusion, glow, bed, the zone's tone
+                o.dist = float2(length(UnityObjectToViewPos(pos)), v.uv4.x); // the view distance, the zone ground's share
                 TRANSFER_SHADOW(o)
                 return o;
             }
             fixed4 frag (v2f i) : SV_Target
             {
                 float lava; float3 lavaCol;
-                float3 col = Albedo(i.sp, i.sn, i.mask, i.light.z, lava, lavaCol);
+                float3 col = Albedo(i.sp, i.sn, i.mask, i.light.z, i.light.w, i.dist.y, lava, lavaCol);
                 float3 n = normalize(i.wn);
                 UNITY_LIGHT_ATTENUATION(atten, i, i.wpos);
                 float sun = saturate(dot(n, normalize(_WorldSpaceLightPos0.xyz))) * atten;
@@ -108,7 +114,10 @@ Shader "RogueStars/PlanetTerrain"
                 float3 c = col * (Ambient() * (0.6 + 0.4 * up) * i.light.x + _LightColor0.rgb * sun);
                 c += col * _GlowColor.rgb * i.light.y * (0.8 + 0.6 * _RsNight); // the lava's own light shows more at night
                 c = lerp(c, lavaCol * 1.1, lava);
-                c = lerp(c, _Haze.rgb, saturate(i.dist / _HazeFar) * 0.6);
+                // the liquid's shore (owner 2026-12-04): a bright rim where it meets the ground, rippling
+                float rim = saturate(lava * (1 - lava) * 4) * (0.75 + 0.25 * sin(_Time.y * 2.3 + i.sp.z * 1.7 + i.sp.x * 1.3));
+                c += lavaCol * rim * 0.7;
+                c = lerp(c, _Haze.rgb, saturate(i.dist.x / _HazeFar) * 0.6);
                 return fixed4(c, 1);
             }
             ENDCG
@@ -123,7 +132,7 @@ Shader "RogueStars/PlanetTerrain"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdadd_fullshadows
-            struct v2f { float4 pos : SV_POSITION; float3 sp : TEXCOORD0; float3 sn : TEXCOORD1; fixed4 mask : COLOR; float bed : TEXCOORD2; float3 wpos : TEXCOORD3; float3 wn : TEXCOORD4; float dist : TEXCOORD5; SHADOW_COORDS(6) };
+            struct v2f { float4 pos : SV_POSITION; float3 sp : TEXCOORD0; float3 sn : TEXCOORD1; fixed4 mask : COLOR; float3 bed : TEXCOORD2; float3 wpos : TEXCOORD3; float3 wn : TEXCOORD4; float dist : TEXCOORD5; SHADOW_COORDS(6) };
             v2f vert (appdata v)
             {
                 v2f o;
@@ -135,7 +144,7 @@ Shader "RogueStars/PlanetTerrain"
                 o.wpos = mul(unity_ObjectToWorld, pos).xyz;
                 o.wn = UnityObjectToWorldNormal(nrm);
                 o.mask = v.color;
-                o.bed = v.uv3.x;
+                o.bed = float3(v.uv3, v.uv4.x); // the path's bed, the zone's tone, the zone ground's share
                 o.dist = length(UnityObjectToViewPos(pos));
                 TRANSFER_SHADOW(o)
                 return o;
@@ -143,7 +152,7 @@ Shader "RogueStars/PlanetTerrain"
             fixed4 frag (v2f i) : SV_Target
             {
                 float lava; float3 lavaCol;
-                float3 col = Albedo(i.sp, i.sn, i.mask, i.bed, lava, lavaCol);
+                float3 col = Albedo(i.sp, i.sn, i.mask, i.bed.x, i.bed.y, i.bed.z, lava, lavaCol);
                 float3 n = normalize(i.wn);
                 float3 l = normalize(_WorldSpaceLightPos0.xyz - i.wpos * _WorldSpaceLightPos0.w);
                 UNITY_LIGHT_ATTENUATION(atten, i, i.wpos);

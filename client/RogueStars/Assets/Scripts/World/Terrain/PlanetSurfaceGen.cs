@@ -27,7 +27,7 @@ namespace RogueStars.Client.World.Terrain
     {
         public sealed class ChunkData
         {
-            public Vector3[] Vertices; public Vector3[] Normals; public Vector2[] Uv; public Vector2[] Uv2; public Vector2[] Uv3; public Color[] Colors; public int[] Triangles;
+            public Vector3[] Vertices; public Vector3[] Normals; public Vector2[] Uv; public Vector2[] Uv2; public Vector2[] Uv3; public Vector2[] Uv4; public Color[] Colors; public int[] Triangles;
             public float Step;
         }
 
@@ -38,7 +38,8 @@ namespace RogueStars.Client.World.Terrain
             public List<Vector3> Volcanoes = new List<Vector3>(); // s, t, height (the volcano landmarks' craters)
             /// <summary>The map's identity (owner 2026-12-04), its zones and its landmarks.</summary>
             public AreaIdentity Identity;
-            public ZoneMap Zones;
+            public ZonePatches Zones;
+            public ZoneFields Fields;
             public List<Landmark> Landmarks = new List<Landmark>();
             public float InnerBand, OuterBand;
             /// <summary>The ground's height at a strip point (bilinear over the coarse grid; scenery placement).</summary>
@@ -49,6 +50,8 @@ namespace RogueStars.Client.World.Terrain
             public Func<float, float, float> LavaAt, SlopeAt, PathDistance;
             /// <summary>Sunlight at a spot, ~half a unit over the ground (1 lit, 0 in a cast shadow), and the light of lava near it.</summary>
             public Func<float, float, float> ShadowAt, GlowAt;
+            /// <summary>The zones' living spots (owner 2026-12-04): bubbles and steam or mist on the fluids, lights along their shores.</summary>
+            public List<AreaSpot> Spots = new List<AreaSpot>();
             /// <summary>The standing and lying scenery of this map (<see cref="PlanetScenery"/>).</summary>
             public List<ScenePiece> Scenery = new List<ScenePiece>();
         }
@@ -71,8 +74,8 @@ namespace RogueStars.Client.World.Terrain
             res.Area = new Rect(cs0 * C, ct0 * C, (cs1 - cs0 + 1) * C, (ct1 - ct0 + 1) * C);
 
             var dist = new DistanceField(tiles, res.Area, spec.DistCell);
-            var field = new Field(spec, seed, dist, tiles);
-            res.Identity = field.Id; res.Zones = field.Zones;
+            var field = new Field(spec, seed, dist, tiles, ZonePatches.ViewBounds(tiles, innerBand, 1.5f, 5, horizon));
+            res.Identity = field.Id; res.Zones = field.Zones; res.Fields = field.Fields;
             res.Landmarks.AddRange(field.Landmarks);
             foreach (var l in field.Landmarks) if (l.Kind == LandmarkKind.Volcano) res.Volcanoes.Add(new Vector3(l.S, l.T, l.Height));
             // the coarse grid: shadows, occlusion and glow are baked from it
@@ -83,6 +86,7 @@ namespace RogueStars.Client.World.Terrain
             res.SlopeAt = coarse.Slope;
             res.PathDistance = dist.At;
             if (spec.Scenery != null) res.Scenery.AddRange(PlanetScenery.Place(spec.Scenery, res, seed, outer));
+            if (res.Zones != null) res.Spots.AddRange(PlanetScenery.Spots(res, seed));
             var sun = spec.Sun.normalized;
             res.ShadowAt = (s, t) => coarse.Shadow(s, t, field.Height(s, t) + 0.6f, sun);
             res.GlowAt = coarse.Glow;
@@ -105,7 +109,7 @@ namespace RogueStars.Client.World.Terrain
             int n = Mathf.Max(1, Mathf.RoundToInt(size / step));
             step = size / n;
             int side = n + 1, body = side * side, skirt = 4 * side;
-            var c = new ChunkData { Vertices = new Vector3[body + skirt], Normals = new Vector3[body + skirt], Uv = new Vector2[body + skirt], Uv2 = new Vector2[body + skirt], Uv3 = new Vector2[body + skirt], Colors = new Color[body + skirt], Step = step };
+            var c = new ChunkData { Vertices = new Vector3[body + skirt], Normals = new Vector3[body + skirt], Uv = new Vector2[body + skirt], Uv2 = new Vector2[body + skirt], Uv3 = new Vector2[body + skirt], Uv4 = new Vector2[body + skirt], Colors = new Color[body + skirt], Step = step };
             var h = new float[(side + 2) * (side + 2)];
             var masks = new Color[body];
             // heights with a one-vertex margin (normals across the chunk border match the neighbour's)
@@ -125,12 +129,13 @@ namespace RogueStars.Client.World.Terrain
                     var nrm = new Vector3(-(H(x, y + 1) - H(x, y - 1)) / (2 * step), 1, -(H(x + 1, y) - H(x - 1, y)) / (2 * step)).normalized;
                     var m = masks[i];
                     m.g = Mathf.Max(m.g, Mathf.InverseLerp(0.85f, 0.55f, nrm.y)); // cliffs: steeper than ~30°
-                    m.a = 1; // the sun moves (real lighting, owner 2026-12-03): its shadows come from the shadow map, not baked
+                    // m.a: the zone's second-texture share (ash, moss, sand); the sun's shadows come from the shadow map
                     c.Vertices[i] = new Vector3(t, hh, s);
                     c.Normals[i] = nrm;
                     c.Uv[i] = new Vector2(s, t) / 4;
                     c.Uv2[i] = new Vector2(coarse.Occlusion(s, t, hh), coarse.Glow(s, t));
-                    c.Uv3[i] = new Vector2(f.Bed(s, t), 0); // 1 on the path's bed (its own texture), 0 in the landscape
+                    c.Uv3[i] = new Vector2(f.Bed(s, t), f.Tone(s, t)); // the path's bed (1 on it), the zone's tone
+                    c.Uv4[i] = new Vector2(f.Special(s, t), 0);        // the zone's own ground texture (obsidian, wet mud)
                     c.Colors[i] = m;
                 }
             var tris = new List<int>(n * n * 6 + n * 24);
@@ -150,7 +155,7 @@ namespace RogueStars.Client.World.Terrain
                 {
                     int src = edge(j);
                     c.Vertices[k] = c.Vertices[src] - new Vector3(0, spec.SkirtDepth, 0);
-                    c.Normals[k] = c.Normals[src]; c.Uv[k] = c.Uv[src]; c.Uv2[k] = c.Uv2[src]; c.Uv3[k] = c.Uv3[src]; c.Colors[k] = c.Colors[src];
+                    c.Normals[k] = c.Normals[src]; c.Uv[k] = c.Uv[src]; c.Uv2[k] = c.Uv2[src]; c.Uv3[k] = c.Uv3[src]; c.Uv4[k] = c.Uv4[src]; c.Colors[k] = c.Colors[src];
                     k++;
                 }
                 for (int j = 0; j < n; j++)
@@ -173,12 +178,12 @@ namespace RogueStars.Client.World.Terrain
         {
             int nv = 0, nt = 0;
             foreach (var p in parts) { nv += p.Vertices.Length; nt += p.Triangles.Length; }
-            var m = new ChunkData { Vertices = new Vector3[nv], Normals = new Vector3[nv], Uv = new Vector2[nv], Uv2 = new Vector2[nv], Uv3 = new Vector2[nv], Colors = new Color[nv], Triangles = new int[nt], Step = parts[0].Step };
+            var m = new ChunkData { Vertices = new Vector3[nv], Normals = new Vector3[nv], Uv = new Vector2[nv], Uv2 = new Vector2[nv], Uv3 = new Vector2[nv], Uv4 = new Vector2[nv], Colors = new Color[nv], Triangles = new int[nt], Step = parts[0].Step };
             int ov = 0, ot = 0;
             foreach (var p in parts)
             {
                 Array.Copy(p.Vertices, 0, m.Vertices, ov, p.Vertices.Length); Array.Copy(p.Normals, 0, m.Normals, ov, p.Vertices.Length);
-                Array.Copy(p.Uv, 0, m.Uv, ov, p.Vertices.Length); Array.Copy(p.Uv2, 0, m.Uv2, ov, p.Vertices.Length); Array.Copy(p.Uv3, 0, m.Uv3, ov, p.Vertices.Length); Array.Copy(p.Colors, 0, m.Colors, ov, p.Vertices.Length);
+                Array.Copy(p.Uv, 0, m.Uv, ov, p.Vertices.Length); Array.Copy(p.Uv2, 0, m.Uv2, ov, p.Vertices.Length); Array.Copy(p.Uv3, 0, m.Uv3, ov, p.Vertices.Length); Array.Copy(p.Uv4, 0, m.Uv4, ov, p.Vertices.Length); Array.Copy(p.Colors, 0, m.Colors, ov, p.Vertices.Length);
                 for (int i = 0; i < p.Triangles.Length; i++) m.Triangles[ot + i] = p.Triangles[i] + ov;
                 ov += p.Vertices.Length; ot += p.Triangles.Length;
             }
@@ -205,7 +210,7 @@ namespace RogueStars.Client.World.Terrain
         {
             var m = new Mesh { name = name };
             if (c.Vertices.Length > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-            m.vertices = c.Vertices; m.normals = c.Normals; m.uv = c.Uv; m.uv2 = c.Uv2; m.uv3 = c.Uv3; m.colors = c.Colors; m.triangles = c.Triangles;
+            m.vertices = c.Vertices; m.normals = c.Normals; m.uv = c.Uv; m.uv2 = c.Uv2; m.uv3 = c.Uv3; m.uv4 = c.Uv4; m.colors = c.Colors; m.triangles = c.Triangles;
             m.bounds = new Bounds(Vector3.zero, Vector3.one * 100000); // the shader bends it onto the planet: never cull by the flat bounds
             return m;
         }
@@ -441,66 +446,45 @@ namespace RogueStars.Client.World.Terrain
         {
             private readonly PlanetSurfaceSpec _s; private readonly DistanceField _dist; private readonly Vector3 _off;
             public readonly AreaIdentity Id;
-            public readonly ZoneMap Zones;
+            public readonly ZonePatches Zones;
+            public readonly ZoneFields Fields;
             public readonly List<Landmark> Landmarks = new List<Landmark>();
-            private readonly List<Vector4> _craters = new List<Vector4>();
-            [ThreadStatic] private static float[] _w;
-            /// <summary>How much relief each zone kind lets the ground have (Open, Grove, Rocks, Lake, Vents).</summary>
-            private static readonly float[] ZoneRelief = { 0.75f, 0.6f, 1.45f, 0.45f, 0.9f };
 
-            public Field(PlanetSurfaceSpec s, int seed, DistanceField dist, IList<Vector2> tiles)
+            public Field(PlanetSurfaceSpec s, int seed, DistanceField dist, IList<Vector2> tiles, Rect view)
             {
                 _s = s; _dist = dist;
                 var rng = new System.Random(seed);
                 _off = new Vector3((float)rng.NextDouble() * 1000, (float)rng.NextDouble() * 1000, (float)rng.NextDouble() * 1000);
-                // the map's identity (owner 2026-12-04): one of its biome's, from the map's seed
+                // the map's identity (owner 2026-12-04): one of its biome's, from the map's seed — the ground's overall character
                 var ids = s.Identities != null && s.Identities.Length > 0 ? s.Identities : new[] { new AreaIdentity { Name = "plain", LandmarkEvery = 0 } };
                 Id = ids[rng.Next(ids.Length)];
                 if (ForceIdentity != null) Id = Array.Find(ids, i => i.Name == ForceIdentity) ?? Id;
-                Zones = new ZoneMap(Id, seed & 0xFFFF, dist.At);
-                // its landmarks all along the path, alternating sides, beside the camera's band (it looks along the path): one always in view
-                if (tiles.Count > 0 && Id.LandmarkEvery > 0)
+                // the zones (owner 2026-12-04): organic patches over all the camera can show, each with its biome's zone type
+                if (tiles.Count > 0)
                 {
-                    float s0 = float.MaxValue, s1 = float.MinValue;
-                    foreach (var p in tiles) { s0 = Mathf.Min(s0, p.x); s1 = Mathf.Max(s1, p.x); }
-                    int side = rng.Next(2) == 0 ? -1 : 1;
-                    // the camera looks along the path through a narrow wedge (±5 units near the worm, ±10 at the horizon): a landmark
-                    // stands a few units beside the path's line, the first ~28 units ahead of the start (in view as the run opens)
-                    for (float at = s0 + 28; at <= s1 + Id.LandmarkEvery * 0.6f; at += Id.LandmarkEvery * (0.85f + 0.3f * (float)rng.NextDouble()))
+                    Zones = new ZonePatches(view, dist.At, ZoneType.For(s.Biome), tiles[0], seed ^ 0x2A7E);
+                    Fields = new ZoneFields(Zones, dist.At);
+                    // the defining zone's landmark: at its deepest spot, as big as the zone allows
+                    foreach (var p in Zones.Patches)
                     {
-                        float r = Id.LandmarkRadius * Mathf.Lerp(0.85f, 1.15f, (float)rng.NextDouble());
-                        float hgt = Id.LandmarkHeight * Mathf.Lerp(0.85f, 1f, (float)rng.NextDouble());
-                        float off = Id.LandmarkGap + (float)rng.NextDouble() * 1.5f, tt = 0;
-                        // a spot in the camera's wedge, clear of the path by its gap: beside the path's line (pushed out a little if a
-                        // bend is there), else further along; beyond the path's end it may stand in the middle of the view (a loop's
-                        // landmark rises behind its boss)
-                        for (int k = 0; k < 120; k++)
+                        if (p.Size == 0 || p.Type == null || p.Type.Role != ZoneRole.Defining) continue;
+                        // its deepest spot that keeps clear of the path (the landmark looms beside it, never over the tiles)
+                        Vector2 at = p.Centroid; float depth = 0, bestScore = float.MinValue;
+                        foreach (int c in Zones.Cells[p.Id])
                         {
-                            tt = Line(tiles, at) + side * (at > s1 ? Mathf.Min(off, 2.5f) : off);
-                            for (int j = 0; j < 8 && dist.At(at, tt) < Id.LandmarkGap; j++) tt += side * 0.5f;
-                            if (dist.At(at, tt) >= Id.LandmarkGap) break;
-                            at += 1;
+                            var q = Zones.CellCentre(c); float pd = dist.At(q.x, q.y);
+                            if (pd < 8) continue;
+                            // in the camera's wedge: 8–12 units off the path's line, as deep in its zone as that allows
+                            float score = Mathf.Min(Zones.EdgeDist[c], 6) - Mathf.Max(0, pd - 12) * 1.5f;
+                            if (score > bestScore) { bestScore = score; at = q; depth = Zones.EdgeDist[c]; }
                         }
-                        float ang = (float)rng.NextDouble() * Mathf.PI * 2;
-                        Landmarks.Add(new Landmark { Kind = Id.Landmark, S = at, T = tt, Radius = r, Height = hgt, Lean = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) });
-                        side = -side;
+                        float r = Mathf.Min(Mathf.Clamp(depth * 1.5f, Id.LandmarkRadius * 0.6f, Id.LandmarkRadius), dist.At(at.x, at.y) - 3);
+                        // it faces the path: the volcano's notch and lava channel, the crater's furrow point down the distance field's slope
+                        var toPath = -new Vector2(dist.At(at.x + 1, at.y) - dist.At(at.x - 1, at.y), dist.At(at.x, at.y + 1) - dist.At(at.x, at.y - 1));
+                        toPath = toPath.sqrMagnitude > 1e-6f ? toPath.normalized : Vector2.down;
+                        Landmarks.Add(new Landmark { Kind = Id.Landmark, S = at.x, T = at.y, Radius = r, Height = Id.LandmarkHeight * Mathf.Lerp(0.9f, 1f, (float)rng.NextDouble()), Lean = toPath, Seed = (float)rng.NextDouble() * 100 });
                     }
                 }
-                for (int i = 0; i < s.Craters; i++)
-                    _craters.Add(new Vector4((float)rng.NextDouble(), (float)rng.NextDouble(), Mathf.Lerp(1.5f, 5f, (float)rng.NextDouble()), 0));
-            }
-
-            /// <summary>The path's line at s: the tiles' middle near it, or the nearest end's tile beyond the path.</summary>
-            private static float Line(IList<Vector2> tiles, float at)
-            {
-                float line = 0, n = 0, nearest = float.MaxValue, nearT = 0;
-                foreach (var p in tiles)
-                {
-                    float ds = Mathf.Abs(p.x - at);
-                    if (ds < 4) { line += p.y; n++; }
-                    if (ds < nearest) { nearest = ds; nearT = p.y; }
-                }
-                return n > 0 ? line / n : nearT;
             }
 
             public float Height(float s, float t) { Sample(s, t, out float h, out _); return h; }
@@ -508,57 +492,48 @@ namespace RogueStars.Client.World.Terrain
             /// <summary>1 on the path's bed (under and right around the tiles), fading to 0 where the landscape takes over.</summary>
             public float Bed(float s, float t) => 1 - Smooth(_s.BedFlat, _s.BedFlat + _s.BedRamp * 0.6f, _dist.At(s, t));
 
+            /// <summary>The ground's tone there (0 dark and cool .. 1 light and warm; the zone's).</summary>
+            public float Tone(float s, float t) => Fields != null ? Fields.Tone(s, t) : 0.5f;
+
+            /// <summary>The zone's own ground texture's share there (0..1).</summary>
+            public float Special(float s, float t) => Fields != null ? Fields.Special(s, t) : 0;
+
             public void Sample(float s, float t, out float h, out Color mask)
             {
                 var p = new Vector3(s, t, 0) + _off;
                 float d = _dist.At(s, t);
-                float lava = 0, crust = 0;
-                var w = _w ?? (_w = new float[5]);
-                Zones.Weights(s, t, w);
-                float zoneRelief = 0; for (int i = 0; i < 5; i++) zoneRelief += w[i] * ZoneRelief[i];
-                // the identity's ground: round hills or jagged ridges, smooth or terraced, calmer right at the path
-                float amp = Mathf.Lerp(_s.NearRelief, 1, Smooth(2.5f, 14, d)) * zoneRelief;
-                float scale = _s.PlateauScale * Id.Scale;
+                float lava = 0, crust = 0, ash = 0.3f;
+                float relief = 0.5f, lift = 0, rough = 0, dunes = 0, terr = 0, liquid = 0;
+                if (Fields != null)
+                {
+                    relief = Fields.Relief(s, t); lift = Fields.Lift(s, t); rough = Fields.Rough(s, t); dunes = Fields.Dunes(s, t);
+                    terr = Fields.Terraces(s, t); ash = Fields.Ash(s, t); crust = Fields.Crust(s, t); liquid = Fields.Liquid(s, t);
+                }
+                // the zone's ground: rolling hills by its relief (the identity's character), a plateau's lift or a basin's dip,
+                // jagged rock, ash dunes (long crests across the path's direction, so they read from the camera)
+                float scale = _s.PlateauScale * Id.Scale * 0.6f;
                 float round = Fbm(p / scale, 4) - 0.45f;
-                float ridge = 1 - Mathf.Abs(2 * Fbm(p / (scale * 0.8f) + new Vector3(13, 3, 7), 4) - 1);
-                float n = Mathf.Lerp(round, (ridge * ridge - 0.3f) * 1.4f, Id.Ridged);
-                float raw = n * 2 * _s.PlateauHeight * Id.Relief * amp;
-                float stepH = _s.TerraceStep;
-                float k = Mathf.Floor(raw / stepH), fr = raw / stepH - k;
-                h = Mathf.Lerp(raw, (k + Smooth(0.8f, 0.97f, fr)) * stepH, Id.Terraces);
-                float rubble = _s.Rubble * Id.Rubble * Mathf.Lerp(0.6f, 1.3f, w[(int)ZoneKind.Rocks]);
-                h += (Fbm(p / 2.2f + new Vector3(5, 9, 2), 3) - 0.5f) * rubble * 2;
-                h += Mathf.Pow(Fbm(p / 0.9f + new Vector3(2, 4, 8), 2), 3) * rubble * 2.5f; // loose boulders
-                // liquid channels: trenches along an iso-line of a slow field, glowing at the bottom; never deeper than half their
-                // width (owner: "is a rift well visible?" — at the camera's 45° a narrow deep one shows no bottom)
-                if (Id.Channels > 0)
+                float ridge = 1 - Mathf.Abs(2 * Fbm(p / (scale * 0.7f) + new Vector3(13, 3, 7), 4) - 1);
+                float n = Mathf.Lerp(round, (ridge * ridge - 0.3f) * 1.4f, Id.Ridged * 0.5f);
+                h = n * 2 * _s.PlateauHeight * Id.Relief * relief * 0.6f + lift;
+                h += rough * (Mathf.Pow(1 - Mathf.Abs(2 * Fbm(p / 1.6f + new Vector3(4, 1, 9), 3) - 1), 2) - 0.35f) * 1.6f;
+                if (dunes > 0)
                 {
-                    float field = Fbm(p / _s.ChannelScale + new Vector3(31, 7, 3), 3);
-                    float cw = _s.ChannelWidth * Mathf.Lerp(0.8f, 1.2f, Id.Channels);
-                    float wd = Mathf.Abs(field - 0.5f) * _s.ChannelScale; // ~ world units from the channel's middle
-                    float trench = (1 - Smooth(cw * 0.5f, cw, wd)) * Mathf.Clamp01(Id.Channels * 2);
-                    float away = Smooth(2.5f, 6f, d) * (1 - w[(int)ZoneKind.Lake]); // never through the path's bed; lakes have their own
-                    h = Mathf.Lerp(h, Mathf.Min(h, -Mathf.Min(_s.ChannelDepth, cw * 0.5f)), trench * away);
-                    lava = Mathf.Max(lava, (1 - Smooth(cw * 0.3f, cw * 0.55f, wd)) * away * Mathf.Clamp01(Id.Channels * 2));
-                    crust = Mathf.Max(crust, trench * away * 0.7f);
+                    float wave = Mathf.Sin(s * 0.55f + Fbm(p / 6f, 2) * 6f);
+                    h += dunes * (Mathf.Abs(wave) * -1 + 0.6f) * 0.9f;
                 }
-                // a lake zone's lake: a wide flat body of the liquid with a crusted shore
-                float lake = Zones.Lake(s, t);
-                if (lake > 0)
+                if (terr > 0)
                 {
-                    h = Mathf.Lerp(h, Mathf.Min(h, _s.LakeLevel), Smooth(0f, 0.5f, lake));
-                    lava = Mathf.Max(lava, Smooth(0.45f, 0.75f, lake));
-                    crust = Mathf.Max(crust, Smooth(0f, 0.45f, lake) * 0.8f);
+                    float stepH = _s.TerraceStep, k = Mathf.Floor(h / stepH), fr = h / stepH - k;
+                    h = Mathf.Lerp(h, (k + Smooth(0.8f, 0.97f, fr)) * stepH, terr);
                 }
-                // craters away from the path
-                foreach (var c in _craters)
+                h += (Fbm(p / 2.2f + new Vector3(5, 9, 2), 3) - 0.5f) * _s.Rubble * Id.Rubble * 1.2f; // fine grain
+                // the fluid zones' liquid: a flat body with a crusted shore
+                if (liquid > 0.01f)
                 {
-                    // spread over the area by hashing into 40-unit cells
-                    float cs = Mathf.Floor(s / 40) * 40 + c.x * 40, ct = Mathf.Floor(t / 40) * 40 + c.y * 40;
-                    float dd = new Vector2(s - cs, t - ct).magnitude / c.z;
-                    if (dd > 1.6f || _dist.At(cs, ct) < 8) continue;
-                    h += ((dd < 1 ? -(1 - dd * dd) * 0.6f : 0) + Mathf.Exp(-(dd - 1) * (dd - 1) * 14) * 0.4f) * c.z * 0.45f;
-                    if (dd < 1) crust = Mathf.Max(crust, 0.5f * (1 - dd * dd));
+                    h = Mathf.Lerp(h, Mathf.Min(h, _s.LakeLevel), Smooth(0f, 0.5f, liquid));
+                    lava = Mathf.Max(lava, Smooth(0.45f, 0.75f, liquid));
+                    crust = Mathf.Max(crust, Smooth(0f, 0.45f, liquid) * 0.8f);
                 }
                 foreach (var v in Landmarks) ShapeLandmark(v, p, s, t, ref h, ref lava, ref crust);
                 // the view's envelope beside the path (a soft min: the ground bends under it, never a flat cut)
@@ -570,7 +545,7 @@ namespace RogueStars.Client.World.Terrain
                 float rim = Mathf.Exp(-(d - _s.BedFlat - 0.3f) * (d - _s.BedFlat - 0.3f) * 6) * 0.12f * (0.5f + Fbm(p / 0.7f, 2));
                 h = Mathf.Lerp(_s.BedHeight, h, bed) + rim;
                 lava *= bed; crust *= bed;
-                mask = new Color(Mathf.Clamp01(lava), 0, Mathf.Clamp01(crust), 1);
+                mask = new Color(Mathf.Clamp01(lava), 0, Mathf.Clamp01(crust), Mathf.Clamp01(ash));
             }
 
             private static void ShapeLandmark(Landmark v, Vector3 p, float s, float t, ref float h, ref float lava, ref float crust)
@@ -582,16 +557,29 @@ namespace RogueStars.Client.World.Terrain
                 {
                     case LandmarkKind.Volcano:
                     {
-                        float cone = Mathf.Max(0, 1 - vd);
-                        float shape = Mathf.Pow(cone, 1.15f) * v.Height + (Fbm(p / 3f, 2) - 0.5f) * cone * 1.2f; // rough flanks
-                        float crater = vd < 0.17f ? (0.17f - vd) / 0.17f : 0;
-                        h = Mathf.Max(h, shape - crater * v.Height * 0.3f);
-                        if (crater > 0.15f) lava = 1;
-                        var toward = new Vector2(0, -Mathf.Sign(v.T)); // the lava stream runs down towards the path's side
-                        float along = rel.sqrMagnitude > 1e-6f ? Vector2.Dot(rel / rel.magnitude, toward) : 0;
-                        float wob = Mathf.Sin(vd * 11 + v.S) * 0.05f;
-                        if (vd < 1.05f && vd > 0.1f) lava = Mathf.Max(lava, Mathf.Clamp01((along - 0.93f - wob) / 0.03f) * Mathf.Clamp01(1.15f - vd));
-                        crust = Mathf.Max(crust, cone * 0.3f);
+                        // a mountain, not a cone (owner 2026-12-04): an uneven outline, concave flanks cut by gullies, a ragged caldera rim
+                        // with a notch facing the path and a lava channel running down from it
+                        float ang = Mathf.Atan2(rel.y, rel.x);
+                        float facing = rel.sqrMagnitude > 1e-6f ? Vector2.Dot(rel.normalized, v.Lean) : 0;
+                        float outline = 1 + 0.18f * Mathf.Sin(ang * 2 + v.Seed) + 0.1f * Mathf.Sin(ang * 3 + v.Seed * 1.7f) + 0.08f * facing; // longer towards the path
+                        float u = vd / outline;
+                        if (u > 1.25f) break;
+                        float body = Mathf.Max(0, 1 - u);
+                        float shape = Mathf.Pow(body, 1.7f) * v.Height;                        // concave: steep near the top, a long foot
+                        float gully = Mathf.Pow(Mathf.Abs(Mathf.Sin(ang * 7 + Fbm(p / 4f, 2) * 4 + v.Seed)), 3);
+                        shape -= gully * Mathf.Clamp01((u - 0.15f) * 3) * Mathf.Clamp01((0.95f - u) * 4) * v.Height * 0.07f;
+                        shape += (Fbm(p / 2.5f, 3) - 0.5f) * body * 2f;                         // rock texture on the flanks
+                        // the caldera: a rim with a broken edge and a notch on the path's side, a lava-filled crater inside
+                        float rimR = 0.16f + 0.02f * Mathf.Sin(ang * 5 + v.Seed);
+                        float notch = Mathf.Clamp01((facing - 0.85f) / 0.15f);
+                        if (u < rimR) { float c = (rimR - u) / rimR; shape -= c * c * v.Height * 0.22f; lava = Mathf.Max(lava, Mathf.Clamp01(c * 3)); }
+                        shape -= notch * Mathf.Clamp01((0.3f - u) / 0.15f) * v.Height * 0.12f;
+                        h = Mathf.Max(h, shape);
+                        // the lava channel from the notch down the flank towards the path
+                        float side = rel.sqrMagnitude > 1e-6f ? Mathf.Abs(Vector2.Dot(rel.normalized, new Vector2(-v.Lean.y, v.Lean.x))) * vd : 1;
+                        float chW = 0.05f + 0.04f * u + Mathf.Sin(vd * 9 + v.Seed) * 0.01f;
+                        if (facing > 0 && u > rimR * 0.8f && u < 1.0f) lava = Mathf.Max(lava, Mathf.Clamp01((chW - side) / 0.02f) * Mathf.Clamp01((1.0f - u) * 5));
+                        crust = Mathf.Max(crust, body * 0.35f);
                         break;
                     }
                     case LandmarkKind.Hill:
@@ -613,6 +601,15 @@ namespace RogueStars.Client.World.Terrain
                         float blend = Smooth(1.4f, 1.0f, vd);
                         h = Mathf.Lerp(h, Mathf.Max(h * 0.4f, 0) * (vd < 0.75f ? 0.2f : 1) + rimH + floor, blend);
                         crust = Mathf.Max(crust, (vd < 0.8f ? 0.7f : 0.3f) * blend);
+                        // the furrow it dug coming down, towards the path: a trench with raised lips, the rim torn open there
+                        float alongF = Vector2.Dot(rel, v.Lean) / v.Radius, acrossF = Mathf.Abs(Vector2.Dot(rel, new Vector2(-v.Lean.y, v.Lean.x))) / v.Radius;
+                        if (alongF > 0.3f && alongF < 2.2f)
+                        {
+                            float fade = Mathf.Clamp01((2.2f - alongF) / 0.8f), w = 0.22f;
+                            float trench = Mathf.Clamp01(1 - acrossF / w), lip = Mathf.Exp(-(acrossF - w) * (acrossF - w) * 120);
+                            h += (-trench * trench * 0.7f + lip * 0.35f) * fade;
+                            crust = Mathf.Max(crust, trench * fade * 0.8f);
+                        }
                         break;
                     }
                 }
@@ -715,8 +712,6 @@ namespace RogueStars.Client.World.Terrain
         /// <summary>The biome's scenery set (null: bare ground).</summary>
         public SceneSet Scenery;
 
-        private static readonly ZoneKind Open = ZoneKind.Open, Grove = ZoneKind.Grove, Rocks = ZoneKind.Rocks, Lake = ZoneKind.Lake, Vents = ZoneKind.Vents;
-
         public static readonly PlanetSurfaceSpec[] All =
         {
             // lava (owner 2026-12-04 identities): soft ash hills under a smoking volcano; stark jagged peaks under a giant one that
@@ -725,12 +720,12 @@ namespace RogueStars.Client.World.Terrain
             {
                 Biome = "lava", Scenery = SceneSet.Lava, Identities = new[]
                 {
-                    new AreaIdentity { Name = "ash hills", Relief = 0.55f, Terraces = 0.1f, Ridged = 0, Scale = 1.4f, Rubble = 0.5f, Channels = 0.3f,
-                        Zones = new[] { (Open, 3f), (Grove, 3f), (Vents, 1.5f), (Lake, 1f) }, Landmark = LandmarkKind.Volcano, LandmarkRadius = 9, LandmarkHeight = 14, LandmarkEvery = 55, LandmarkGap = 8.5f },
-                    new AreaIdentity { Name = "jagged peaks", Relief = 1.5f, Terraces = 1, Ridged = 0.85f, Scale = 0.9f, Rubble = 1.1f, Channels = 0.5f,
-                        Zones = new[] { (Rocks, 4f), (Vents, 2f), (Open, 1f) }, Landmark = LandmarkKind.Volcano, LandmarkRadius = 12, LandmarkHeight = 30, LandmarkEvery = 60, LandmarkGap = 9.5f },
+                    new AreaIdentity { Name = "ash hills", Relief = 0.55f, Terraces = 0.1f, Ridged = 0, Scale = 1.4f, Rubble = 0.5f, Channels = 0,
+                        Landmark = LandmarkKind.Volcano, LandmarkRadius = 13, LandmarkHeight = 40, LandmarkEvery = 55, LandmarkGap = 8.5f },
+                    new AreaIdentity { Name = "jagged peaks", Relief = 1.5f, Terraces = 1, Ridged = 0.85f, Scale = 0.9f, Rubble = 1.1f, Channels = 0,
+                        Landmark = LandmarkKind.Volcano, LandmarkRadius = 15, LandmarkHeight = 48, LandmarkEvery = 60, LandmarkGap = 9.5f },
                     new AreaIdentity { Name = "lava lakes", Relief = 0.7f, Terraces = 0.6f, Ridged = 0.2f, Scale = 1.1f, Rubble = 0.8f, Channels = 0,
-                        Zones = new[] { (Lake, 4f), (Rocks, 1.5f), (Vents, 1.5f), (Open, 1f) }, Landmark = LandmarkKind.Volcano, LandmarkRadius = 10, LandmarkHeight = 18, LandmarkEvery = 55, LandmarkGap = 9 },
+                        Landmark = LandmarkKind.Volcano, LandmarkRadius = 14, LandmarkHeight = 44, LandmarkEvery = 55, LandmarkGap = 9 },
                 },
             },
             // the swamp: low wet bog lowlands of slime pools, or mossy mounds of groves; the witch hut on its crooked hill
@@ -739,10 +734,10 @@ namespace RogueStars.Client.World.Terrain
                 Biome = "toxic_swamp", Scenery = SceneSet.ToxicSwamp, PlateauHeight = 2.4f, TerraceStep = 0.9f, NearRelief = 0.45f, Rubble = 0.18f,
                 ChannelScale = 44, ChannelWidth = 2.6f, ChannelDepth = 0.55f, Craters = 2, LakeLevel = -0.45f, Identities = new[]
                 {
-                    new AreaIdentity { Name = "bog lowlands", Relief = 0.6f, Terraces = 0, Ridged = 0, Scale = 1.4f, Rubble = 0.5f, Channels = 0.4f,
-                        Zones = new[] { (Lake, 4f), (Grove, 2f), (Open, 1.5f), (Vents, 1f) }, Landmark = LandmarkKind.Hill, LandmarkRadius = 6, LandmarkHeight = 5, LandmarkEvery = 45, LandmarkGap = 6.5f, LandmarkProp = "hut", LandmarkPropSize = 4.5f },
-                    new AreaIdentity { Name = "mossy mounds", Relief = 1.6f, Terraces = 0.15f, Ridged = 0, Scale = 0.9f, Rubble = 0.7f, Channels = 0.3f,
-                        Zones = new[] { (Grove, 4f), (Rocks, 1.5f), (Open, 1.5f), (Lake, 1f) }, Landmark = LandmarkKind.Hill, LandmarkRadius = 7, LandmarkHeight = 6.5f, LandmarkEvery = 45, LandmarkGap = 7, LandmarkProp = "hut", LandmarkPropSize = 4.8f },
+                    new AreaIdentity { Name = "bog lowlands", Relief = 0.6f, Terraces = 0, Ridged = 0, Scale = 1.4f, Rubble = 0.5f, Channels = 0,
+                        Landmark = LandmarkKind.Hill, LandmarkRadius = 9, LandmarkHeight = 14, LandmarkEvery = 45, LandmarkGap = 6.5f, LandmarkProp = "hut", LandmarkPropSize = 6 },
+                    new AreaIdentity { Name = "mossy mounds", Relief = 1.6f, Terraces = 0.15f, Ridged = 0, Scale = 0.9f, Rubble = 0.7f, Channels = 0,
+                        Landmark = LandmarkKind.Hill, LandmarkRadius = 10, LandmarkHeight = 16, LandmarkEvery = 45, LandmarkGap = 7, LandmarkProp = "hut", LandmarkPropSize = 6.5f },
                 },
             },
             // the shipwreck: a flat crash plain, or ridges of scrap; the great wreck lies in the crater it made
@@ -751,10 +746,10 @@ namespace RogueStars.Client.World.Terrain
                 Biome = "shipwreck", Scenery = SceneSet.Shipwreck, PlateauHeight = 4f, TerraceStep = 1.2f, NearRelief = 0.55f, Rubble = 0.36f,
                 ChannelScale = 52, ChannelWidth = 1.3f, ChannelDepth = 0.8f, Craters = 4, Identities = new[]
                 {
-                    new AreaIdentity { Name = "crash plain", Relief = 0.45f, Terraces = 0.4f, Ridged = 0, Scale = 1.3f, Rubble = 0.8f, Channels = 0.4f,
-                        Zones = new[] { (Open, 3f), (Rocks, 2f), (Vents, 1.5f), (Grove, 1f), (Lake, 0.6f) }, Landmark = LandmarkKind.Crater, LandmarkRadius = 6, LandmarkHeight = 1.5f, LandmarkEvery = 45, LandmarkGap = 7.5f, LandmarkProp = "wreck", LandmarkPropSize = 6.5f },
-                    new AreaIdentity { Name = "scrap ridges", Relief = 1.3f, Terraces = 1, Ridged = 0.7f, Scale = 1f, Rubble = 1.1f, Channels = 0.6f,
-                        Zones = new[] { (Rocks, 3.5f), (Vents, 2f), (Open, 1f) }, Landmark = LandmarkKind.Crater, LandmarkRadius = 7, LandmarkHeight = 2f, LandmarkEvery = 45, LandmarkGap = 8, LandmarkProp = "wreck", LandmarkPropSize = 7.5f },
+                    new AreaIdentity { Name = "crash plain", Relief = 0.45f, Terraces = 0.4f, Ridged = 0, Scale = 1.3f, Rubble = 0.8f, Channels = 0,
+                        Landmark = LandmarkKind.Crater, LandmarkRadius = 6, LandmarkHeight = 1.5f, LandmarkEvery = 45, LandmarkGap = 7.5f, LandmarkProp = "wreck", LandmarkPropSize = 10 },
+                    new AreaIdentity { Name = "scrap ridges", Relief = 1.3f, Terraces = 1, Ridged = 0.7f, Scale = 1f, Rubble = 1.1f, Channels = 0,
+                        Landmark = LandmarkKind.Crater, LandmarkRadius = 7, LandmarkHeight = 2f, LandmarkEvery = 45, LandmarkGap = 8, LandmarkProp = "wreck", LandmarkPropSize = 11 },
                 },
             },
         };

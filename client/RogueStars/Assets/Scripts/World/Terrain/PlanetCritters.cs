@@ -42,6 +42,8 @@ namespace RogueStars.Client.World.Terrain
         public CritterView View = CritterView.Front;
         /// <summary>The art looks left (most look right): mirrored the other way round.</summary>
         public bool FacesLeft;
+        /// <summary>The zone types it lives in (owner 2026-12-04; null: anywhere beside the path) and whether it gathers in its clearing (3–4 resting together).</summary>
+        public string[] Zones; public bool Gathers;
         public bool Flies => MaxAlt > 0;
     }
 

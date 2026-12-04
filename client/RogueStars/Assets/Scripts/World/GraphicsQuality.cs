@@ -45,6 +45,8 @@ namespace RogueStars.Client.World
         public static int MaxFx => Level == GraphicsLevel.High ? 28 : Level == GraphicsLevel.Medium ? 12 : 0;
         /// <summary>Lava pools' lights (volcanoes and craters keep theirs from MEDIUM up).</summary>
         public static bool PoolLights => Level == GraphicsLevel.High;
+        /// <summary>The zones' own lights near the camera at once (shores, mushrooms, cores, vents; owner 2026-12-04): high 12, medium 6, low none.</summary>
+        public static int AreaLights => Level == GraphicsLevel.High ? 12 : Level == GraphicsLevel.Medium ? 6 : 0;
         public static bool VolcanoLights => Level != GraphicsLevel.Low;
         public static bool Ash => Level == GraphicsLevel.High;
         /// <summary>Share of the critters that roam.</summary>

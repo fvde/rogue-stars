@@ -17,12 +17,14 @@ namespace RogueStars.Client.World.Terrain
         private sealed class Piece
         {
             public ScenePiece P; public SceneGroup G; public SpriteRenderer Sr; public MeshRenderer Blob;
-            public Vector3 Pos, N, ES; public GameObject Fx; public float Phase; public bool Shown; public SpriteRenderer Card; public Light Lamp;
+            public Vector3 Pos, N, ES; public GameObject Fx; public float Phase; public bool Shown; public SpriteRenderer Card; public Light Lamp, OwnLamp;
         }
 
         private sealed class Beast { public Critter C; public SpriteRenderer Sr; public MeshRenderer Blob; public SpriteRenderer Card; public float BaseScale; public bool Flip; }
 
         private sealed class Crater { public Vector3 Pos, N; public float Size; public GameObject Fx; public Light Lamp; }
+        private sealed class Spot { public AreaSpot A; public Vector3 Pos, N; public GameObject Fx; public Light Lamp; public float Phase; }
+        private readonly List<Spot> _spots = new List<Spot>();
 
         private readonly Transform _root;
         private readonly int _layer;
@@ -90,6 +92,7 @@ namespace RogueStars.Client.World.Terrain
             };
             foreach (var p in r.Scenery) AddPiece(p);
             foreach (var v in r.Volcanoes) _craters.Add(new Crater { Size = v.z });
+            foreach (var a in r.Spots) _spots.Add(new Spot { A = a, Phase = (a.S * 3.7f + a.T * 1.3f) % 6.28f });
             SpawnCritters(tiles, seed);
             Place();
         }
@@ -291,6 +294,11 @@ namespace RogueStars.Client.World.Terrain
                     pc.Sr.transform.localRotation = Quaternion.LookRotation(-pc.N, up);
                 }
             }
+            foreach (var sp in _spots)
+            {
+                Point(sp.A.S, sp.A.T, _r.GroundAt(sp.A.S, sp.A.T), out var sp0, out var sn, out _);
+                sp.Pos = sp0; sp.N = sn;
+            }
             for (int i = 0; i < _craters.Count; i++)
             {
                 var v = _r.Volcanoes[i];
@@ -330,13 +338,37 @@ namespace RogueStars.Client.World.Terrain
                 var art = Art(kind.Id);
                 if (art == null) continue;
                 int count = Mathf.Max(1, Mathf.RoundToInt(kind.Count * GraphicsQuality.Critters));
-                for (int i = 0; i < count; i++)
+                // its homes: in its zones (owner 2026-12-04), the first few together in a clearing when it gathers there; else beside the path
+                var homes = new List<Vector2>();
+                var z = _r.Zones;
+                if (kind.Zones != null && z != null)
+                {
+                    var spots = new List<Vector2>();
+                    foreach (var p in z.Patches)
+                    {
+                        if (p.Size == 0 || p.Type == null || System.Array.IndexOf(kind.Zones, p.Type.Id) < 0) continue;
+                        if (kind.Gathers && p.Type.Role == ZoneRole.Clearing)
+                        {
+                            var mid = z.Deepest(p, out _);
+                            for (int g = 0; g < 4; g++) homes.Add(mid + new Vector2((float)rng.NextDouble() - 0.5f, (float)rng.NextDouble() - 0.5f) * 3f);
+                            continue;
+                        }
+                        foreach (int c in z.Cells[p.Id]) if (z.EdgeDist[c] >= 1 && rng.NextDouble() < 0.15) spots.Add(z.CellCentre(c));
+                    }
+                    for (int k = spots.Count - 1; k > 0; k--) { int j = rng.Next(k + 1); (spots[k], spots[j]) = (spots[j], spots[k]); }
+                    homes.AddRange(spots);
+                    count = Mathf.Max(count, Mathf.Min(homes.Count, kind.Gathers ? count + 3 : count));
+                }
+                for (int i = 0, h = 0; i < count; i++)
                 {
                     float along = (i + (float)rng.NextDouble()) / count;
                     var at = sorted[Mathf.Clamp((int)(along * sorted.Count), 0, sorted.Count - 1)];
                     Vector2 home = at;
                     var probe = new Critter(kind, at, seed + n * 31);
-                    for (int tries = 0; tries < 24; tries++)
+                    bool placed = false;
+                    while (h < homes.Count && !placed) { var c = homes[h++]; if (kind.Flies || probe.CanStand(_ground, c)) { home = c; placed = true; } }
+                    if (kind.Zones != null && z != null && !placed) break; // its zones are full (or absent): no stragglers along the path
+                    for (int tries = 0; tries < 24 && !placed; tries++)
                     {
                         float side = rng.NextDouble() < 0.5 ? -1 : 1;
                         var c = at + new Vector2((float)(rng.NextDouble() * 10 - 5), side * (float)(kind.Flies ? 5 + rng.NextDouble() * 11 : 3.5 + rng.NextDouble() * 10));
@@ -370,7 +402,7 @@ namespace RogueStars.Client.World.Terrain
             _sunNow = sun;
             _rootFrame = _root.parent;
             var fwd = camRot * Vector3.forward; var right = camRot * Vector3.right;
-            int fx = 0;
+            int fx = 0, lights = 0;
             foreach (var pc in _pieces)
             {
                 float dist = (pc.Pos - camPos).magnitude;
@@ -381,7 +413,7 @@ namespace RogueStars.Client.World.Terrain
                     pc.Sr.gameObject.SetActive(show);
                     if (pc.Blob != null) pc.Blob.gameObject.SetActive(show);
                 }
-                if (!show) { DropFx(pc); continue; }
+                if (!show) { DropFx(pc); if (pc.OwnLamp != null) { Kill(pc.OwnLamp.gameObject); pc.OwnLamp = null; } continue; }
                 if (!pc.G.Flat)
                 {
                     pc.Sr.transform.localPosition = pc.Pos;
@@ -392,6 +424,46 @@ namespace RogueStars.Client.World.Terrain
                 bool near = (dist < FxRange || (pc.G.Fx == SceneFx.Volcano && dist < FxRange * 2)) && pc.G.Fx != SceneFx.None;
                 if (near && fx < GraphicsQuality.MaxFx) { if (pc.Fx == null) MakeFx(pc); fx++; AnimateFx(pc, fwd, dt); }
                 else DropFx(pc);
+                // a lit piece (mushroom, core, hut, vent …) carries a light within the zones' light budget
+                bool lit = pc.P.Lit && dist < FxRange && lights < GraphicsQuality.AreaLights;
+                if (lit && pc.OwnLamp == null) pc.OwnLamp = Lamp(_root, pc.Pos + pc.N * Mathf.Max(0.6f, pc.P.Size * 0.5f), 5 + pc.P.Size * 1.5f, _layer);
+                if (!lit && pc.OwnLamp != null) { Kill(pc.OwnLamp.gameObject); pc.OwnLamp = null; }
+                if (pc.OwnLamp != null) { lights++; pc.OwnLamp.intensity = 1.8f + 0.3f * Mathf.Sin(Time.time * 2.3f + pc.Phase); }
+            }
+            // the fluids' life: bubbles, steam / mist, shore lights (owner 2026-12-04)
+            foreach (var sp in _spots)
+            {
+                float d = (sp.Pos - camPos).magnitude;
+                bool near = d < FxRange && (sp.A.Kind == SpotKind.Lamp ? lights < GraphicsQuality.AreaLights : fx < GraphicsQuality.MaxFx);
+                if (near && sp.Fx == null)
+                {
+                    sp.Fx = new GameObject("Spot") { layer = _layer };
+                    sp.Fx.transform.SetParent(_root, false);
+                    switch (sp.A.Kind)
+                    {
+                        case SpotKind.Bubbles:
+                            Bubbles(sp.Fx.transform, sp.Pos + sp.N * 0.05f, sp.N);
+                            if (_set.Plate != null) Plates(sp.Fx.transform, sp.Pos + sp.N * 0.08f, sp.N);
+                            if (_set.Arc != null) Arcs(sp.Fx.transform, sp.Pos + sp.N * 0.3f, sp.N);
+                            break;
+                        case SpotKind.Vapour: Vapour(sp.Fx.transform, sp.Pos + sp.N * 0.3f, sp.N, sp.A.Size); break;
+                        default: sp.Lamp = Lamp(sp.Fx.transform, sp.Pos + sp.N * 1.2f, 9, _layer); Glow(sp.Fx.transform, sp.Pos + sp.N * 0.3f, 3.5f); break;
+                    }
+                }
+                if (!near && sp.Fx != null) { Kill(sp.Fx); sp.Fx = null; sp.Lamp = null; }
+                if (sp.Fx == null) continue;
+                if (sp.Lamp != null) { lights++; sp.Lamp.intensity = 2.2f + 0.4f * Mathf.Sin(Time.time * 1.9f + sp.Phase) + 0.15f * Mathf.Sin(Time.time * 6.1f + sp.Phase); }
+                else fx++;
+                var g = sp.Fx.transform.Find("Glow");
+                if (g != null)
+                {
+                    g.localRotation = Quaternion.LookRotation(fwd, sp.N);
+                    var mr = g.GetComponent<MeshRenderer>();
+                    mr.GetPropertyBlock(_mpb);
+                    var bloom = _set.Bloom; bloom.a = 0.45f + 0.15f * Mathf.Sin(Time.time * 1.9f + sp.Phase);
+                    _mpb.SetColor("_Color", bloom); // the shore's glow in the biome's colour
+                    mr.SetPropertyBlock(_mpb);
+                }
             }
             foreach (var cr in _craters)
             {
@@ -520,6 +592,75 @@ namespace RogueStars.Client.World.Terrain
             // falls back to the ground: a force against the ground's up (the emitter's local -Z)
             var f = ps.forceOverLifetime; f.enabled = true; f.space = ParticleSystemSimulationSpace.Local; f.z = new ParticleSystem.MinMaxCurve(-7f);
             var col = ps.colorOverLifetime; col.enabled = true; col.color = Fade(Color.white, 1);
+            ps.Play();
+        }
+
+        /// <summary>Bubbles swelling and popping across a fluid (the biome's bubble art; the splash until it exists).</summary>
+        private void Bubbles(Transform parent, Vector3 pos, Vector3 up)
+        {
+            var ps = Ps(parent, "Bubbles", _set.Bubble ?? _set.Splash, false, pos, up, 24);
+            var m = ps.main;
+            m.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 0.9f);
+            m.startSpeed = new ParticleSystem.MinMaxCurve(0.05f, 0.25f);
+            m.startSize = new ParticleSystem.MinMaxCurve(0.35f, 0.7f);
+            m.startColor = Color.white;
+            var shape = ps.shape; shape.radius = 2.2f; shape.angle = 5;
+            var e = ps.emission; e.rateOverTime = 2.2f;
+            var col = ps.colorOverLifetime; col.enabled = true; col.color = Fade(Color.white, 1);
+            var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.EaseInOut(0, 0.3f, 1, 1.2f)); // swells, then pops
+            ps.Play();
+        }
+
+        /// <summary>Cooled crust plates drifting slowly on lava.</summary>
+        private void Plates(Transform parent, Vector3 pos, Vector3 up)
+        {
+            var ps = Ps(parent, "Plates", _set.Plate, false, pos, up, 6);
+            var m = ps.main;
+            m.startLifetime = new ParticleSystem.MinMaxCurve(8f, 12f);
+            m.startSpeed = new ParticleSystem.MinMaxCurve(0f, 0.02f);
+            m.startSize = new ParticleSystem.MinMaxCurve(0.6f, 1.1f);
+            m.startRotation = new ParticleSystem.MinMaxCurve(0, 6.28f);
+            m.startColor = Color.white;
+            var shape = ps.shape; shape.radius = 2.5f; shape.angle = 0;
+            var e = ps.emission; e.rateOverTime = 0.4f;
+            var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.Local;
+            vel.x = new ParticleSystem.MinMaxCurve(-0.08f, 0.08f); vel.y = new ParticleSystem.MinMaxCurve(-0.08f, 0.08f); vel.z = new ParticleSystem.MinMaxCurve(0f, 0f);
+            var col = ps.colorOverLifetime; col.enabled = true; col.color = Fade(Color.white, 1);
+            ps.Play();
+        }
+
+        /// <summary>Plasma arcs crackling just above the pool.</summary>
+        private void Arcs(Transform parent, Vector3 pos, Vector3 up)
+        {
+            var ps = Ps(parent, "Arcs", _set.Arc, true, pos, up, 6);
+            var m = ps.main;
+            m.startLifetime = new ParticleSystem.MinMaxCurve(0.12f, 0.25f);
+            m.startSpeed = 0;
+            m.startSize = new ParticleSystem.MinMaxCurve(0.5f, 1.0f);
+            m.startRotation = new ParticleSystem.MinMaxCurve(0, 6.28f);
+            m.startColor = Color.white;
+            var shape = ps.shape; shape.radius = 2.2f; shape.angle = 0;
+            var e = ps.emission; e.rateOverTime = 0;
+            e.SetBursts(new[] { new ParticleSystem.Burst(Random.Range(0f, 2f), (short)1, (short)2, 0, Random.Range(1.2f, 2.6f)) });
+            ps.Play();
+        }
+
+        /// <summary>Steam over lava, mist over a bog, haze over plasma: slow wide puffs drifting low over the liquid.</summary>
+        private void Vapour(Transform parent, Vector3 pos, Vector3 up, float size)
+        {
+            var ps = Ps(parent, "Vapour", _set.Vapour ?? _set.Smoke, false, pos, up, 40);
+            var m = ps.main;
+            m.startLifetime = new ParticleSystem.MinMaxCurve(4f, 7f);
+            m.startSpeed = new ParticleSystem.MinMaxCurve(0.1f, 0.35f);
+            m.startSize = new ParticleSystem.MinMaxCurve(1.2f * size, 2.2f * size);
+            m.startRotation = new ParticleSystem.MinMaxCurve(0, 6.28f);
+            var tint = Color.Lerp(_set.SmokeTint, _set.GlowColor, 0.35f); tint.a = 1;
+            m.startColor = tint;
+            var shape = ps.shape; shape.radius = 2.5f * size; shape.angle = 70;
+            var e = ps.emission; e.rateOverTime = 0.8f;
+            var col = ps.colorOverLifetime; col.enabled = true; col.color = Fade(Color.white, 0.35f);
+            var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, 0.7f, 1, 1.8f));
+            var noise = ps.noise; noise.enabled = true; noise.strength = 0.3f; noise.frequency = 0.2f;
             ps.Play();
         }
 

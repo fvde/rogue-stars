@@ -27,8 +27,6 @@ namespace RogueStars.Client.World.Terrain
         public List<CritterKind> Critters = new List<CritterKind>();
         /// <summary>The biome's logical groups (owner 2026-12-04: "less is more … more deliberate placement in logical groups").</summary>
         public List<SceneCluster> Clusters = new List<SceneCluster>();
-        /// <summary>How many clusters grow in one zone of each kind (Open, Grove, Rocks, Lake, Vents).</summary>
-        public float[] ZoneDensity = { 1f, 2.5f, 2f, 1.5f, 2f };
         public string Sky, Smoke, Ember, Glow, Splash, Ash, Flame;
         /// <summary>The boss's dramatic sunrise (WorldBoard.StartBossIntro): blood red on lava.</summary>
         public Color Dawn = new Color(1f, 0.2f, 0.08f);
@@ -39,8 +37,13 @@ namespace RogueStars.Client.World.Terrain
         /// </summary>
         public Color LightColor = new Color(1f, 0.3f, 0.08f), GlowColor = new Color(1.0f, 0.42f, 0.10f, 1), Bloom = new Color(1, 0.36f, 0.12f, 1),
             SmokeTint = new Color(0.62f, 0.55f, 0.62f, 1), EmberTint = new Color(1f, 0.75f, 0.35f, 1), DriftTint = new Color(0.75f, 0.68f, 0.72f, 1);
-        /// <summary>The ground textures (terrain shader): basalt, ash, cliff, crust, lava, path.</summary>
-        public string Basalt, AshTex, Cliff, Crust, LavaTex, PathTex;
+        /// <summary>The ground textures (terrain shader): basalt, ash, cliff, crust, lava, path; the zone texture (obsidian, wet mud: some zones' own ground).</summary>
+        public string Basalt, AshTex, Cliff, Crust, LavaTex, PathTex, ZoneTex;
+        /// <summary>The fluids' particles (owner 2026-12-04): bubbles popping, vapour over it (steam, mist, haze), floating crust plates, arcs (null: none).</summary>
+        public string Bubble, Vapour, Plate, Arc;
+
+        private static SceneCluster C(string name, ClusterRole role, float spacing, string zone, params (string, int, int, float)[] members)
+            => SceneCluster.Of(name, role, spacing, new[] { zone }, 1, null, members);
 
         /// <summary>The lava world (owner's approved pack, 2026-12-03).</summary>
         public static readonly SceneSet Lava = BuildLava();
@@ -59,11 +62,11 @@ namespace RogueStars.Client.World.Terrain
             var set = new SceneSet
             {
                 Folder = "Art/Shipwreck3D/", Sky = "sky_shipwreck", Smoke = "fx_smoke", Ember = "fx_spark", Glow = "fx_energy_orb", Splash = "fx_metal_chip", Ash = "fx_dust", Flame = "fx_lightning",
-                Basalt = "tex_ground", AshTex = "tex_ground2", Cliff = "tex_cliff", Crust = "tex_crust", LavaTex = "tex_liquid", PathTex = "tex_path",
+                Basalt = "tex_ground", AshTex = "tex_ground2", Cliff = "tex_cliff", Crust = "tex_crust", LavaTex = "tex_liquid", PathTex = "tex_path", ZoneTex = "tex_crust",
+                Bubble = "fx_plasma_bubble", Vapour = "fx_smoke", Arc = "fx_arc",
                 Dawn = new Color(1f, 0.55f, 0.2f), LightColor = plasma, GlowColor = new Color(0.72f, 0.3f, 1f, 1), Bloom = new Color(0.75f, 0.35f, 1f, 1),
                 SmokeTint = Color.white, EmberTint = Color.white, DriftTint = Color.white,
             };
-            // weights: (d = distance to the path, wet = plasma near, slope = steepness)
             set.Groups.Add(new SceneGroup { Name = "debris", Ids = new[] { "prop_boulder_1", "prop_boulder_2", "prop_boulder_3", "prop_boulder_4", "prop_boulder_5", "prop_boulder_6" }, MinSize = 0.9f, MaxSize = 2.0f });
             set.Groups.Add(new SceneGroup { Name = "core", Ids = new[] { "prop_light_1", "prop_light_2", "prop_light_3", "prop_light_4", "prop_light_5", "prop_light_6" }, MinSize = 0.9f, MaxSize = 1.7f, Fx = SceneFx.Glow });
             set.Groups.Add(new SceneGroup { Name = "pipes", Ids = new[] { "prop_vent_1", "prop_vent_2", "prop_vent_3", "prop_vent_4" }, MinSize = 1.2f, MaxSize = 2.1f, Fx = SceneFx.Smoke });
@@ -74,25 +77,24 @@ namespace RogueStars.Client.World.Terrain
             set.Groups.Add(new SceneGroup { Name = "oil", Ids = new[] { "decal_oil_spill" }, MinSize = 1.8f, MaxSize = 3.2f, Flat = true });
             set.Groups.Add(new SceneGroup { Name = "scrap", Ids = new[] { "decal_scrap", "decal_impact" }, MinSize = 1.6f, MaxSize = 3.2f, Flat = true, Fx = SceneFx.Embers });
 
-            set.Critters.Add(new CritterKind { Id = "creature_scrap_rat", View = CritterView.Side, Size = 0.85f, Speed = 1.2f, DashSpeed = 4.0f, Gait = CritterGait.Bursts, StepHz = 9, Bob = 0.04f, Count = 4 });
-            set.Critters.Add(new CritterKind { Id = "creature_lizard", View = CritterView.Side, FacesLeft = true, Size = 0.9f, Speed = 0.6f, DashSpeed = 4.2f, Gait = CritterGait.Darts, StepHz = 14, Bob = 0.02f, Count = 3 });
-            set.Critters.Add(new CritterKind { Id = "creature_centipede", View = CritterView.Side, Size = 0.9f, Speed = 0.7f, Gait = CritterGait.Scuttle, StepHz = 14, Bob = 0.01f, Count = 2 });
-            set.Critters.Add(new CritterKind { Id = "creature_snail", View = CritterView.Side, FacesLeft = true, Size = 0.8f, Speed = 0.25f, Gait = CritterGait.Scuttle, StepHz = 2, Bob = 0.01f, Count = 3 });
-            set.Critters.Add(new CritterKind { Id = "creature_beetle", Size = 0.8f, Speed = 0.9f, Gait = CritterGait.Scuttle, StepHz = 11, Bob = 0.025f, Count = 3 });
-            set.Critters.Add(new CritterKind { Id = "creature_crab", Size = 0.9f, Speed = 1.2f, Gait = CritterGait.Bursts, StepHz = 9, Bob = 0.04f, Count = 3 });
-            set.Critters.Add(new CritterKind { Id = "creature_wasp", View = CritterView.Side, Size = 0.8f, Speed = 2.2f, Gait = CritterGait.Buzz, StepHz = 26, Bob = 0.12f, MinAlt = 1.0f, MaxAlt = 2.8f, Count = 3 });
-            set.Critters.Add(new CritterKind { Id = "creature_bat", Size = 0.9f, Speed = 3.0f, Gait = CritterGait.Flap, StepHz = 7, Bob = 0.25f, MinAlt = 2.5f, MaxAlt = 5.5f, Count = 3 });
-            // logical groups: debris fields of hull plates, power cores leaking plasma, pipe stacks, an antenna with its scrap,
-            // weeds overgrowing the plain, oil slicks
-            Func<float, float, float, bool> shore = (d, wet, slope) => wet > 0.12f;
-            set.Clusters.Add(SceneCluster.Of("debris field", new[] { ZoneKind.Rocks }, 3, null, ("debris", 2, 3, 1.8f), ("plates", 1, 1, 2.0f), ("scrap", 0, 1, 2.6f)));
-            set.Clusters.Add(SceneCluster.Of("power core", new[] { ZoneKind.Vents, ZoneKind.Lake }, 2, null, ("core", 1, 1, 0), ("pipes", 0, 1, 2.0f), ("oil", 0, 1, 2.4f)));
-            set.Clusters.Add(SceneCluster.Of("shore cores", new[] { ZoneKind.Lake }, 3, shore, ("core", 1, 2, 1.6f), ("debris", 0, 1, 1.8f)));
-            set.Clusters.Add(SceneCluster.Of("pipe stack", new[] { ZoneKind.Vents }, 2, (d, wet, slope) => slope < 0.3f, ("pipes", 1, 2, 1.6f), ("debris", 1, 1, 1.8f)));
-            set.Clusters.Add(SceneCluster.Of("antenna", new[] { ZoneKind.Open, ZoneKind.Rocks }, 1, (d, wet, slope) => d > 8 && slope < 0.25f, ("tower", 1, 1, 0), ("debris", 1, 2, 2.4f)));
-            set.Clusters.Add(SceneCluster.Of("weeds", new[] { ZoneKind.Grove, ZoneKind.Open }, 3, (d, wet, slope) => slope < 0.3f, ("flora", 2, 4, 1.1f)));
-            set.Clusters.Add(SceneCluster.Of("plate slope", new[] { ZoneKind.Rocks }, 1.5f, (d, wet, slope) => slope > 0.12f, ("plates", 1, 2, 1.6f)));
-            set.Clusters.Add(SceneCluster.Of("oil slick", new[] { ZoneKind.Open }, 1.5f, (d, wet, slope) => slope < 0.12f && d > 4, ("oil", 1, 1, 0), ("debris", 0, 1, 2.0f)));
+            set.Critters.Add(new CritterKind { Id = "creature_scrap_rat", View = CritterView.Side, Size = 0.85f, Speed = 1.2f, DashSpeed = 4.0f, Gait = CritterGait.Bursts, StepHz = 9, Bob = 0.04f, Count = 4, Zones = new[] { "hull", "camp" }, Gathers = true });
+            set.Critters.Add(new CritterKind { Id = "creature_lizard", View = CritterView.Side, FacesLeft = true, Size = 0.9f, Speed = 0.6f, DashSpeed = 4.2f, Gait = CritterGait.Darts, StepHz = 14, Bob = 0.02f, Count = 3, Zones = new[] { "plasma", "plates" } });
+            set.Critters.Add(new CritterKind { Id = "creature_centipede", View = CritterView.Side, Size = 0.9f, Speed = 0.7f, Gait = CritterGait.Scuttle, StepHz = 14, Bob = 0.01f, Count = 2, Zones = new[] { "weeds" } });
+            set.Critters.Add(new CritterKind { Id = "creature_snail", View = CritterView.Side, FacesLeft = true, Size = 0.8f, Speed = 0.25f, Gait = CritterGait.Scuttle, StepHz = 2, Bob = 0.01f, Count = 3, Zones = new[] { "weeds" } });
+            set.Critters.Add(new CritterKind { Id = "creature_beetle", Size = 0.8f, Speed = 0.9f, Gait = CritterGait.Scuttle, StepHz = 11, Bob = 0.025f, Count = 3, Zones = new[] { "debris" } });
+            set.Critters.Add(new CritterKind { Id = "creature_crab", Size = 0.9f, Speed = 1.2f, Gait = CritterGait.Bursts, StepHz = 9, Bob = 0.04f, Count = 3, Zones = new[] { "debris" } });
+            set.Critters.Add(new CritterKind { Id = "creature_wasp", View = CritterView.Side, Size = 0.8f, Speed = 2.2f, Gait = CritterGait.Buzz, StepHz = 26, Bob = 0.12f, MinAlt = 1.0f, MaxAlt = 2.8f, Count = 3, Zones = new[] { "cores" } });
+            set.Critters.Add(new CritterKind { Id = "creature_bat", Size = 0.9f, Speed = 3.0f, Gait = CritterGait.Flap, StepHz = 7, Bob = 0.25f, MinAlt = 2.5f, MaxAlt = 5.5f, Count = 3, Zones = new[] { "antennas" } });
+            // logical groups per zone type (owner 2026-12-04)
+            set.Clusters.Add(C("plasma shore", ClusterRole.Shore, 7, "plasma", ("core", 1, 1, 0), ("debris", 0, 1, 1.6f)));
+            set.Clusters.Add(C("weeds", ClusterRole.Fill, 2.8f, "weeds", ("flora", 2, 3, 1.0f)));
+            set.Clusters.Add(C("camp fire", ClusterRole.Centre, 1, "camp", ("core", 1, 1, 0), ("debris", 2, 3, 2.2f)).Lighted());
+            set.Clusters.Add(C("camp ring", ClusterRole.Rim, 6, "camp", ("pipes", 1, 1, 0), ("scrap", 0, 1, 1.4f)));
+            set.Clusters.Add(C("debris", ClusterRole.Fill, 5, "debris", ("debris", 1, 2, 1.4f), ("scrap", 0, 1, 1.8f)));
+            set.Clusters.Add(C("hull plates", ClusterRole.Crest, 4.5f, "plates", ("plates", 1, 2, 1.2f)));
+            set.Clusters.Add(C("power cores", ClusterRole.Fill, 6, "cores", ("core", 1, 1, 0), ("oil", 0, 1, 1.8f), ("pipes", 0, 1, 1.8f)).Lighted());
+            set.Clusters.Add(C("antennas", ClusterRole.Fill, 9, "antennas", ("tower", 1, 1, 0), ("debris", 1, 2, 2.0f)).Lighted());
+            set.Clusters.Add(C("wreckage", ClusterRole.Foot, 6, "hull", ("debris", 1, 2, 1.4f), ("plates", 0, 1, 1.6f)));
             set.Clusters.Add(new SceneCluster { Name = "edge scrap", Edge = true, Weight = 1.5f, Members = { ("scrap", 1, 1, 0) } });
             set.Clusters.Add(new SceneCluster { Name = "edge weeds", Edge = true, Weight = 1.5f, Members = { ("flora", 1, 2, 0.8f) } });
             return set;
@@ -110,11 +112,11 @@ namespace RogueStars.Client.World.Terrain
             var set = new SceneSet
             {
                 Folder = "Art/ToxicSwamp3D/", Sky = "sky_toxic_swamp", Smoke = "fx_smoke", Ember = "fx_spark", Glow = "fx_glow", Splash = "fx_splash", Ash = "fx_drift", Flame = "fx_flame",
-                Basalt = "tex_ground", AshTex = "tex_ground2", Cliff = "tex_cliff", Crust = "tex_crust", LavaTex = "tex_liquid", PathTex = "tex_path",
+                Basalt = "tex_ground", AshTex = "tex_ground2", Cliff = "tex_cliff", Crust = "tex_crust", LavaTex = "tex_liquid", PathTex = "tex_path", ZoneTex = "tex_wet_mud",
+                Bubble = "fx_slime_bubble", Vapour = "fx_mist",
                 Dawn = new Color(0.55f, 1f, 0.2f), LightColor = green, GlowColor = new Color(0.45f, 1f, 0.2f, 1), Bloom = new Color(0.5f, 1f, 0.3f, 1),
                 SmokeTint = Color.white, EmberTint = Color.white, DriftTint = Color.white,
             };
-            // weights: (d = distance to the path, wet = slime near, slope = steepness)
             set.Groups.Add(new SceneGroup { Name = "boulder", Ids = new[] { "prop_boulder_1", "prop_boulder_2", "prop_boulder_3", "prop_boulder_4", "prop_boulder_5", "prop_boulder_6" }, MinSize = 0.8f, MaxSize = 1.9f });
             set.Groups.Add(new SceneGroup { Name = "mushroom", Ids = new[] { "prop_light_1", "prop_light_2", "prop_light_3", "prop_light_4", "prop_light_5", "prop_light_6" }, MinSize = 0.9f, MaxSize = 1.8f, Fx = SceneFx.Glow });
             set.Groups.Add(new SceneGroup { Name = "vent", Ids = new[] { "prop_vent_1", "prop_vent_2", "prop_vent_3", "prop_vent_4" }, MinSize = 1.1f, MaxSize = 2.0f, Fx = SceneFx.Smoke });
@@ -124,24 +126,25 @@ namespace RogueStars.Client.World.Terrain
             set.Groups.Add(new SceneGroup { Name = "pool", Ids = new[] { "decal_slime_pool" }, MinSize = 1.8f, MaxSize = 3.4f, Flat = true, Fx = SceneFx.Splash });
             set.Groups.Add(new SceneGroup { Name = "bog", Ids = new[] { "decal_bog_hole", "decal_toxic_crack" }, MinSize = 1.6f, MaxSize = 3.2f, Flat = true, Fx = SceneFx.Embers });
 
-            set.Critters.Add(new CritterKind { Id = "creature_frog", View = CritterView.Side, Size = 0.95f, Speed = 1.0f, DashSpeed = 3.6f, Gait = CritterGait.Bursts, StepHz = 4, Bob = 0.12f, Count = 4 });
-            set.Critters.Add(new CritterKind { Id = "creature_slug", View = CritterView.Side, Size = 0.8f, Speed = 0.3f, Gait = CritterGait.Scuttle, StepHz = 2, Bob = 0.01f, Count = 3 });
-            set.Critters.Add(new CritterKind { Id = "creature_leech", View = CritterView.Side, FacesLeft = true, Size = 0.85f, Speed = 0.5f, DashSpeed = 2.2f, Gait = CritterGait.Darts, StepHz = 5, Bob = 0.02f, Count = 2 });
-            set.Critters.Add(new CritterKind { Id = "creature_snake", View = CritterView.Side, Size = 0.9f, Speed = 0.8f, DashSpeed = 3.4f, Gait = CritterGait.Darts, StepHz = 8, Bob = 0.015f, Count = 2 });
-            set.Critters.Add(new CritterKind { Id = "creature_beetle", Size = 0.75f, Speed = 0.9f, Gait = CritterGait.Scuttle, StepHz = 11, Bob = 0.025f, Count = 4 });
-            set.Critters.Add(new CritterKind { Id = "creature_crab", Size = 0.85f, Speed = 1.2f, Gait = CritterGait.Bursts, StepHz = 9, Bob = 0.04f, Count = 3 });
-            set.Critters.Add(new CritterKind { Id = "creature_dragonfly", Size = 0.8f, Speed = 2.2f, Gait = CritterGait.Buzz, StepHz = 26, Bob = 0.12f, MinAlt = 1.0f, MaxAlt = 2.8f, Count = 4 });
-            set.Critters.Add(new CritterKind { Id = "creature_bat", Size = 0.9f, Speed = 3.0f, Gait = CritterGait.Flap, StepHz = 7, Bob = 0.25f, MinAlt = 2.5f, MaxAlt = 5.5f, Count = 3 });
-            // logical groups: dead trees with reeds in groves, ponds ringed by cattails, glowing mushrooms at the slime's edge,
-            // gas vents with their bog holes, mossy rocks
-            Func<float, float, float, bool> shore = (d, wet, slope) => wet > 0.12f, dry = (d, wet, slope) => wet < 0.1f && slope < 0.3f;
-            set.Clusters.Add(SceneCluster.Of("bog grove", new[] { ZoneKind.Grove }, 3, dry, ("tree", 1, 3, 2.4f), ("flora", 2, 3, 1.5f)));
-            set.Clusters.Add(SceneCluster.Of("pond", new[] { ZoneKind.Open, ZoneKind.Grove }, 2, (d, wet, slope) => slope < 0.12f && d > 4, ("pool", 1, 1, 0), ("flora", 2, 3, 1.9f), ("mushroom", 0, 1, 2.0f)));
-            set.Clusters.Add(SceneCluster.Of("shore mushrooms", new[] { ZoneKind.Lake, ZoneKind.Grove }, 3, shore, ("mushroom", 2, 3, 1.2f)));
-            set.Clusters.Add(SceneCluster.Of("shore reeds", new[] { ZoneKind.Lake }, 3, shore, ("flora", 2, 4, 1.2f)));
-            set.Clusters.Add(SceneCluster.Of("dead tree", new[] { ZoneKind.Lake, ZoneKind.Open }, 1.5f, (d, wet, slope) => slope < 0.3f, ("tree", 1, 1, 0), ("mushroom", 0, 1, 1.0f)));
-            set.Clusters.Add(SceneCluster.Of("gas vents", new[] { ZoneKind.Vents }, 3, (d, wet, slope) => slope < 0.3f, ("vent", 1, 2, 2.0f), ("bog", 1, 1, 2.6f)));
-            set.Clusters.Add(SceneCluster.Of("mossy rocks", new[] { ZoneKind.Rocks, ZoneKind.Open }, 2, null, ("boulder", 1, 3, 1.6f), ("flora", 0, 1, 1.4f)));
+            set.Critters.Add(new CritterKind { Id = "creature_frog", View = CritterView.Side, Size = 0.95f, Speed = 1.0f, DashSpeed = 3.6f, Gait = CritterGait.Bursts, StepHz = 4, Bob = 0.12f, Count = 4, Zones = new[] { "bog", "reeds", "frog_pond" }, Gathers = true });
+            set.Critters.Add(new CritterKind { Id = "creature_slug", View = CritterView.Side, Size = 0.8f, Speed = 0.3f, Gait = CritterGait.Scuttle, StepHz = 2, Bob = 0.01f, Count = 3, Zones = new[] { "mushrooms", "mossy_rocks" } });
+            set.Critters.Add(new CritterKind { Id = "creature_leech", View = CritterView.Side, FacesLeft = true, Size = 0.85f, Speed = 0.5f, DashSpeed = 2.2f, Gait = CritterGait.Darts, StepHz = 5, Bob = 0.02f, Count = 2, Zones = new[] { "bog" } });
+            set.Critters.Add(new CritterKind { Id = "creature_snake", View = CritterView.Side, Size = 0.9f, Speed = 0.8f, DashSpeed = 3.4f, Gait = CritterGait.Darts, StepHz = 8, Bob = 0.015f, Count = 2, Zones = new[] { "dead_grove", "witch_hill" } });
+            set.Critters.Add(new CritterKind { Id = "creature_beetle", Size = 0.75f, Speed = 0.9f, Gait = CritterGait.Scuttle, StepHz = 11, Bob = 0.025f, Count = 4, Zones = new[] { "dead_grove", "mossy_rocks" } });
+            set.Critters.Add(new CritterKind { Id = "creature_crab", Size = 0.85f, Speed = 1.2f, Gait = CritterGait.Bursts, StepHz = 9, Bob = 0.04f, Count = 3, Zones = new[] { "gas_vents" } });
+            set.Critters.Add(new CritterKind { Id = "creature_dragonfly", Size = 0.8f, Speed = 2.2f, Gait = CritterGait.Buzz, StepHz = 26, Bob = 0.12f, MinAlt = 1.0f, MaxAlt = 2.8f, Count = 4, Zones = new[] { "reeds" } });
+            set.Critters.Add(new CritterKind { Id = "creature_bat", Size = 0.9f, Speed = 3.0f, Gait = CritterGait.Flap, StepHz = 7, Bob = 0.25f, MinAlt = 2.5f, MaxAlt = 5.5f, Count = 3, Zones = new[] { "witch_hill" } });
+            // logical groups per zone type (owner 2026-12-04)
+            set.Clusters.Add(C("bog reeds", ClusterRole.Shore, 4, "bog", ("flora", 2, 3, 1.0f)));
+            set.Clusters.Add(C("bog mushrooms", ClusterRole.Shore, 8, "bog", ("mushroom", 1, 2, 1.0f)).Lighted());
+            set.Clusters.Add(C("dead trees", ClusterRole.Fill, 2.8f, "dead_grove", ("tree", 1, 2, 1.6f), ("flora", 0, 1, 1.2f)));
+            set.Clusters.Add(C("reeds", ClusterRole.Fill, 2.6f, "reeds", ("flora", 2, 4, 0.9f)));
+            set.Clusters.Add(C("frog pond", ClusterRole.Centre, 1, "frog_pond", ("pool", 1, 1, 0), ("flora", 2, 3, 1.9f)));
+            set.Clusters.Add(C("pond edge", ClusterRole.Rim, 6, "frog_pond", ("flora", 1, 2, 0.8f)));
+            set.Clusters.Add(C("mushrooms", ClusterRole.Fill, 3.2f, "mushrooms", ("mushroom", 2, 3, 1.0f)).Lighted());
+            set.Clusters.Add(C("gas vents", ClusterRole.Fill, 6, "gas_vents", ("vent", 1, 1, 0), ("bog", 1, 1, 2.0f)).Lighted());
+            set.Clusters.Add(C("mossy rocks", ClusterRole.Fill, 5, "mossy_rocks", ("boulder", 1, 3, 1.4f)));
+            set.Clusters.Add(C("hill trees", ClusterRole.Foot, 7, "witch_hill", ("tree", 1, 1, 0), ("mushroom", 0, 1, 1.2f)));
             set.Clusters.Add(new SceneCluster { Name = "edge reeds", Edge = true, Weight = 2, Members = { ("flora", 1, 2, 0.8f) } });
             set.Clusters.Add(new SceneCluster { Name = "edge bog", Edge = true, Weight = 1, Members = { ("bog", 1, 1, 0) } });
             return set;
@@ -152,9 +155,9 @@ namespace RogueStars.Client.World.Terrain
             var set = new SceneSet
             {
                 Folder = "Art/Lava3D/", Sky = "sky_lava", Smoke = "fx_smoke", Ember = "fx_ember", Glow = "fx_glow", Splash = "fx_lava_splash", Ash = "fx_ash", Flame = "fx_flame",
-                Basalt = "tex_basalt", AshTex = "tex_ash", Cliff = "tex_cliff", Crust = "tex_crust", LavaTex = "tex_lava", PathTex = "tex_path",
+                Basalt = "tex_basalt", AshTex = "tex_ash", Cliff = "tex_cliff", Crust = "tex_crust", LavaTex = "tex_lava", PathTex = "tex_path", ZoneTex = "tex_obsidian",
+                Bubble = "fx_lava_bubble", Vapour = "fx_heat", Plate = "fx_crust_plate",
             };
-            // weights: (d = distance to the path, lava = molten lava near, slope = steepness)
             set.Groups.Add(new SceneGroup { Name = "boulder", Ids = new[] { "prop_boulder_a", "prop_boulder_b", "boulder_03", "boulder_04", "boulder_05", "boulder_06" }, MinSize = 0.8f, MaxSize = 1.9f });
             set.Groups.Add(new SceneGroup { Name = "crystal", Ids = new[] { "prop_fire_crystal", "fire_crystal_1", "fire_crystal_2", "fire_crystal_3", "fire_crystal_4", "fire_crystal_5", "fire_crystal_6" }, MinSize = 1.0f, MaxSize = 2.0f, Fx = SceneFx.Glow });
             set.Groups.Add(new SceneGroup { Name = "vent", Ids = new[] { "prop_steam_vent", "vent_03", "vent_04", "vent_05", "vent_06", "prop_ore_geyser" }, MinSize = 1.2f, MaxSize = 2.2f, Fx = SceneFx.Smoke });
@@ -166,27 +169,29 @@ namespace RogueStars.Client.World.Terrain
             set.Groups.Add(new SceneGroup { Name = "crack", Ids = new[] { "decal_crater", "decal_fissure", "bonus_crater" }, MinSize = 1.6f, MaxSize = 3.4f, Flat = true, Fx = SceneFx.Embers });
             set.Groups.Add(new SceneGroup { Name = "volcano", Ids = new[] { "prop_volcano_small" }, MinSize = 3.5f, MaxSize = 5.5f, Fx = SceneFx.Volcano });
 
-            set.Critters.Add(new CritterKind { Id = "creature_boar", View = CritterView.Side, Size = 1.4f, Speed = 1.5f, DashSpeed = 4.5f, Gait = CritterGait.Trot, StepHz = 5.5f, Bob = 0.07f, Count = 3 });
-            set.Critters.Add(new CritterKind { Id = "creature_beetle", Size = 0.9f, Speed = 0.9f, Gait = CritterGait.Scuttle, StepHz = 11, Bob = 0.025f, Count = 4 });
-            set.Critters.Add(new CritterKind { Id = "crab_step_a", Size = 0.85f, Speed = 1.3f, Gait = CritterGait.Bursts, StepHz = 9, Bob = 0.04f, Count = 3 });
-            set.Critters.Add(new CritterKind { Id = "creature_crab_alt", Size = 1.0f, Speed = 1.1f, Gait = CritterGait.Bursts, StepHz = 8, Bob = 0.04f, Count = 2 });
-            set.Critters.Add(new CritterKind { Id = "creature_golem", Size = 2.1f, Speed = 0.45f, Gait = CritterGait.Stomp, StepHz = 1.6f, Bob = 0.12f, Count = 2 });
-            set.Critters.Add(new CritterKind { Id = "creature_salamander", View = CritterView.Side, Size = 0.75f, Speed = 0.6f, DashSpeed = 4.2f, Gait = CritterGait.Darts, StepHz = 14, Bob = 0.02f, Count = 4 });
-            set.Critters.Add(new CritterKind { Id = "bat_wings_up", Size = 0.9f, Speed = 3.2f, Gait = CritterGait.Flap, StepHz = 7, Bob = 0.25f, MinAlt = 2.5f, MaxAlt = 5.5f, Count = 3 });
-            set.Critters.Add(new CritterKind { Id = "creature_bat_alt", Size = 1.1f, Speed = 2.8f, Gait = CritterGait.Flap, StepHz = 6, Bob = 0.3f, MinAlt = 3f, MaxAlt = 6.5f, Count = 2 });
-            set.Critters.Add(new CritterKind { Id = "creature_flying_insect", Size = 0.7f, Speed = 1.6f, Gait = CritterGait.Buzz, StepHz = 24, Bob = 0.15f, MinAlt = 1.0f, MaxAlt = 2.6f, Count = 4 });
-            // logical groups: vents with their cracks, a small smoking cone ringed by boulders, crystals at the lava's shore,
-            // basalt columns on the slopes, charred trees in groves, flowers in patches
-            Func<float, float, float, bool> shore = (d, wet, slope) => wet > 0.12f, dry = (d, wet, slope) => wet < 0.1f && slope < 0.3f, steep = (d, wet, slope) => slope > 0.12f;
-            set.Clusters.Add(SceneCluster.Of("vent field", new[] { ZoneKind.Vents }, 3, (d, wet, slope) => slope < 0.35f, ("vent", 1, 2, 2.2f), ("crack", 1, 2, 2.6f), ("boulder", 0, 2, 1.8f)));
-            set.Clusters.Add(SceneCluster.Of("smoking cone", new[] { ZoneKind.Vents, ZoneKind.Rocks }, 1, (d, wet, slope) => d > 12 && slope < 0.3f, ("volcano", 1, 1, 0), ("boulder", 1, 3, 2.8f)));
-            set.Clusters.Add(SceneCluster.Of("shore crystals", new[] { ZoneKind.Lake, ZoneKind.Vents }, 3, shore, ("crystal", 2, 3, 1.4f), ("boulder", 0, 1, 1.6f)));
-            set.Clusters.Add(SceneCluster.Of("crystal outcrop", new[] { ZoneKind.Rocks }, 1.5f, null, ("boulder", 1, 1, 0), ("crystal", 1, 2, 1.3f), ("obsidian", 0, 1, 1.5f)));
-            set.Clusters.Add(SceneCluster.Of("column ridge", new[] { ZoneKind.Rocks }, 2.5f, steep, ("columns", 1, 2, 1.8f), ("obsidian", 1, 2, 1.6f)));
-            set.Clusters.Add(SceneCluster.Of("charred grove", new[] { ZoneKind.Grove }, 3, dry, ("tree", 2, 3, 2.2f), ("flora", 2, 3, 1.6f)));
-            set.Clusters.Add(SceneCluster.Of("ember flowers", new[] { ZoneKind.Grove, ZoneKind.Open }, 2, dry, ("flora", 3, 4, 1.0f)));
-            set.Clusters.Add(SceneCluster.Of("lone boulder", new[] { ZoneKind.Open, ZoneKind.Rocks }, 1.5f, null, ("boulder", 1, 1, 0), ("flora", 0, 1, 1.0f)));
-            set.Clusters.Add(SceneCluster.Of("lava pool", new[] { ZoneKind.Open, ZoneKind.Vents }, 1, (d, wet, slope) => slope < 0.12f && d > 4, ("pool", 1, 1, 0), ("crystal", 0, 1, 2.2f)));
+            set.Critters.Add(new CritterKind { Id = "creature_boar", View = CritterView.Side, Size = 1.4f, Speed = 1.5f, DashSpeed = 4.5f, Gait = CritterGait.Trot, StepHz = 5.5f, Bob = 0.07f, Count = 3, Zones = new[] { "charred_forest", "ash_clearing" }, Gathers = true });
+            set.Critters.Add(new CritterKind { Id = "creature_beetle", Size = 0.9f, Speed = 0.9f, Gait = CritterGait.Scuttle, StepHz = 11, Bob = 0.025f, Count = 4, Zones = new[] { "charred_forest", "obsidian" } });
+            set.Critters.Add(new CritterKind { Id = "crab_step_a", Size = 0.85f, Speed = 1.3f, Gait = CritterGait.Bursts, StepHz = 9, Bob = 0.04f, Count = 3, Zones = new[] { "vent_field" } });
+            set.Critters.Add(new CritterKind { Id = "creature_crab_alt", Size = 1.0f, Speed = 1.1f, Gait = CritterGait.Bursts, StepHz = 8, Bob = 0.04f, Count = 2, Zones = new[] { "vent_field" } });
+            set.Critters.Add(new CritterKind { Id = "creature_golem", Size = 2.1f, Speed = 0.45f, Gait = CritterGait.Stomp, StepHz = 1.6f, Bob = 0.12f, Count = 2, Zones = new[] { "volcano" } });
+            set.Critters.Add(new CritterKind { Id = "creature_salamander", View = CritterView.Side, Size = 0.75f, Speed = 0.6f, DashSpeed = 4.2f, Gait = CritterGait.Darts, StepHz = 14, Bob = 0.02f, Count = 4, Zones = new[] { "lava_lake" } });
+            set.Critters.Add(new CritterKind { Id = "bat_wings_up", Size = 0.9f, Speed = 3.2f, Gait = CritterGait.Flap, StepHz = 7, Bob = 0.25f, MinAlt = 2.5f, MaxAlt = 5.5f, Count = 3, Zones = new[] { "basalt_ridge" } });
+            set.Critters.Add(new CritterKind { Id = "creature_bat_alt", Size = 1.1f, Speed = 2.8f, Gait = CritterGait.Flap, StepHz = 6, Bob = 0.3f, MinAlt = 3f, MaxAlt = 6.5f, Count = 2, Zones = new[] { "basalt_ridge" } });
+            set.Critters.Add(new CritterKind { Id = "creature_flying_insect", Size = 0.7f, Speed = 1.6f, Gait = CritterGait.Buzz, StepHz = 24, Bob = 0.15f, MinAlt = 1.0f, MaxAlt = 2.6f, Count = 4, Zones = new[] { "ember_meadow" } });
+            // logical groups per zone type (owner 2026-12-04)
+            set.Clusters.Add(C("shore crystals", ClusterRole.Shore, 7, "lava_lake", ("crystal", 1, 2, 1.2f), ("boulder", 0, 1, 1.5f)));
+            set.Clusters.Add(C("charred trees", ClusterRole.Fill, 2.6f, "charred_forest", ("tree", 1, 2, 1.4f)));
+            set.Clusters.Add(C("undergrowth", ClusterRole.Scatter, 6, "charred_forest", ("flora", 2, 3, 1.0f)));
+            set.Clusters.Add(C("ember flowers", ClusterRole.Fill, 3f, "ember_meadow", ("flora", 2, 4, 0.9f)));
+            set.Clusters.Add(C("meadow tree", ClusterRole.Scatter, 2, "ember_meadow", ("tree", 1, 1, 0)));
+            set.Clusters.Add(C("clearing stones", ClusterRole.Rim, 6.5f, "ash_clearing", ("boulder", 1, 1, 0), ("flora", 0, 1, 1.0f)));
+            set.Clusters.Add(C("basalt columns", ClusterRole.Crest, 4.5f, "basalt_ridge", ("columns", 1, 1, 0), ("obsidian", 0, 1, 1.4f)));
+            set.Clusters.Add(C("ridge foot", ClusterRole.Rim, 9, "basalt_ridge", ("boulder", 1, 2, 1.2f)));
+            set.Clusters.Add(C("vents", ClusterRole.Fill, 8, "vent_field", ("vent", 1, 1, 0), ("crack", 1, 1, 1.8f)).Lighted());
+            set.Clusters.Add(C("smoking cone", ClusterRole.Centre, 1, "vent_field", ("volcano", 1, 1, 0), ("boulder", 1, 2, 2.6f)).Lighted());
+            set.Clusters.Add(C("obsidian shards", ClusterRole.Fill, 4.5f, "obsidian", ("obsidian", 1, 2, 1.2f), ("crystal", 0, 1, 1.4f)));
+            set.Clusters.Add(C("dune rocks", ClusterRole.Scatter, 3, "ash_dunes", ("boulder", 1, 1, 0), ("crack", 0, 1, 1.6f)));
+            set.Clusters.Add(C("volcano foot", ClusterRole.Foot, 7, "volcano", ("boulder", 1, 2, 1.4f), ("obsidian", 0, 1, 1.6f)));
             set.Clusters.Add(new SceneCluster { Name = "edge flowers", Edge = true, Weight = 2, Members = { ("flora", 1, 2, 0.8f) } });
             set.Clusters.Add(new SceneCluster { Name = "edge crack", Edge = true, Weight = 1, Members = { ("crack", 1, 1, 0) } });
             return set;
@@ -202,6 +207,10 @@ namespace RogueStars.Client.World.Terrain
         public bool Flip;
         /// <summary>A flat piece's turn on the ground (degrees).</summary>
         public float Turn;
+        /// <summary>The logical group (cluster) it grew in, or "landmark" (tools: the zone map).</summary>
+        public string Cluster;
+        /// <summary>It carries a light (a glowing mushroom, a power core, the witch's hut …; owner 2026-12-04: light per zone).</summary>
+        public bool Lit;
     }
 
     /// <summary>
@@ -213,6 +222,7 @@ namespace RogueStars.Client.World.Terrain
     /// </summary>
     public static class PlanetScenery
     {
+
         /// <summary>Nothing stands closer to a tile centre than this (the bed and its rubble rim).</summary>
         public const float PathClearance = 2.1f;
 
@@ -232,7 +242,7 @@ namespace RogueStars.Client.World.Terrain
             float Rnd() => (float)rng.NextDouble();
             float Wet(float s, float t) => Mathf.Max(r.LavaAt(s + 2.5f, t), Mathf.Max(r.LavaAt(s - 2.5f, t), Mathf.Max(r.LavaAt(s, t + 2.5f), r.LavaAt(s, t - 2.5f))));
 
-            bool Put(string group, float s, float t, float size, bool capped)
+            bool Put(string group, float s, float t, float size, bool capped, string cluster, bool lit = false)
             {
                 if (!index.TryGetValue(group, out int gi)) return false;
                 var grp = set.Groups[gi];
@@ -251,7 +261,7 @@ namespace RogueStars.Client.World.Terrain
                 list.Add(new ScenePiece
                 {
                     Group = gi, Id = grp.Ids[Mathf.Min(grp.Ids.Length - 1, (int)(pick * grp.Ids.Length))], S = s, T = t,
-                    H = r.GroundAt(s, t), Size = size, Flip = flip < 0.5, Turn = (float)(flip * 360),
+                    H = r.GroundAt(s, t), Size = size, Flip = flip < 0.5, Turn = (float)(flip * 360), Cluster = cluster, Lit = lit,
                 });
                 return true;
             }
@@ -267,11 +277,11 @@ namespace RogueStars.Client.World.Terrain
                     for (int i = 0; i < n; i++)
                     {
                         float size = Mathf.Lerp(grp.MinSize, grp.MaxSize, Rnd());
-                        if (!anchored) { anchored = Put(m.Group, s, t, size, true); if (anchored) continue; }
+                        if (!anchored) { anchored = Put(m.Group, s, t, size, true, c.Name, c.Lit); if (anchored) continue; }
                         for (int tries = 0; tries < 4; tries++)
                         {
                             float a = Rnd() * Mathf.PI * 2, rad = Mathf.Max(0.6f, m.Ring) * Mathf.Lerp(0.7f, 1.25f, Rnd());
-                            if (Put(m.Group, s + Mathf.Cos(a) * rad, t + Mathf.Sin(a) * rad, size, true)) break;
+                            if (Put(m.Group, s + Mathf.Cos(a) * rad, t + Mathf.Sin(a) * rad, size, true, c.Name)) break;
                         }
                     }
                 }
@@ -297,37 +307,69 @@ namespace RogueStars.Client.World.Terrain
                 foreach (var l in r.Landmarks)
                 {
                     var top = l.Kind == LandmarkKind.Hill ? l.Top : new Vector2(l.S, l.T);
-                    Put(r.Identity.LandmarkProp, top.x, top.y, r.Identity.LandmarkPropSize, false);
+                    Put(r.Identity.LandmarkProp, top.x, top.y, r.Identity.LandmarkPropSize, false, "landmark", true);
                 }
 
-            // 2. the zones' logical groups
-            if (r.Zones != null)
-                foreach (var cell in r.Zones.CellsIn(new Rect(r.Area.xMin - r.Zones.Size, r.Area.yMin - r.Zones.Size, r.Area.width + 2 * r.Zones.Size, r.Area.height + 2 * r.Zones.Size)))
+            // 2. each zone's logical groups by their role (owner 2026-12-04): reeds along the bog's shore, trees filling the forest,
+            // columns along the ridge's rim, stones round the clearing's edge, the pond in its middle, boulders at the volcano's foot
+            var z = r.Zones;
+            if (z != null && r.Fields != null)
+                foreach (var patch in z.Patches)
                 {
-                    var fits = set.Clusters.FindAll(c => !c.Edge && Array.IndexOf(c.Zones, cell.Kind) >= 0);
-                    if (fits.Count == 0) continue;
-                    int k = (int)cell.Kind;
-                    float density = k < set.ZoneDensity.Length ? set.ZoneDensity[k] : 1;
-                    // the camera looks along the path: far to the side only a turned camera sees, so it gets a third as much
-                    float cd = r.PathDistance(cell.Centre.x, cell.Centre.y);
-                    if (cd > 20) density *= 0.35f; else if (cd < 12) density *= 1.5f;
-                    int count = Mathf.RoundToInt(density * Mathf.Lerp(0.75f, 1.25f, Rnd()));
-                    for (int i = 0; i < count; i++)
-                        for (int tries = 0; tries < 10; tries++)
+                    if (patch.Size == 0 || patch.Type == null) continue;
+                    foreach (var c in set.Clusters)
+                    {
+                        if (c.Edge || Array.IndexOf(c.Zones, patch.Type.Id) < 0) continue;
+                        // candidate spots of the patch for the role, then spaced picks among them (each at least Spacing apart)
+                        var spots = new List<Vector2>();
+                        foreach (int i in z.Cells[patch.Id])
                         {
-                            float a = Rnd() * Mathf.PI * 2, rad = Mathf.Sqrt(Rnd()) * r.Zones.Size * 0.6f;
-                            float s = cell.Centre.x + Mathf.Cos(a) * rad, t = cell.Centre.y + Mathf.Sin(a) * rad;
-                            if (!r.Area.Contains(new Vector2(s, t))) continue;
-                            var at = r.Zones.Nearest(s, t, out float inside);
-                            if (at.X != cell.X || at.Y != cell.Y || inside < 1.5f) continue;
-                            float d = r.PathDistance(s, t);
-                            if (d < 3.5f || d > outer || r.LavaAt(s, t) > 0.1f) continue;
-                            var c = Choose(fits, d, Wet(s, t), r.SlopeAt(s, t));
-                            if (c == null) continue;
-                            int before = list.Count;
-                            Grow(c, s, t);
-                            if (list.Count > before) break;
+                            float e = z.EdgeDist[i];
+                            var q = z.CellCentre(i) + new Vector2(Rnd() - 0.5f, Rnd() - 0.5f) * 0.8f;
+                            float liq = r.Fields.Liquid(q.x, q.y);
+                            bool ok;
+                            switch (c.Role)
+                            {
+                                case ClusterRole.Shore: ok = liq > 0.05f && liq < 0.35f && r.LavaAt(q.x, q.y) < 0.1f; break;
+                                case ClusterRole.Crest: ok = e >= 2.5f && e <= 4.5f; break; // a plateau's top, just inside its rim
+                                case ClusterRole.Rim: ok = e >= 0.8f && e <= 2.2f; break;
+                                case ClusterRole.Fill: ok = e >= 1.2f && liq < 0.05f; break;
+                                case ClusterRole.Foot: ok = false; break;
+                                default: ok = e >= 1.5f && liq < 0.05f; break;
+                            }
+                            if (ok) spots.Add(q);
                         }
+                        if (c.Role == ClusterRole.Centre) { var mid = z.Deepest(patch, out _); if (r.LavaAt(mid.x, mid.y) < 0.1f) Grow(c, mid.x, mid.y); continue; }
+                        if (c.Role == ClusterRole.Foot)
+                        {
+                            foreach (var l in r.Landmarks)
+                            {
+                                if (z.IdAt(l.S, l.T) != patch.Id) continue;
+                                int n = Mathf.Max(3, Mathf.RoundToInt(2 * Mathf.PI * l.Radius * 0.95f / c.Spacing));
+                                float off = Rnd() * Mathf.PI * 2;
+                                for (int i = 0; i < n; i++)
+                                {
+                                    float a = off + i * Mathf.PI * 2 / n, rad = l.Radius * Mathf.Lerp(0.85f, 1.05f, Rnd());
+                                    float s = l.S + Mathf.Cos(a) * rad, t = l.T + Mathf.Sin(a) * rad;
+                                    if (r.LavaAt(s, t) <= 0.1f) Grow(c, s, t);
+                                }
+                            }
+                            continue;
+                        }
+                        for (int k = spots.Count - 1; k > 0; k--) { int j = rng.Next(k + 1); (spots[k], spots[j]) = (spots[j], spots[k]); }
+                        var taken2 = new List<Vector2>();
+                        int limit = c.Role == ClusterRole.Scatter ? Mathf.RoundToInt(c.Spacing * patch.Size / 300f + 0.5f) : int.MaxValue;
+                        float gap = c.Role == ClusterRole.Scatter ? 4 : c.Spacing;
+                        foreach (var q in spots)
+                        {
+                            if (taken2.Count >= limit) break;
+                            bool far = true;
+                            foreach (var o in taken2) if ((o - q).sqrMagnitude < gap * gap) { far = false; break; }
+                            if (!far) continue;
+                            taken2.Add(q);
+                            Grow(c, q.x, q.y);
+                        }
+                    }
                 }
 
             // 3. the gentle dressing beside the path: now and then a few low flowers or a crack, never between the camera and the tiles' view
@@ -342,6 +384,44 @@ namespace RogueStars.Client.World.Terrain
                         var c = Choose(edge, d, Wet(ps, pt), r.SlopeAt(ps, pt));
                         if (c != null) Grow(c, ps, pt);
                     }
+            return list;
+        }
+
+        /// <summary>
+        /// The fluids' life (owner 2026-12-04): over each fluid zone bubbles every ~6 units and steam / mist every ~10 inside the
+        /// liquid, and 2–3 lights along its shore.
+        /// </summary>
+        public static List<AreaSpot> Spots(PlanetSurfaceGen.Result r, int seed)
+        {
+            var list = new List<AreaSpot>();
+            var z = r.Zones; var rng = new System.Random(seed ^ 0x5B07);
+            foreach (var p in z.Patches)
+            {
+                if (p.Size == 0 || p.Type == null || p.Type.Role != ZoneRole.Fluid) continue;
+                var inside = new List<Vector2>(); var shore = new List<Vector2>();
+                foreach (int i in z.Cells[p.Id])
+                {
+                    var q = z.CellCentre(i);
+                    float liq = r.Fields.Liquid(q.x, q.y);
+                    if (liq > 0.85f) inside.Add(q);
+                    else if (liq > 0.1f && liq < 0.35f) shore.Add(q);
+                }
+                void Spread(List<Vector2> from, float gap, int max, SpotKind kind, float size)
+                {
+                    for (int k = from.Count - 1; k > 0; k--) { int j = rng.Next(k + 1); (from[k], from[j]) = (from[j], from[k]); }
+                    var took = new List<Vector2>();
+                    foreach (var q in from)
+                    {
+                        if (took.Count >= max) break;
+                        bool far = true; foreach (var o in took) if ((o - q).sqrMagnitude < gap * gap) { far = false; break; }
+                        if (!far) continue;
+                        took.Add(q); list.Add(new AreaSpot { Kind = kind, S = q.x, T = q.y, Size = size });
+                    }
+                }
+                Spread(inside, 6, 99, SpotKind.Bubbles, 1);
+                Spread(new List<Vector2>(inside), 10, 99, SpotKind.Vapour, 1.5f);
+                Spread(shore, 9, p.Size > 300 ? 3 : 2, SpotKind.Lamp, 1);
+            }
             return list;
         }
 
