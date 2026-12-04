@@ -220,11 +220,21 @@ public class QuestAvailabilityTests
         foreach (var r in c.PointChests.SelectMany(x => x.Rewards)) Assert.True(r.Amount % 5 == 0 || r.Amount == 1, r.Id + " " + r.Amount);
         Assert.Equal(100, Total(daily, Currencies.Diamonds));
         Assert.Equal(500, Total(weekly, Currencies.Diamonds));
-        foreach (var cur in new[] { Currencies.Stamina, Currencies.Biomass, Currencies.Ore, Currencies.GearCores })
-            Assert.True(Total(daily, cur) > 0, "daily " + cur);
-        Assert.True(Total(weekly, Currencies.Ore) > Total(daily, Currencies.Ore));
-        Assert.True(Total(weekly, Currencies.Biomass) > Total(daily, Currencies.Biomass));
-        Assert.True(Total(weekly, Currencies.GearCores) > 0);
+        Assert.True(Total(daily, Currencies.Stamina) > 0);
+        // the resources scale with the player (owner 2026-12-04): daily chests Medium, weekly ones Large
+        foreach (var cur in new[] { Currencies.Biomass, Currencies.Ore, Currencies.GearCores })
+        {
+            Assert.Contains(daily, x => x.Scaled.Any(sc => sc.Currency == cur && sc.Size == RewardSize.Medium));
+            Assert.Contains(weekly, x => x.Scaled.Any(sc => sc.Currency == cur && sc.Size == RewardSize.Large));
+        }
+        Assert.All(daily.Concat(weekly), x => Assert.DoesNotContain(x.Rewards, r => r.Id == Currencies.Biomass || r.Id == Currencies.Ore || r.Id == Currencies.GearCores));
+        foreach (long level in new long[] { 1, 50, 500 })
+        {
+            var s = new GameState(); s.Counters[Requirements.MainLevelCounter] = level;
+            long Sum(IEnumerable<PointChestDef> cs, string cur) => cs.SelectMany(x => QuestSystem.ChestRewards(s, c, x)).Where(r => r.Id == cur).Sum(r => r.Amount);
+            Assert.True(Sum(weekly, Currencies.Biomass) > Sum(daily, Currencies.Biomass), "level " + level);
+            Assert.Equal(ContentDb.PrettyAmount(c.RewardValue(level, Currencies.Ore, RewardSize.Medium)), QuestSystem.ChestRewards(s, c, daily[0]).Single(r => r.Id == Currencies.Ore).Amount);
+        }
         Assert.Equal(1, Total(weekly, ProgressionCurrencies.PartAwakenCores));
         Assert.Contains(weekly[4].Rewards, r => r.Id == ProgressionCurrencies.PartAwakenCores); // the single crystal is in the top chest
         Assert.Equal(new[] { 0, 0, 0, 0, 3 }, daily.Select(x => x.RandomTokens).ToArray());

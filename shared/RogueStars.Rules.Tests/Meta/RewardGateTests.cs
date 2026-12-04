@@ -178,8 +178,8 @@ public class RewardGateTests
     {
         var e = Engine(); var s = Player(e); long t = TestHelpers.T0;
         var use = e.Content.CurrencyUse(Currencies.GearCores)!; // no part needs them yet
-        var chest = e.Content.PointChests.First(c => c.Rewards.Any(r => r.Id == Currencies.GearCores));
-        long perChest = chest.Rewards.Single(r => r.Id == Currencies.GearCores).Amount;
+        var chest = e.Content.PointChests.First(c => c.Track == PointTrack.Weekly && c.Scaled.Any(sc => sc.Currency == Currencies.GearCores));
+        long perChest = QuestSystem.ChestRewards(s, e.Content, chest).Single(r => r.Id == Currencies.GearCores).Amount;
         long got = 0;
         e.Settle(s, t); // daily/weekly point reset happens here, not between the claims below
         while (got <= use.StashCap)

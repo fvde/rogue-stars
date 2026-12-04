@@ -221,7 +221,7 @@ namespace RogueStars.Client.Screens
         /// </summary>
         public void ChestContents(RectTransform b, PointChestDef c)
         {
-            var list = new List<Reward>(c.Rewards);
+            var list = QuestSystem.ChestRewards(State, Content, c);
             var types = QuestSystem.UnlockedTokenTypes(State, Content);
             if (c.TokensEachType > 0) foreach (var cur in types) list.Add(new Reward { Kind = RewardKinds.Currency, Id = cur, Amount = c.TokensEachType });
             var row = RewardTiles.Row(b, list, Content, State, Now, 150, "ChestRewards");
@@ -239,7 +239,7 @@ namespace RogueStars.Client.Screens
         /// <summary>What a chest holds, as text (the random pull currencies are named by their rule).</summary>
         public string ChestText(PointChestDef c)
         {
-            string text = Fmt.Rewards(c.Rewards, Content, State, Now);
+            string text = Fmt.Rewards(QuestSystem.ChestRewards(State, Content, c), Content, State, Now);
             if (c.RandomTokens > 0) text += "\n+" + c.RandomTokens + " pull currencies, each a random Crate, Signal or Schematic you have unlocked";
             if (c.TokensEachType > 0) text += "\n+" + c.TokensEachType + " of every pull currency you have unlocked (Crates, Signals, Schematics)";
             return text;

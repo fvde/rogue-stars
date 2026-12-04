@@ -52,8 +52,22 @@ namespace RogueStars.Rules.Content
         public int RandomTokens;
         /// <summary>This many tokens of EACH pull type the player has unlocked.</summary>
         public int TokensEachType;
+        /// <summary>
+        /// Resources scaled to the player (owner 2026-12-04): each this size of its currency at the player's main level
+        /// (ContentDb.RewardValue), in nice numbers (PrettyAmount) — daily chests Medium, weekly chests Large.
+        /// </summary>
+        public List<ScaledReward> Scaled = new List<ScaledReward>();
         /// <summary>Claimable only once this feature is unlocked (Week 1: a Mythic blueprint waits for the City, owner 2026-12-04).</summary>
         public string Feature;
+    }
+
+    [Serializable]
+    public sealed class ScaledReward
+    {
+        public string Currency;
+        public RewardSize Size;
+        public ScaledReward() { }
+        public ScaledReward(string currency, RewardSize size) { Currency = currency; Size = size; }
     }
 
     [Serializable]
@@ -166,20 +180,19 @@ namespace RogueStars.Rules.Content
             NP(1, "np_worm_5", "Reach worm level 5", WL, 5, Features.WormLevel);
             NP(1, "np_pulls_alien_10", "Do 10 Alien pulls", "pulls_alien", 10, Features.AlienPulls);
             NP(1, "np_minibosses_5", "Defeat 5 minibosses", "run_minibosses_killed", 5, Features.RunMiniboss);
-            // day 2: the City and its Blueprints, Portal Patrol
-            NP(2, "np_clear_12", "Clear level 12", ML, 12);
-            NP(2, "np_clear_15", "Clear level 15", ML, 15);
+            // day 2: Portal Patrol, worm and talents
+            NP(2, "np_clear_10", "Clear level 10", ML, 10);
+            NP(2, "np_clear_13", "Clear level 13", ML, 13);
             NP(2, "np_battles_180", "Win 180 battles", "run_battles_won", 180);
             NP(2, "np_talents_25", "Reach 25 talent ranks", "worm_talent_ranks", 25, Features.WormLevel);
             NP(2, "np_worm_9", "Reach worm level 9", WL, 9, Features.WormLevel);
-            NP(2, "np_build_3", "Build 3 buildings", "city_buildings_built", 3, Features.BiomassFarm);
-            NP(2, "np_pulls_bp_10", "Do 10 Blueprint pulls", "pulls_blueprint", 10, Features.Blueprints);
             NP(2, "np_quick_2", "Use Quick Patrol 2 times", "patrol_quick", 2, Features.Patrol);
             NP(2, "np_stamina_150", "Spend 150 stamina", "stamina_spent", 150);
             NP(2, "np_ads_10", "Watch 10 ads", "ads_watched", 10, null, true);
-            // day 3: Heroes
-            NP(3, "np_clear_18", "Clear level 18", ML, 18);
-            NP(3, "np_hero_10", "Do 10 Hero summons", "summon_pulls_total", 10, Features.Heroes);
+            // day 3: the City and its Blueprints
+            NP(3, "np_clear_15", "Clear level 15", ML, 15);
+            NP(3, "np_build_3", "Build 3 buildings", "city_buildings_built", 3, Features.BiomassFarm);
+            NP(3, "np_pulls_bp_10", "Do 10 Blueprint pulls", "pulls_blueprint", 10, Features.Blueprints);
             NP(3, "np_runs_22", "Complete 22 runs", "runs_completed", 22);
             NP(3, "np_pulls_part_40", "Do 40 Part pulls", "pulls_part", 40, Features.PartPulls);
             NP(3, "np_feed_60", "Feed 60 parts", "parts_fed", 60, Features.Parts);
@@ -188,34 +201,34 @@ namespace RogueStars.Rules.Content
             NP(3, "np_stamina_220", "Spend 220 stamina", "stamina_spent", 220);
             NP(3, "np_daily_20", "Finish 20 daily quests", "daily_quests_claimed", 20);
             // day 4
-            NP(4, "np_clear_20", "Clear level 20", ML, 20);
+            NP(4, "np_runs_28", "Complete 28 runs", "runs_completed", 28);
             NP(4, "np_skills_220", "Pick 220 run skills", "run_skills_drafted", 220);
             NP(4, "np_battles_340", "Win 340 battles", "run_battles_won", 340);
             NP(4, "np_pulls_alien_35", "Do 35 Alien pulls", "pulls_alien", 35, Features.AlienPulls);
-            NP(4, "np_quick_6", "Use Quick Patrol 6 times", "patrol_quick", 6, Features.Patrol);
+            NP(4, "np_quick_5", "Use Quick Patrol 5 times", "patrol_quick", 5, Features.Patrol);
             NP(4, "np_build_6", "Build 6 buildings", "city_buildings_built", 6, Features.BiomassFarm);
-            NP(4, "np_hero_25", "Do 25 Hero summons", "summon_pulls_total", 25, Features.Heroes);
             NP(4, "np_shop_6", "Buy 6 shop items", "shop_items_bought", 6);
             NP(4, "np_daily_27", "Finish 27 daily quests", "daily_quests_claimed", 27);
-            // day 5
+            // day 5: Heroes (an Active F2P player reaches level 18 on day 3 to 5)
             NP(5, "np_bosses_32", "Defeat 32 bosses", "run_bosses_killed", 32);
             NP(5, "np_battles_420", "Win 420 battles", "run_battles_won", 420);
             NP(5, "np_pulls_bp_30", "Do 30 Blueprint pulls", "pulls_blueprint", 30, Features.Blueprints);
             NP(5, "np_pulls_part_75", "Do 75 Part pulls", "pulls_part", 75, Features.PartPulls);
             NP(5, "np_stamina_380", "Spend 380 stamina", "stamina_spent", 380);
             NP(5, "np_minibosses_85", "Defeat 85 minibosses", "run_minibosses_killed", 85, Features.RunMiniboss);
-            NP(5, "np_hero_36", "Do 36 Hero summons", "summon_pulls_total", 36, Features.Heroes);
+            NP(5, "np_clear_18", "Clear level 18", ML, 18);
+            NP(5, "np_hero_10", "Do 10 Hero summons", "summon_pulls_total", 10, Features.Heroes);
             NP(5, "np_skills_280", "Pick 280 run skills", "run_skills_drafted", 280);
             NP(5, "np_daily_34", "Finish 34 daily quests", "daily_quests_claimed", 34);
             // day 6
-            NP(6, "np_clear_21", "Clear level 21", ML, 21);
+            NP(6, "np_clear_19", "Clear level 19", ML, 19);
             NP(6, "np_runs_40", "Complete 40 runs", "runs_completed", 40);
             NP(6, "np_battles_520", "Win 520 battles", "run_battles_won", 520);
             NP(6, "np_pulls_alien_50", "Do 50 Alien pulls", "pulls_alien", 50, Features.AlienPulls);
             NP(6, "np_build_10", "Build 10 buildings", "city_buildings_built", 10, Features.BiomassFarm);
-            NP(6, "np_hero_45", "Do 45 Hero summons", "summon_pulls_total", 45, Features.Heroes);
+            NP(6, "np_hero_25", "Do 25 Hero summons", "summon_pulls_total", 25, Features.Heroes);
             NP(6, "np_feed_105", "Feed 105 parts", "parts_fed", 105, Features.Parts);
-            NP(6, "np_quick_10", "Use Quick Patrol 10 times", "patrol_quick", 10, Features.Patrol);
+            NP(6, "np_quick_8", "Use Quick Patrol 8 times", "patrol_quick", 8, Features.Patrol);
             NP(6, "np_daily_41", "Finish 41 daily quests", "daily_quests_claimed", 41);
             // day 7
             NP(7, "np_runs_45", "Complete 45 runs", "runs_completed", 45);
@@ -224,7 +237,8 @@ namespace RogueStars.Rules.Content
             NP(7, "np_pulls_part_105", "Do 105 Part pulls", "pulls_part", 105, Features.PartPulls);
             NP(7, "np_pulls_bp_55", "Do 55 Blueprint pulls", "pulls_blueprint", 55, Features.Blueprints);
             NP(7, "np_build_14", "Build 14 buildings", "city_buildings_built", 14, Features.BiomassFarm);
-            NP(7, "np_hero_52", "Do 52 Hero summons", "summon_pulls_total", 52, Features.Heroes);
+            NP(7, "np_clear_20", "Clear level 20", ML, 20);
+            NP(7, "np_hero_36", "Do 36 Hero summons", "summon_pulls_total", 36, Features.Heroes);
             NP(7, "np_stamina_540", "Spend 540 stamina", "stamina_spent", 540);
             NP(7, "np_daily_48", "Finish 48 daily quests", "daily_quests_claimed", 48);
 
@@ -237,18 +251,30 @@ namespace RogueStars.Rules.Content
             // Point chests (owner, 2026-11-26). Daily: Stamina, Biomass, Ore, Gear Cores and 100 Diamonds spread over the five; the last
             // chest holds 3 pull tokens, each of a random unlocked type. The first chests pay what a level 1 player can use; Gear Cores
             // wait for the third (the reward gate holds them until a part can use them).
-            Chest(PointTrack.Daily, 20, Reward.Cur(Currencies.Stamina, 10), Reward.Cur(Currencies.Ore, 500), Dia(10));
-            Chest(PointTrack.Daily, 40, Reward.Cur(Currencies.Biomass, 1000), Dia(20));
-            Chest(PointTrack.Daily, 60, Reward.Cur(Currencies.GearCores, 20), Reward.Cur(Currencies.Stamina, 10), Dia(20));
-            Chest(PointTrack.Daily, 80, Reward.Cur(Currencies.Ore, 1000), Reward.Cur(Currencies.Biomass, 1000), Dia(20));
+            // Daily chests' resources are Medium rewards at the player's level, weekly ones Large (owner 2026-12-04: the fixed amounts
+            // were huge at level 1 and nothing at level 500); Stamina and Diamonds stay fixed.
+            ScaledReward M(string cur) => new ScaledReward(cur, RewardSize.Medium);
+            ScaledReward Lg(string cur) => new ScaledReward(cur, RewardSize.Large);
+            Chest(PointTrack.Daily, 20, Reward.Cur(Currencies.Stamina, 10), Dia(10));
+            PointChests[PointChests.Count - 1].Scaled.Add(M(Currencies.Ore));
+            Chest(PointTrack.Daily, 40, Dia(20));
+            PointChests[PointChests.Count - 1].Scaled.Add(M(Currencies.Biomass));
+            Chest(PointTrack.Daily, 60, Reward.Cur(Currencies.Stamina, 10), Dia(20));
+            PointChests[PointChests.Count - 1].Scaled.Add(M(Currencies.GearCores));
+            Chest(PointTrack.Daily, 80, Dia(20));
+            PointChests[PointChests.Count - 1].Scaled.AddRange(new[] { M(Currencies.Ore), M(Currencies.Biomass) });
             Chest(PointTrack.Daily, 100, Dia(30));
             PointChests[PointChests.Count - 1].RandomTokens = 3;
-            // Weekly: 500 Diamonds spread, more Ore and Biomass than the daily ones, 5 tokens of each unlocked pull type, Gear Cores and
-            // one Part awakening core in the top chest.
-            Chest(PointTrack.Weekly, 100, Reward.Cur(Currencies.Ore, 3000), Dia(50));
-            Chest(PointTrack.Weekly, 200, Reward.Cur(Currencies.Biomass, 3000), Dia(100));
-            Chest(PointTrack.Weekly, 300, Reward.Cur(Currencies.GearCores, 100), Reward.Cur(Currencies.Ore, 2000), Dia(100));
-            Chest(PointTrack.Weekly, 400, Reward.Cur(Currencies.Biomass, 2000), Dia(100));
+            // Weekly: 500 Diamonds spread, Large Ore, Biomass and Gear Cores, 5 tokens of each unlocked pull type, one Part awakening
+            // core in the top chest.
+            Chest(PointTrack.Weekly, 100, Dia(50));
+            PointChests[PointChests.Count - 1].Scaled.Add(Lg(Currencies.Ore));
+            Chest(PointTrack.Weekly, 200, Dia(100));
+            PointChests[PointChests.Count - 1].Scaled.Add(Lg(Currencies.Biomass));
+            Chest(PointTrack.Weekly, 300, Dia(100));
+            PointChests[PointChests.Count - 1].Scaled.AddRange(new[] { Lg(Currencies.GearCores), Lg(Currencies.Ore) });
+            Chest(PointTrack.Weekly, 400, Dia(100));
+            PointChests[PointChests.Count - 1].Scaled.Add(Lg(Currencies.Biomass));
             PointChests[PointChests.Count - 1].TokensEachType = 5;
             Chest(PointTrack.Weekly, 500, Reward.Cur(ProgressionCurrencies.PartAwakenCores, 1), Dia(150));
 

@@ -175,7 +175,7 @@ namespace RogueStars.Rules.Systems
             {
                 if (!ChestClaimable(s, ctx.Content, c, ctx.NowMs)) continue;
                 s.Quests.ChestsClaimed.Add(ChestKey(c));
-                ctx.GrantAll(c.Rewards);
+                ctx.GrantAll(ChestRewards(s, ctx.Content, c));
                 GrantChestTokens(ctx, c);
                 chests++;
             }
@@ -194,9 +194,22 @@ namespace RogueStars.Rules.Systems
             GameEngine.Require(chest.Feature == null || Features.IsUnlocked(s, ctx.Content, chest.Feature), "feature locked");
             GameEngine.Require(chest.Track != PointTrack.NewPlayer || NewPlayerEventOpen(s, ctx.Content, ctx.NowMs), "event over");
             s.Quests.ChestsClaimed.Add(ChestKey(chest));
-            ctx.GrantAll(chest.Rewards);
+            ctx.GrantAll(ChestRewards(s, ctx.Content, chest));
             GrantChestTokens(ctx, chest);
             return CommandResult.Success();
+        }
+
+        /// <summary>What a point chest pays this player: its fixed rewards plus its scaled resources at the player's main level (nice numbers).</summary>
+        public static List<Reward> ChestRewards(GameState s, ContentDb c, PointChestDef chest)
+        {
+            var list = new List<Reward>(chest.Rewards);
+            long level = Math.Max(1, s.Counter(Requirements.MainLevelCounter));
+            foreach (var sc in chest.Scaled)
+            {
+                long amount = ContentDb.PrettyAmount(c.RewardValue(level, sc.Currency, sc.Size));
+                if (amount > 0) list.Add(Reward.Cur(sc.Currency, amount));
+            }
+            return list;
         }
 
         /// <summary>A track's points now (the Week 1 snake: the new-player points).</summary>

@@ -272,11 +272,12 @@ namespace RogueStars.Rules.Content
             Item("daily_alien_tokens", "Signals ×3", "daily", null, Reward.Cur(Currencies.AlienTokens, 3), 3, LimitPeriod.Daily);
             foreach (var id in new[] { "daily_part_tokens", "daily_blueprint_tokens", "daily_alien_tokens" }) ShopItems[id].CostHours = 24;
             Item("daily_fuel", "Fuel ×500", "daily", new Cost(Currencies.Diamonds, 50), Reward.Cur(Currencies.Fuel, 500), 5, LimitPeriod.Daily);
-            // Biomass and Ore for Diamonds, scaled to the player (owner 2026-12-02): 4 hours of the Patrol's rate at the player's level
+            // Biomass and Ore for Diamonds, scaled to the player (owner 2026-12-02): a Medium reward (owner 2026-12-04; 4 hours of the
+            // Patrol's rate at the player's level)
             Item("daily_biomass", "Biomass", "daily", new Cost(Currencies.Diamonds, 50), Reward.Cur(Currencies.Biomass, 1), 5, LimitPeriod.Daily);
-            ShopItems["daily_biomass"].ScaleHours = 4;
+            ShopItems["daily_biomass"].ScaleHours = RewardValues.MediumHours;
             Item("daily_ore", "Ore", "daily", new Cost(Currencies.Diamonds, 50), Reward.Cur(Currencies.Ore, 1), 5, LimitPeriod.Daily);
-            ShopItems["daily_ore"].ScaleHours = 4;
+            ShopItems["daily_ore"].ScaleHours = RewardValues.MediumHours;
             Item("tokens_part_10", "Crates ×10", "tokens", null, Reward.Cur(Currencies.PartTokens, 10), 5, LimitPeriod.Weekly);
             Item("tokens_blueprint_10", "Schematics ×10", "tokens", null, Reward.Cur(Currencies.BlueprintTokens, 10), 5, LimitPeriod.Weekly);
             Item("tokens_alien_10", "Signals ×10", "tokens", null, Reward.Cur(Currencies.AlienTokens, 10), 5, LimitPeriod.Weekly);
