@@ -119,7 +119,7 @@ public class QuestTests
         Ok(e, ref s, new QuestClaimChest { Track = PointTrack.NewPlayer, Points = 30 }, Day0);
         Assert.Equal("already claimed", Fail(e, ref s, new QuestClaimChest { Track = PointTrack.NewPlayer, Points = 30 }, Day0));
         Assert.Equal("not enough points", Fail(e, ref s, new QuestClaimChest { Track = PointTrack.NewPlayer, Points = 60 }, Day0));
-        // the Mythic blueprint waits for the City (level 15)
+        // the Legendary blueprint waits for the City (level 15)
         var bp = c.PointChests.Single(x => x.Track == PointTrack.NewPlayer && x.Rewards.Any(r => r.Kind == RewardKinds.Blueprint));
         Assert.Equal(Features.BiomassFarm, bp.Feature);
         s.Quests.NewPlayerPoints = bp.Points;

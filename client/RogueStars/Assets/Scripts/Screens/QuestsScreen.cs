@@ -432,7 +432,7 @@ namespace RogueStars.Client.Screens
                     Ready = QuestSystem.ChestClaimable(State, Content, c, Now),
                     Locked = locked,
                     Label = locked && f != null ? c.Points + " · Lv " + Features.UnlockLevel(f)
-                        : c.Points + (c.Rewards[0].Id == RewardWildcard.Any && c.Rewards[0].Rarity == (int)Rarity.Mythic ? " · Mythic" : ""),
+                        : c.Points + (c.Rewards[0].Id != RewardWildcard.Any ? "" : c.Rewards[0].Rarity == (int)Rarity.Mythic ? " · Mythic" : c.Rewards[0].Rarity == (int)Rarity.Legendary ? " · Legend" : ""),
                 });
             }
             float w = ContentWidth(body);

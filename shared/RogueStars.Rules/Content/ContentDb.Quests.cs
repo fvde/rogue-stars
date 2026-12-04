@@ -263,8 +263,9 @@ namespace RogueStars.Rules.Content
             lc.Add(L(Dia(80), Reward.Cur(Currencies.AlienTokens, 2)));
 
             // The Week 1 snake (owner 2026-12-04): a reward tile every NewPlayerTileEvery points, laid out like the hero event's pull
-            // snake. About three tiles a day for an active player; the random Mythic part closes day 1, the Mythic alien comes with
-            // the Aliens, the Mythic blueprint only with the City (level 15). Feature-bound tiles wait until their feature unlocks.
+            // snake. About three tiles a day for an active player; a random Legendary part closes day 1, a Legendary alien comes with
+            // the Aliens, a Legendary blueprint only with the City (level 15), a random Mythic part at the very end (owner 2026-12-04:
+            // one Mythic, not four). Feature-bound tiles wait until their feature unlocks.
             int tile = 0;
             void T(string feature, params Reward[] r)
             {
@@ -274,19 +275,19 @@ namespace RogueStars.Rules.Content
             }
             T(null, Dia(100));
             T(Features.PartPulls, Reward.Cur(Currencies.PartTokens, 10));
-            T(Features.Parts, new Reward(RewardKinds.Part, RewardWildcard.Any, 1, (int)Rarity.Mythic));
+            T(Features.Parts, new Reward(RewardKinds.Part, RewardWildcard.Any, 1, (int)Rarity.Legendary));
             T(null, Reward.Cur(Currencies.Stamina, 60));
             T(Features.AlienPulls, Reward.Cur(Currencies.AlienTokens, 10));
             T(null, Dia(200));
             T(Features.WormLevel, Reward.Cur(Currencies.Biomass, 5000));
             T(Features.Blueprints, Reward.Cur(Currencies.BlueprintTokens, 10));
-            T(Features.Aliens, new Reward(RewardKinds.Alien, RewardWildcard.Any, 1, (int)Rarity.Mythic));
+            T(Features.Aliens, new Reward(RewardKinds.Alien, RewardWildcard.Any, 1, (int)Rarity.Legendary));
             T(null, Dia(300));
             T(Features.PartPulls, Reward.Cur(Currencies.PartTokens, 15));
             T(Features.Parts, Reward.Cur(Currencies.GearCores, 100));
             T(Features.AlienPulls, Reward.Cur(Currencies.AlienTokens, 10));
             T(Features.Heroes, Reward.Cur(Currencies.HeroTickets, 1));
-            T(Features.BiomassFarm, new Reward(RewardKinds.Blueprint, RewardWildcard.Any, 1, (int)Rarity.Mythic));
+            T(Features.BiomassFarm, new Reward(RewardKinds.Blueprint, RewardWildcard.Any, 1, (int)Rarity.Legendary));
             T(null, Dia(400));
             T(Features.Blueprints, Reward.Cur(Currencies.BlueprintTokens, 10));
             T(null, Reward.Cur(Currencies.Stamina, 100));

@@ -386,8 +386,10 @@ public class QuestAvailabilityTests
         // the snake: a tile every NewPlayerTileEvery points, up to everything the quests pay; a random Mythic part, alien and blueprint
         var tiles = c.PointChests.Where(x => x.Track == PointTrack.NewPlayer).ToList();
         Assert.Equal(np.Count * ContentDb.NewPlayerQuestPoints, tiles.Last().Points);
+        // a random Legendary part, alien and blueprint along the way, the one Mythic (a part) at the very end (owner 2026-12-04)
         foreach (var kind in new[] { RewardKinds.Part, RewardKinds.Alien, RewardKinds.Blueprint })
-            Assert.Contains(tiles, t => t.Rewards.Any(r => r.Kind == kind && r.Id == RewardWildcard.Any && r.Rarity == (int)Rarity.Mythic));
+            Assert.Contains(tiles, t => t.Rewards.Any(r => r.Kind == kind && r.Id == RewardWildcard.Any && r.Rarity == (int)Rarity.Legendary));
+        Assert.Single(tiles, t => t.Rewards.Any(r => r.Rarity == (int)Rarity.Mythic));
         // the very end: a random Mythic part, shown on the last tile (owner 2026-12-04)
         var end = tiles.Last().Rewards[0];
         Assert.True(end.Kind == RewardKinds.Part && end.Id == RewardWildcard.Any && end.Rarity == (int)Rarity.Mythic);
