@@ -529,13 +529,21 @@ def req_biome_3d(biome_id):
             ("fx_glow", "Soft glow", F, [256, 256], "a soft ROUND glow, brightest in the middle, fading evenly to fully transparent at the edges; a disc, NOT a star or sparkle. " + fxs),
             ("fx_drift", "Drifting flake", F, [128, 128], d["fx"]["ash"] + ". " + fxs), ("fx_splash", "Splash", F, [256, 256], d["fx"]["splash"] + ". " + fxs),
             ("fx_flame", "Flame", F, [256, 256], d["fx"]["flame"] + ". " + fxs),
+            # the zone system (owner 2026-12-04): the fluid's own particles and a second ground for the feature zones
+            ("fx_bubble", "Fluid bubble", F, [256, 256], "a bubble or burst rising out of the biome's liquid (" + d["tex"]["liquid"] + "), popping. " + fxs),
+            ("fx_vapour", "Fluid vapour", F, [256, 256], "a soft wisp of the vapour, mist or haze hanging over the biome's liquid. " + fxs),
+            ("tex_zone", "Zone ground", T, [1024, 1024], "a second ground for the biome's feature zones, clearly different from tex_ground but of the same world. " + tex),
             ("sky_" + biome_id, "Sky", "sky", [1080, 2400], d["sky"] + "; portrait, the lower half fading darker (the planet covers it)."),
             ("concept_" + biome_id + "_level", "Concept: the 3D level", "concept", [1080, 2400],
              "the TARGET LOOK, portrait 1080×2400, no UI: the game camera looks down at about 45° along the run path winding over the gently "
              "curved planet; the worm hero on the path, the ground and its hazards beside the path, props, critters, the landmark in the "
              "distance, the sky above the horizon at the top fifth. Lighting: " + d["light"] + ". Lower third darker (the game's UI covers it).")]
     b = next(x for x in BIO.BIOMES if x["id"] == biome_id)
-    return [{"id": i, "name": n, "kind": k, "size": sz, "visual": v, **biome_ctx(b)} for i, n, k, sz, v in out]
+    # the zone plan (docs/biome-3d-pipeline.md step 0): which zone each asset serves, so nothing arrives without a zone and no
+    # zone stays bare; the defining landmark must be TALL (it looms on the horizon ~130 units out)
+    plan = d.get("zones")
+    extra = {"zone_plan": plan} if plan else {}
+    return [{"id": i, "name": n, "kind": k, "size": sz, "visual": v, **biome_ctx(b), **extra} for i, n, k, sz, v in out]
 
 
 def biome_samples(biome_id):

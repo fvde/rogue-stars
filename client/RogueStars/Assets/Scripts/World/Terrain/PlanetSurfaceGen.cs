@@ -740,6 +740,19 @@ namespace RogueStars.Client.World.Terrain
                         Landmark = LandmarkKind.Hill, LandmarkRadius = 10, LandmarkHeight = 16, LandmarkEvery = 45, LandmarkGap = 7, LandmarkProp = "hut", LandmarkPropSize = 6.5f },
                 },
             },
+            // the gas giant (owner 2026-12-04): flat refinery decks, or terraced storm shelves; the great extraction rig towers on its hill
+            // (the defining zone lies in the path's last third, ~130 units out: hill and derrick must be tall to clear the horizon)
+            new PlanetSurfaceSpec
+            {
+                Biome = "gas_giant", Scenery = SceneSet.GasGiant, PlateauHeight = 3.5f, TerraceStep = 1.0f, NearRelief = 0.4f, Rubble = 0.2f,
+                ChannelScale = 50, ChannelWidth = 2f, ChannelDepth = 0.7f, Craters = 2, LakeLevel = -0.6f, Identities = new[]
+                {
+                    new AreaIdentity { Name = "refinery decks", Relief = 0.5f, Terraces = 0.8f, Ridged = 0.1f, Scale = 1.3f, Rubble = 0.5f, Channels = 0,
+                        Landmark = LandmarkKind.Hill, LandmarkRadius = 12, LandmarkHeight = 28, LandmarkEvery = 50, LandmarkGap = 8, LandmarkProp = "rig", LandmarkPropSize = 12 },
+                    new AreaIdentity { Name = "storm shelves", Relief = 1.2f, Terraces = 1, Ridged = 0.4f, Scale = 1f, Rubble = 0.8f, Channels = 0,
+                        Landmark = LandmarkKind.Hill, LandmarkRadius = 13, LandmarkHeight = 32, LandmarkEvery = 50, LandmarkGap = 8.5f, LandmarkProp = "rig", LandmarkPropSize = 13 },
+                },
+            },
             // the shipwreck: a flat crash plain, or ridges of scrap; the great wreck lies in the crater it made
             new PlanetSurfaceSpec
             {

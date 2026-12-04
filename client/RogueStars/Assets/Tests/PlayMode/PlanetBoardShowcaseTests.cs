@@ -122,6 +122,9 @@ namespace RogueStars.Client.PlayTests
         [UnityTest, Timeout(600000)]
         public IEnumerator PlanetShipwreckSurface() => BiomeSurface("shipwreck", "shipwreck");
 
+        [UnityTest, Timeout(600000)]
+        public IEnumerator PlanetGasGiantSurface() => BiomeSurface("gas_giant", "gas_giant");
+
         /// <summary>
         /// Every area identity of every 3D biome (owner 2026-12-04: "define an identity at generation time"): the same level with each
         /// identity forced, one still from the default camera and one turned to the side.
@@ -129,9 +132,11 @@ namespace RogueStars.Client.PlayTests
         [UnityTest, Timeout(1200000)]
         public IEnumerator PlanetIdentities()
         {
+            string only = Environment.GetEnvironmentVariable("ROGUESTARS_BIOME"); // one biome's identities only (optional)
             foreach (var spec in RogueStars.Client.World.Terrain.PlanetSurfaceSpec.All)
                 foreach (var id in spec.Identities)
                 {
+                    if (!string.IsNullOrEmpty(only) && spec.Biome != only) continue;
                     RogueStars.Client.World.Terrain.PlanetSurfaceGen.ForceIdentity = id.Name;
                     yield return BiomeSurface(spec.Biome, "id_" + spec.Biome + "_" + id.Name.Replace(' ', '_'), true);
                 }

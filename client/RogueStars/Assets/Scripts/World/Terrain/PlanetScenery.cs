@@ -50,6 +50,54 @@ namespace RogueStars.Client.World.Terrain
         /// <summary>The toxic swamp (owner's approved pack, 2026-12-03).</summary>
         public static readonly SceneSet ToxicSwamp = BuildToxicSwamp();
         public static readonly SceneSet Shipwreck = BuildShipwreck();
+        /// <summary>The gas giant (owner's approved pack, 2026-12-04).</summary>
+        public static readonly SceneSet GasGiant = BuildGasGiant();
+
+        /// <summary>
+        /// The gas giant (owner's approved pack, 2026-12-04): metal refinery decks on orange cloud tops over a storm sea. The pack's
+        /// substitutes (processing report): pipe assemblies for shards, a filtration tower for the columns, an extraction derrick and a
+        /// crane for the trees, crates and barrels for the boulders; extra machinery (compressor, pump, turbine, tank, valve, control
+        /// cabin) by role. Its particle art comes coloured (tints white); the drift is an orange gas wisp, the spark a lightning bolt.
+        /// No critters came with the pack: none roam here. decal_fuel_pool came back as a creature sheet and is not used.
+        /// </summary>
+        private static SceneSet BuildGasGiant()
+        {
+            var amber = new Color(1f, 0.68f, 0.25f);
+            var set = new SceneSet
+            {
+                Folder = "Art/GasGiant3D/", Sky = "sky_gas_giant", Smoke = "fx_smoke", Ember = "fx_spark", Splash = "fx_drift", Ash = "fx_drift", Flame = "fx_spark",
+                Basalt = "tex_ground", AshTex = "tex_ground2", Cliff = "tex_cliff", Crust = "tex_crust", LavaTex = "tex_liquid", PathTex = "tex_path", ZoneTex = "tex_crust",
+                Vapour = "fx_drift", Arc = "fx_spark",
+                Dawn = new Color(1f, 0.45f, 0.15f), LightColor = amber, GlowColor = new Color(1f, 0.5f, 0.15f, 1), Bloom = new Color(1f, 0.6f, 0.2f, 1),
+                SmokeTint = Color.white, EmberTint = Color.white, DriftTint = Color.white,
+            };
+            set.Groups.Add(new SceneGroup { Name = "cargo", Ids = new[] { "prop_boulder_1", "prop_boulder_2", "prop_boulder_3", "prop_boulder_4", "prop_boulder_5", "prop_boulder_6" }, MinSize = 0.9f, MaxSize = 1.8f });
+            set.Groups.Add(new SceneGroup { Name = "lamp", Ids = new[] { "prop_light_1", "prop_light_2", "prop_light_3", "prop_light_4", "prop_light_5", "prop_light_6" }, MinSize = 0.9f, MaxSize = 1.7f, Fx = SceneFx.Glow });
+            set.Groups.Add(new SceneGroup { Name = "pipes", Ids = new[] { "prop_shards_1", "prop_shards_2", "prop_shards_3" }, MinSize = 1.1f, MaxSize = 1.9f });
+            set.Groups.Add(new SceneGroup { Name = "vent", Ids = new[] { "prop_vent_1" }, MinSize = 1.0f, MaxSize = 1.6f, Fx = SceneFx.Smoke });
+            set.Groups.Add(new SceneGroup { Name = "machine", Ids = new[] { "extra_compressor", "extra_pressure_pump", "extra_turbine", "extra_pressure_tank", "extra_valve" }, MinSize = 1.4f, MaxSize = 2.3f });
+            set.Groups.Add(new SceneGroup { Name = "tower", Ids = new[] { "prop_columns_1", "prop_vent_2" }, MinSize = 2.4f, MaxSize = 3.4f, Fx = SceneFx.Smoke });
+            set.Groups.Add(new SceneGroup { Name = "crane", Ids = new[] { "prop_tree_2" }, MinSize = 2.6f, MaxSize = 3.6f });
+            set.Groups.Add(new SceneGroup { Name = "cabin", Ids = new[] { "extra_control_cabin" }, MinSize = 2.0f, MaxSize = 2.8f });
+            set.Groups.Add(new SceneGroup { Name = "rig", Ids = new[] { "prop_tree_1" }, MinSize = 5f, MaxSize = 7f, Fx = SceneFx.Smoke });
+            set.Groups.Add(new SceneGroup { Name = "cloud_hole", Ids = new[] { "decal_cloud_hole" }, MinSize = 2.2f, MaxSize = 3.6f, Flat = true });
+            set.Groups.Add(new SceneGroup { Name = "scar", Ids = new[] { "decal_lightning_scar" }, MinSize = 1.8f, MaxSize = 3.2f, Flat = true, Fx = SceneFx.Embers });
+            // logical groups per zone type (owner 2026-12-04: zones first, then what grows in each)
+            set.Clusters.Add(C("storm shore lamps", ClusterRole.Shore, 7, "storm", ("lamp", 1, 1, 0), ("cargo", 0, 1, 1.6f)).Lighted());
+            set.Clusters.Add(C("pipe thicket", ClusterRole.Fill, 4.5f, "pipe_thicket", ("pipes", 1, 2, 1.3f), ("vent", 0, 1, 1.8f))); // sparse: less is more (first render was a solid carpet)
+            set.Clusters.Add(C("landing beacon", ClusterRole.Centre, 1, "landing_pad", ("lamp", 1, 1, 0), ("cargo", 1, 2, 2.2f)).Lighted());
+            set.Clusters.Add(C("pad lights", ClusterRole.Rim, 6, "landing_pad", ("lamp", 1, 1, 0)).Lighted());
+            set.Clusters.Add(C("machinery", ClusterRole.Fill, 5.5f, "machine_yard", ("machine", 1, 1, 0), ("cargo", 0, 2, 1.8f)));
+            set.Clusters.Add(C("cargo stacks", ClusterRole.Fill, 6.5f, "cargo_deck", ("cargo", 1, 2, 1.3f)));
+            set.Clusters.Add(C("crane", ClusterRole.Fill, 9, "crane_yard", ("crane", 1, 1, 0), ("cabin", 0, 1, 2.6f), ("cargo", 1, 2, 2.0f)).Lighted());
+            set.Clusters.Add(C("vent stacks", ClusterRole.Fill, 7, "vent_stacks", ("tower", 1, 1, 0), ("vent", 1, 2, 1.8f)));
+            set.Clusters.Add(C("cloud holes", ClusterRole.Scatter, 2, "cloud_shelves", ("cloud_hole", 1, 1, 0)));
+            set.Clusters.Add(C("storm scars", ClusterRole.Crest, 5, "cloud_shelves", ("scar", 1, 1, 0), ("lamp", 0, 1, 1.6f)));
+            set.Clusters.Add(C("rig foot", ClusterRole.Foot, 6, "rig", ("machine", 1, 1, 0), ("cargo", 1, 2, 1.5f)));
+            set.Clusters.Add(new SceneCluster { Name = "edge cargo", Edge = true, Weight = 1.5f, Members = { ("cargo", 1, 1, 0) } });
+            set.Clusters.Add(new SceneCluster { Name = "edge scars", Edge = true, Weight = 1f, Members = { ("scar", 1, 1, 0) } });
+            return set;
+        }
 
         /// <summary>
         /// The shipwreck (owner's approved pack, 2026-12-03): rust-orange scrap ground, steel plating, purple plasma in the channels.

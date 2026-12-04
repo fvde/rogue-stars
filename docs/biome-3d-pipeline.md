@@ -1,8 +1,24 @@
 # From art package to a working 3D biome
 
 How a biome of the 3D run (the planet board) is built, the way Lava Fields was (owner 2026-12-03). The first five biomes in
-campaign order are the priority: **lava** (done), **toxic_swamp**, **shipwreck**, **gas_giant**, **cloud_islands**
+campaign order are the priority: **lava**, **toxic_swamp**, **shipwreck**, **gas_giant** (done, 2026-12-04), **cloud_islands**
 (the order of the main levels: `ContentDb.CampaignBiomeIndex`; the first time each biome appears: 1, 2, 3, 4, 10).
+
+## 0. Plan the zones first (owner 2026-12-04)
+
+Before requesting or placing any art, write the biome's **zone plan** — every later step hangs off it:
+
+| Role | How many | What it is | Example (gas giant) |
+|---|---|---|---|
+| Defining | exactly 1 per level, in the path's **last third**, placed first | the level's identity, looming on the horizon | the great extraction rig on its hill |
+| Fluid | ≥ 1; never next to another fluid | the biome's liquid in a basin: bubbles, vapour, arcs, lamps on its shore | storm cloud sea |
+| Vegetation | ≥ 1 (a "vegetation-like" dense fill where the world has no plants) | a zone filled with one kind of growth | pipe thicket |
+| Clearing | ≥ 1, small | an open spot with a centre piece and a rim | landing pad |
+| Features | 3–5 | the biome's other characters | machinery yard, cargo deck, crane yard, vent stacks, cloud shelves |
+
+For each zone write: its ground (relief, lift / basin, terraces, ridge, rough, ash / zone-texture share, tone), the logical
+groups that grow in it and their role (Shore, Fill, Crest, Foot, Rim, Centre, Scatter), whether it is lit, its critters.
+That table is the art request's shopping list (step 1) and becomes `ZoneType.For(biome)` and the scene set's `Clusters` (step 3b).
 
 ## 1. The art package (request)
 
@@ -23,6 +39,13 @@ The biome's content lives in `BIOME_3D[<biome>]` (the lava template, `req_biome_
 | particle sprites (tinted by the game) | smoke, spark, a ROUND soft glow, a drifting flake, a splash, a flame | particles and glows |
 | sky (portrait), concept (target look) | `sky_<biome>`, `concept_<biome>_level` | the sky; review only |
 
+**Ask by the zone plan** (step 0): name each zone in the request and what it needs, so nothing arrives without a zone and
+no zone stays bare — the defining piece TALL (it must clear the horizon ~130 units out: lava's volcano is 40–48 high, the
+gas giant's derrick 12–13 on a 28–32 hill), the fluid's own particles (a bubble, a vapour / mist, plates or arcs where it has
+them), a second "zone" ground texture for the feature zones, light sources for the lit zones, critters per zone. A pack may
+substitute by role (the gas giant's: pipe assemblies for shards, a derrick and a crane for trees, crates for boulders,
+extra machines): map them in the plan, never borrow another biome's art.
+
 Lessons from lava, already in the template: no body-part chains or frame pairs (code animates one pose), no horizon backdrop
 (the generated terrain makes the horizon), the glow must be a disc (`fx_glow` came back as a star and drew one on the pools).
 
@@ -42,7 +65,10 @@ Copy the PNGs to `client/RogueStars/Assets/Art/Resources/Art/<Biome>3D/` (lava: 
 Ground textures often come back not quite seamless: `uv run -q --with pillow --with numpy python -I tools/art/seamless.py <in.png> <out.png>`, once per `tex_*` (from the
 unpacked pack into the biome folder), cross-fades it
 over its own wrap and writes it at 1024 (check one tiled 3×3 before and after). A pack may miss groups (the swamp had no
-shards or columns): leave the group out of the scene set, never borrow another biome's art. A pack may also substitute (the shipwreck's README: an energy orb for the glow
+shards or columns; the gas giant no critters): leave the group out of the scene set, never borrow another biome's art.
+Check every sprite for stray fragments of its neighbours from the sheet cut (the gas giant had seven): cleaning them changes
+approved art, so it needs a before / after and the owner's OK; until then import as delivered. A mislabelled file (the gas
+giant's `decal_fuel_pool` was a creature sheet) is left out and reported. A pack may also substitute (the shipwreck's README: an energy orb for the glow
 disc, a dish / pylon / crane for columns and trees): map them by role, the glow must still be round.
 
 ## 3. The scene set (what goes where)
@@ -69,27 +95,36 @@ Add the biome to `PlanetSurfaceSpec.All` with its `SceneSet`, its terrain number
 
 ## 3b. Identity, zones, landmarks, the view (owner 2026-12-04)
 
-`Scripts/World/Terrain/PlanetLayout.cs`. Each map picks one `AreaIdentity` of its biome from its seed (lava: ash hills,
-jagged peaks, lava lakes; swamp: bog lowlands, mossy mounds; shipwreck: crash plain, scrap ridges). An identity sets:
+`Scripts/World/Terrain/PlanetZones.cs`, `PlanetLayout.cs`, `PlanetScenery.cs`. In this order:
 
-- the ground's character: `Relief`, `Terraces` (0 smooth rolling .. 1 sharp risers), `Ridged` (round hills .. jagged
-  ridges), `Scale`, `Rubble`, `Channels`;
-- the zone mix: `ZoneMap` splits the land into ~18-unit Voronoi zones (Open, Grove, Rocks, Lake, Vents), each shaping its
-  ground (rocks rougher, groves gentle, a lake zone holds one wide body of the liquid, never at the path) and growing its own
-  clusters;
-- its **landmark** (Volcano, Hill with a piece on its crooked top, Crater with a piece in it), every `LandmarkEvery` units.
+1. **Identities.** Each map picks one `AreaIdentity` of its biome from its seed (lava: ash hills, jagged peaks, lava lakes;
+   swamp: bog lowlands, mossy mounds; shipwreck: crash plain, scrap ridges; gas giant: refinery decks, storm shelves). An
+   identity sets the ground's character (`Relief`, `Terraces`, `Ridged`, `Scale`, `Rubble`, `Channels`) and the landmark
+   (Volcano; Hill with `LandmarkProp` on its crooked top; Crater with the prop in it), its size and height.
+2. **Zone types** (`ZoneType.For(biome)`): the plan's zones with their `ZoneRole`, weight, size range (a clearing ≤ 260 cells,
+   a fluid ≥ 120) and `ZoneLook` (relief, lift, rough, dunes, terraces, ash, crust, tone, ridge, special = the zone texture's
+   share, liquid).
+3. **Zone patches** (`ZonePatches`): organic patches on a 0.5-unit grid over what the camera can ever show (`ViewBounds`); the
+   path and 1.75 units round it is its own zone; growth is noise-warped and smoothed, slivers merge. Types: the defining one
+   first, in the last third along the path; never fluid next to fluid, never a type next to itself; at least one fluid, one
+   vegetation, one clearing. Check with `PlanetZoneMapTool.DrawZoneMaps` (a top-down map of the patches and their types).
+4. **Ground per zone**: `ZoneFields` blurs each look across the patch borders (noise-warped, ±0.8 units), the shader paints the
+   zone texture by its share, the fluid's basin holds the liquid with a shore rim.
+5. **Clusters per zone** (`SceneSet.Clusters`, `C(name, role, spacing, zone, members…)`): Shore along the fluid, Fill through the
+   zone's mass, Crest along a ridge, Foot round the landmark, Rim round a clearing, Centre once in its middle, Scatter N per zone;
+   `.Lighted()` gives the anchors a lamp. **Less is more**: start sparse (Fill spacing 4–6 for props, 2–3 only for small
+   flora) and look; the gas giant's first pipe thicket at 2.6 was a solid carpet.
+6. **Living spots** (`Spots()`): bubbles and vapour on the fluids, lamps on their shores (`GraphicsQuality.AreaLights` 12 / 6 / 0).
+7. **Critters per zone** (`CritterKind.Zones`, `Gathers` for ones that flock to a clearing); a pack without critters has none.
 
 **The view decides placement.** The camera looks along the path from behind and above at 45° through a narrow portrait
 wedge: about ±5 units of the path near the worm, ±10 near the horizon, and the small planet sinks anything further. So:
 
 - beside the tiles (< 3.5 units) only low pieces; `PlanetScenery.HeightCap(d)` grows with the distance, free from 9;
-- the ground stays under `PlanetSurfaceSpec.Envelope(d)` (gentle to 4.5 units, then steep: landmarks may climb) and above
-  `Floor(d)` (no chasm beside the path: the board would hang over a void); channels are never deeper than half their
-  width (a narrow deep rift shows no bottom at 45°);
-- a landmark stands 6–10 units beside the path's line, the first ~28 units ahead of the start; where the path fills the
-  view (a loop) it goes beyond the path's end and rises behind the boss, past the top of the screen;
-- check placement with `PlanetBoardShowcaseTests.PlanetIdentities`: a still per identity plus each landmark's viewport
-  position in the log (`[Landmark] … top (x, y)`: x in 0..1 is on screen).
+- the ground stays under `PlanetSurfaceSpec.Envelope(d)` and above `Floor(d)` (no chasm beside the path);
+- the defining landmark sits in the last third, ~130 units from the start camera: it must be tall enough to clear the
+  planet's curve (check the `[Landmark] … top (x, y, distance)` log line and the stills: the piece must show on the horizon);
+- check with `PlanetBoardShowcaseTests.PlanetIdentities` (`ROGUESTARS_BIOME=<biome>` runs one biome): a still per identity.
 
 ## 4. The ground (mesh generation)
 
@@ -133,7 +168,7 @@ its gait. It stands on the highest ground under its footprint and is drawn a lit
 
 - `PlanetSurfaceGenTests` (EditMode): flat only under the path, scenery rules, critters roaming 90 s per species.
 - `PlanetBoardShowcaseTests` (PlayMode, without -nographics): one line per biome on the shared `BiomeSurface(biome, prefix)`
-  (`PlanetLavaSurface`, `PlanetSwampSurface`, `PlanetShipwreckSurface`): stills by day, close, night, side and the boss's dawn — add the new biome's
+  (`PlanetLavaSurface`, `PlanetSwampSurface`, `PlanetShipwreckSurface`, `PlanetGasGiantSurface`): stills by day, close, night, side and the boss's dawn — add the new biome's
   line and look at every shot.
 
 ## Placeholders waiting for art (2026-12-04)
