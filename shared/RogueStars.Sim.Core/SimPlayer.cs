@@ -239,6 +239,7 @@ namespace RogueStars.Sim
             Invasions();
             Burrow();
             Runs();
+            QuickPatrolForQuest();
             Arena(Time.ArenaFightsPerDay);
 
             Claims();

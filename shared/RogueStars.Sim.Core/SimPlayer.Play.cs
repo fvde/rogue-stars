@@ -126,6 +126,18 @@ namespace RogueStars.Sim
             return false;
         }
 
+        /// <summary>
+        /// A Quick Patrol with stamina left over after the session's runs, while the day's stamina quest still asks for more
+        /// (once Patrol unlocks it asks for 60, owner 2026-12-04: about one Quick Patrol on top of an active day's runs).
+        /// </summary>
+        private void QuickPatrolForQuest()
+        {
+            if (_staminaDay != DayIndex) { _staminaDay = DayIndex; _staminaToday = 0; _darkStaminaToday = 0; }
+            var info = PatrolSystem.Info(S, C, Now);
+            if (!info.Unlocked || info.QuickLeft <= 0 || _staminaToday >= C.Quests["d_stamina_patrol"].Target || Bal(Currencies.Stamina) < info.QuickStamina) return;
+            if (Ok(new QuickPatrol())) _staminaToday += info.QuickStamina;
+        }
+
         private void Runs()
         {
             if (_staminaDay != DayIndex) { _staminaDay = DayIndex; _staminaToday = 0; _darkStaminaToday = 0; }
