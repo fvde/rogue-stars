@@ -135,9 +135,7 @@ namespace RogueStars.Sim
         {
             if (_staminaDay != DayIndex) { _staminaDay = DayIndex; _staminaToday = 0; _darkStaminaToday = 0; }
             var info = PatrolSystem.Info(S, C, Now);
-            // a Week 1 quest that asks for Quick Patrols (owner 2026-12-04) counts too
-            bool week1 = C.Quests.Values.Any(q => q.CounterKey == "patrol_quick" && QuestSystem.IsAvailable(S, C, q, Now) && !QuestSystem.IsComplete(S, q));
-            if (!info.Unlocked || info.QuickLeft <= 0 || !week1 && _staminaToday >= C.Quests["d_stamina_patrol"].Target || Bal(Currencies.Stamina) < info.QuickStamina) return;
+            if (!info.Unlocked || info.QuickLeft <= 0 || _staminaToday >= C.Quests["d_stamina_patrol"].Target || Bal(Currencies.Stamina) < info.QuickStamina) return;
             if (Ok(new QuickPatrol())) _staminaToday += info.QuickStamina;
         }
 

@@ -16,8 +16,8 @@ namespace RogueStars.Sim.Tests;
 public class QuestSimTests
 {
     /// <summary>
-    /// Week 1 (owner 2026-12-04): an Active F2P player (an hour a day) finishes every day's set of new-player quests on that day
-    /// (seeds 2 and 5); Hardcore too. A Casual player (15 minutes a day) gets the first day's set within the event and grace days.
+    /// Week 1 (owner 2026-12-04): an Active F2P player (an hour a day) finishes every day's set of new-player quests on that day or
+    /// the next (seeds 2 and 5); Hardcore too (its Quick Patrol quests aside). A Casual player (15 minutes a day) gets the first day's set within the event and grace days.
     /// </summary>
     [Theory]
     [InlineData("Active", 2)]
@@ -34,11 +34,16 @@ public class QuestSimTests
             foreach (var q in np)
                 if (!reached.ContainsKey(q.Id) && p.S.Counter(q.CounterKey) >= q.Target && (q.NeedsAds == false || !p.C.Shop.AdsDisabled)) reached[q.Id] = d + 1;
         }
-        var late = np.Where(q => !reached.ContainsKey(q.Id) || reached[q.Id] > q.Day)
+        // band (owner 2026-12-04, "leave the quests as they were originally, adjust test bands"): a quest may come one day after it
+        // opens (Buy 6 shop items / 45 talent ranks run a day late on some seeds); the sim's Hardcore player only uses Quick Patrol with
+        // stamina left after its runs, so the Quick Patrol quests are not checked for it
+        var late = np.Where(q => !(profile == "Hardcore" && q.CounterKey == "patrol_quick"))
+            .Where(q => !reached.ContainsKey(q.Id) || reached[q.Id] > q.Day + 1)
             .Select(q => $"{q.Id} (day {q.Day}: {(reached.TryGetValue(q.Id, out var r) ? "day " + r : p.S.Counter(q.CounterKey) + "/" + q.Target)})").ToList();
         Assert.True(late.Count == 0, profile + " " + seed + ": " + string.Join("; ", late));
         // and the whole snake opens by the end of the week
-        Assert.True(p.S.Quests.NewPlayerPoints >= np.Count * ContentDb.NewPlayerQuestPoints, p.S.Quests.NewPlayerPoints + " Week 1 points");
+        int skipped = profile == "Hardcore" ? np.Count(q => q.CounterKey == "patrol_quick" && p.S.Counter(q.CounterKey) < q.Target) : 0;
+        Assert.True(p.S.Quests.NewPlayerPoints >= (np.Count - skipped) * ContentDb.NewPlayerQuestPoints, p.S.Quests.NewPlayerPoints + " Week 1 points");
     }
 
     [Fact]
