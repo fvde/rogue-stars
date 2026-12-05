@@ -177,6 +177,98 @@ namespace RogueStars.Client.World.Terrain
                 }
             }
 
+            /// <summary>
+            /// A square steel beam from a to b (grid frame), <paramref name="w"/> thick: four faces and its end caps, wound outward,
+            /// cut every ≤ 1.5 units so it follows the planet's curve.
+            /// </summary>
+            public void Beam(Vector3 a, Vector3 b, float w, float paint)
+            {
+                var d = b - a; float len = d.magnitude;
+                if (len < 1e-4f) return;
+                d /= len;
+                Frame(d, Mathf.Abs(d.y) > 0.9f ? Vector3.right : Vector3.up, out var p1, out var p2);
+                float h = w * 0.5f;
+                var corners = new[] { (p1 + p2) * h, (p1 - p2) * h, (-p1 - p2) * h, (-p1 + p2) * h };
+                var normals = new[] { p1, -p2, -p1, p2 };
+                int m = Mathf.Max(1, Mathf.CeilToInt(len / 1.5f));
+                for (int f = 0; f < 4; f++)
+                {
+                    var c0 = corners[f]; var c1 = corners[(f + 1) % 4]; var n = normals[f];
+                    int b0 = V.Count;
+                    for (int i = 0; i <= m; i++)
+                    {
+                        var q = Vector3.Lerp(a, b, i / (float)m);
+                        Vert(q + c0, n, paint, new Color(0, 0, 0, 0), new Vector2(0, 0.5f));
+                        Vert(q + c1, n, paint, new Color(0, 0, 0, 0), new Vector2(0, 0.5f));
+                    }
+                    var sn = StripDir(n);
+                    for (int i = 0; i < m; i++) { int k = b0 + i * 2; Tri(k, k + 1, k + 2, sn); Tri(k + 1, k + 3, k + 2, sn); }
+                }
+                foreach (var (c, dn) in new[] { (a, -d), (b, d) })
+                {
+                    int b0 = V.Count;
+                    foreach (var o in corners) Vert(c + o, dn, paint, new Color(0, 0, 0, 0), new Vector2(0, 0.5f));
+                    var sn = StripDir(dn);
+                    Tri(b0, b0 + 1, b0 + 2, sn); Tri(b0, b0 + 2, b0 + 3, sn);
+                }
+            }
+
+            /// <summary>
+            /// A deck carried by a steel frame (owner 2026-12-05: "oil rigs … would use scaffolding; make these blocks look proper
+            /// weight carrying frames"): a thin plate at <paramref name="top"/> (grating on the path's walkway, plating elsewhere),
+            /// girders round its underside, legs down its edges every ~<paramref name="spacing"/>, and tiers of rails with X braces
+            /// between the legs down to <paramref name="bottom"/> (into the clouds).
+            /// </summary>
+            public void Scaffold(Rect r, float bottom, float top, bool bed, float tone, float spacing = 2.4f, float plate = 0.28f)
+            {
+                Box(r, top - plate, top, bed, tone);
+                float under = top - plate, inset = 0.12f;
+                var a = Rect.MinMaxRect(r.xMin + inset, r.yMin + inset, r.xMax - inset, r.yMax - inset);
+                int nu = Mathf.Max(1, Mathf.RoundToInt(a.width / spacing)), nv = Mathf.Max(1, Mathf.RoundToInt(a.height / spacing));
+                // the legs round the edge, in order (corners included once)
+                var ring = new List<Vector2>();
+                for (int i = 0; i < nu; i++) ring.Add(new Vector2(a.xMin + a.width * i / nu, a.yMin));
+                for (int j = 0; j < nv; j++) ring.Add(new Vector2(a.xMax, a.yMin + a.height * j / nv));
+                for (int i = nu; i > 0; i--) ring.Add(new Vector2(a.xMin + a.width * i / nu, a.yMax));
+                for (int j = nv; j > 0; j--) ring.Add(new Vector2(a.xMin, a.yMin + a.height * j / nv));
+                float legW = Mathf.Clamp(spacing * 0.075f, 0.13f, 0.24f);
+                foreach (var l in ring) Beam(new Vector3(l.x, bottom, l.y), new Vector3(l.x, under, l.y), legW, Steel);
+                // tiers: the girder under the deck (painted), then rails every ~1.6 down
+                var tiers = new List<float> { under - 0.06f };
+                for (float h = under - 1.6f; h > bottom + 0.4f; h -= 1.6f) tiers.Add(h);
+                for (int k = 0; k < ring.Count; k++)
+                {
+                    var p = ring[k]; var q = ring[(k + 1) % ring.Count];
+                    for (int t = 0; t < tiers.Count; t++)
+                    {
+                        float h = tiers[t];
+                        Beam(new Vector3(p.x, h, p.y), new Vector3(q.x, h, q.y), t == 0 ? legW * 0.95f : legW * 0.6f, t == 0 ? Band : Steel);
+                        if (t + 1 < tiers.Count)
+                        {
+                            float h2 = tiers[t + 1];
+                            // an X brace in the bay between two tiers
+                            Beam(new Vector3(p.x, h, p.y), new Vector3(q.x, h2, q.y), legW * 0.45f, Steel);
+                            Beam(new Vector3(q.x, h, q.y), new Vector3(p.x, h2, p.y), legW * 0.45f, Steel);
+                        }
+                    }
+                }
+                // big decks: cross girders under the plate (they carry its middle)
+                for (int i = 1; i < nu; i++) { float u = a.xMin + a.width * i / nu; Beam(new Vector3(u, under - 0.08f, a.yMin), new Vector3(u, under - 0.08f, a.yMax), legW * 0.7f, Steel); }
+            }
+
+            /// <summary>
+            /// The walkway's pylon under one of its plates: a single leg into the clouds with four struts splayed up to the plate's
+            /// corners and a collar where they meet.
+            /// </summary>
+            public void Pylon(Vector2 c, float bottom, float under, float half)
+            {
+                float knee = under - Mathf.Min(1.2f, half * 1.6f);
+                Beam(new Vector3(c.x, bottom, c.y), new Vector3(c.x, under, c.y), 0.16f, Steel);
+                foreach (var o in new[] { new Vector2(1, 1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(-1, -1) })
+                    Beam(new Vector3(c.x, knee, c.y), new Vector3(c.x + o.x * half * 0.8f, under - 0.02f, c.y + o.y * half * 0.8f), 0.08f, Steel);
+                Beam(new Vector3(c.x, knee - 0.12f, c.y), new Vector3(c.x, knee + 0.12f, c.y), 0.26f, Band);
+            }
+
             /// <summary>A painted flange round the pipe at p, along its direction d: a short closed collar.</summary>
             public void Flange(Vector3 p, Vector3 d, float r, Vector3 hint = default)
             {
@@ -288,28 +380,41 @@ namespace RogueStars.Client.World.Terrain
             // the structures as crisp boxes: each island, the path's deck square round every tile (a hair above the islands it
             // crosses), every floor, the rig tower's levels; walls reach well into the gas
             float deep = spec.SeaLevel - 1.6f;
+            // owner 2026-12-05: "oil rigs … would use scaffolding": every deck is a plate on a steel frame, not a solid block
             foreach (var (id, a) in islands)
             {
                 var cst = PlanetSurfaceGen.FromGridUV(a.center.x, a.center.y);
-                bld.Box(a, deep, bed, false, f.Fields != null ? f.Fields.Tone(cst.x, cst.y) : 0.5f);
+                bld.Scaffold(a, deep, bed, false, f.Fields != null ? f.Fields.Tone(cst.x, cst.y) : 0.5f);
             }
+            // the walkway: a grating plate per tile, on pylons (one under every ~1.8 units of walkway)
+            var pylons = new List<Vector2>();
             foreach (var t in f.Tiles)
             {
                 var g = PlanetSurfaceGen.GridUV(t.x, t.y); float hw = spec.DeckHalfWidth;
-                bld.Box(new Rect(g.x - hw, g.y - hw, 2 * hw, 2 * hw), deep, bed + 0.03f, true, 0.5f);
+                bld.Box(new Rect(g.x - hw, g.y - hw, 2 * hw, 2 * hw), bed - 0.22f, bed + 0.03f, true, 0.5f);
+                if (pylons.Exists(o => (o - g).sqrMagnitude < 1.8f * 1.8f)) continue;
+                pylons.Add(g);
+                bld.Pylon(g, deep, bed - 0.22f, hw);
             }
+            // the buildings: open frames, each storey's deck on its own legs (on the island's deck, or the storey below)
             foreach (var b in f.Blocks)
             {
                 var cst = PlanetSurfaceGen.FromGridUV(b.C.x, b.C.y);
-                bld.Box(new Rect(b.C - b.Half, b.Half * 2), bed - 0.1f, b.Top, false, f.Fields != null ? f.Fields.Tone(cst.x, cst.y) : 0.5f);
+                float baseH = bed;
+                foreach (var o in f.Blocks)
+                    if (o.Top < b.Top && Mathf.Abs(b.C.x - o.C.x) < o.Half.x && Mathf.Abs(b.C.y - o.C.y) < o.Half.y) baseH = Mathf.Max(baseH, o.Top);
+                bld.Scaffold(new Rect(b.C - b.Half, b.Half * 2), baseH, b.Top, false, f.Fields != null ? f.Fields.Tone(cst.x, cst.y) : 0.5f, 1.8f, 0.22f);
             }
+            // the rig tower: a stepped lattice, each level's deck on the frame rising from the one below
             foreach (var l in f.Landmarks)
             {
                 var c = PlanetSurfaceGen.GridUV(l.S, l.T);
+                float below = deep;
                 foreach (var lv in PlanetSurfaceGen.Field.TowerLevels)
                 {
-                    float hf = l.Radius * 0.45f * lv.x;
-                    if (hf > 0.3f) bld.Box(new Rect(c.x - hf, c.y - hf, 2 * hf, 2 * hf), deep, l.Height * 0.55f * lv.y, false, 0.4f);
+                    float hf = l.Radius * 0.45f * lv.x, top = l.Height * 0.55f * lv.y;
+                    if (hf > 0.3f) bld.Scaffold(new Rect(c.x - hf, c.y - hf, 2 * hf, 2 * hf), below, top, false, 0.4f, 2.2f, 0.3f);
+                    below = top - 0.3f;
                 }
             }
 

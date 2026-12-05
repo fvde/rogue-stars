@@ -350,7 +350,21 @@ namespace RogueStars.Client.World
                         if (x * x + y * y <= radius * radius) points.Add(c + new Vector2(x, y));
             }
             foreach (var t in planetTiles)
-                if (RunBoard.IsBigTile(t)) Fill(new Vector2((float)t.PosX, (float)t.PosY), BigTileScale * GlobeCell * 0.6f);
+                if (RunBoard.IsBigTile(t))
+                {
+                    var spec = RogueStars.Client.World.Terrain.PlanetSurfaceSpec.For(_globeBiome);
+                    if (spec != null && spec.Floating)
+                    {
+                        // a floating deck (owner 2026-12-05: "scaffolding"): one clean square plate under the platform, square with the
+                        // tiles (the deck lays a DeckHalfWidth plate round each point: these points span the slab less that)
+                        var c = GlobeST(new Vector2((float)t.PosX, (float)t.PosY));
+                        float half = Mathf.Max(0, (float)RunBoard.TileSide * GlobeCell * BigTileScale * 0.5f - spec.DeckHalfWidth + 0.1f);
+                        for (float gu = -half; gu <= half + 1e-3f; gu += Mathf.Max(0.3f, half / 2))
+                            for (float gv = -half; gv <= half + 1e-3f; gv += Mathf.Max(0.3f, half / 2))
+                                points.Add(c + RogueStars.Client.World.Terrain.PlanetSurfaceGen.FromGridUV(gu, gv));
+                    }
+                    else Fill(new Vector2((float)t.PosX, (float)t.PosY), BigTileScale * GlobeCell * 0.6f);
+                }
             if (run.Shape == BoardShape.Circular && run.BossId != null && run.Tiles.Count > 0)
             {
                 RunBoard.Centre(run.Tiles, out double cx, out double cy);
