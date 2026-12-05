@@ -40,10 +40,18 @@ The game has three board shapes, no others:
 ### 2.2 The path: a wavy ring round the planet
 - Owner 2026-12-05: the planet keeps **exactly** a normal level's size and curvature (everything is tuned to it); the path
   winds round it instead of beelining along the equator.
-- Built (`RunBoard.GenerateLooping`, `RunTrack.WaveRing`): one closed wavy ring of `RunTuning.LoopingLapClimb` = 181 climb
-  units — the circumference a normal two-dice level's planet has (radius ≈ 27.5) — with `LoopingWaves` = 8 flattened waves
-  (steep flanks, flat stretches ~11 climb units apart, about ±33° latitude), solved so each half holds **one normal two-dice
-  Fixed path** (175 tiles on the main path, ~5 splits, 2 minibosses, 3 shops, its arena).
+- Built (`RunBoard.GenerateLooping`, `RunTrack.WaveRing`): one closed wavy ring of `RunTuning.LoopingLapClimb` = 182 climb
+  units — the circumference a normal two-dice level's planet has (radius ≈ 27.7; even, so the seam is a grid cell) — solved so
+  each half holds **one normal two-dice Fixed path** (~174 tiles on the main path, ~5 splits, 2 minibosses, 3 shops, its arena).
+- **Varied waves** (owner 2026-12-05: "boring, make them more interesting and varied"; `RunTrack.RingShape`, one per board):
+  5–11 main waves a lap whose height swells and shrinks round the lap (big sweeps beside small bends) and whose shape changes
+  from round to square-shouldered, a slow swing drifting the lane north and south, and a light ripple. Lines are drawn until
+  the furthest swing is 12–18 lateral units off the equator (`LoopingMinHeight` / `LoopingMaxHeight`: never toward the
+  poles). Round the start and the far arena the line runs on the equator for ±4.5 climb units: a straight for the platforms.
+- **The start is a big platform** on every path (owner 2026-12-05), room for the boss that comes to sit on it here: a fixed
+  path's start moves back along its first heading, a ring's start (a Circular loop's campsite, the Loop's start) sits on its
+  straightest stretch and its neighbours make room. The seam is checked round the ring (`RunBoard.SeamClear`), else the
+  ring is laid again.
 - **Two boss paths a lap:** path 1 runs from the start to the far side, where boss 1's arena stands; **path 2 starts on that
   arena** and comes round to the start, whose tile is **boss 2's arena** (the boss sits on the start tile).
 - The 3D ground (biomes, zones, scenery) uses **one biome per Loop, chosen at random**.

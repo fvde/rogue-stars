@@ -333,7 +333,7 @@ namespace RogueStars.Client.World
                         if (x * x + y * y <= radius * radius) points.Add(c + new Vector2(x, y));
             }
             foreach (var t in run.Tiles)
-                if (t.MinibossSlot || t.TileId == "miniboss" || t.TileId == "boss_gate") Fill(new Vector2((float)t.PosX, (float)t.PosY), BigTileScale * GlobeCell * 0.6f);
+                if (RunBoard.IsBigTile(t)) Fill(new Vector2((float)t.PosX, (float)t.PosY), BigTileScale * GlobeCell * 0.6f);
             if (run.Shape == BoardShape.Loop && run.BossId != null && run.Tiles.Count > 0)
             {
                 RunBoard.Centre(run.Tiles, out double cx, out double cy);
@@ -1499,8 +1499,8 @@ namespace RogueStars.Client.World
         }
 
         /// <summary>
-        /// How much bigger a tile's slab is (owner 2026-12-03): a miniboss lair or slot and the boss's arena are wide platforms the
-        /// (mini)boss stands on, seen from afar; the path's own tiles run onto their edges.
+        /// How much bigger a tile's slab is (owner 2026-12-03): a miniboss lair or slot, the boss's arena and the start
+        /// (RunBoard.IsBigTile) are wide platforms the (mini)boss stands on, seen from afar; the path's own tiles run onto their edges.
         /// </summary>
         public const float BigTileScale = (float)RunBoard.BigTileScale;
 
@@ -1509,7 +1509,7 @@ namespace RogueStars.Client.World
             var run = _lastRun;
             if (run == null || tileId < 0 || tileId >= run.Tiles.Count) return 1;
             var t = run.Tiles[tileId];
-            return t.MinibossSlot || t.TileId == "miniboss" || t.TileId == "boss_gate" ? BigTileScale : 1;
+            return RunBoard.IsBigTile(t) ? BigTileScale : 1;
         }
 
         private static readonly Dictionary<Texture, Material> SlabMats = new Dictionary<Texture, Material>();

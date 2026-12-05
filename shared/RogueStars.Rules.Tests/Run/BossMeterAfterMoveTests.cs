@@ -28,6 +28,11 @@ public class BossMeterAfterMoveTests
         var r = RunTestKit.Exec(e, ref s, new RunRoll());
         Assert.True(r.Ok, r.Error);
         run = s.Run.Active!;
+        if (run.Phase == RunPhase.ChooseBranch) // the move passes a split: either way lands on an event
+        {
+            Assert.True(RunTestKit.Exec(e, ref s, new RunChooseBranch { Index = 0 }).Ok);
+            run = s.Run.Active!;
+        }
         Assert.Equal(RunPhase.Event, run.Phase);          // the landing's event comes first
         Assert.True(run.Awakening < full, "the meter is not full while the landing plays");
         r = RunTestKit.Exec(e, ref s, new RunChooseEventOption { Index = 0 });

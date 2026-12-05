@@ -30,6 +30,8 @@ namespace RogueStars.Rules.Systems
             public int Segments;
             /// <summary>A fixed path's arena found its exact room (MakeRoom); else the board is laid again.</summary>
             public bool ArenaClear = true;
+            /// <summary>A fixed path's start found its room (MakeRoom moves it back); else the board is laid again.</summary>
+            public bool StartClear = true;
             /// <summary>Set-piece slots the layout left free inside loops and hairpins (grid cells no tile ever takes).</summary>
             public List<RunSetPiece> SetPieces = new List<RunSetPiece>();
         }
@@ -147,16 +149,79 @@ namespace RogueStars.Rules.Systems
         /// </summary>
         public static Board GenerateLooping(ContentDb content, LevelDef level, Rng rng, ActiveRun run, int stretches = 2)
         {
+            // the seam (where the lap closes onto the start) is clear, else the ring is laid again (a few tries)
+            bool questPlaced = run?.Quest?.Placed ?? false; int questTile = run?.Quest?.Tile ?? -1;
+            Board b = null;
+            for (int attempt = 0; attempt < 6; attempt++)
+            {
+                if (run?.Quest != null) { run.Quest.Placed = questPlaced; run.Quest.Tile = questTile; }
+                b = GenerateLoopingOnce(content, level, rng, run, stretches);
+                if (SeamClear(b, content.RunTuning.LoopingLapClimb, LevelLook(content.RunTuning, level) == 0)) break;
+            }
+            return b;
+        }
+
+        /// <summary>
+        /// Whether a Looping ring is clear across its seam (measured round the lap: climb wraps every <paramref name="lap"/>):
+        /// the start's platform keeps its room (its links in line, of the two half sides; everything else
+        /// <see cref="BigClearance"/>), and no two tiles from either side of the seam crowd each other (as on any board: closer
+        /// than 1.5 cells on the grid / 1.3 units on a natural path, unless joined or one tile apart).
+        /// </summary>
+        public static bool SeamClear(Board b, double lap, bool strict) => SeamClear(b, lap, strict, out _);
+
+        public static bool SeamClear(Board b, double lap, bool strict, out string why)
+        {
+            why = null;
+            var tiles = b.Tiles;
+            void Off(RunTile a, RunTile o, out double dx, out double dy)
+            {
+                double du = (o.PosX + o.PosY) - (a.PosX + a.PosY), dv = (o.PosX - o.PosY) - (a.PosX - a.PosY);
+                du -= Math.Round(du / lap) * lap;
+                dx = (du + dv) / 2; dy = (du - dv) / 2;
+            }
+            bool Near(RunTile a, RunTile o)
+            {
+                if (a.Next.Contains(o.Id) || o.Next.Contains(a.Id)) return true;
+                foreach (int k in a.Next) if (tiles[k].Next.Contains(o.Id)) return true;
+                foreach (int k in o.Next) if (tiles[k].Next.Contains(a.Id)) return true;
+                return false;
+            }
+            double inLine = TileSide * (BigTileScale + 1) / 2 + Padding;
+            bool AtSeam(RunTile x) { double u = x.PosX + x.PosY; return u < 8 || u > lap - 8; }
+            var seam = tiles.FindAll(AtSeam);
+            foreach (var a in seam)
+                foreach (var o in seam)
+                {
+                    if (o.Id <= a.Id) continue;
+                    Off(a, o, out double dx, out double dy);
+                    double d = Math.Sqrt(dx * dx + dy * dy);
+                    if (a.Id == 0 || IsBigTile(a) || IsBigTile(o))
+                    {
+                        bool linked = a.Next.Contains(o.Id) || o.Next.Contains(a.Id);
+                        bool bothBig = IsBigTile(a) && IsBigTile(o);
+                        if (d < (linked && !bothBig ? inLine : BigClearance(bothBig)) - 1e-6) { why = $"#{a.Id} {a.TileId} / #{o.Id} {o.TileId} {d:0.00}"; return false; }
+                        continue;
+                    }
+                    bool crowd = strict ? Math.Abs(dx) < 1.5 && Math.Abs(dy) < 1.5 : d < 1.3;
+                    if (crowd && !Near(a, o)) { why = $"#{a.Id} / #{o.Id} crowd {d:0.00}"; return false; }
+                }
+            return true;
+        }
+
+        private static Board GenerateLoopingOnce(ContentDb content, LevelDef level, Rng rng, ActiveRun run, int stretches)
+        {
             var t = content.RunTuning;
             bool strict = LevelLook(t, level) == 0;
             double lap = t.LoopingLapClimb, part = lap / Math.Max(1, stretches);
             var all = new Board();
             int prevEnd = -1, segBase = 0;
+            RunTrack.RingShape shape = null; // one line for the whole lap, drawn for the first stretch's planned length
             for (int k = 0; k < Math.Max(1, stretches); k++)
             {
                 double from = k * part, to = (k + 1) * part;
                 var b = GenerateShapedOnce(content, level, rng, k == 0 ? run : null, BoardShape.Fixed, 0,
-                    (steps, forks) => RunTrack.Along(RunTrack.WaveRing(strict, lap, t.LoopingWaves, from, to, steps + 1), strict,
+                    (steps, forks) => RunTrack.Along(RunTrack.WaveRing(strict, lap, shape ??= RunTrack.RingShape.Draw(lap, t.LoopingWaves, strict,
+                        (steps + 1) * stretches, t.LoopingMinHeight, t.LoopingMaxHeight, rng.Fork("ring")), from, to, steps + 1), strict,
                         (int)Math.Round(forks * 0.35), rng)); // the ring takes nearly every split asked for: about as many as a normal board keeps
                 bool last = k == stretches - 1;
                 // stretch 2+ starts ON the previous arena (its own start tile goes), the last one ends ON the start (tile 0)
@@ -211,11 +276,11 @@ namespace RogueStars.Rules.Systems
                 var b = GenerateShapedOnce(content, level, rng, run, shape, attempt / 2); // later tries: fewer splits, more trunk
                 // a loop's middle holds the boss's platform (owner 2026-12-03: a narrow loop shrank it to one tile)
                 bool Roomy(Board x) => !loop || LoopPlatformRoom(x.Tiles) >= MinLoopPlatformRoom;
-                int Score(Board x) => Got(x) * 4 + (Roomy(x) ? 2 : 0) + (x.ArenaClear ? 1 : 0);
+                int Score(Board x) => Got(x) * 4 + (Roomy(x) ? 2 : 0) + (x.ArenaClear ? 1 : 0) + (x.StartClear ? 1 : 0);
                 // equal scores: the lairs nearer their even marks win (owner 2026-12-05: spread reasonably equal)
                 if (best == null || Score(b) > Score(best) || Score(b) == Score(best) && !loop && Spread(b) < Spread(best)) { best = b; bestQuest = run?.Quest?.Placed ?? false; bestTile = run?.Quest?.Tile ?? -1; }
                 // a fixed path whose lairs stray from their marks gets one more try with as many splits (attempt 1 keeps them)
-                if (Got(best) >= want && best.ArenaClear && Roomy(best) && (loop || attempt >= 1 || Spread(best) <= 0.12)) break;
+                if (Got(best) >= want && best.ArenaClear && best.StartClear && Roomy(best) && (loop || attempt >= 1 || Spread(best) <= 0.12)) break;
             }
             if (run?.Quest != null) { run.Quest.Placed = bestQuest; run.Quest.Tile = bestTile; }
             return best;
@@ -231,7 +296,9 @@ namespace RogueStars.Rules.Systems
             // 2026-12-03 saw empty platforms there)
             bool slots = loop && level.ClockMinibosses;
             // the big platforms take the room of plain tiles (MakeRoom): the track is planned that much longer, so a run walks as far
-            int steps = ShapedLength(t, shape, level.Dice) + (loop ? (slots ? 2 * MinibossSlots : 0) : 1 + (level.FixedTiles.Exists(f => f.TileId == "miniboss") ? 2 * t.MinibossesPerRun : 0));
+            // (the start's too: a ring's campsite takes its two neighbours, a Looping stretch's start the one after it; a fixed
+            // path's start moves back instead)
+            int steps = ShapedLength(t, shape, level.Dice) + (loop ? (slots ? 2 * MinibossSlots : 0) + 2 : 1 + (level.FixedTiles.Exists(f => f.TileId == "miniboss") ? 2 * t.MinibossesPerRun : 0) + (preset != null ? 1 : 0));
             int forks = level.BranchChance > 0 ? Math.Max(1, (int)Math.Round(steps / (double)Math.Max(4, t.TrackForkEvery))) : 0;
             forks = Math.Max(0, forks - fewerForks);
             // a preset track (The Loop's ring: its points given, steps and forks as planned here) skips the length correction
@@ -324,6 +391,7 @@ namespace RogueStars.Rules.Systems
             var onTrunk = new HashSet<int>();
             foreach (var x in main) if (!inArm.Contains(x.Id)) onTrunk.Add(x.Id);
             onTrunk.Remove(start.Id);
+            Reserve(main, 0, loop, onTrunk); // the start is a big platform: its neighbours go to MakeRoom
             onTrunk.Remove(main[n - 1].Id); // fixed: the arena; loop: the tile before the campsite stays a plain tile
             if (slots)
             {
@@ -437,12 +505,16 @@ namespace RogueStars.Rules.Systems
                 // a scheduled Run Quest encounter (a loop has one stretch: it counts as the quest's segment)
                 RunSystem.PlaceQuestTile(content, run, loop ? Math.Max(seg, content.QuestTuning.Segment) : seg, path, onTrunk);
             }
-            MakeRoom(b, main, run, loop);
+            MakeRoom(b, main, run, loop, !loop && preset == null);
             return b;
         }
 
         /// <summary>A tile drawn as a big platform (a miniboss lair or slot, the boss's arena): it takes the room of three.</summary>
-        public static bool IsBigTile(RunTile t) => t.MinibossSlot || t.TileId == "miniboss" || t.TileId == "boss_gate";
+        /// <summary>
+        /// A wide platform: a miniboss lair or slot, the boss's arena, and the start (owner 2026-12-05: the start tile large on every
+        /// path, room for the boss that comes to sit on it on a Looping path).
+        /// </summary>
+        public static bool IsBigTile(RunTile t) => t.Id == 0 || t.MinibossSlot || t.TileId == "miniboss" || t.TileId == "boss_gate";
 
         /// <summary>
         /// The footprints, in path grid units (one step = 1; owner 2026-12-03: "calculate exact sizes"): a tile is
@@ -472,6 +544,45 @@ namespace RogueStars.Rules.Systems
         /// <summary>Centre distance a big platform needs from a plain tile (≈ 1.98) and from another platform (≈ 2.66).</summary>
         public static double BigClearance(bool otherBig) => Reach(true) + Reach(otherBig) + Padding;
 
+        /// <summary>
+        /// Moves a big platform at a path's end (the arena, or the start) out along the line from <paramref name="from"/> through
+        /// it, up to three cells (a natural path in quarter steps), until its footprint is clear of every other tile:
+        /// <paramref name="linked"/>, the tile it is joined to, in line keeps their two half sides. A move makes the link a hop:
+        /// two cells on the grid, 1.7..2.7 units on a natural path. False when no spot is clear.
+        /// </summary>
+        private static bool MoveOut(Board b, HashSet<int> remove, RunTile tile, RunTile from, RunTile linked, out bool moved)
+        {
+            moved = false;
+            double dx = tile.PosX - from.PosX, dy = tile.PosY - from.PosY, len = Math.Sqrt(dx * dx + dy * dy);
+            if (len < 1e-6) return false;
+            dx /= len; dy /= len;
+            double inLine = TileSide * (BigTileScale + 1) / 2 + Padding;
+            bool Fits(double x, double y)
+            {
+                foreach (var o in b.Tiles)
+                {
+                    if (o == tile || remove.Contains(o.Id)) continue;
+                    double d = Math.Sqrt((o.PosX - x) * (o.PosX - x) + (o.PosY - y) * (o.PosY - y));
+                    if (d < (o == linked ? inLine : BigClearance(IsBigTile(o))) - 1e-6) return false;
+                }
+                return true;
+            }
+            for (double k = 0; k <= 3; k += tile.Look == 0 ? 1 : 0.25)
+            {
+                double nx = tile.PosX + dx * k, ny = tile.PosY + dy * k;
+                if (tile.Look == 0) { nx = Math.Round(nx); ny = Math.Round(ny); }
+                if (k > 0)
+                {
+                    double hop = Math.Sqrt((nx - linked.PosX) * (nx - linked.PosX) + (ny - linked.PosY) * (ny - linked.PosY));
+                    if (tile.Look == 0 ? Math.Abs(hop - 2) > 1e-9 : hop < 1.7 || hop > 2.7) continue;
+                }
+                if (!Fits(nx, ny)) continue;
+                if (k > 0) { tile.PosX = nx; tile.PosY = ny; moved = true; }
+                return true;
+            }
+            return false;
+        }
+
         private static Dictionary<int, List<RunTile>> Preds(Board b)
         {
             var preds = new Dictionary<int, List<RunTile>>();
@@ -483,9 +594,9 @@ namespace RogueStars.Rules.Systems
         /// A plain trunk tile MakeRoom may take out beside a platform: one way in and one way out (no fork, no rejoin, also not
         /// right before one), not fixed / big / a hop, on a straight stretch (the path then runs on in a line through the room).
         /// </summary>
-        private static bool Removable(Board b, Dictionary<int, List<RunTile>> preds, RunTile nb)
+        private static bool Removable(Board b, Dictionary<int, List<RunTile>> preds, RunTile nb, bool loop = false)
         {
-            if (nb.Id == b.EndTile || nb.Fixed || IsBigTile(nb) || nb.Next.Count != 1 || nb.Jump || b.Tiles[nb.Next[0]].Jump) return false;
+            if (nb.Id == b.EndTile && !loop || nb.Fixed || IsBigTile(nb) || nb.Next.Count != 1 || nb.Jump || b.Tiles[nb.Next[0]].Jump) return false;
             if (!preds.TryGetValue(nb.Id, out var ps) || ps.Count != 1 || ps[0].Next.Count != 1) return false;
             var after = b.Tiles[nb.Next[0]];
             if (!preds.TryGetValue(after.Id, out var pa) || pa.Count != 1) return false;
@@ -521,7 +632,7 @@ namespace RogueStars.Rules.Systems
                 if (d != 0 && IsBigTile(main[k])) return false;
             }
             if (main[i].Jump || main[At(i + 1)].Jump) return false;
-            if (!Removable(b, preds, main[At(i - 1)]) || !Removable(b, preds, main[At(i + 1)])) return false;
+            if (!Removable(b, preds, main[At(i - 1)], loop) || !Removable(b, preds, main[At(i + 1)], loop)) return false;
             var me = main[i];
             var gone = new HashSet<int> { me.Id, main[At(i - 1)].Id, main[At(i + 1)].Id };
             foreach (var o in b.Tiles)
@@ -538,7 +649,7 @@ namespace RogueStars.Rules.Systems
         /// three, its plain neighbours on the trunk go and the path runs straight on to the next tile, two cells off. Never a fixed
         /// tile, a fork or a rejoin. The board's ids are compacted afterwards (Next, the main path, the end, the quest's tile).
         /// </summary>
-        private static void MakeRoom(Board b, List<RunTile> main, ActiveRun run, bool loop)
+        private static void MakeRoom(Board b, List<RunTile> main, ActiveRun run, bool loop, bool startMoves = false)
         {
             int n = main.Count;
             var remove = new HashSet<int>();
@@ -546,13 +657,14 @@ namespace RogueStars.Rules.Systems
             for (int i = 0; i < n; i++)
             {
                 if (!IsBigTile(main[i])) continue;
+                if (i == 0 && startMoves) continue; // a fixed path's start moves back instead (below)
                 foreach (int d in new[] { -1, 1 })
                 {
                     int j = i + d;
                     if (loop) j = (j + n) % n;
                     if (j <= 0 || j >= n) continue; // never the start; a fixed path's end is the arena itself
                     var nb = main[j];
-                    if (remove.Contains(nb.Id) || !Removable(b, preds, nb)) continue;
+                    if (remove.Contains(nb.Id) || !Removable(b, preds, nb, loop)) continue;
                     if (remove.Contains(nb.Next[0]) || remove.Contains(preds[nb.Id][0].Id)) continue;
                     remove.Add(nb.Id);
                 }
@@ -560,45 +672,40 @@ namespace RogueStars.Rules.Systems
             // never two removed in a row (each removed tile hands its link on to a kept one)
             foreach (int id in new List<int>(remove)) if (remove.Contains(id) && remove.Contains(b.Tiles[id].Next[0])) remove.Remove(id);
             // a fixed path's arena is its end: nothing lies beyond it, so it moves out along the path's last heading (up to three
-            // cells, a hop; a natural path in quarter steps) until its footprint is clear of every other tile (the one before it, in line, of their two half sides)
+            // cells, a hop; a natural path in quarter steps) until its footprint is clear of every other tile (the one before it,
+            // in line, of their two half sides). Its start likewise moves back along the first heading (owner 2026-12-05: the start
+            // a big platform on every path), unless the path's own first stretch is straight enough (a ring's calm start: its
+            // neighbour went above).
             if (!loop && preds.TryGetValue(b.EndTile, out var endPreds) && endPreds.Count == 1)
             {
                 var end = b.Tiles[b.EndTile]; var p0 = endPreds[0];
                 var before = remove.Contains(p0.Id) && preds.TryGetValue(p0.Id, out var pp) && pp.Count == 1 ? pp[0] : p0;
-                double dx = end.PosX - p0.PosX, dy = end.PosY - p0.PosY, len = Math.Sqrt(dx * dx + dy * dy);
-                if (len > 1e-6)
+                b.ArenaClear = MoveOut(b, remove, end, p0, before, out bool moved);
+                if (moved) end.Jump = true; // a move makes the way in a hop
+            }
+            if (startMoves && n > 1 && main[0].Next.Count == 1)
+            {
+                var first = b.Tiles[main[0].Next[0]];
+                b.StartClear = MoveOut(b, remove, main[0], first, first, out bool moved);
+                if (moved) first.Jump = true; // the way out a hop
+            }
+            if (!startMoves)
+            {
+                // a ring's start (the campsite; a Looping stretch's start): its neighbours made room above, or not
+                var st = main[0];
+                foreach (var o in b.Tiles)
                 {
-                    dx /= len; dy /= len;
-                    double inLine = TileSide * (BigTileScale + 1) / 2 + Padding;
-                    bool Fits(double x, double y)
-                    {
-                        foreach (var o in b.Tiles)
-                        {
-                            if (o == end || remove.Contains(o.Id)) continue;
-                            double d = Math.Sqrt((o.PosX - x) * (o.PosX - x) + (o.PosY - y) * (o.PosY - y));
-                            if (d < (o == before ? inLine : BigClearance(IsBigTile(o))) - 1e-6) return false;
-                        }
-                        return true;
-                    }
-                    b.ArenaClear = false;
-                    for (double k = 0; k <= 3; k += end.Look == 0 ? 1 : 0.25)
-                    {
-                        double nx = end.PosX + dx * k, ny = end.PosY + dy * k;
-                        if (end.Look == 0) { nx = Math.Round(nx); ny = Math.Round(ny); }
-                        if (k > 0)
-                        {
-                            // a move makes the way in a hop: two cells on the grid, 1.7..2.7 units on a natural path
-                            double hop = Math.Sqrt((nx - before.PosX) * (nx - before.PosX) + (ny - before.PosY) * (ny - before.PosY));
-                            if (end.Look == 0 ? Math.Abs(hop - 2) > 1e-9 : hop < 1.7 || hop > 2.7) continue;
-                        }
-                        if (!Fits(nx, ny)) continue;
-                        if (k > 0) { end.PosX = nx; end.PosY = ny; end.Jump = true; }
-                        b.ArenaClear = true;
-                        break;
-                    }
+                    if (o == st || remove.Contains(o.Id)) continue;
+                    bool linked = st.Next.Contains(o.Id) || o.Next.Contains(st.Id)
+                        || remove.Contains(st.Next.Count == 1 ? st.Next[0] : -1) && b.Tiles[st.Next[0]].Next.Contains(o.Id)
+                        || preds.TryGetValue(st.Id, out var sp) && sp.Count == 1 && remove.Contains(sp[0].Id) && o.Next.Contains(sp[0].Id);
+                    double d = Math.Sqrt((o.PosX - st.PosX) * (o.PosX - st.PosX) + (o.PosY - st.PosY) * (o.PosY - st.PosY));
+                    if (d < (linked && !IsBigTile(o) ? TileSide * (BigTileScale + 1) / 2 + Padding : BigClearance(IsBigTile(o))) - 1e-6) { b.StartClear = false; break; }
                 }
             }
             if (remove.Count == 0) return;
+            // a loop's end is only the tile before its campsite: when that one made room, the one before it is
+            if (loop && remove.Contains(b.EndTile)) b.EndTile = preds[b.EndTile][0].Id;
             foreach (int id in remove)
             {
                 var nb = b.Tiles[id];

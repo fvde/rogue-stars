@@ -49,6 +49,50 @@ namespace RogueStars.Rules.Systems
             public List<Detour> Detours = new List<Detour>();
         }
 
+        /// <summary>
+        /// A closed track starts on its straightest stretch (owner 2026-12-05: the start is a big platform; its neighbours make
+        /// room on a straight, RunBoard.MakeRoom): the points turned round so index 0 has the flattest bends either side, then
+        /// moved so the start is at the origin. Its splits keep their stretches (the start lies two tiles clear of every one).
+        /// </summary>
+        private static void StartOnStraight(Track t)
+        {
+            int n = t.Main.Count;
+            if (n < 8) return;
+            P At(int i) => t.Main[((i % n) + n) % n];
+            double Cos(int i)
+            {
+                P a = At(i) - At(i - 1), b = At(i + 1) - At(i);
+                return (a.X * b.X + a.Y * b.Y) / Math.Max(1e-9, a.Len * b.Len);
+            }
+            int best = 0; double bestScore = double.MinValue;
+            for (int i = 0; i < n; i++)
+            {
+                bool hop = false;
+                for (int d = -1; d <= 2; d++) hop |= t.Jump.Count == n && t.Jump[((i + d) % n + n) % n];
+                if (hop) continue;
+                bool inSplit = false;
+                foreach (var dt in t.Detours) inSplit |= i >= dt.From - 2 && i <= dt.To + 2 || i + n <= dt.To + 2 || i - n >= dt.From - 2;
+                if (inSplit) continue;
+                double score = Math.Min(Math.Min(Cos(i - 1), Cos(i)), Cos(i + 1)) + 0.5 * Math.Min(Cos(i - 2), Cos(i + 2));
+                if (score > bestScore + 1e-9) { bestScore = score; best = i; }
+            }
+            if (best == 0) return;
+            var o = t.Main[best];
+            var main = new List<P>(n); var jump = new List<bool>(n);
+            for (int k = 0; k < n; k++)
+            {
+                main.Add(t.Main[(best + k) % n] - o);
+                jump.Add(t.Jump.Count == n && t.Jump[(best + k) % n]);
+            }
+            t.Main = main; t.Jump = jump;
+            foreach (var dt in t.Detours)
+            {
+                dt.From = ((dt.From - best) % n + n) % n; dt.To = ((dt.To - best) % n + n) % n;
+                for (int k = 0; k < dt.Pts.Count; k++) dt.Pts[k] = dt.Pts[k] - o;
+            }
+            t.Detours.Sort((a, b) => a.From.CompareTo(b.From));
+        }
+
         // grid headings as in RunBoard: 0 +Y (up-left on screen), 1 +X (up-right), 2 −Y, 3 −X
         private static readonly int[] DX = { 0, 1, 0, -1 };
         private static readonly int[] DY = { 1, 0, -1, 0 };
@@ -76,18 +120,18 @@ namespace RogueStars.Rules.Systems
         /// <summary>
         /// The Loop's ring (owner 2026-12-05: a wavy path once round the planet, two boss paths a lap): the points of the climb
         /// range [<paramref name="from"/>, <paramref name="to"/>] of a closed wave round a lap of <paramref name="lapClimb"/>
-        /// climb units (X + Y). The lateral offset (X − Y) is a flattened sine, <paramref name="periods"/> waves a lap: steep flanks,
-        /// flat stretches between them ~lap / (2 × periods) apart, so no lane crowds another. Its height is solved so the range
-        /// holds <paramref name="count"/> tiles: one apart on a natural track, a 4-connected staircase of grid cells on a strict one.
+        /// climb units (X + Y). The lateral offset (X − Y) follows <paramref name="shape"/> (one per board, <see cref="RingShape"/>).
+        /// Its height is solved so the range holds <paramref name="count"/> tiles: one apart on a natural track, a 4-connected
+        /// staircase of grid cells on a strict one.
         /// </summary>
-        public static List<P> WaveRing(bool strict, double lapClimb, int periods, double from, double to, int count)
+        public static List<P> WaveRing(bool strict, double lapClimb, RingShape shape, double from, double to, int count)
         {
             double lo = 0, hi = lapClimb; // the wave's half height in lateral units
             List<P> best = null;
             for (int it = 0; it < 40; it++)
             {
                 double a = (lo + hi) / 2;
-                var pts = Wave(strict, lapClimb, periods, from, to, a, count);
+                var pts = Wave(strict, shape, from, to, a, count);
                 best = pts;
                 if (pts.Count == count) break;
                 if (pts.Count < count) lo = a; else hi = a;
@@ -95,10 +139,92 @@ namespace RogueStars.Rules.Systems
             return best;
         }
 
-        private static List<P> Wave(bool strict, double lap, int periods, double from, double to, double amp, int count)
+        /// <summary>
+        /// The ring's lateral line, drawn once per board (owner 2026-12-05: "the waves look boring, make them more interesting and
+        /// varied"), -1..1 round the lap. Every part repeats a whole number of times a lap, so the ring closes:
+        /// main waves (<c>waves</c>−3..<c>waves</c> a lap) whose height swells and shrinks round the lap (big sweeps next to small
+        /// bends) and whose shape changes from round to square-shouldered; a slow swing that drifts the lane north and south; a
+        /// light ripple. At the start and the far side's arena (u = 0, lap/2) the line is calm: level and straight for a few
+        /// tiles, room for the big start tile and the arena.
+        /// </summary>
+        public sealed class RingShape
         {
-            const double Sharp = 3;
-            double V(double u) => amp * Math.Tanh(Sharp * Math.Sin(2 * Math.PI * periods * u / lap)) / Math.Tanh(Sharp);
+            private readonly double _lap, _norm = 1;
+            private readonly int _main, _envQ, _sharpQ, _swingQ, _rippleQ;
+            private readonly double _mainPh, _env, _envPh, _sharpPh, _swing, _swingPh, _ripple, _ripplePh;
+            public const double Calm = 4.5, CalmRamp = 6; // climb units round the start and the far arena on the equator (a straight), then easing into the waves
+
+            private RingShape(double lap, int waves, Rng rng)
+            {
+                _lap = lap;
+                _main = rng.Range(Math.Max(3, waves - 2), waves + 4);
+                _mainPh = rng.NextDouble() * 2 * Math.PI;
+                _envQ = rng.Range(1, 4); _env = 0.3 + rng.NextDouble() * 0.3; _envPh = rng.NextDouble() * 2 * Math.PI;
+                _sharpQ = rng.Range(1, 4); _sharpPh = rng.NextDouble() * 2 * Math.PI;
+                _swingQ = rng.Range(1, 3); _swing = 0.2 + rng.NextDouble() * 0.3; _swingPh = rng.NextDouble() * 2 * Math.PI;
+                _rippleQ = rng.Range(13, 20); _ripple = 0.06 + rng.NextDouble() * 0.08; _ripplePh = rng.NextDouble() * 2 * Math.PI;
+                double max = 0;
+                for (int i = 0; i < Samples; i++) max = Math.Max(max, Math.Abs(Raw(lap * i / Samples)));
+                _norm = max > 1e-9 ? max : 1;
+            }
+
+            private const int Samples = 2000;
+
+            /// <summary>
+            /// A line whose lap holds <paramref name="lapTiles"/> tiles at a height (the lane's furthest swing off the equator,
+            /// lateral units) inside [<paramref name="minHeight"/>, <paramref name="maxHeight"/>]: lines are drawn until one fits
+            /// (the nearest to the band's middle otherwise), so the ring never climbs toward the poles.
+            /// </summary>
+            public static RingShape Draw(double lap, int waves, bool strict, int lapTiles, double minHeight, double maxHeight, Rng rng)
+            {
+                RingShape best = null; double bestOff = double.MaxValue, mid = (minHeight + maxHeight) / 2;
+                for (int tries = 0; tries < 40; tries++)
+                {
+                    var c = new RingShape(lap, waves, rng);
+                    double h = c.HeightFor(strict, lapTiles);
+                    if (h >= minHeight && h <= maxHeight) return c;
+                    double off = Math.Abs(h - mid);
+                    if (off < bestOff) { bestOff = off; best = c; }
+                }
+                return best;
+            }
+
+            /// <summary>The height at which the lap is <paramref name="tiles"/> long (natural: one unit a tile; strict: grid steps).</summary>
+            private double HeightFor(bool strict, int tiles)
+            {
+                double lo = 0, hi = _lap;
+                for (int it = 0; it < 40; it++)
+                {
+                    double a = (lo + hi) / 2, len = 0, du = _lap / Samples;
+                    for (int i = 0; i < Samples; i++)
+                    {
+                        double dv = a * (At(du * (i + 1)) - At(du * i));
+                        len += strict ? Math.Max(du, Math.Abs(dv)) : Math.Sqrt(du * du + dv * dv) / Math.Sqrt(2);
+                    }
+                    if (len < tiles) lo = a; else hi = a;
+                }
+                return (lo + hi) / 2;
+            }
+
+            public double At(double u) => Raw(u) / _norm;
+
+            private double Raw(double u)
+            {
+                double w = 2 * Math.PI * u / _lap;
+                double sharp = 1 + 3.5 * (0.5 + 0.5 * Math.Sin(_sharpQ * w + _sharpPh)); // round (1) .. square-shouldered (4.5)
+                double main = Math.Tanh(sharp * Math.Sin(_main * w + _mainPh)) / Math.Tanh(sharp);
+                double v = main * (1 + _env * Math.Sin(_envQ * w + _envPh))
+                    + _swing * Math.Sin(_swingQ * w + _swingPh) + _ripple * Math.Sin(_rippleQ * w + _ripplePh);
+                // calm round the start and the far arena: on the equator there, easing into the waves
+                double half = _lap / 2, d = Math.Abs(u - Math.Round(u / half) * half);
+                double x = Math.Clamp((d - Calm) / CalmRamp, 0, 1);
+                return v * x * x * (3 - 2 * x);
+            }
+        }
+
+        private static List<P> Wave(bool strict, RingShape shape, double from, double to, double amp, int count)
+        {
+            double V(double u) => amp * shape.At(u);
             P At(double u) { double v = V(u); return new P((u + v) / 2, (u - v) / 2); }
             int samples = (int)Math.Ceiling((to - from) * 200);
             var dense = new List<P>(samples + 1);
@@ -124,9 +250,21 @@ namespace RogueStars.Rules.Systems
                         outPts.Add(new P(cx, cy));
                     }
                 }
-                foreach (var q in dense) StepTo(q.X, q.Y, Slack);
+                // in and out of the range's ends (the start, the far arena) two cells straight along X: with the stretch on the
+                // other side, five in a line, room for the big platform there (RunBoard.MakeRoom)
+                for (int k = 0; k < 2; k++) { cx++; outPts.Add(new P(cx, cy)); }
+                axis = -1;
                 var endQ = dense[dense.Count - 1];
-                StepTo(Math.Round(endQ.X), Math.Round(endQ.Y), 0); // the range's end exactly (the next stretch / the start)
+                int ex = (int)Math.Round(endQ.X), ey = (int)Math.Round(endQ.Y);
+                // the last stretch (calm, on the equator) never passes the end's line: the staircase then only climbs onto it
+                foreach (var q in dense)
+                {
+                    double u = q.X + q.Y;
+                    if (u >= ex + ey - 3) break;
+                    StepTo(u > ex + ey - 12 ? Math.Min(q.X, ex - 2) : q.X, q.Y, Slack);
+                }
+                StepTo(ex - 2, ey, 0); // the range's end exactly (the next stretch / the start), its last two cells straight
+                for (int k = 0; k < 2; k++) { cx++; outPts.Add(new P(cx, cy)); }
                 return outPts;
             }
             // natural: evenly spaced along the curve, count points (about one unit apart when the height is right)
@@ -152,6 +290,7 @@ namespace RogueStars.Rules.Systems
                 ? closed ? StrictLoop(steps, rng) : StrictOpen(steps, rng)
                 : closed ? NaturalLoop(steps, rng) : NaturalOpen(steps, rng);
             if (forks > 0) AddDetours(t, forks, rng);
+            if (closed) StartOnStraight(t);
             return t;
         }
 
@@ -433,7 +572,7 @@ namespace RogueStars.Rules.Systems
                 Chain(moves, 0, 3, yt, xt, rng);   // top: +Y / −X
                 Chain(moves, 3, 2, xl, yl, rng);   // left: −X / −Y
                 Chain(moves, 2, 1, yb, xb, rng);   // bottom: −Y / +X
-                if (moves.Count != n) continue;
+                if (moves.Count != n || !HasStraight(moves, 4)) continue; // a straight for the campsite's big platform (StartOnStraight)
                 var t = FromMoves(moves);
                 if (Valid(t) && MiddleFree(t)) return t;
             }
@@ -445,6 +584,19 @@ namespace RogueStars.Rules.Systems
             for (int i = 0; i < a; i++) plain.Add(3);
             for (int i = 0; i < b; i++) plain.Add(2);
             return FromMoves(plain);
+        }
+
+        /// <summary>Whether a closed move list has <paramref name="len"/> moves in one direction in a row (round the end too).</summary>
+        private static bool HasStraight(List<int> moves, int len)
+        {
+            int n = moves.Count;
+            for (int i = 0; i < n; i++)
+            {
+                int k = 1;
+                while (k < len && moves[(i + k) % n] == moves[i]) k++;
+                if (k >= len) return true;
+            }
+            return false;
         }
 
         /// <summary>A staircase chain of <paramref name="na"/> moves along a and <paramref name="nb"/> along b, alternating legs.</summary>

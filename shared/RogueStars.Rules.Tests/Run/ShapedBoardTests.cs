@@ -56,6 +56,10 @@ public class ShapedBoardTests(ITestOutputHelper output)
             // each stretch is a normal boss path: its tiles between the start, the far arena and the start again
             int first = b.MainPath.Count(id => tiles[id].PosX + tiles[id].PosY < lap / 2), second = b.MainPath.Count - first;
             output.WriteLine($"{what}: tiles {tiles.Count}, main path {first} + {second}, forks {tiles.Count(t => t.Next.Count > 1)}, lateral {tiles.Min(t => t.PosX - t.PosY):0}..{tiles.Max(t => t.PosX - t.PosY):0}, lairs {tiles.Count(t => t.TileId == "miniboss")}, shops {tiles.Count(t => t.TileId == "shop")}");
+            // the seam (the lap closing onto the start, measured round the ring): the start's platform has its room, nothing crowds
+            Assert.True(RunBoard.SeamClear(b, lap, look == 0, out string why), $"{what}: the seam is crowded ({why})");
+            // varied waves, never toward the poles (the line's own height ≤ 18, the splits' arms a few more)
+            Assert.All(tiles, t => Assert.InRange(t.PosX - t.PosY, -24, 24));
             Assert.InRange(first, 140, 200);
             Assert.InRange(second, 140, 200);
         }
