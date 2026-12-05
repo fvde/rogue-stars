@@ -110,8 +110,6 @@ namespace RogueStars.Client.World
         public float Width { get; private set; } = ViewWidth;
         /// <summary>The drawn path's extent (tile tops, board-local units) of the last build: the camera's pan bounds.</summary>
         public Rect PathBounds { get; private set; }
-        /// <summary>Depth window drawn around the worm (grid x + y behind / ahead).</summary>
-        public const int Behind = 22, Ahead = 46;
         /// <summary>Worm height on the board (world units).</summary>
         public const float WormHeight = 1.8f;
 
@@ -1900,15 +1898,11 @@ namespace RogueStars.Client.World
         public static int Depth(RunTile t) => RunBoard.CellX(t) + RunBoard.CellY(t);
 
         /// <summary>
-        /// Tiles drawn around the worm: a depth window from <see cref="Behind"/> behind to <see cref="Ahead"/> ahead.
-        /// Hand-built boards (no layout) draw every tile.
+        /// Every tile of the board is drawn (owner 2026-12-05: "when I pan forward on larger maps, at some point the tiles just don't
+        /// show"; "streaming art assets should follow the camera, not the worm"): a board is bounded (a level's path, a lap, a Loop
+        /// stretch), the window round the worm served the endless boards (removed). What lies past the horizon the globe pass hides.
         /// </summary>
-        public static bool InWindow(ActiveRun run, RunTile t, int centreDepth)
-        {
-            if (t.Segment < 0 || run.Shape == BoardShape.Circular) return true; // a loop is drawn whole
-            int d = Depth(t);
-            return d >= centreDepth - Behind && d <= centreDepth + Ahead;
-        }
+        public static bool InWindow(ActiveRun run, RunTile t, int centreDepth) => true;
 
         /// <summary>
         /// Grid cell of a tile: the rules' layout, else (hand-built boards) a staircase along the column index.
@@ -2140,8 +2134,6 @@ namespace RogueStars.Client.World
             for (int i = 0; i < run.SetPieces.Count; i++)
             {
                 var s = run.SetPieces[i];
-                int sd = s.X + s.Y;
-                if (sd + s.W + s.H < cd - Behind || sd > cd + Ahead) continue;
                 slots.Add(new KeyValuePair<int, RunSetPiece>(i, s));
                 for (int x = s.X; x < s.X + s.W; x++)
                     for (int y = s.Y; y < s.Y + s.H; y++)

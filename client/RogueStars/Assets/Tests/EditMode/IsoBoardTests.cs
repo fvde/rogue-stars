@@ -163,10 +163,8 @@ namespace RogueStars.Client.Tests
             var world = screen.World;
             Assert.That(world.Root.layer, Is.EqualTo(WorldBoard.Layer));
             Assert.That(world.Root.transform.position.magnitude, Is.GreaterThan(1000), "far from the UI scene");
-            int cd = WorldBoard.Depth(run.Tiles[run.Position]);
-            int inWindow = run.Tiles.FindAll(t => WorldBoard.InWindow(run, t, cd)).Count;
-            Assert.That(world.Tiles.Count, Is.EqualTo(inWindow));
-            Assert.That(world.Tiles.Count, Is.LessThan(run.Tiles.Count + 1));
+            // the whole board is drawn, however far the camera pans (owner 2026-12-05: tiles missing ahead of the worm)
+            Assert.That(world.Tiles.Count, Is.EqualTo(run.Tiles.Count));
             // a clean board (owner, 2026-11-30): tiles and markers only, no set pieces or scatter
             Assert.That(world.SetPiecesDrawn, Is.Empty, "clean board: no set pieces");
             Assert.That(world.ScatterCount, Is.EqualTo(0), "clean board: no scatter");
