@@ -253,14 +253,14 @@ namespace RogueStars.Client.Tests
         [Test]
         public void BoardLayout_TilesNeverOverlap()
         {
-            // every main level: each tile on its own grid cell of the world board (the cell the iso board draws it on)
+            // every board-game main level: each tile on its own grid cell of the world board (the cell the iso board draws it on)
             var content = _f.Service.Content;
             foreach (var level in content.RunLevels.Values)
             {
-                if (content.Portal(level.PortalId)?.Kind != PortalKind.Main) continue;
+                if (content.Portal(level.PortalId)?.Kind != PortalKind.Main || RunBoard.LevelLook(content.RunTuning, level) != 0) continue;
                 for (int seed = 1; seed <= 5; seed++)
                 {
-                    var board = RunBoard.Generate(content, level, Rng.FromSeed(seed * 977 + level.Index));
+                    var board = RunBoard.GenerateShaped(content, level, Rng.FromSeed(seed * 977 + level.Index), null, RunBoard.LevelShape(content, level));
                     var seen = new Dictionary<Vector2Int, int>();
                     foreach (var t in board.Tiles)
                     {

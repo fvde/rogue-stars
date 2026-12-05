@@ -15,7 +15,7 @@ public class BossMeterAfterMoveTests
         var c = new ContentDb();
         var e = RunTestKit.Engine(RunTestKit.Strong(), c);
         var level = c.MainLevel(1)!;
-        level.Shape = BoardShape.Loop;
+        level.Shape = BoardShape.Circular;
         level.ClockMinibosses = false;
         var s = RunTestKit.StartRun(e, level.Id, 3);
         var run = s.Run.Active!;

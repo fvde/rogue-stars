@@ -472,8 +472,8 @@ namespace RogueStars.Client.Screens
                 if (next && !RunFx.Skip) _anim.Wait(_auto ? 0.3f : PreDecisionSeconds);
             }
             else if (!battle) _anim.Call(() => AnimateHud(hudNow));
-            if (run.Shape != BoardShape.Loop && bossFrom >= 0 && run.BossTile >= 0 && bossFrom != run.BossTile) GlideBoss(run, bossFrom, run.BossTile);
-            if (run.Shape == BoardShape.Loop && run.Phase == RunPhase.Encounter && run.EncounterKind == "boss" && !_bossPanned && _world?.Boss != null)
+            if (run.Shape != BoardShape.Circular && bossFrom >= 0 && run.BossTile >= 0 && bossFrom != run.BossTile) GlideBoss(run, bossFrom, run.BossTile);
+            if (run.Shape == BoardShape.Circular && run.Phase == RunPhase.Encounter && run.EncounterKind == "boss" && !_bossPanned && _world?.Boss != null)
             {
                 // a loop's boss awakes (owner, 2026-11-30): the camera pans over to it in the middle of the loop, then the fight
                 _bossPanned = true;
@@ -486,7 +486,7 @@ namespace RogueStars.Client.Screens
                     if (!_auto && r != null && r.Phase == RunPhase.Encounter && r.EncounterKind == "boss" && Session.InFlight == 0 && BossIntroGate(r)) Run(new RunEncounter());
                 });
             }
-            if (run.Shape == BoardShape.Loop && run.Phase == RunPhase.Encounter && run.EncounterKind == "ambush" && _world?.Boss != null)
+            if (run.Shape == BoardShape.Circular && run.Phase == RunPhase.Encounter && run.EncounterKind == "ambush" && _world?.Boss != null)
             {
                 // a loop's miniboss comes out of the middle (owner, 2026-12-01): the camera looks over to it, then the fight
                 // once per miniboss (owner playtest 2026-12-02: the toast came 5–6 times; a loop sends 2): a redraw of the same
@@ -505,7 +505,7 @@ namespace RogueStars.Client.Screens
                     if (!_auto && r != null && r.Phase == RunPhase.Encounter && r.EncounterKind == "ambush" && Session.InFlight == 0) Run(new RunEncounter());
                 });
             }
-            if (run.Shape != BoardShape.Loop && run.Phase == RunPhase.Encounter && run.EncounterKind == "boss")
+            if (run.Shape != BoardShape.Circular && run.Phase == RunPhase.Encounter && run.EncounterKind == "boss")
             {
                 // a fixed path: stepping onto the boss's tile starts the fight at once, like a miniboss lair (owner playtest
                 // 2026-12-01: no "Fight Boss!" tap in between)
@@ -1532,7 +1532,7 @@ namespace RogueStars.Client.Screens
             var run = State?.Run.Active;
             // the boss always; a miniboss on a loop (it comes out of the middle by itself); a clock miniboss on a path keeps its tap
             bool waiting = !_auto && run != null && run.Phase == RunPhase.Encounter
-                && (run.EncounterKind == "boss" || run.EncounterKind == "ambush" && run.Shape == BoardShape.Loop)
+                && (run.EncounterKind == "boss" || run.EncounterKind == "ambush" && run.Shape == BoardShape.Circular)
                 && !Animating && Session.InFlight == 0 && App.Router.Current == this && App.ModalLayer.childCount == 0;
             if (!waiting) { _fightWait = 0; return; }
             _fightWait += dt;

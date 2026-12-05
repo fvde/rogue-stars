@@ -62,9 +62,16 @@ public class MinigameTests
         Assert.All(c.TilePools.Values, pool => Assert.Contains(pool, w => w.Id == ContentDb.MinigameTileId));
         Assert.Equal(c.MinigameTuning.MaxPerRun, c.BoardTiles[ContentDb.MinigameTileId].MaxPerRun);
         int total = 0, none = 0;
+        // real boards (the endless board is gone, design §5): main levels 20–39 as the game lays them (fixed paths and laps)
+        var real = FromLevel1();
+        var re = new GameEngine(real) { Cloner = TestHelpers.Clone };
         for (long seed = 1; seed <= 40; seed++)
         {
-            var s = RunTestKit.StartRun(e, seed: seed);
+            var s = TestHelpers.NewPlayer(re, seed);
+            int lv = 19 + (int)seed % 20 + 1;
+            for (int k = 1; k < lv; k++) s.Run.Levels[real.MainLevelId(k)] = new LevelProgress { Cleared = true, Clears = 1 };
+            s.Wallet.Add(Currencies.Stamina, 100);
+            Assert.True(RunTestKit.Exec(re, ref s, new RunStart { LevelId = real.MainLevelId(lv) }).Ok);
             var run = s.Run.Active!;
             int n = run.Tiles.Count(t => t.TileId == ContentDb.MinigameTileId);
             Assert.InRange(n, 0, c.MinigameTuning.MaxPerRun);
@@ -78,7 +85,7 @@ public class MinigameTests
         for (long seed = 1; seed <= 10; seed++)
             Assert.DoesNotContain(RunTestKit.StartRun(RunTestKit.Engine(), seed: seed).Run.Active!.Tiles, t => t.TileId == ContentDb.MinigameTileId);
         // runless generation (previews) never places limited tiles
-        var board = RunBoard.Generate(c, c.MainLevel(1), Rng.FromSeed(3));
+        var board = RunBoard.GenerateShaped(c, c.MainLevel(1)!, Rng.FromSeed(3), null, RunBoard.LevelShape(c, c.MainLevel(1)));
         Assert.DoesNotContain(board.Tiles, t => t.TileId == ContentDb.MinigameTileId);
     }
 

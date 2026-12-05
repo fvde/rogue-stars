@@ -479,46 +479,7 @@ namespace RogueStars.Rules.Content
     /// meter is full.
     /// </summary>
     /// <summary>Endless (to be removed), Fixed, Loop (a circular lap; to be renamed Circular), Looping (Fixed paths chained round the whole planet: The Loop).</summary>
-    public enum BoardShape { Endless, Fixed, Loop, Looping }
-
-    public enum BoardLayoutKind
-    {
-        /// <summary>Long straight with gentle drift; forks are side loops (one arm runs straight on, the other swings out and back).</summary>
-        Straight,
-        /// <summary>Switchbacks: the heading alternates left / right every few tiles (rounded corners, turn rate limited).</summary>
-        ZigZag,
-        /// <summary>One slow sweep: the heading follows a long sine, big S-bends across the whole width.</summary>
-        WideCurve,
-        /// <summary>The path leans hard to one side and curls (up to the max heading) before hooking back: hooks / half-spirals.</summary>
-        Hook,
-        /// <summary>A calm trunk with more forks, each a symmetric diamond (both arms bulge out and meet again).</summary>
-        Diamonds,
-        /// <summary>Board game (owner, 2026-11-30): long straight runs and square corners only, square fork boxes, flat, no gaps.</summary>
-        Grid,
-        /// <summary>Natural trail (owner, 2026-11-30): short steps (a staircase reads as a winding trail), gaps to hop over, thin
-        /// fork boxes (parallel lanes); drawn with smaller, slightly offset tiles.</summary>
-        Natural,
-    }
-
-    /// <summary>One segment layout style (RunTuning.BoardLayouts): picked per segment by weight.</summary>
-    [Serializable]
-    public sealed class BoardLayoutDef
-    {
-        public string Name;
-        public BoardLayoutKind Kind;
-        public double Weight = 1;
-        /// <summary>Multiplier on the level's fork chance in this segment.</summary>
-        public double BranchMult = 1;
-        /// <summary>Forks are side loops (one straight arm) instead of diamonds.</summary>
-        public bool SideLoops;
-        /// <summary>Heading amplitude (degrees off "forward") and period (tiles) of the layout's heading program.</summary>
-        public double Amplitude = 45;
-        public double Period = 12;
-        /// <summary>Chance per straight-run step to jump a gap (the next tile two cells on, display only).</summary>
-        public double JumpChance;
-        /// <summary>Board look of the segment's tiles (RunTile.Look): 0 board game, 1 natural trail.</summary>
-        public int Look;
-    }
+    public enum BoardShape { Fixed, Circular, Looping }
 
     [Serializable]
     public sealed class ShopTableDef
@@ -670,19 +631,9 @@ namespace RogueStars.Rules.Content
         public double DailyBiomassBonusMult = 2;
 
         // ---- build depth (GDD §3.3 "Build"): skill levels, minibosses and mythic choices --------------------------------
-        // ---- board (a long path generated ahead in segments, RunBoard) ---------------------------------------------------
-        /// <summary>Segments generated at the start; more are appended while the worm gets within BoardLookAhead steps of the end.</summary>
-        public int InitialSegments = 2;
-        /// <summary>Steps of board kept ahead of the worm beyond its largest possible roll.</summary>
-        public int BoardLookAhead = 16;
+        // ---- board (RunBoard: fixed paths, laps, the Loop's ring) -------------------------------------------------------
         /// <summary>Tile mixes of later segments (the first segment uses the plain pool).</summary>
         public List<SegmentTheme> SegmentThemes = new List<SegmentTheme>();
-        /// <summary>Fork arms: every arm has this many tiles at least / at most before it rejoins (playtest: no short cut-throughs).</summary>
-        public int BranchMinArm = 8, BranchMaxArm = 11;
-        /// <summary>Segment layout styles (2D path shape and fork shape), picked per segment by weight.</summary>
-        public List<BoardLayoutDef> BoardLayouts = new List<BoardLayoutDef>();
-        /// <summary>Grid layout: the path keeps its screen-horizontal place (PosX − PosY) within ±GridBand cells.</summary>
-        public int GridBand = 8;
         /// <summary>Share of levels laid out as a natural trail (RunBoard.LevelLook); the rest are board-game boards.</summary>
         public double NaturalLevelShare = 0.5;
         /// <summary>Biomes whose levels are always board game (strict, grid axes; owner 2026-12-05 for the gas giant: "align the

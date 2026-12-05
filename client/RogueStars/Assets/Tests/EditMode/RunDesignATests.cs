@@ -58,7 +58,7 @@ namespace RogueStars.Client.Tests
         private ActiveRun StartRun(int mainLevel = 1)
         {
             var level = C.MainLevel(mainLevel);
-            level.Shape = BoardShape.Endless; // the awakening meter (fixed paths have none)
+            level.Shape = BoardShape.Circular; // the awakening meter (fixed paths have none)
             Assert.That(_f.Service.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Normal }).Ok, Is.True);
             return S.Run.Active;
         }
@@ -196,7 +196,7 @@ namespace RogueStars.Client.Tests
             Assert.That(clock.Markers.TrueForAll(m => !m.Passed), Is.True, "a fresh run beat none");
             Assert.That(clock.RollText, Is.EqualTo(RunScreen.RollText(C, run)));
 
-            run.Awakening = 55;
+            run.Awakening = 0.55 * RunSystem.MeterFull(C, run); // the fill is the share of the run's bar (a lap's is larger)
             run.MinibossesDefeated = 1;
             clock = RunPresentation.BossClock(C, run);
             Assert.That(clock.Fill, Is.EqualTo(0.55f).Within(1e-4f));

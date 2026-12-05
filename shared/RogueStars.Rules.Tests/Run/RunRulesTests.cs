@@ -39,80 +39,6 @@ public class RunRulesTests(ITestOutputHelper output)
 
     // ---- 1. branching and layout ----------------------------------------------------------------------------------
 
-    [Theory]
-    [MemberData(nameof(Levels))]
-    public void Forks_NeverBypassAMinibossOrShop_AndBothArmsHaveAtLeast8Tiles(string levelId)
-    {
-        var c = RunTestKit.Classic; // classic boards: forks from level 1
-        var level = c.RunLevel(levelId)!;
-        int forks = 0;
-        for (ulong seed = 1; seed <= 40; seed++)
-        {
-            var rng = new Rng(seed);
-            var b = RunBoard.Generate(c, level, rng);
-            RunBoard.AppendSegment(c, level, b, rng);
-            var inc = Incoming(b.Tiles);
-            foreach (var t in b.Tiles.Where(t => t.Next.Count > 1))
-            {
-                forks++;
-                foreach (var start in t.Next)
-                {
-                    int len = 0, cur = start;
-                    while (inc.GetValueOrDefault(cur) < 2) { len++; Assert.Single(b.Tiles[cur].Next); cur = b.Tiles[cur].Next[0]; }
-                    Assert.True(len >= c.RunTuning.BranchMinArm, $"{levelId} seed {seed}: arm of {len} tiles from tile {t.Id}");
-                }
-            }
-            // every path passes every miniboss lair, shop and campfire: removing one cuts the start off the open end
-            foreach (var t in b.Tiles.Where(t => t.Fixed && t.TileId is "miniboss" or "shop" or "campfire"))
-                Assert.False(EndReachableAvoiding(b.Tiles, b.EndTile, t.Id), $"{levelId} seed {seed}: a fork bypasses {t.TileId} at tile {t.Id}");
-        }
-        Assert.True(forks > 10, levelId + ": forks " + forks);
-    }
-
-    [Theory]
-    [MemberData(nameof(Levels))]
-    public void Layout_EveryTileHasAGridCell_NeighboursAdjacent_NoOverlap(string levelId)
-    {
-        // the iso grid layout (GridLayoutTests has the full set): path neighbours one cell apart, no shared cells, inside the band
-        var c = ContentDb.Default;
-        var level = c.RunLevel(levelId)!;
-        for (ulong seed = 1; seed <= 25; seed++)
-        {
-            var rng = new Rng(seed);
-            var b = RunBoard.Generate(c, level, rng);
-            RunBoard.AppendSegment(c, level, b, rng);
-            var tiles = b.Tiles;
-            var seen = new HashSet<(int, int)>();
-            foreach (var t in tiles)
-            {
-                Assert.True(t.Segment >= 0);
-                Assert.True(seen.Add((RunBoard.CellX(t), RunBoard.CellY(t))), $"{levelId} seed {seed}: tile {t.Id} overlaps");
-                foreach (var n in t.Next)
-                    Assert.Equal(tiles[n].Jump ? 2 : 1, Math.Abs(RunBoard.CellX(tiles[n]) - RunBoard.CellX(t)) + Math.Abs(RunBoard.CellY(tiles[n]) - RunBoard.CellY(t))); // a jump: two cells (2026-11-30)
-                Assert.InRange(RunBoard.Lateral(RunBoard.CellX(t), RunBoard.CellY(t)), -c.RunTuning.GridBand, c.RunTuning.GridBand);
-            }
-        }
-    }
-
-    [Fact]
-    public void Layout_SegmentsUseVariedShapes()
-    {
-        var c = RunTestKit.Classic;
-        Assert.True(c.RunTuning.BoardLayouts.Select(l => l.Kind).Distinct().Count() >= 5);
-        var level = c.RunLevel("main_5")!;
-        // the shapes differ: how often the path turns varies across seeds (straights, zig-zags, hairpins, fork loops)
-        var turnRates = new HashSet<int>();
-        for (ulong seed = 1; seed <= 30; seed++)
-        {
-            var b = RunBoard.Generate(c, level, new Rng(seed));
-            var seg = b.Tiles.Where(t => t.Segment == 0).ToList();
-            int turns = seg.Count(t => t.Next.Count > 0 && b.Tiles[t.Next[0]].Dir != t.Dir);
-            turnRates.Add((int)Math.Round(10.0 * turns / seg.Count));
-            Assert.True(seg.Max(t => t.PosX + t.PosY) > seg.Min(t => t.PosX + t.PosY) + 8, "the path climbs");
-        }
-        Assert.True(turnRates.Count >= 3, "turn rates: " + string.Join(",", turnRates));
-    }
-
     [Fact]
     public void FullBoss_ComesOntoTheWormsTile()
     {
@@ -120,8 +46,8 @@ public class RunRulesTests(ITestOutputHelper output)
         var s = RunTestKit.StartRun(e, seed: 43);
         var run = s.Run.Active!;
         RunTestKit.LineBoard(run, Enumerable.Repeat("empty", 20).ToArray()); // the first roll lands on a plain tile
-        run.MinibossesSpawned = e.Content.RunTuning.MinibossAtMeter.Count;
-        run.Awakening = 99.9;
+        run.MinibossesSpawned = 99; // the clock's minibosses already came (a lap's or a path's)
+        run.Awakening = RunSystem.MeterFull(e.Content, run) - 0.1;
         Assert.True(RunTestKit.Exec(e, ref s, new RunRoll()).Ok);
         run = s.Run.Active!;
         Assert.Equal(RunPhase.Encounter, run.Phase);
@@ -201,7 +127,7 @@ public class RunRulesTests(ITestOutputHelper output)
         var e = RunTestKit.Engine(RunTestKit.Strong());
         var s = RunTestKit.StartRun(e);
         var run = s.Run.Active!;
-        run.MinibossesSpawned = e.Content.RunTuning.MinibossAtMeter.Count;
+        run.MinibossesSpawned = 99; // the clock's minibosses already came (a lap's or a path's)
         RunTestKit.LineBoard(run, Enumerable.Repeat("coin_pickup", 14).ToArray());
         Assert.True(RunTestKit.Exec(e, ref s, new RunRoll()).Ok);
         run = s.Run.Active!;

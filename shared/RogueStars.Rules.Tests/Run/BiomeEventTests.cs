@@ -233,7 +233,7 @@ public class BiomeEventTests
         Assert.False(RunSystem.RiteOpen(C, run));
         // … or by the boss meter (the boss is closer than the rolls already made)
         run.Rolls = 4;
-        run.Awakening = 90;
+        run.Awakening = RunSystem.MeterFull(C, run) * 0.9;
         Assert.True(RunSystem.BossRollEstimate(C, run) < 8);
         Assert.False(RunSystem.RiteOpen(C, run));
         ids = RunSystem.BiomeEventCandidates(C, run, "lava", out _);

@@ -104,13 +104,13 @@ public class ShapedBoardTests(ITestOutputHelper output)
         // owner 2026-12-05: fixed paths longer (were 75 / 145), loops larger (were 30 / 60): both 25–30 rolls a run
         Assert.Equal(90, RunBoard.ShapedLength(C.RunTuning, BoardShape.Fixed, 1));
         Assert.Equal(175, RunBoard.ShapedLength(C.RunTuning, BoardShape.Fixed, 2));
-        Assert.Equal(40, RunBoard.ShapedLength(C.RunTuning, BoardShape.Loop, 1));
-        Assert.Equal(80, RunBoard.ShapedLength(C.RunTuning, BoardShape.Loop, 2));
+        Assert.Equal(40, RunBoard.ShapedLength(C.RunTuning, BoardShape.Circular, 1));
+        Assert.Equal(80, RunBoard.ShapedLength(C.RunTuning, BoardShape.Circular, 2));
     }
 
     public static IEnumerable<object[]> Kinds() =>
         from look in new[] { 0, 1 }
-        from shape in new[] { BoardShape.Fixed, BoardShape.Loop }
+        from shape in new[] { BoardShape.Fixed, BoardShape.Circular }
         from dice in new[] { 1, 2 }
         select new object[] { look, shape, dice };
 
@@ -162,7 +162,7 @@ public class ShapedBoardTests(ITestOutputHelper output)
             if (shape == BoardShape.Fixed) Assert.DoesNotContain(tiles, t => C.BoardTiles.TryGetValue(t.TileId, out var d) && d.Category == TileCategory.BossTile);
             // a fixed path's minibosses stand on it: the run's lairs, on tiles every way passes; a loop has no lairs or boss tiles
             // on its lap: its boss and minibosses wait in the middle and come at their marks on the meter (owner, 2026-12-01)
-            if (shape == BoardShape.Loop)
+            if (shape == BoardShape.Circular)
             {
                 Assert.DoesNotContain(tiles, t => t.TileId == "miniboss");
                 Assert.DoesNotContain(tiles, t => C.BoardTiles.TryGetValue(t.TileId, out var d) && d.Category == TileCategory.BossTile);
@@ -227,7 +227,7 @@ public class ShapedBoardTests(ITestOutputHelper output)
             Assert.True(spreads.Average() <= 0.16, "lairs spread evenly (on average within 16 % of their marks; curvy paths have less room for the platform)");
         }
         // side paths hold at least RunTrack.MinArm tiles (owner 2026-12-03): fewer fit, above all on the strict grid's staircases
-        double minSplits = shape == BoardShape.Loop ? (look == 0 ? 0.35 : 1) : (look == 0 ? 0.5 : 1.5);
+        double minSplits = shape == BoardShape.Circular ? (look == 0 ? 0.35 : 1) : (look == 0 ? 0.5 : 1.5);
         Assert.True(forkCounts.Average() >= minSplits, "too few splits");
     }
 
@@ -246,7 +246,7 @@ public class ShapedBoardTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData(BoardShape.Fixed)]
-    [InlineData(BoardShape.Loop)]
+    [InlineData(BoardShape.Circular)]
     public void RunsOnShapedBoardsFinish(BoardShape shape)
     {
         var c = new ContentDb();
@@ -265,14 +265,14 @@ public class ShapedBoardTests(ITestOutputHelper output)
             {
                 var a = s.Run.Active;
                 laps = a.Laps; rolls = a.Rolls; maxMeter = Math.Max(maxMeter, a.Awakening);
-                if (shape == BoardShape.Loop) Assert.Equal(0, a.Tiles.Count(t => t.Cleared && t.Id != 0 && a.Trail.LastIndexOf(t.Id) < a.LapStart));
+                if (shape == BoardShape.Circular) Assert.Equal(0, a.Tiles.Count(t => t.Cleared && t.Id != 0 && a.Trail.LastIndexOf(t.Id) < a.LapStart));
                 var r = RunTestKit.Exec(e, ref s, new RunAutoStep { Farming = true, FarmShops = true });
                 Assert.True(r.Ok, r.Error);
             }
             Assert.Null(s.Run.Active);
             output.WriteLine($"{shape} seed {seed}: rolls {rolls}, laps {laps}, max meter {maxMeter:0}");
             if (shape == BoardShape.Fixed) Assert.Equal(0, maxMeter);
-            if (shape == BoardShape.Loop) Assert.True(laps >= 1, "the worm never came round");
+            if (shape == BoardShape.Circular) Assert.True(laps >= 1, "the worm never came round");
         }
     }
 
@@ -286,7 +286,7 @@ public class ShapedBoardTests(ITestOutputHelper output)
         var c = new ContentDb();
         var e = RunTestKit.Engine(RunTestKit.Strong(), c);
         var level = c.MainLevel(1)!;
-        level.Shape = BoardShape.Loop;
+        level.Shape = BoardShape.Circular;
         level.ClockMinibosses = true;
         for (long seed = 1; seed <= 6; seed++)
         {
@@ -320,7 +320,7 @@ public class ShapedBoardTests(ITestOutputHelper output)
         var c = new ContentDb();
         var e = RunTestKit.Engine(RunTestKit.Strong(), c);
         var level = c.MainLevel(1)!;
-        level.Shape = BoardShape.Loop;
+        level.Shape = BoardShape.Circular;
         level.ClockMinibosses = false;
         for (long seed = 1; seed <= 6; seed++)
         {

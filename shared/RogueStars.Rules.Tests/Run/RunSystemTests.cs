@@ -214,18 +214,19 @@ public class RunSystemTests
         var boss = e.Content.RunBosses[run.BossId];
         double enemyBonusBefore = run.Tiles.Where(t => t.TileId.StartsWith("enemy_")).Sum(t => t.BonusPct);
         int enemyTiles = run.Tiles.Count(t => t.TileId.StartsWith("enemy_"));
-        RunSystem.AddAwakening(ctx, run, 24);
+        double full = RunSystem.MeterFull(e.Content, run); // the thresholds are shares of the bar (a lap's is larger)
+        RunSystem.AddAwakening(ctx, run, full * 0.25 - 1);
         Assert.Equal(0, run.ActionsTriggered);
         RunSystem.AddAwakening(ctx, run, 1);
         Assert.Equal(1, run.ActionsTriggered);
         Assert.Equal(enemyBonusBefore + enemyTiles * boss.Actions[0].Value, run.Tiles.Where(t => t.TileId.StartsWith("enemy_")).Sum(t => t.BonusPct), 6);
         RunSystem.AddAwakening(ctx, run, 500);
-        Assert.Equal(100, run.Awakening);
+        Assert.Equal(full, run.Awakening);
         Assert.Equal(boss.Actions.Count, run.ActionsTriggered);
         Assert.Equal(boss.FullyAwakeStatPct, run.BossStatPct, 6);
         Assert.Contains(ctx.Events, ev => ev.Type == "boss_awaken");
         RunSystem.AddAwakening(ctx, run, -30);
-        Assert.Equal(70, run.Awakening);
+        Assert.Equal(full - 30, run.Awakening);
 
         // rolling fills the meter
         var s2 = RunTestKit.StartRun(e, seed: 5);

@@ -243,7 +243,7 @@ public class EventOutcomeShowTests
         Assert.NotEqual(10, shown, 3);
         var o = Choose(e, ref s, Opt("boss_scout", "Let it go"));
         var line = o.Lines.Single(l => l.Kind == OutcomeKind.Awakening);
-        Assert.Equal(Math.Round(shown), Math.Round(line.Amount));
+        Assert.Equal(Math.Round(shown * 100 / RunSystem.MeterFull(e.Content, run)), Math.Round(line.Amount)); // both in % of the run's bar (the button: RunScenes)
         Assert.Equal(-15, RunSystem.EventAwakening(e.Content, run, -15)); // drains are not scaled
     }
 

@@ -244,7 +244,7 @@ namespace RogueStars.Client.World
             if (key == _globeBoard) return;
             _globeBoard = key;
             _globeWrap = 0; _globeShear = 0;
-            if (run.Shape == BoardShape.Endless || run.Tiles.Count == 0) { _globeA0 = 0; GlobeRadius = Mathf.Max(MinGlobeRadius, solved); return; }
+            if (run.Tiles.Count == 0) { _globeA0 = 0; GlobeRadius = Mathf.Max(MinGlobeRadius, solved); return; }
             double lo = double.MaxValue, hi = double.MinValue;
             foreach (var t in run.Tiles) { double a = t.PosX + t.PosY; lo = Math.Min(lo, a); hi = Math.Max(hi, a); }
             _globeA0 = (float)((lo + hi) / 2);
@@ -335,7 +335,7 @@ namespace RogueStars.Client.World
             }
             foreach (var t in run.Tiles)
                 if (RunBoard.IsBigTile(t)) Fill(new Vector2((float)t.PosX, (float)t.PosY), BigTileScale * GlobeCell * 0.6f);
-            if (run.Shape == BoardShape.Loop && run.BossId != null && run.Tiles.Count > 0)
+            if (run.Shape == BoardShape.Circular && run.BossId != null && run.Tiles.Count > 0)
             {
                 RunBoard.Centre(run.Tiles, out double cx, out double cy);
                 Fill(new Vector2((float)cx, (float)cy), BossPlatformSide(run, new Vector2((float)cx, (float)cy)) * 0.6f);
@@ -1210,7 +1210,7 @@ namespace RogueStars.Client.World
         {
             var run = _lastRun;
             _loopCentre = null;
-            if (run == null || run.Shape != BoardShape.Loop || run.BossId == null || run.Tiles.Count == 0) { if (_bossPlatform != null) _bossPlatform.SetActive(false); return; }
+            if (run == null || run.Shape != BoardShape.Circular || run.BossId == null || run.Tiles.Count == 0) { if (_bossPlatform != null) _bossPlatform.SetActive(false); return; }
             RunBoard.Centre(run.Tiles, out double cx, out double cy);
             var c = new Vector2((float)cx, (float)cy);
             _loopCentre = c;
@@ -1867,7 +1867,7 @@ namespace RogueStars.Client.World
         /// </summary>
         public static bool InWindow(ActiveRun run, RunTile t, int centreDepth)
         {
-            if (t.Segment < 0 || run.Shape == BoardShape.Loop) return true; // a loop is drawn whole
+            if (t.Segment < 0 || run.Shape == BoardShape.Circular) return true; // a loop is drawn whole
             int d = Depth(t);
             return d >= centreDepth - Behind && d <= centreDepth + Ahead;
         }
@@ -2048,7 +2048,7 @@ namespace RogueStars.Client.World
 
             _globeBiome = RunSystem.RunBiome(content, run); // the Loop: its own biome
             var biomeTiles = ArtCatalog.BoardTiles(_globeBiome);
-            TrailLayout.Prepare(run.Tiles, run.Shape != BoardShape.Endless);
+            TrailLayout.Prepare(run.Tiles);
             if (Globe) { PlaceBoard(run, content); StartGround(run); }
             var centre = run.Tiles[Mathf.Clamp(tokenTile, 0, run.Tiles.Count - 1)];
             int cd = Depth(centre);
@@ -2241,7 +2241,7 @@ namespace RogueStars.Client.World
 
             // the boss hovering over its tile (drawn wherever it is: off the window it is simply out of view); a loop's boss
             // stands oversized in the middle of the loop until it is fought (owner, 2026-11-30), dim while it sleeps
-            bool loopBoss = run.Shape == BoardShape.Loop && !run.BossFought && run.BossId != null && content.RunBosses.ContainsKey(run.BossId);
+            bool loopBoss = run.Shape == BoardShape.Circular && !run.BossFought && run.BossId != null && content.RunBosses.ContainsKey(run.BossId);
             if (loopBoss || bossWaits && bossTile >= 0 && bossTile < run.Tiles.Count)
             {
                 var bossGo = new GameObject("Boss") { layer = Layer };

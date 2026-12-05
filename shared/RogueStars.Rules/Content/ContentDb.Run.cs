@@ -121,19 +121,6 @@ namespace RogueStars.Rules.Content
             t.SegmentThemes.Add(new SegmentTheme { Name = "Old Ruins", Event = 1.7, Reward = 1.3, Enemy = 0.85 });
             t.SegmentThemes.Add(new SegmentTheme { Name = "Badlands", Hazard = 1.7, Reward = 1.5, Buff = 0.7 });
             t.SegmentThemes.Add(new SegmentTheme { Name = "Quiet Valley", Buff = 1.8, Enemy = 0.8, Hazard = 0.6 });
-            // Segment layouts (GDD §3.1): the path's iso-grid shape varies per segment (run lengths, turns, hairpins); forks are
-            // rectangles around a set-piece slot. Amplitude / Period / SideLoops date from the free 2D layout (unused on the grid).
-            t.BoardLayouts.Add(new BoardLayoutDef { Name = "Long Straight", Kind = BoardLayoutKind.Straight, BranchMult = 1.3, SideLoops = true, Amplitude = 12, Period = 10 });
-            t.BoardLayouts.Add(new BoardLayoutDef { Name = "Zig-Zag", Kind = BoardLayoutKind.ZigZag, Amplitude = 55, Period = 4 });
-            t.BoardLayouts.Add(new BoardLayoutDef { Name = "Wide Curve", Kind = BoardLayoutKind.WideCurve, Amplitude = 70, Period = 18 });
-            t.BoardLayouts.Add(new BoardLayoutDef { Name = "Hook", Kind = BoardLayoutKind.Hook, SideLoops = true, Amplitude = 80, Period = 10 });
-            t.BoardLayouts.Add(new BoardLayoutDef { Name = "Diamond Splits", Kind = BoardLayoutKind.Diamonds, BranchMult = 1.8, Amplitude = 20, Period = 14 });
-            // owner, 2026-11-30: more varied boards: a strict board-game grid, a natural trail with gaps, gaps on the open styles
-            t.BoardLayouts.Add(new BoardLayoutDef { Name = "Board Game", Kind = BoardLayoutKind.Grid, Weight = 1.2, BranchMult = 1.2 });
-            t.BoardLayouts.Add(new BoardLayoutDef { Name = "Wild Trail", Kind = BoardLayoutKind.Natural, Weight = 1.4, JumpChance = 0.25, Look = 1 });
-            t.BoardLayouts.Add(new BoardLayoutDef { Name = "Meander", Kind = BoardLayoutKind.WideCurve, Weight = 1, JumpChance = 0.15, Look = 1, Amplitude = 70, Period = 18 });
-            foreach (var l in t.BoardLayouts)
-                if (l.Kind == BoardLayoutKind.Straight || l.Kind == BoardLayoutKind.WideCurve) l.JumpChance = 0.12;
             t.FallbackWormStats.Add(new StatMod(StatId.Hp, 1000));
             t.FallbackWormStats.Add(new StatMod(StatId.Atk, 100));
             t.FallbackWormStats.Add(new StatMod(StatId.Def, 20));

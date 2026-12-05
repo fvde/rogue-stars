@@ -37,14 +37,12 @@ namespace RogueStars.Rules.Systems
             for (int guard = 0; guard < c.RunTuning.MaxStepsGuard; guard++)
             {
                 if (ctx.State.Run.Active != run || run.Phase != RunPhase.AwaitRoll) return;
-                SyncBoss(c, run);
                 if (run.PendingMythicDrafts > 0) { OpenMythicDraft(ctx, run); continue; }
                 if (run.PendingRarityDrafts.Count > 0) { OpenRarityDraft(ctx, run); continue; }
                 if (run.PendingDrafts > 0) { OpenDraft(ctx, run); continue; }
                 if (run.StepsLeft > 0)
                 {
                     var tile = run.Tiles[run.Position];
-                    if (tile.Next.Count == 0) EnsureBoardAhead(c, run, run.StepsLeft);
                     if (tile.Next.Count == 0) { run.StepsLeft = 0; continue; }
                     int next;
                     if (tile.Next.Count > 1)
@@ -67,7 +65,7 @@ namespace RogueStars.Rules.Systems
                     run.Trail.Add(next);
                     run.StepsLeft--;
                     if (Dark(run, "bleeding_path")) DarkSideDrain(run, 2); // the Dark Side's Bleeding Path
-                    if (run.Shape == BoardShape.Loop && next == 0) NewLap(c, run);
+                    if (run.Shape == BoardShape.Circular && next == 0) NewLap(c, run);
                     if (next == run.BossTile && BossWaits(c, run))
                     {
                         // reaching the boss (the move ends on or passes its tile) starts the fight; the tile's own content is ignored
@@ -105,7 +103,7 @@ namespace RogueStars.Rules.Systems
                 if (run.PendingAmbushes > 0 && !run.BossFought) { OpenEncounter(ctx, run, "ambush"); return; }
                 // The boss comes to the worm after the move once it is fully awake, at the roll limit, or when an awakening
                 // effect put its place at (or behind) the worm: it never stays behind or lets the worm slip past it.
-                if (!run.BossFought && (run.Rolls >= run.MaxRolls || BossAwake(c, run) || BossDue(c, run))) { OpenEncounter(ctx, run, "boss"); return; }
+                if (!run.BossFought && (run.Rolls >= run.MaxRolls || BossAwake(c, run))) { OpenEncounter(ctx, run, "boss"); return; }
                 return;
             }
         }
@@ -141,25 +139,6 @@ namespace RogueStars.Rules.Systems
             for (int i = 1; i < fork.Next.Count; i++)
                 if (LandingVia(c, run, fork.Next[i], run.StepsLeft) != land) return false;
             return true;
-        }
-
-        /// <summary>
-        /// The board grows ahead of the worm: segments are appended until the open end is more than
-        /// <paramref name="steps"/> + RunTuning.BoardLookAhead steps away (nothing behind the worm ever changes).
-        /// </summary>
-        private static void EnsureBoardAhead(ContentDb c, ActiveRun run, int steps)
-        {
-            if (run.Shape != BoardShape.Endless) return; // fixed and loop boards are whole from the start
-            var level = Level(c, run);
-            int need = steps + c.RunTuning.BoardLookAhead;
-            for (int guard = 0; guard < 20 && RunBoard.StepsToEnd(run.Tiles, run.Position, run.BoardEnd) < need; guard++)
-            {
-                var b = RunBoard.Wrap(run.Tiles, run.BoardEnd, run.BoardSegments, run.SetPieces);
-                RunBoard.AppendSegment(c, level, b, run.BoardRng, run);
-                run.BoardEnd = b.EndTile;
-                run.BoardSegments = b.Segments;
-                if (!AccountLootOfferLeft(c, run)) RetireTreasures(c, run);
-            }
         }
 
         /// <summary>
@@ -364,74 +343,8 @@ namespace RogueStars.Rules.Systems
         /// <summary>Expected steps per roll: 3.5 per die (the level's dice plus permanent extra dice).</summary>
         public static double StepsPerRoll(ActiveRun run) => 3.5 * Math.Max(1, run.Dice + run.ExtraDicePermanent);
 
-        /// <summary>
-        /// The path column (RunTile.X) the boss belongs at now (pure): the worm's expected column when the meter is full at the
-        /// current pace, at most the roll limit's. −1 without a boss.
-        /// </summary>
-        public static double BossColumnFor(ContentDb c, ActiveRun run)
-        {
-            if (Boss(c, run) == null) return -1;
-            double per = AwakeningPerRoll(c, run);
-            double left = Math.Max(0, MeterFull(c, run) - MeterCounted(c, run));
-            double due = per <= 0 ? run.MaxRolls : Math.Min(run.MaxRolls, run.Rolls + left / per);
-            return due * StepsPerRoll(run);
-        }
-
         /// <summary>The boss still waits on the board (a boss level, not fought yet).</summary>
         private static bool BossWaits(ContentDb c, ActiveRun run) => !run.BossFought && Boss(c, run) != null;
-
-        /// <summary>An awakening effect put the boss's place at or behind the worm: it comes to the worm after the move.</summary>
-        private static bool BossDue(ContentDb c, ActiveRun run) =>
-            BossWaits(c, run) && run.BossColumn >= 0 && run.BossColumn <= run.Tiles[run.Position].X;
-
-        /// <summary>
-        /// Places the boss (state update, deterministic): when its column (<see cref="BossColumnFor"/>) moved by a whole step
-        /// since the last placement, the boss moves to the first tile at or past that column on the worm's way ahead that every
-        /// path passes (never a fork arm the worm might not take, never a miniboss lair), at least one step ahead of the worm.
-        /// </summary>
-        public static void SyncBoss(ContentDb c, ActiveRun run)
-        {
-            if (!BossWaits(c, run) || run.Phase == RunPhase.Encounter || run.Shape != BoardShape.Endless) return;
-            double raw = BossColumnFor(c, run);
-            bool ahead = run.BossTile >= 0 && run.BossTile < run.Tiles.Count && !run.Trail.Contains(run.BossTile); // never behind the worm
-            if (ahead && run.BossColumn >= 0 && Math.Abs(raw - run.BossColumn) < 1) return;
-            int col = (int)Math.Round(raw);
-            run.BossColumn = col;
-            run.BossTile = BossTileAt(c, run, col);
-        }
-
-        /// <summary>The tile the boss stands on for a path column (see <see cref="SyncBoss"/>); grows the board up to it.</summary>
-        public static int BossTileAt(ContentDb c, ActiveRun run, int col)
-        {
-            var level = Level(c, run);
-            for (int guard = 0; guard < 20 && level != null && run.BoardEnd >= 0 && run.BoardEnd < run.Tiles.Count && run.Tiles[run.BoardEnd].X <= col + 1; guard++)
-            {
-                int end = run.BoardEnd;
-                var b = RunBoard.Wrap(run.Tiles, run.BoardEnd, run.BoardSegments, run.SetPieces);
-                RunBoard.AppendSegment(c, level, b, run.BoardRng, run);
-                run.BoardEnd = b.EndTile;
-                run.BoardSegments = b.Segments;
-                if (!AccountLootOfferLeft(c, run)) RetireTreasures(c, run);
-                if (b.EndTile == end) break;
-            }
-            var joins = new HashSet<int>();
-            var into = new HashSet<int>();
-            foreach (var t in run.Tiles)
-                foreach (var n in t.Next)
-                    if (!into.Add(n)) joins.Add(n);
-            var cur = run.Tiles[run.Position];
-            int depth = 0, best = -1;
-            for (int guard = 0; guard < run.Tiles.Count && cur.Next.Count > 0; guard++)
-            {
-                if (cur.Next.Count > 1) depth++;
-                cur = run.Tiles[cur.Next[0]];
-                if (joins.Contains(cur.Id)) depth = Math.Max(0, depth - 1);
-                if (depth > 0 || cur.TileId == "miniboss" && !cur.Cleared) continue;
-                best = cur.Id;
-                if (cur.X >= col) break;
-            }
-            return best >= 0 ? best : run.Position;
-        }
 
         /// <summary>The boss's meter is full: it comes as soon as the current move has resolved.</summary>
         private static bool BossAwake(ContentDb c, ActiveRun run) => Boss(c, run) != null && run.Awakening >= MeterFull(c, run) - 1e-9;
@@ -440,7 +353,7 @@ namespace RogueStars.Rules.Systems
         /// The awakening the boss needs (owner 2026-12-05: a larger bar on loops, not smaller gains): 100, a loop
         /// RunTuning.LoopBossMeter. The boss's action marks and the miniboss marks are shares of it (their 0–100 numbers × full / 100).
         /// </summary>
-        public static double MeterFull(ContentDb c, ActiveRun run) => run != null && run.Shape == BoardShape.Loop ? c.RunTuning.LoopBossMeter : 100;
+        public static double MeterFull(ContentDb c, ActiveRun run) => run != null && run.Shape == BoardShape.Circular ? c.RunTuning.LoopBossMeter : 100;
 
         /// <summary>A mark on the 0–100 scale (boss actions, miniboss marks) on this run's bar.</summary>
         private static double Mark(ContentDb c, ActiveRun run, double at) => at * MeterFull(c, run) / 100;
@@ -501,14 +414,14 @@ namespace RogueStars.Rules.Systems
                 ctx.State.Count("run_boss_awakenings");
                 RunTriggers(ctx, run, TriggerKind.OnBossAwaken, null);
             }
-            var at = run.Shape == BoardShape.Loop ? c.RunTuning.LoopMinibossAtMeter : c.RunTuning.MinibossAtMeter;
+            var at = run.Shape == BoardShape.Circular ? c.RunTuning.LoopMinibossAtMeter : c.RunTuning.MinibossAtMeter;
             var levelDef = c.RunLevel(run.LevelId);
             bool clock = levelDef == null || levelDef.ClockMinibosses; // the first main levels have none yet (GDD §16)
             while (clock && run.MinibossesSpawned < at.Count && run.Awakening >= Mark(c, run, at[run.MinibossesSpawned]) - 1e-9)
             {
                 run.MinibossesSpawned++;
                 // a loop: the miniboss appears on the next slot ahead (the worm meets it there); else (or no free slot) it attacks after the move
-                int slot = run.Shape == BoardShape.Loop ? SpawnOnSlot(run) : -1;
+                int slot = run.Shape == BoardShape.Circular ? SpawnOnSlot(run) : -1;
                 if (slot < 0) run.PendingAmbushes++;
                 ctx.Emit("run_miniboss_coming", run.MinibossesSpawned.ToString(), slot.ToString());
             }

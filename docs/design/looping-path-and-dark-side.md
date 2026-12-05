@@ -22,7 +22,7 @@ The game has three board shapes, no others:
 - Fixed and Circular runs both take **25–30 rolls** (owner 2026-12-05; measured 27–29).
 - **Endless** boards (the segment-by-segment generator that grows as the worm walks) are **deleted** with everything that
   only serves them (§5).
-- Rename in code: `BoardShape.Loop` → `BoardShape.Circular`, new `BoardShape.Looping`.
+- In code: `BoardShape { Fixed, Circular, Looping }` (renamed and the endless shape deleted 2026-12-05).
 
 ---
 
@@ -241,7 +241,7 @@ The game has three board shapes, no others:
 
 ---
 
-## 5. Removing the endless generator
+## 5. Removing the endless generator (done 2026-12-05)
 - Rules: `RunBoard.Generate` / `AppendSegment` (segments, board layouts and their styles `RunTuning.BoardLayouts`, segment
   themes for endless boards, grid band), `BoardShape.Endless`, the run's growing board, endless roll-limit handling.
 - Client: endless branches in `WorldBoard` (e.g. `PlaceBoard`), `TrailLayout`'s curving of endless natural tiles, anything
@@ -252,6 +252,14 @@ The game has three board shapes, no others:
   every mode.
 
 ---
+
+- **Done:** `RunBoard.Generate` / `AppendSegment` / `Wrap`, the grid layouts (`BoardLayoutDef`, `RunTuning.BoardLayouts`,
+  `InitialSegments`, `BoardLookAhead`, `BranchMinArm` / `MaxArm`, `GridBand`), the growing board (`EnsureBoardAhead`) and the
+  boss gliding along it (`SyncBoss`, `BossColumn`); the client's endless branches (`WorldBoard.PlaceBoard`, `TrailLayout`'s
+  curving). The mechanic tests run on laps (Circular) now; the endless-only tests are deleted. `RunTuning.SegmentThemes` stays
+  (the shaped boards' stretch mixes).
+- Found on the way: a board laid again (an attempt that missed its platforms) kept the discarded attempt's mini-game count,
+  and a platform's room could remove a counted mini-game tile; both fixed (`RunBoard.GenerateShaped`, `MakeRoom`).
 
 ## 6. Build order (proposal)
 1. **Prototype the Looping path**: chain Fixed paths round the planet and solve the planet's size; screenshots for the owner.

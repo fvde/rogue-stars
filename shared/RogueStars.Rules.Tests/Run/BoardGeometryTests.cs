@@ -21,7 +21,6 @@ public class BoardGeometryTests(ITestOutputHelper output)
             var l = c.MainLevel(n);
             if (l == null) break;
             var shape = RunBoard.LevelShape(c, l);
-            if (shape == BoardShape.Endless) continue;
             for (long seed = 1; seed <= 8; seed++)
                 yield return (n, seed, RunBoard.GenerateShaped(c, l, new Rng((ulong)(seed * 7919 + n)), new ActiveRun(), shape));
         }
@@ -62,7 +61,7 @@ public class BoardGeometryTests(ITestOutputHelper output)
         foreach (var (level, seed, b) in Boards(c))
         {
             var l = c.MainLevel(level)!;
-            bool loop = RunBoard.LevelShape(c, l) == BoardShape.Loop;
+            bool loop = RunBoard.LevelShape(c, l) == BoardShape.Circular;
             int want = loop ? (l.ClockMinibosses ? RunBoard.MinibossSlots : 0) : l.FixedTiles.Exists(f => f.TileId == "miniboss") ? c.RunTuning.MinibossesPerRun : 0;
             int got = loop ? b.Tiles.Count(t => t.MinibossSlot) : b.Tiles.Count(t => t.TileId == "miniboss");
             if (got < want && missing++ < 10) output.WriteLine($"level {level} seed {seed} ({(loop ? "loop" : "fixed")}): {got} of {want}");
@@ -78,7 +77,7 @@ public class BoardGeometryTests(ITestOutputHelper output)
         int tight = 0;
         foreach (var (level, seed, b) in Boards(c))
         {
-            if (RunBoard.LevelShape(c, c.MainLevel(level)!) != BoardShape.Loop) continue;
+            if (RunBoard.LevelShape(c, c.MainLevel(level)!) != BoardShape.Circular) continue;
             double room = RunBoard.LoopPlatformRoom(b.Tiles);
             if (room < RunBoard.MinLoopPlatformRoom - 1e-6 && tight++ < 10) output.WriteLine($"level {level} seed {seed}: room {room:0.00}");
         }

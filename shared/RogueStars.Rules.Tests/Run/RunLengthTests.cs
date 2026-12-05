@@ -91,12 +91,10 @@ public class RunLengthTests(ITestOutputHelper output)
         }
         double avg = rolls.Average(), avgDrafts = drafts.Average();
         output.WriteLine($"{id} ({e.Content.RunLevel(id).Dice} dice): rolls avg {avg:0.0} min {rolls.Min()} max {rolls.Max()}, drafts avg {avgDrafts:0.0}");
-        // owner 2026-12-05: fixed paths and loops both 25–30 rolls (fixed: FixedRolls 25; loops: the boss's bar LoopBossMeter 120);
-        // endless boards keep the base pace 100 / 4.5 = 22.2 rolls (GAME tiles stop the worm, relief tiles push the meter back)
+        // owner 2026-12-05: fixed paths and loops both 25–30 rolls (fixed: FixedRolls 25; loops: the boss's bar LoopBossMeter 120)
         var shape = RunBoard.LevelShape(e.Content, e.Content.RunLevel(id));
         output.WriteLine($"  shape {shape}");
-        if (shape == BoardShape.Endless) Assert.InRange(avg, 21.5, 27);
-        else Assert.InRange(avg, 25, 30);
+        Assert.InRange(avg, 25, 30);
         int limit = shape == BoardShape.Fixed ? Math.Max(e.Content.RunLevel(id).MaxRolls, e.Content.RunTuning.FixedMaxRolls) : e.Content.RunLevel(id).MaxRolls; // as RunSystem sets run.MaxRolls
         Assert.True(rolls.Max() <= limit, $"{rolls.Max()} rolls > the limit {limit}");
         // 8 → 7 (owner playtest 2026-12-02): mini-games no longer pay skill rolls (coins only), measured 7.6
@@ -132,9 +130,9 @@ public class RunLengthTests(ITestOutputHelper output)
         RunTestKit.LineBoard(run, Enumerable.Repeat("empty", 20).ToArray());
         double per = RunSystem.AwakeningPerRoll(e.Content, run);
         Assert.Equal(e.Content.RunBosses[run.BossId].AwakenPerRoll, per, 6);
-        Assert.Equal((int)Math.Ceiling(100 / per), RunSystem.BossRollEstimate(e.Content, run)); // HUD "Roll 0/23"
-        run.Awakening = 100 - per / 2;
-        run.MinibossesSpawned = e.Content.RunTuning.MinibossAtMeter.Count; // the clock's minibosses already came
+        Assert.Equal((int)Math.Ceiling(RunSystem.MeterFull(e.Content, run) / per), RunSystem.BossRollEstimate(e.Content, run)); // HUD "Roll 0/23"
+        run.Awakening = RunSystem.MeterFull(e.Content, run) - per / 2;
+        run.MinibossesSpawned = 99; // the clock's minibosses already came (a lap's or a path's) // the clock's minibosses already came
         Assert.Equal(1, RunSystem.BossRollEstimate(e.Content, run));
         var r = RunTestKit.Exec(e, ref s, new RunRoll());
         Assert.True(r.Ok);

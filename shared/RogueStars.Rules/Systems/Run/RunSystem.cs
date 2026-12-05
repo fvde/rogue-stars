@@ -211,7 +211,6 @@ namespace RogueStars.Rules.Systems
 
             RunTriggers(ctx, run, TriggerKind.OnRunStart, null);
             RefreshMaxHp(c, run);
-            SyncBoss(c, run); // the boss hovers over its tile from the start (also while the signature pick is open)
 
             s.Count("runs_started");
             s.Count("runs_started_" + cmd.Mode.ToString().ToLowerInvariant());
@@ -231,8 +230,7 @@ namespace RogueStars.Rules.Systems
             run.MinibossOrder = MinibossOrder(level, run.Rng); // a fork: the run's stream (and so its board) is untouched
             run.BoardRng = run.Rng.Fork("board:" + level.Id); // its own stream: the board is the same however early it grows
             run.Shape = run.Mode == RunMode.Loop ? BoardShape.Looping : RunBoard.LevelShape(c, level); // The Loop: the ring round the planet
-            var board = run.Shape == BoardShape.Endless ? RunBoard.Generate(c, level, run.BoardRng, run)
-                : run.Shape == BoardShape.Looping ? RunBoard.GenerateLooping(c, level, run.BoardRng, run, c.RunTuning.LoopingStretches)
+            var board = run.Shape == BoardShape.Looping ? RunBoard.GenerateLooping(c, level, run.BoardRng, run, c.RunTuning.LoopingStretches)
                 : RunBoard.GenerateShaped(c, level, run.BoardRng, run, run.Shape);
             if (level.MirrorOf != null) RunBoard.Mirror(board); // the Dark Side: its main level's board, left ↔ right
             run.Tiles = board.Tiles;
@@ -243,7 +241,6 @@ namespace RogueStars.Rules.Systems
             run.BoardSegments = board.Segments;
             run.SetPieces = board.SetPieces;
             run.BossTile = RunBoard.IsPath(run.Shape) ? board.EndTile : -1; // a fixed path: the boss waits at its end
-            run.BossColumn = -1;
             run.StepPenaltyNext = 0;
             run.EncounterKind = null;
             run.Position = 0;
@@ -274,7 +271,6 @@ namespace RogueStars.Rules.Systems
             var c = ctx.Content;
             int n = Math.Max(1, run.Dice + run.ExtraDicePermanent + run.ExtraDiceNext);
             run.ExtraDiceNext = 0;
-            EnsureBoardAhead(c, run, 6 * n);
             run.LastDice.Clear();
             int sum = 0;
             for (int i = 0; i < n; i++) { int d = run.Rng.Range(1, 7); run.LastDice.Add(d); sum += d; }

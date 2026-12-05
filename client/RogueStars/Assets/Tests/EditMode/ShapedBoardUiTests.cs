@@ -52,8 +52,8 @@ namespace RogueStars.Client.Tests
         [Test]
         public void ALoop_IsDrawnWhole_ItsBossOversizedInTheMiddle()
         {
-            var run = StartRun(3, BoardShape.Loop);
-            Assert.That(run.Shape, Is.EqualTo(BoardShape.Loop));
+            var run = StartRun(3, BoardShape.Circular);
+            Assert.That(run.Shape, Is.EqualTo(BoardShape.Circular));
             var world = Open().World;
             Assert.That(world.Tiles.Count, Is.EqualTo(run.Tiles.Count), "every tile of the loop is drawn");
             Assert.That(world.Boss, Is.Not.Null);
@@ -101,7 +101,7 @@ namespace RogueStars.Client.Tests
         [Test]
         public void NaturalTiles_StandWhereTheRulesPutThem()
         {
-            var run = StartRun(3, BoardShape.Loop);
+            var run = StartRun(3, BoardShape.Circular);
             Open();
             foreach (var t in run.Tiles)
             {

@@ -45,7 +45,7 @@ public static class RunTestKit
             l.Modifiers.AwakeningPct = 0;
             l.BranchChance = new LevelDef().BranchChance;
             l.ClockMinibosses = true;
-            l.Shape = BoardShape.Endless; // the mechanic tests were written on the endless board (ShapedBoardTests: fixed / loop)
+            l.Shape = BoardShape.Circular; // the mechanic tests: a lap with the awakening clock (the endless board is gone, design §5)
             l.SignatureChoice = true;
             foreach (var (at, id) in new[] { (0.22, "campfire"), (0.42, "shop"), (0.68, "miniboss"), (0.88, "shop") })
                 if (!l.FixedTiles.Any(f => f.TileId == id && Math.Abs(f.At - at) < 1e-9)) l.FixedTiles.Add(new FixedTile(at, id));
@@ -116,7 +116,7 @@ public static class RunTestKit
     public static CommandContext Ctx(GameEngine e, GameState s) =>
         new() { State = s, Content = e.Content, Engine = e, NowMs = TestHelpers.T0 };
 
-    /// <summary>Replace the board with a straight line of tiles (ids); its last tile is the open end (the rules extend the path from there).</summary>
+    /// <summary>Replace the board with a straight line of tiles (ids); its last tile is the end (a move stops there).</summary>
     public static void LineBoard(ActiveRun run, params string[] tiles)
     {
         run.Tiles.Clear();
@@ -129,8 +129,7 @@ public static class RunTestKit
             run.Tiles.Add(t);
         }
         run.BoardEnd = all.Count - 1;
-        run.BossTile = -1; // the boss is placed on the new board by the next step (RunSystem.SyncBoss)
-        run.BossColumn = -1;
+        run.BossTile = -1; // a lap's boss: none on the board until the full meter brings it to the worm
         run.Position = 0;
         run.Trail.Clear();
         run.Trail.Add(0);

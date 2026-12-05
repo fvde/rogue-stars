@@ -93,7 +93,7 @@ public class RunQuestTests(ITestOutputHelper output)
                 {
                     var tile = run.Tiles[run.Quest.Tile];
                     Assert.True(tile.Fixed);
-                    Assert.Equal(e.Content.QuestTuning.Segment, tile.Segment);
+                    Assert.Equal(run.Shape == BoardShape.Circular ? 0 : e.Content.QuestTuning.Segment, tile.Segment); // a lap has one stretch
                 }
                 else unplaced++;
                 s.RunQuests.Encounters++; // as if met (the run is not played out here): must not change the chance

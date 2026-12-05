@@ -41,7 +41,7 @@ namespace RogueStars.Client.Tests
             for (int n = 1; n < mainLevel; n++) S.Run.Levels[C.MainLevelId(n)] = new LevelProgress { Cleared = true, Clears = 1 };
             S.Counters[Requirements.MainLevelCounter] = mainLevel - 1;
             var level = C.MainLevel(mainLevel);
-            level.Shape = BoardShape.Endless; // the boss gliding along a growing board (fixed and loop boards: ShapedBoardUiTests)
+            level.Shape = BoardShape.Fixed; // the boss waits on its arena, the minibosses on their lairs
             Assert.That(_f.Service.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Normal }).Ok, Is.True);
             var run = S.Run.Active;
             if (run.Phase == RunPhase.Signature) { Assert.That(_f.Service.ExecuteNow(new RunPickSignature { SignatureId = run.StartSignatures[0] }).Ok, Is.True); run = S.Run.Active; }
@@ -100,28 +100,6 @@ namespace RogueStars.Client.Tests
             int a = run.Tiles[run.Position].Next[0], b = run.Tiles[a].Next[0], c = run.Tiles[b].Next[0];
             Assert.That(RunScreen.BossPath(run, a, c), Is.EqualTo(new List<int> { a, b, c }), "away from the worm: forward");
             Assert.That(RunScreen.BossPath(run, c, a), Is.EqualTo(new List<int> { c, b, a }), "closer: back along the path");
-        }
-
-        [Test]
-        public void AnAwakeningChange_GlidesTheBossToItsNewTile_AndTheRailSaysHowFar()
-        {
-            var run = StartRun(1);
-            var screen = Open();
-            int before = run.BossTile;
-            Assert.That(screen.World.BossTileDrawn, Is.EqualTo(before));
-            string near = RunPresentation.ApproachText(run);
-            Assert.That(near, Is.EqualTo("Boss in " + RunSystem.StepsToBoss(run)));
-            Assert.That(Find(screen.Root, "BossApproach"), Is.Not.Null, "the rail shows how far the boss is");
-
-            // an awakening effect: the boss comes closer; the next build draws it at the old tile, then glides it
-            run.Awakening = 40;
-            RunSystem.SyncBoss(C, run);
-            Assert.That(run.BossTile, Is.Not.EqualTo(before));
-            Assert.That(run.Tiles[run.BossTile].X, Is.LessThan(run.Tiles[before].X));
-            screen.Rebuild();
-            screen.Frame(5f); // RunFx.Instant: the glide finishes at once
-            Assert.That(screen.World.BossTileDrawn, Is.EqualTo(run.BossTile));
-            Assert.That((Vector2)screen.World.Boss.localPosition, Is.EqualTo(WorldBoard.TopOf(run.Tiles[run.BossTile])));
         }
     }
 }

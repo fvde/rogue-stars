@@ -6,127 +6,29 @@ namespace RogueStars.Client.World
 {
     /// <summary>
     /// The natural trail (owner, 2026-11-30: "draw natural lines and nice curved shapes in isometric space, place the tiles along
-    /// those lines and rotate them along the curves"). Tiles of a natural segment (RunTile.Look 1) leave their grid cell for a
-    /// smoothed curve through the path: each position is the binomial average (1 4 6 4 1) of the tile and two path neighbours
-    /// on either side, in grid (ground) space, so the rules' runs and corners become waves and bends; each tile turns on the
-    /// ground to the curve's tangent (<see cref="Angle"/>) and is drawn as a textured mesh (<see cref="TileMesh"/>).
-    /// Display only: the rules' cells, topology and set-piece slots stay as they are.
+    /// those lines and rotate them along the curves"): natural tiles (RunTile.Look 1) sit where the rules' curve put them, turned
+    /// to its tangent (<see cref="Angle"/>), drawn as textured meshes (<see cref="TileMesh"/>).
     /// </summary>
     public static class TrailLayout
     {
         private static readonly Dictionary<RunTile, Vector2> Pos = new Dictionary<RunTile, Vector2>();
         private static readonly Dictionary<RunTile, float> Ang = new Dictionary<RunTile, float>();
-        private static readonly Dictionary<RunTile, float> Gap = new Dictionary<RunTile, float>();
 
         /// <summary>
-        /// Recomputes the curve of every natural tile of <paramref name="tiles"/> (call when the board is built). The path is cut
-        /// into stretches at forks, joins and jumps (those tiles stay on their cells); each stretch's polyline through its cells
-        /// is rounded (Chaikin corner cutting, ends fixed) and its tiles are spaced evenly along it, so neighbours keep one
-        /// distance on straights and in bends alike (bends run a touch shorter). Each tile turns to the curve's tangent.
+        /// Takes every natural tile's place and turn from the rules (call when the board is built): the shaped boards (RunTrack)
+        /// already put each natural tile on its curve, one unit apart, turned along it (Dir: compass degrees in ground space,
+        /// 0 = +Y).
         /// </summary>
-        public static void Prepare(IList<RunTile> tiles, bool shaped = false)
+        public static void Prepare(IList<RunTile> tiles)
         {
-            Pos.Clear(); Ang.Clear(); Gap.Clear();
+            Pos.Clear(); Ang.Clear();
             if (tiles == null) return;
-            if (shaped)
-            {
-                // a fixed or loop board (RunTrack): the rules already put every natural tile on its curve, one unit apart, and
-                // turned it along the curve (Dir: compass degrees in ground space, 0 = +Y)
-                foreach (var t in tiles)
-                {
-                    if (t.Look != 1 || t.Segment < 0) continue;
-                    Pos[t] = new Vector2((float)t.PosX, (float)t.PosY);
-                    Ang[t] = Mathf.Repeat(90f - (float)t.Dir + 45f, 90f) - 45f; // a square looks the same every 90°: −45..45
-                }
-                return;
-            }
-            var prev = new Dictionary<int, int>();
-            var preds = new Dictionary<int, int>();
-            foreach (var t in tiles)
-                for (int i = 0; i < t.Next.Count; i++)
-                {
-                    int n = t.Next[i];
-                    preds[n] = preds.TryGetValue(n, out int k) ? k + 1 : 1;
-                    if (!prev.ContainsKey(n) || i == 0) prev[n] = t.Id;
-                }
-            Vector2 Cell(RunTile t) => new Vector2(RunBoard.CellX(t), RunBoard.CellY(t));
-            RunTile Prev(RunTile t) => t != null && prev.TryGetValue(t.Id, out int p) && p >= 0 && p < tiles.Count ? tiles[p] : null;
-            RunTile Next(RunTile t) => t != null && t.Next.Count > 0 && t.Next[0] >= 0 && t.Next[0] < tiles.Count ? tiles[t.Next[0]] : null;
-            bool Natural(RunTile t) => t != null && t.Look == 1 && t.Segment >= 0;
-            // a stretch runs through tiles with one way in and one way out; forks, joins and jumps end it
-            bool Inner(RunTile t) => Natural(t) && t.Next.Count == 1 && (preds.TryGetValue(t.Id, out int k) ? k : 0) == 1 && !t.Jump;
-            var done = new HashSet<int>();
             foreach (var t in tiles)
             {
-                if (!Inner(t) || done.Contains(t.Id)) continue;
-                var p0 = Prev(t);
-                if (p0 != null && Inner(p0) && !t.Jump) continue; // not the stretch's first inner tile
-                var run = new List<RunTile>();
-                var cur = t;
-                while (cur != null && Inner(cur) && !done.Contains(cur.Id)) { run.Add(cur); done.Add(cur.Id); var n = Next(cur); if (n == null || n.Jump) break; cur = n; }
-                var end = Next(run[run.Count - 1]);
-                if (end != null && end.Jump) end = null;
-                // the polyline: the anchor before, the stretch's cells, the anchor after
-                var pts = new List<Vector2>();
-                if (p0 != null) pts.Add(Cell(p0));
-                foreach (var r in run) pts.Add(Cell(r));
-                if (end != null) pts.Add(Cell(end));
-                var curve = Chaikin(pts, 3);
-                int first = p0 != null ? 1 : 0;
-                int count = run.Count + first + (end != null ? 1 : 0);
-                var placed = Resample(curve, count);
-                for (int i = 0; i < run.Count; i++) Pos[run[i]] = placed[i + first];
+                if (t.Look != 1 || t.Segment < 0) continue;
+                Pos[t] = new Vector2((float)t.PosX, (float)t.PosY);
+                Ang[t] = Mathf.Repeat(90f - (float)t.Dir + 45f, 90f) - 45f; // a square looks the same every 90°: −45..45
             }
-            // anchors and everything else natural: on their cells
-            foreach (var t in tiles) if (Natural(t) && !Pos.ContainsKey(t)) Pos[t] = Cell(t);
-            Vector2 Place(RunTile t) => t != null && Pos.TryGetValue(t, out var q) ? q : t != null ? Cell(t) : Vector2.zero;
-            foreach (var t in tiles)
-            {
-                if (!Natural(t)) continue;
-                var a = Prev(t); var b = Next(t);
-                var tan = (b != null ? Place(b) : Place(t)) - (a != null ? Place(a) : Place(t));
-                float deg = tan.sqrMagnitude < 1e-6f ? 0 : Mathf.Atan2(tan.y, tan.x) * Mathf.Rad2Deg;
-                Ang[t] = Mathf.Repeat(deg + 45, 90) - 45; // a square looks the same every 90°: −45..45
-            }
-        }
-
-        /// <summary>Chaikin corner cutting, <paramref name="passes"/> times, keeping both end points (rounds every corner).</summary>
-        private static List<Vector2> Chaikin(List<Vector2> pts, int passes)
-        {
-            var cur = pts;
-            for (int p = 0; p < passes && cur.Count > 2; p++)
-            {
-                var nxt = new List<Vector2> { cur[0] };
-                for (int i = 0; i < cur.Count - 1; i++)
-                {
-                    nxt.Add(Vector2.Lerp(cur[i], cur[i + 1], 0.25f));
-                    nxt.Add(Vector2.Lerp(cur[i], cur[i + 1], 0.75f));
-                }
-                nxt.Add(cur[cur.Count - 1]);
-                cur = nxt;
-            }
-            return cur;
-        }
-
-        /// <summary><paramref name="count"/> points evenly spaced along the polyline, both ends included.</summary>
-        private static List<Vector2> Resample(List<Vector2> line, int count)
-        {
-            var res = new List<Vector2>();
-            if (line.Count == 0 || count <= 0) return res;
-            if (count == 1 || line.Count == 1) { res.Add(line[0]); return res; }
-            var acc = new float[line.Count];
-            for (int i = 1; i < line.Count; i++) acc[i] = acc[i - 1] + Vector2.Distance(line[i - 1], line[i]);
-            float total = acc[line.Count - 1];
-            int seg = 1;
-            for (int k = 0; k < count; k++)
-            {
-                float want = total * k / (count - 1);
-                while (seg < line.Count - 1 && acc[seg] < want) seg++;
-                float span = acc[seg] - acc[seg - 1];
-                float f = span < 1e-6f ? 0 : (want - acc[seg - 1]) / span;
-                res.Add(Vector2.Lerp(line[seg - 1], line[seg], Mathf.Clamp01(f)));
-            }
-            return res;
         }
 
         /// <summary>The side of a natural tile's square (cells): one tile size everywhere (owner, 2026-11-30: natural and strict

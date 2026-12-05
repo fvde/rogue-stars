@@ -16,143 +16,6 @@ public class BoardTests
     public static IEnumerable<object[]> Levels() =>
         new[] { "main_1", "main_10", "main_15", "main_29", "dark_side_3", "dark_side_7" }.Select(l => new object[] { l });
 
-    [Theory]
-    [MemberData(nameof(Levels))]
-    public void Generation_Invariants(string levelId)
-    {
-        var c = ContentDb.Default;
-        var level = c.RunLevel(levelId)!;
-        var boss = c.RunBosses[level.BossId];
-        for (long seed = 1; seed <= 30; seed++)
-        {
-            var b = RunBoard.Generate(c, level, new Rng((ulong)seed));
-            Assert.Equal(c.RunTuning.InitialSegments, b.Segments);
-            var reach = RunBoard.Reachable(b.Tiles, 0);
-            Assert.Equal(b.Tiles.Count, reach.Count);                              // connected from the start
-            Assert.All(b.Tiles, t => Assert.True(c.BoardTiles.ContainsKey(t.TileId), t.TileId));
-            Assert.All(b.Tiles, t => Assert.All(t.Next, n => Assert.True(n > t.Id, "edges only point forward: no tile is reachable twice")));
-            Assert.All(b.Tiles.Where(t => t.Id != b.EndTile), t => Assert.NotEmpty(t.Next));
-            Assert.Empty(b.Tiles[b.EndTile].Next);                                  // the open end: the next segment starts here
-            Assert.All(b.Tiles, t => Assert.Contains(b.EndTile, RunBoard.Reachable(b.Tiles, t.Id))); // no dead ends
-            Assert.DoesNotContain(b.Tiles, t => t.TileId == "boss_gate");           // the arena opens when the boss wakes
-            foreach (var f in level.FixedTiles.GroupBy(f => f.TileId))
-                Assert.True(b.Tiles.Count(t => t.TileId == f.Key) >= b.Segments * f.Count(), f.Key);
-            Assert.Equal(boss.BossTileCount * b.Segments, b.Tiles.Count(t => boss.BossTileIds.Contains(t.TileId)));
-            Assert.True(b.Tiles.Count(t => t.TileId == "miniboss") <= b.Segments); // "once" tiles: once per segment
-            Assert.True(b.MainPath.Count >= level.BoardLength * b.Segments);
-        }
-    }
-
-    [Fact]
-    public void Generation_HasForks_AndSegmentsVaryTheirMix()
-    {
-        var c = RunTestKit.Classic;
-        var level = c.RunLevel("main_5")!;
-        int forks = 0;
-        var enemyShare = new List<double>();
-        for (ulong seed = 1; seed <= 40; seed++)
-        {
-            var rng = new Rng(seed);
-            var b = RunBoard.Generate(c, level, rng);
-            forks += b.Tiles.Count(t => t.Next.Count > 1);
-            int from = b.Tiles.Count;
-            RunBoard.AppendSegment(c, level, b, rng);
-            var part = b.Tiles.Skip(from).ToList();
-            enemyShare.Add(part.Count(t => c.BoardTiles[t.TileId].Category is TileCategory.Enemy or TileCategory.Elite) / (double)part.Count);
-        }
-        Assert.True(forks > 20);
-        Assert.True(enemyShare.Max() - enemyShare.Min() > 0.2, "segment themes change the tile mix");
-    }
-
-    [Fact]
-    public void SameSeed_SameBoard()
-    {
-        var level = ContentDb.Default.RunLevel("main_13")!;
-        var a = RunBoard.Generate(ContentDb.Default, level, new Rng(7));
-        var b = RunBoard.Generate(ContentDb.Default, level, new Rng(7));
-        Assert.Equal(a.Tiles.Select(t => t.TileId + string.Join(",", t.Next)), b.Tiles.Select(t => t.TileId + string.Join(",", t.Next)));
-    }
-
-    /// <summary>Whole runs (one and two dice, a stalled meter up to the 45-roll limit): no tile and no fork twice, board always ahead.</summary>
-    [Theory]
-    [InlineData("main_1", false)]
-    [InlineData("main_8", false)]
-    [InlineData("dark_side_4", false)]
-    [InlineData("main_8", true)]
-    public void Run_NeverVisitsATileOrForkTwice_AndNeverRunsOutOfBoard(string levelId, bool stalledMeter)
-    {
-        var e = RunTestKit.Engine(RunTestKit.Strong());
-        var c = e.Content;
-        for (int seed = 1; seed <= 12; seed++)
-        {
-            var s = TestHelpers.NewPlayer(e, seed);
-            s.Flags.Add(Features.DevUnlockAllFlag);
-            var level = c.RunLevel(levelId)!;
-            bool dark = level.PortalId == ContentDb.DarkSidePortalId;
-            if (level.Number > 1)
-            {
-                if (dark) s.Run.Levels[c.DarkSideLevel(level.Number - 1).Id] = new LevelProgress { Cleared = true };
-                else { s.Run.Levels[c.MainLevelId(level.Number - 1)] = new LevelProgress { Cleared = true }; s.Counters[Requirements.MainLevelCounter] = level.Number - 1; }
-            }
-            s.Wallet.Add(Currencies.Stamina, 100);
-            Assert.True(RunTestKit.Exec(e, ref s, new RunStart { LevelId = levelId, Mode = dark ? RunMode.DarkSide : RunMode.Normal }).Ok);
-            if (stalledMeter) s.Run.Active!.AwakeningReductionPct = 90;
-            var forks = new List<int>();
-            int maxRolls = s.Run.Active!.MaxRolls;
-            for (int i = 0; i < 4000 && s.Run.Active != null; i++)
-            {
-                var a = s.Run.Active;
-                if (a.Phase == RunPhase.ChooseBranch) forks.Add(a.Position);
-                Assert.Equal(a.Trail.Count, a.Trail.Distinct().Count());              // no tile twice
-                var r = RunTestKit.Exec(e, ref s, new RunAutoStep { Farming = true });
-                Assert.True(r.Ok, r.Error);
-                var after = s.Run.Active;
-                if (after != null && after.Phase == RunPhase.AwaitRoll)
-                    Assert.True(RunBoard.StepsToEnd(after.Tiles, after.Position, after.BoardEnd) > 0, "board ahead");
-                // the boss hovers ahead of the worm: never behind it, never walked past without its fight
-                if (after != null && !after.BossFought && after.Phase != RunPhase.Encounter && after.BossTile >= 0)
-                    Assert.DoesNotContain(after.BossTile, after.Trail);
-                if (r.Events.Any(ev => ev.Type == "run_roll") && after != null && after.LastDice.Count > 0 && after.Phase != RunPhase.Encounter)
-                    Assert.True(after.Trail.Count > 1);
-            }
-            Assert.Null(s.Run.Active);
-            Assert.Equal(forks.Count, forks.Distinct().Count());                      // no fork twice
-            if (stalledMeter) Assert.Equal(maxRolls, s.Run.LastSummary.Rolls);         // walked to the 45-roll limit
-        }
-    }
-
-    [Fact]
-    public void BoardGrowsAhead_FarEnoughFor45RollsOfTwoDice()
-    {
-        var c = ContentDb.Default;
-        var level = c.RunLevel("main_8")!;
-        var rng = new Rng(3);
-        var board = RunBoard.Generate(c, level, rng);
-        var run = new ActiveRun { Tiles = board.Tiles, BoardEnd = board.EndTile, BoardSegments = board.Segments, LevelId = level.Id, Rng = rng };
-        var e = new GameEngine(c);
-        // walk 45 rolls of double sixes along the spine: the board keeps extending ahead
-        int walked = 0;
-        for (int roll = 0; roll < 45; roll++)
-        {
-            Assert.True(RunBoard.StepsToEnd(run.Tiles, run.Position, run.BoardEnd) >= 0);
-            for (int step = 0; step < 12; step++)
-            {
-                if (run.Tiles[run.Position].Next.Count == 0)
-                {
-                    // the rules extend before every roll; emulate that with a roll-sized look-ahead
-                    var b = RunBoard.Wrap(run.Tiles, run.BoardEnd, run.BoardSegments);
-                    RunBoard.AppendSegment(e.Content, e.Content.RunLevel(run.LevelId)!, b, run.Rng);
-                    run.BoardEnd = b.EndTile; run.BoardSegments = b.Segments;
-                }
-                run.Position = run.Tiles[run.Position].Next[0];
-                walked++;
-            }
-        }
-        Assert.Equal(45 * 12, walked);
-        Assert.True(run.Tiles.Count > 45 * 12);
-        Assert.All(run.Tiles, t => Assert.All(t.Next, n => Assert.True(n > t.Id)));
-    }
-
     [Fact]
     public void FullMeter_TheBossComesToTheWorm_AfterTheMove_TheNextStepFights()
     {
@@ -160,8 +23,8 @@ public class BoardTests
         var s = RunTestKit.StartRun(e);
         var run = s.Run.Active!;
         RunTestKit.LineBoard(run, Enumerable.Repeat("empty", 20).ToArray());
-        run.MinibossesSpawned = e.Content.RunTuning.MinibossAtMeter.Count;
-        run.Awakening = 99.9;
+        run.MinibossesSpawned = 99; // the clock's minibosses already came (a lap's or a path's)
+        run.Awakening = RunSystem.MeterFull(e.Content, run) - 0.1;
         var r = RunTestKit.Exec(e, ref s, new RunRoll());
         Assert.True(r.Ok);
         run = s.Run.Active!;

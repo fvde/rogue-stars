@@ -546,7 +546,7 @@ namespace RogueStars.Client.PlayTests
                 var l = c.MainLevel(n);
                 if (l == null) break;
                 var shape = RunBoard.LevelShape(c, l);
-                if (shape == BoardShape.Loop && !loop) { loop = true; cases.Add(("main" + n + "_loop", l.Id, RunMode.Normal)); continue; }
+                if (shape == BoardShape.Circular && !loop) { loop = true; cases.Add(("main" + n + "_loop", l.Id, RunMode.Normal)); continue; }
                 if (shape == BoardShape.Fixed && !fixd && n > 4) { fixd = true; cases.Add(("main" + n + "_fixed", l.Id, RunMode.Normal)); continue; }
                 if (l.Biome != biome && biomes < 8) { biome = l.Biome; biomes++; cases.Add(("main" + n + "_" + l.Biome, l.Id, RunMode.Normal)); }
             }
@@ -643,7 +643,7 @@ namespace RogueStars.Client.PlayTests
                 if (seen.Add((l.Biome, RunBoard.LevelShape(c, l)))) levels.Add(n);
             }
             if (Environment.GetEnvironmentVariable("PLANET_QUICK") != null)
-                levels = new System.Collections.Generic.List<int> { 4, levels.First(n => RunBoard.LevelShape(c, c.MainLevel(n)) == BoardShape.Loop) };
+                levels = new System.Collections.Generic.List<int> { 4, levels.First(n => RunBoard.LevelShape(c, c.MainLevel(n)) == BoardShape.Circular) };
             Debug.Log("[Planet] full runs on main " + string.Join(", ", levels));
             var failures = new System.Collections.Generic.List<string>();
             foreach (int n in levels)

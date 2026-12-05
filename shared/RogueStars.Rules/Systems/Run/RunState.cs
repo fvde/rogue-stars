@@ -116,7 +116,7 @@ namespace RogueStars.Rules.Systems
         public int X, Y;
         /// <summary>
         /// Iso grid cell (RunBoard grid layout; whole numbers): +PosX runs up-right on screen, +PosY up-left, so the path climbs
-        /// as PosX + PosY grows and PosX − PosY is its screen-horizontal place (kept to ±RunTuning.GridBand). Neighbouring path
+        /// as PosX + PosY grows and PosX − PosY is its screen-horizontal place . Neighbouring path
         /// tiles are side neighbours on the grid, no two tiles share a cell. Display only: no rule reads it.
         /// </summary>
         public double PosX, PosY;
@@ -193,17 +193,12 @@ namespace RogueStars.Rules.Systems
         public int Position;
         public List<int> Trail = new List<int>();
         /// <summary>
-        /// The tile the boss hovers over (GDD §3.3, owner playtest 2026-11-28): always ahead of the worm on a tile every path
-        /// passes; reaching it (a move ends on or passes it) starts the boss fight, and the tile's own content is ignored. Placed
-        /// from <see cref="BossColumn"/> (RunSystem.SyncBoss); −1 before the first placement / without a boss.
+        /// The tile the boss waits on: a path's arena (Fixed, each Looping stretch); on a lap (Circular) −1 until the full meter
+        /// brings the boss to the worm's tile. Reaching it (a move ends on or passes it) starts the boss fight, and the tile's own
+        /// content is ignored.
         /// </summary>
         public int BossTile = -1;
-        /// <summary>
-        /// The path column (RunTile.X) the boss was last placed at (RunSystem.BossColumnFor: the steps the worm is expected to
-        /// walk until the awakening meter is full); the boss tile moves only when that number changes (an awakening effect).
-        /// </summary>
-        public int BossColumn = -1;
-        /// <summary>The board's shape (RunBoard.LevelShape): endless, a fixed path to the boss, or a loop.</summary>
+        /// <summary>The board's shape (RunBoard.LevelShape): a fixed path to the boss, a lap (Circular) or the Loop's ring.</summary>
         public BoardShape Shape;
         /// <summary>An owner test run on The Loop's board (RunStart.TestLoop).</summary>
         public bool TestLoop;

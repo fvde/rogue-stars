@@ -60,7 +60,7 @@ public class LevelUnlockRunContentTests
         Assert.Equal(0, l1.BranchChance);
         for (ulong seed = 1; seed <= 20; seed++)
         {
-            var b = RunBoard.Generate(C, l1, new Rng(seed));
+            var b = RunBoard.GenerateShaped(C, l1, new Rng(seed), null, RunBoard.LevelShape(C, l1));
             foreach (var t in b.Tiles.Where(t => t.TileId != null))
             {
                 var cat = C.BoardTiles[t.TileId].Category;
