@@ -316,6 +316,8 @@ namespace RogueStars.Client.PlayTests
             Assert.That(_svc.ExecuteNow(new RunRoll()).Ok, Is.True);
             Debug.Log("[Seam] rolled onto " + _svc.State.Run.Active.Position + " phase " + _svc.State.Run.Active.Phase);
             for (int i = 1; i <= 10; i++) { yield return Wait(0.15f); yield return Shot("seam_1_hop_" + i.ToString("00")); }
+            yield return Wait(1.0f);
+            Debug.Log("[Seam] boss 2 intro running " + (_app.Router.Current as RunScreen)?.World?.BossIntroRunning + " weight " + (_app.Router.Current as RunScreen)?.World?.IntroWeight);
             // boss 2 skipped: the choice, push on to stretch 3 (the same run screen: the camera carries on)
             run = _svc.State.Run.Active;
             run.Phase = RunPhase.LoopChoice; run.EncounterKind = null; run.LoopBossesBeaten = 2;
@@ -339,6 +341,23 @@ namespace RogueStars.Client.PlayTests
                 yield return Shot("seam_3_roll" + k + "_a");
                 yield return Wait(1.6f);
                 yield return Shot("seam_3_roll" + k + "_b");
+            }
+            // stretch 3's boss (at the far arena): its own dawn plays
+            run = _svc.State.Run.Active;
+            Debug.Log("[Seam] stretch 3 phase " + run?.Phase);
+            if (run != null)
+            {
+                run.Phase = RunPhase.AwaitRoll; run.EncounterKind = null; // whatever the last roll landed on: skipped
+                int b1 = run.Tiles.First(t => t.Next.Contains(run.BoardEnd)).Id;
+                int b2 = run.Tiles.First(t => t.Next.Contains(b1)).Id;
+                run.Position = b2; run.Trail.Clear(); run.Trail.Add(b2);
+                while (!(_app.Router.Current is RunScreen) && _app.Router.Depth > 1) { _app.Router.Pop(); yield return null; }
+                yield return Wait(0.5f);
+                _svc.ExecuteNow(new RunRoll());
+                yield return Wait(3.0f);
+                var w3 = (_app.Router.Current as RunScreen)?.World;
+                Debug.Log("[Seam] boss 3 position " + _svc.State.Run.Active?.Position + " intro running " + w3?.BossIntroRunning + " weight " + w3?.IntroWeight);
+                yield return Shot("seam_4_boss3_intro");
             }
             WorldBoard.GroundSync = false;
         }

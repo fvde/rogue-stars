@@ -1513,7 +1513,10 @@ namespace RogueStars.Client.Screens
             // a lost run's last fight was already shown before the revive / give-up sheet: straight to the result (owner 2026-12-05:
             // giving up replayed the fight and the game got stuck); a won run's final fight (the boss) still plays
             bool lostSeen = summary != null && !summary.Won && LostBattleShownRun == summary.RunId;
-            if (summary != null && summary.RunId == _runId && summary.LastBattle != null && !_summaryBattleShown && !lostSeen)
+            // a won Loop ends at the choice after its last boss (return home): that fight was shown before the choice (owner
+            // 2026-12-05: "I still had to fight another boss")
+            bool loopHome = summary != null && summary.Won && summary.Mode == RunMode.Loop;
+            if (summary != null && summary.RunId == _runId && summary.LastBattle != null && !_summaryBattleShown && !lostSeen && !loopHome)
             {
                 _summaryBattleShown = true;
                 var battle = summary.LastBattleForPlayback();
