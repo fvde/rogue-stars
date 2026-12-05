@@ -151,6 +151,15 @@ wedge: about ±5 units of the path near the worm, ±10 near the horizon, and the
   of the path, all walls parallel. The landing pad stays flat; the defining zone's landmark is a tall square tower on its
   island. The path runs over islands at their height and crosses the gas zones on its deck (`DeckHalfWidth`, sheer walls).
   The sea is the hazard liquid by height; steep facets paint as cliffs (`_FacetWalls`). Fill clusters stand on island tops.
+  Everything is square with the tiles' grid (owner 2026-12-05: "align the axis of the tiles with the generated meshes,
+  don't allow organic pathing"): the biome is in `RunTuning.StrictBiomes` (board-game paths only), the rectangles, storeys,
+  the rig tower and the deck (`DeckField`, a square distance) live in the grid frame `PlanetSurfaceGen.GridUV` (45° in the
+  strip), and the shader samples plating, grating and walls in that frame. Storeys: 1–4 per island, stacked up to three;
+  the rig tower has three stepped levels. **Pipes are meshes** (`PlanetPipes`, owner: "actual pipes (meshes)"), always
+  attached at both ends: edge bundles diving into the deck, risers up storey walls onto the roof with a vent, wall belts,
+  links between storeys, bundles bridging the gas to the neighbouring island, the tower's risers and rings; one extra
+  ground chunk, painted by uv4.y (1 steel, 2 flange). The gas zones live: `SpotKind.Plume` columns rising out of the gas
+  (their own fx budget), vapour, sparks in the storm; jellies and puffers fly over them.
 - **Shader** (`Resources/Planet/PlanetTerrain.shader`): bends the strip onto the planet, paints the 6 textures by the masks
   (cliffs sampled from the side), flowing liquid, real lighting (step 5). Textures come from the `SceneSet` (`PlanetSurfaces`).
 

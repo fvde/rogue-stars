@@ -73,7 +73,7 @@ namespace RogueStars.Client.World.Terrain
         public SceneCluster Lighted() { Lit = true; return this; }
     }
 
-    public enum SpotKind { Bubbles, Vapour, Lamp }
+    public enum SpotKind { Bubbles, Vapour, Lamp, Plume }
 
     /// <summary>A living spot of a zone: bubbles popping on a fluid, steam or mist over it, a light on its shore.</summary>
     public struct AreaSpot { public SpotKind Kind; public float S, T, Size; }

@@ -684,6 +684,9 @@ namespace RogueStars.Rules.Content
         public int GridBand = 8;
         /// <summary>Share of levels laid out as a natural trail (RunBoard.LevelLook); the rest are board-game boards.</summary>
         public double NaturalLevelShare = 0.5;
+        /// <summary>Biomes whose levels are always board game (strict, grid axes; owner 2026-12-05 for the gas giant: "align the
+        /// axis of the tiles with the generated meshes, don't allow organic pathing on this biome").</summary>
+        public List<string> StrictBiomes = new List<string> { "gas_giant" };
         /// <summary>Share of main levels whose board is a loop (RunBoard.LevelShape); the rest are fixed-length paths.</summary>
         public double LoopLevelShare = 0.5;
         /// <summary>

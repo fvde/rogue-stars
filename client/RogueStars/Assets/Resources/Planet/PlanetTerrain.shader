@@ -51,9 +51,12 @@ Shader "RogueStars/PlanetTerrain"
 
     // the ground's colour at a strip point (the masks pick the textures)
     // mask.a: the zone's second-texture share (ash, moss, sand); tone: the zone's (0 dark and cool .. 0.5 as painted .. 1 light and warm)
-    float3 Albedo(float3 sp, float3 stripN, fixed4 mask, float bed, float tone, float zone, out float lavaAmount, out float3 lavaCol)
+    // paint (uv4.y): 0 the ground; 1 a pipe's steel, 2 its painted flange (floating biomes' pipework, owner 2026-12-05)
+    float3 Albedo(float3 sp, float3 stripN, fixed4 mask, float bed, float tone, float zone, float paint, out float lavaAmount, out float3 lavaCol)
     {
         float2 g = float2(sp.z, sp.x);
+        // floating: the plating and the deck's grating run square with the tiles' grid (45° in the strip)
+        g = lerp(g, float2(sp.z + sp.x, sp.z - sp.x) * 0.70710678, _FacetWalls);
         float3 n = normalize(stripN);
         // floating biomes (owner 2026-12-05): a block's or the deck's wall is one quad from the sea to the top, so the baked
         // masks smear down it; the facet's own steepness makes it a cliff instead
@@ -66,13 +69,21 @@ Shader "RogueStars/PlanetTerrain"
         float3 col = lerp(tex2D(_Basalt, g / _Tiles.x).rgb, tex2D(_AshTex, g / _Tiles.y).rgb, share);
         col = lerp(col, tex2D(_CrustTex, g / _Tiles.w).rgb, saturate(mask.b * 1.3));
         col = lerp(col, tex2D(_ZoneTex, g / _Tiles.x).rgb, saturate(zone * 1.3 - 0.15 + (var1 - 0.5) * 0.4)); // the zone's own ground (obsidian, wet mud)
-        float3 an = abs(lerp(n, fn, wall)); // a wall facet projects the cliff along its own face
+        float3 an = abs(n);
         float wx = an.x / max(1e-4, an.x + an.z);
-        wx = lerp(wx, 1 - wx, wall); // a flat wall facing t is painted in (s, h) (the organic cliffs keep their mapping)
         float3 cliff = lerp(tex2D(_CliffTex, float2(sp.z, sp.y) / _Tiles.z).rgb, tex2D(_CliffTex, float2(sp.x, sp.y) / _Tiles.z).rgb, wx);
+        // a flat wall (floating) is painted along its own run, whatever its heading (islands sit at 45° to the strip)
+        float2 run = normalize(float2(-fn.z, fn.x) + float2(1e-5, 0));
+        cliff = lerp(cliff, tex2D(_CliffTex, float2(dot(float2(sp.x, sp.z), run), sp.y) / _Tiles.z).rgb, wall);
         col = lerp(col, cliff, saturate(mask.g * 1.4));
         col = lerp(col, tex2D(_PathTex, g / _Tiles2.y).rgb, saturate(bed * 1.2));
         col *= 0.85 + 0.3 * var2;
+        if (paint > 0.5)
+        {
+            float3 steel = float3(0.5, 0.52, 0.58) * (0.9 + 0.2 * var1), band = float3(0.92, 0.42, 0.12);
+            col = paint < 1.5 ? steel : band;
+            mask.r = 0;
+        }
         float3 dark = float3(0.4, 0.4, 0.55), light = float3(1.45, 1.3, 1.08);
         col *= tone < 0.5 ? lerp(dark, float3(1, 1, 1), tone * 2) : lerp(float3(1, 1, 1), light, tone * 2 - 1);
         float2 flow = float2(_Time.y * 0.03, _Time.y * 0.017);
@@ -93,7 +104,7 @@ Shader "RogueStars/PlanetTerrain"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdbase
-            struct v2f { float4 pos : SV_POSITION; float3 sp : TEXCOORD0; float3 sn : TEXCOORD1; fixed4 mask : COLOR; float4 light : TEXCOORD2; float3 wpos : TEXCOORD3; float3 wn : TEXCOORD4; float2 dist : TEXCOORD5; SHADOW_COORDS(6) };
+            struct v2f { float4 pos : SV_POSITION; float3 sp : TEXCOORD0; float3 sn : TEXCOORD1; fixed4 mask : COLOR; float4 light : TEXCOORD2; float3 wpos : TEXCOORD3; float3 wn : TEXCOORD4; float3 dist : TEXCOORD5; SHADOW_COORDS(6) };
             v2f vert (appdata v)
             {
                 v2f o;
@@ -106,14 +117,14 @@ Shader "RogueStars/PlanetTerrain"
                 o.wn = UnityObjectToWorldNormal(nrm);
                 o.mask = v.color;
                 o.light = float4(v.uv2.x, v.uv2.y, v.uv3.x, v.uv3.y); // occlusion, glow, bed, the zone's tone
-                o.dist = float2(length(UnityObjectToViewPos(pos)), v.uv4.x); // the view distance, the zone ground's share
+                o.dist = float3(length(UnityObjectToViewPos(pos)), v.uv4.x, v.uv4.y); // the view distance, the zone ground's share, the paint
                 TRANSFER_SHADOW(o)
                 return o;
             }
             fixed4 frag (v2f i) : SV_Target
             {
                 float lava; float3 lavaCol;
-                float3 col = Albedo(i.sp, i.sn, i.mask, i.light.z, i.light.w, i.dist.y, lava, lavaCol);
+                float3 col = Albedo(i.sp, i.sn, i.mask, i.light.z, i.light.w, i.dist.y, i.dist.z, lava, lavaCol);
                 float3 n = normalize(i.wn);
                 UNITY_LIGHT_ATTENUATION(atten, i, i.wpos);
                 float sun = saturate(dot(n, normalize(_WorldSpaceLightPos0.xyz))) * atten;
@@ -139,7 +150,7 @@ Shader "RogueStars/PlanetTerrain"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdadd_fullshadows
-            struct v2f { float4 pos : SV_POSITION; float3 sp : TEXCOORD0; float3 sn : TEXCOORD1; fixed4 mask : COLOR; float3 bed : TEXCOORD2; float3 wpos : TEXCOORD3; float3 wn : TEXCOORD4; float dist : TEXCOORD5; SHADOW_COORDS(6) };
+            struct v2f { float4 pos : SV_POSITION; float3 sp : TEXCOORD0; float3 sn : TEXCOORD1; fixed4 mask : COLOR; float3 bed : TEXCOORD2; float3 wpos : TEXCOORD3; float3 wn : TEXCOORD4; float2 dist : TEXCOORD5; SHADOW_COORDS(6) };
             v2f vert (appdata v)
             {
                 v2f o;
@@ -152,19 +163,19 @@ Shader "RogueStars/PlanetTerrain"
                 o.wn = UnityObjectToWorldNormal(nrm);
                 o.mask = v.color;
                 o.bed = float3(v.uv3, v.uv4.x); // the path's bed, the zone's tone, the zone ground's share
-                o.dist = length(UnityObjectToViewPos(pos));
+                o.dist = float2(length(UnityObjectToViewPos(pos)), v.uv4.y);
                 TRANSFER_SHADOW(o)
                 return o;
             }
             fixed4 frag (v2f i) : SV_Target
             {
                 float lava; float3 lavaCol;
-                float3 col = Albedo(i.sp, i.sn, i.mask, i.bed.x, i.bed.y, i.bed.z, lava, lavaCol);
+                float3 col = Albedo(i.sp, i.sn, i.mask, i.bed.x, i.bed.y, i.bed.z, i.dist.y, lava, lavaCol);
                 float3 n = normalize(i.wn);
                 float3 l = normalize(_WorldSpaceLightPos0.xyz - i.wpos * _WorldSpaceLightPos0.w);
                 UNITY_LIGHT_ATTENUATION(atten, i, i.wpos);
                 float3 c = col * _LightColor0.rgb * saturate(dot(n, l) * 0.8 + 0.2) * atten * (1 - lava);
-                return fixed4(c * (1 - saturate(i.dist / _HazeFar) * 0.6), 1);
+                return fixed4(c * (1 - saturate(i.dist.x / _HazeFar) * 0.6), 1);
             }
             ENDCG
         }

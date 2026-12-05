@@ -74,10 +74,11 @@ namespace RogueStars.Rules.Systems
 
         /// <summary>
         /// The board look of a level (RunTile.Look): 1 = natural trail for about <see cref="RunTuning.NaturalLevelShare"/> of the
-        /// levels (a stable hash of the level id), else 0 = board game. Every tile of the level uses that look.
+        /// levels (a stable hash of the level id), else 0 = board game; always 0 in a <see cref="RunTuning.StrictBiomes"/> biome. Every tile of the level uses that look.
         /// </summary>
         public static int LevelLook(RunTuning t, LevelDef level) =>
-            level == null || string.IsNullOrEmpty(level.Id) ? 0 : (LevelHash(level.Id) & 0xFFFF) / 65536.0 < t.NaturalLevelShare ? 1 : 0;
+            level == null || string.IsNullOrEmpty(level.Id) || (level.Biome != null && t.StrictBiomes.Contains(level.Biome)) ? 0
+            : (LevelHash(level.Id) & 0xFFFF) / 65536.0 < t.NaturalLevelShare ? 1 : 0;
 
         /// <summary>
         /// The board shape of a level: main levels with a boss are a loop for about <see cref="RunTuning.LoopLevelShare"/> of them

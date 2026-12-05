@@ -430,11 +430,14 @@ namespace RogueStars.Client.World.Terrain
                 if (!lit && pc.OwnLamp != null) { Kill(pc.OwnLamp.gameObject); pc.OwnLamp = null; }
                 if (pc.OwnLamp != null) { lights++; pc.OwnLamp.intensity = 1.8f + 0.3f * Mathf.Sin(Time.time * 2.3f + pc.Phase); }
             }
-            // the fluids' life: bubbles, steam / mist, shore lights (owner 2026-12-04)
+            // the fluids' life: bubbles, steam / mist, shore lights (owner 2026-12-04); the gas plumes have their own budget
+            // (owner 2026-12-05: the gas needs activity — the props' smoke must not use it all up)
+            int plumes = 0;
             foreach (var sp in _spots)
             {
                 float d = (sp.Pos - camPos).magnitude;
-                bool near = d < FxRange && (sp.A.Kind == SpotKind.Lamp ? lights < GraphicsQuality.AreaLights : fx < GraphicsQuality.MaxFx);
+                bool near = d < FxRange && (sp.A.Kind == SpotKind.Lamp ? lights < GraphicsQuality.AreaLights
+                    : sp.A.Kind == SpotKind.Plume ? plumes < GraphicsQuality.MaxFx / 2 : fx < GraphicsQuality.MaxFx);
                 if (near && sp.Fx == null)
                 {
                     sp.Fx = new GameObject("Spot") { layer = _layer };
@@ -447,12 +450,14 @@ namespace RogueStars.Client.World.Terrain
                             if (_set.Arc != null) Arcs(sp.Fx.transform, sp.Pos + sp.N * 0.3f, sp.N);
                             break;
                         case SpotKind.Vapour: Vapour(sp.Fx.transform, sp.Pos + sp.N * 0.3f, sp.N, sp.A.Size); break;
+                        case SpotKind.Plume: Plume(sp.Fx.transform, sp.Pos + sp.N * 0.1f, sp.N, sp.A.Size); break;
                         default: sp.Lamp = Lamp(sp.Fx.transform, sp.Pos + sp.N * 1.2f, 9, _layer); Glow(sp.Fx.transform, sp.Pos + sp.N * 0.3f, 3.5f); break;
                     }
                 }
                 if (!near && sp.Fx != null) { Kill(sp.Fx); sp.Fx = null; sp.Lamp = null; }
                 if (sp.Fx == null) continue;
                 if (sp.Lamp != null) { lights++; sp.Lamp.intensity = 2.2f + 0.4f * Mathf.Sin(Time.time * 1.9f + sp.Phase) + 0.15f * Mathf.Sin(Time.time * 6.1f + sp.Phase); }
+                else if (sp.A.Kind == SpotKind.Plume) plumes++;
                 else fx++;
                 var g = sp.Fx.transform.Find("Glow");
                 if (g != null)
@@ -661,6 +666,28 @@ namespace RogueStars.Client.World.Terrain
             var col = ps.colorOverLifetime; col.enabled = true; col.color = Fade(Color.white, 0.35f);
             var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, 0.7f, 1, 1.8f));
             var noise = ps.noise; noise.enabled = true; noise.strength = 0.3f; noise.frequency = 0.2f;
+            ps.Play();
+        }
+
+        /// <summary>A plume rising out of open gas (floating biomes, owner 2026-12-05): puffs welling up, swelling and thinning as they climb, now and then a gust.</summary>
+        private void Plume(Transform parent, Vector3 pos, Vector3 up, float size)
+        {
+            var ps = Ps(parent, "Plume", _set.Vapour ?? _set.Smoke, false, pos, up, 40);
+            var m = ps.main;
+            m.startLifetime = new ParticleSystem.MinMaxCurve(2.8f, 4.5f);
+            m.startSpeed = new ParticleSystem.MinMaxCurve(0.8f * size, 1.6f * size);
+            m.startSize = new ParticleSystem.MinMaxCurve(0.5f * size, 0.9f * size);
+            m.startRotation = new ParticleSystem.MinMaxCurve(0, 6.28f);
+            var tint = Color.Lerp(Color.white, _set.GlowColor, 0.12f); tint.a = 1; // pale against the orange gas
+            m.startColor = tint;
+            m.gravityModifier = -0.02f;
+            m.prewarm = true; // already rising when it comes into view
+            var shape = ps.shape; shape.radius = 0.6f * size; shape.angle = 12;
+            var e = ps.emission; e.rateOverTime = 3.5f;
+            e.SetBursts(new[] { new ParticleSystem.Burst(Random.Range(0.5f, 3f), (short)4, (short)7, 0, Random.Range(3f, 6f)) });
+            var col = ps.colorOverLifetime; col.enabled = true; col.color = Fade(Color.white, 0.85f);
+            var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, 0.6f, 1, 3.2f));
+            var noise = ps.noise; noise.enabled = true; noise.strength = 0.4f; noise.frequency = 0.35f;
             ps.Play();
         }
 

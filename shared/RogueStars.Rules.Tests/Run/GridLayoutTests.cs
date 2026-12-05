@@ -126,6 +126,16 @@ public class GridLayoutTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void StrictBiomes_AreAlwaysBoardGame()
+    {
+        // owner 2026-12-05 (gas giant): the tiles run along the grid axes like the islands' walls, never an organic trail
+        var c = ContentDb.Default;
+        var gas = Enumerable.Range(1, 400).Select(n => c.MainLevel(n)).Where(l => l != null && l.Biome == "gas_giant").ToList();
+        Assert.NotEmpty(gas);
+        Assert.All(gas, l => Assert.Equal(0, RunBoard.LevelLook(c.RunTuning, l!)));
+    }
+
+    [Fact]
     public void ForkArms_RunAroundOneRectangle_TheJoinIsTheirCommonNeighbour()
     {
         var c = ContentDb.Default;

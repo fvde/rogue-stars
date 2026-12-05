@@ -102,6 +102,7 @@ namespace RogueStars.Client.World.Terrain
                     float step = dMin < spec.NearBand ? spec.NearStep : dMin < spec.MidBand ? spec.MidStep : spec.FarStep;
                     res.Chunks.Add(BuildChunk(spec, field, coarse, sun, ca, cb, C, step, casters));
                 }
+            if (spec.Floating && field.Zones != null) { var pipes = PlanetPipes.Build(field, seed); if (pipes != null) res.Chunks.Add(pipes); }
             return res;
         }
 
@@ -277,6 +278,43 @@ namespace RogueStars.Client.World.Terrain
         // ---- the distance to the path -------------------------------------------------------------------------------------
 
         /// <summary>Distance (world units) from any strip point to the nearest tile centre, on a grid.</summary>
+        /// <summary>
+        /// The tiles' grid axes in the strip (floating biomes, owner 2026-12-05: "align the axis of the tiles with the generated
+        /// meshes"): a board-game tile steps along ground X or Y, which lie at 45° in (s, t); (u, v) is that frame, same scale.
+        /// </summary>
+        public static Vector2 GridUV(float s, float t) => new Vector2((s + t) * 0.70710678f, (s - t) * 0.70710678f);
+        public static Vector2 FromGridUV(float u, float v) => new Vector2((u + v) * 0.70710678f, (u - v) * 0.70710678f);
+
+        /// <summary>Floating: the square distance (in the tiles' grid frame) to the nearest tile, so the deck's walls run with the tiles' edges.</summary>
+        public sealed class DeckField
+        {
+            private readonly Dictionary<long, List<Vector2>> _b = new Dictionary<long, List<Vector2>>();
+            private const float B = 3;
+            private static long Key(int x, int y) => ((long)x << 32) ^ (uint)y;
+            public DeckField(IList<Vector2> tiles)
+            {
+                foreach (var p in tiles)
+                {
+                    var q = GridUV(p.x, p.y);
+                    long k = Key(Mathf.FloorToInt(q.x / B), Mathf.FloorToInt(q.y / B));
+                    if (!_b.TryGetValue(k, out var l)) _b[k] = l = new List<Vector2>();
+                    l.Add(q);
+                }
+            }
+            /// <summary>max(|du|, |dv|) to the nearest tile (capped at 2 × the bucket).</summary>
+            public float At(float s, float t)
+            {
+                var q = GridUV(s, t);
+                int bx = Mathf.FloorToInt(q.x / B), by = Mathf.FloorToInt(q.y / B);
+                float best = 2 * B;
+                for (int y = by - 1; y <= by + 1; y++)
+                    for (int x = bx - 1; x <= bx + 1; x++)
+                        if (_b.TryGetValue(Key(x, y), out var l))
+                            foreach (var c in l) best = Mathf.Min(best, Mathf.Max(Mathf.Abs(q.x - c.x), Mathf.Abs(q.y - c.y)));
+                return best;
+            }
+        }
+
         public sealed class DistanceField
         {
             private readonly float[] _d; private readonly int _w, _h; private readonly Rect _r; private readonly float _cell;
@@ -443,19 +481,24 @@ namespace RogueStars.Client.World.Terrain
 
         // ---- the landscape --------------------------------------------------------------------------------------------------
 
-        private sealed class Field
+        internal sealed class Field
         {
             private readonly PlanetSurfaceSpec _s; private readonly DistanceField _dist; private readonly Vector3 _off;
             public readonly AreaIdentity Id;
             public readonly ZonePatches Zones;
             public readonly ZoneFields Fields;
             public readonly List<Landmark> Landmarks = new List<Landmark>();
-            /// <summary>Floating mode: the buildings' blocks (strip space: centre, half sizes along s / t, top height).</summary>
+            /// <summary>Floating mode: the islands' raised storeys (the tiles' grid frame <see cref="GridUV"/>: centre, half sizes along u / v, top height).</summary>
             public readonly List<(Vector2 C, Vector2 Half, float Top)> Blocks = new List<(Vector2, Vector2, float)>();
+            public PlanetSurfaceSpec Spec => _s;
+            public DeckField Deck => _deck;
+
+            private readonly DeckField _deck;
 
             public Field(PlanetSurfaceSpec s, int seed, DistanceField dist, IList<Vector2> tiles, Rect view)
             {
                 _s = s; _dist = dist;
+                if (s.Floating) _deck = new DeckField(tiles);
                 var rng = new System.Random(seed);
                 _off = new Vector3((float)rng.NextDouble() * 1000, (float)rng.NextDouble() * 1000, (float)rng.NextDouble() * 1000);
                 // the map's identity (owner 2026-12-04): one of its biome's, from the map's seed — the ground's overall character
@@ -485,8 +528,8 @@ namespace RogueStars.Client.World.Terrain
                         if (Zones.Rects != null)
                         {
                             // floating: the tower stands on its island, its walls set back from the island's edge
-                            var isl = Zones.Rects[p.Id];
-                            float room = Mathf.Min(Mathf.Min(at.x - isl.xMin, isl.xMax - at.x), Mathf.Min(at.y - isl.yMin, isl.yMax - at.y)) - IslandGap - 0.8f;
+                            var isl = Zones.Rects[p.Id]; var au = GridUV(at.x, at.y);
+                            float room = Mathf.Min(Mathf.Min(au.x - isl.xMin, isl.xMax - au.x), Mathf.Min(au.y - isl.yMin, isl.yMax - au.y)) - IslandGap - 0.8f;
                             r = Mathf.Min(r, room / 0.45f);
                         }
                         // it faces the path: the volcano's notch and lava channel, the crater's furrow point down the distance field's slope
@@ -502,6 +545,9 @@ namespace RogueStars.Client.World.Terrain
             /// vegetation-like drift zones are open gas.</summary>
             public static bool IsIsland(ZoneType t) => t != null && t.Role != ZoneRole.Fluid && t.Role != ZoneRole.Vegetation && t.Role != ZoneRole.Path;
 
+            /// <summary>Floating mode: the rig tower's levels (half size, top height; × the landmark's square half and its tower height).</summary>
+            public static readonly Vector2[] TowerLevels = { new Vector2(1f, 0.45f), new Vector2(0.74f, 0.75f), new Vector2(0.5f, 1f) };
+
             /// <summary>Floating mode: the gas between two neighbouring islands is twice this (each keeps it from its rectangle's edge).</summary>
             public const float IslandGap = 0.8f;
 
@@ -513,10 +559,13 @@ namespace RogueStars.Client.World.Terrain
             private void PlaceBlocks(PlanetSurfaceSpec s, DistanceField dist, System.Random rng)
             {
                 float R(float a, float b) => Mathf.Lerp(a, b, (float)rng.NextDouble());
-                bool ClearOfPath(Rect r)
+                bool ClearOfPath(Rect r) // r in the grid frame
                 {
                     for (float x = r.xMin - 0.5f; x <= r.xMax + 0.5f; x += 1) for (float y = r.yMin - 0.5f; y <= r.yMax + 0.5f; y += 1)
-                        if (dist.At(x, y) < s.DeckHalfWidth + 1.5f) return false;
+                    {
+                        var q = FromGridUV(x, y);
+                        if (_deck.At(q.x, q.y) < s.DeckHalfWidth + 1.5f) return false;
+                    }
                     return true;
                 }
                 foreach (var p in Zones.Patches)
@@ -525,19 +574,22 @@ namespace RogueStars.Client.World.Terrain
                     var isl = Zones.Rects[p.Id];
                     var inner = Rect.MinMaxRect(isl.xMin + IslandGap + 1, isl.yMin + IslandGap + 1, isl.xMax - IslandGap - 1, isl.yMax - IslandGap - 1);
                     if (inner.width < 3 || inner.height < 3) continue;
-                    int want = rng.Next(1, 3);
-                    var mine = new List<Rect>();
-                    for (int attempt = 0; attempt < 24 && mine.Count < want; attempt++)
+                    // multi-layered (owner 2026-12-05): 1–4 storeys, side by side or stacked up to three high
+                    int want = rng.Next(1, 5);
+                    var mine = new List<(Rect R, float Top, int Level)>();
+                    for (int attempt = 0; attempt < 30 && mine.Count < want; attempt++)
                     {
-                        bool stack = mine.Count == 1 && rng.Next(2) == 0;
-                        var host = stack ? Rect.MinMaxRect(mine[0].xMin + 1, mine[0].yMin + 1, mine[0].xMax - 1, mine[0].yMax - 1) : inner;
+                        int on = mine.Count > 0 && rng.Next(2) == 0 ? rng.Next(mine.Count) : -1;
+                        if (on >= 0 && mine[on].Level >= 3) continue;
+                        var host = on >= 0 ? Rect.MinMaxRect(mine[on].R.xMin + 1, mine[on].R.yMin + 1, mine[on].R.xMax - 1, mine[on].R.yMax - 1) : inner;
                         if (host.width < 2.5f || host.height < 2.5f) continue;
                         float w = host.width * R(0.35f, 0.7f), hgt = host.height * R(0.35f, 0.7f);
                         var r = new Rect(R(host.xMin, host.xMax - w), R(host.yMin, host.yMax - hgt), w, hgt);
                         if (r.width < 2.5f || r.height < 2.5f || !ClearOfPath(r)) continue;
-                        if (!stack && mine.Exists(o => Rect.MinMaxRect(o.xMin - 1, o.yMin - 1, o.xMax + 1, o.yMax + 1).Overlaps(r))) continue;
-                        float top = stack ? Blocks[Blocks.Count - 1].Top + s.TerraceStep : s.BedHeight + s.TerraceStep * rng.Next(1, 3);
-                        mine.Add(r);
+                        // side by side: clear of the other storeys on its level (stacked ones sit inside their host)
+                        if (mine.Exists(o => (on < 0 ? o.Level == 1 : o.Level == mine[on].Level + 1 && o.R.Overlaps(host)) && Rect.MinMaxRect(o.R.xMin - 1, o.R.yMin - 1, o.R.xMax + 1, o.R.yMax + 1).Overlaps(r))) continue;
+                        float top = on >= 0 ? mine[on].Top + s.TerraceStep : s.BedHeight + s.TerraceStep * rng.Next(1, 3);
+                        mine.Add((r, top, on >= 0 ? mine[on].Level + 1 : 1));
                         Blocks.Add((r.center, r.size / 2, top));
                     }
                 }
@@ -551,15 +603,16 @@ namespace RogueStars.Client.World.Terrain
                 // the sea: a gently heaving surface of the liquid
                 h = _s.SeaLevel + (Fbm(p / 5f, 3) - 0.5f) * 0.35f;
                 float liquid = 1, crust = 0, solid = 0, ash = 0.2f;
-                // the path's deck: flat at the bed, sheer walls down to the sea
-                float deck = 1 - Smooth(_s.DeckHalfWidth, _s.DeckHalfWidth + 0.18f, d);
+                // the path's deck: flat at the bed, sheer walls down to the sea, square with the tiles
+                float deck = 1 - Smooth(_s.DeckHalfWidth, _s.DeckHalfWidth + 0.18f, _deck.At(s, t));
+                var g = GridUV(s, t); // islands, storeys and the tower are square with the tiles too
                 if (deck > 0) { h = Mathf.Lerp(h, _s.BedHeight, deck); solid = Mathf.Max(solid, deck); }
                 // the island: its zone's whole rectangle at the deck's height, a gap of gas to the next (owner 2026-12-05)
                 var zp = Zones.RectAt(s, t);
                 if (zp != null && IsIsland(zp.Type))
                 {
                     var r = Zones.Rects[zp.Id];
-                    float e = Mathf.Min(Mathf.Min(s - r.xMin, r.xMax - s), Mathf.Min(t - r.yMin, r.yMax - t)); // how far inside
+                    float e = Mathf.Min(Mathf.Min(g.x - r.xMin, r.xMax - g.x), Mathf.Min(g.y - r.yMin, r.yMax - g.y)); // how far inside
                     float inside = Smooth(IslandGap - 0.05f, IslandGap + 0.18f, e);
                     if (inside > 0)
                     {
@@ -571,7 +624,7 @@ namespace RogueStars.Client.World.Terrain
                 // its raised storeys: flat tops, vertical walls (a soft edge of one vertex spacing)
                 foreach (var b in Blocks)
                 {
-                    float e = Mathf.Max(Mathf.Abs(s - b.C.x) - b.Half.x, Mathf.Abs(t - b.C.y) - b.Half.y);
+                    float e = Mathf.Max(Mathf.Abs(g.x - b.C.x) - b.Half.x, Mathf.Abs(g.y - b.C.y) - b.Half.y);
                     float inside = 1 - Smooth(-0.05f, 0.18f, e);
                     if (inside <= 0) continue;
                     h = Mathf.Max(h, Mathf.Lerp(h, b.Top, inside));
@@ -580,12 +633,16 @@ namespace RogueStars.Client.World.Terrain
                 // the landmark: a tall square tower block the rig stands on
                 foreach (var v in Landmarks)
                 {
-                    var rel = new Vector2(s - v.S, t - v.T);
-                    float half = v.Radius * 0.45f, e = Mathf.Max(Mathf.Abs(rel.x), Mathf.Abs(rel.y)) - half;
-                    float inside = 1 - Smooth(-0.05f, 0.25f, e);
-                    if (inside <= 0) continue;
-                    h = Mathf.Max(h, Mathf.Lerp(h, v.Height * 0.55f, inside));
-                    solid = Mathf.Max(solid, inside); crust = Mathf.Max(crust, inside);
+                    // a stepped tower, three levels (owner 2026-12-05: "multi layered")
+                    var rel = g - GridUV(v.S, v.T);
+                    for (int k = 0; k < TowerLevels.Length; k++)
+                    {
+                        float half = v.Radius * 0.45f * TowerLevels[k].x, e = Mathf.Max(Mathf.Abs(rel.x), Mathf.Abs(rel.y)) - half;
+                        float inside = 1 - Smooth(-0.05f, 0.25f, e);
+                        if (inside <= 0) continue;
+                        h = Mathf.Max(h, Mathf.Lerp(h, v.Height * 0.55f * TowerLevels[k].y, inside));
+                        solid = Mathf.Max(solid, inside); crust = Mathf.Max(crust, inside);
+                    }
                 }
                 h = SoftMin(h, _s.Envelope(d), 0.4f); // the view's envelope still holds beside the path
                 // the liquid by height, not by footprint: walls take the cliff look instead of a stretched gas smear
@@ -596,7 +653,9 @@ namespace RogueStars.Client.World.Terrain
             public float Height(float s, float t) { Sample(s, t, out float h, out _); return h; }
 
             /// <summary>1 on the path's bed (under and right around the tiles), fading to 0 where the landscape takes over.</summary>
-            public float Bed(float s, float t) => 1 - Smooth(_s.BedFlat, _s.BedFlat + _s.BedRamp * 0.6f, _dist.At(s, t));
+            public float Bed(float s, float t) => _deck != null
+                ? 1 - Smooth(_s.DeckHalfWidth - 0.15f, _s.DeckHalfWidth + 0.05f, _deck.At(s, t)) // floating: the deck's grating, square with the tiles
+                : 1 - Smooth(_s.BedFlat, _s.BedFlat + _s.BedRamp * 0.6f, _dist.At(s, t));
 
             /// <summary>The ground's tone there (0 dark and cool .. 1 light and warm; the zone's).</summary>
             public float Tone(float s, float t) => Fields != null ? Fields.Tone(s, t) : 0.5f;

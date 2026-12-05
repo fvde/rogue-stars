@@ -228,40 +228,49 @@ namespace RogueStars.Client.World.Terrain
 
         /// <summary>
         /// Step 1 for floating biomes (owner 2026-12-05: "for this biome they shall not be organic, but square in larger blocks"):
-        /// the visible map split recursively into axis-aligned rectangles (cut across the longer side at 35–65 %, on the cell grid)
+        /// the visible map split recursively into rectangles square with the tiles' grid (cut across the longer side at 35–65 %)
         /// until each is under a random target size; each rectangle is one patch, the path's buffer still the path's zone.
         /// </summary>
         private void Blocky(System.Random rng)
         {
+            // in the tiles' grid frame (PlanetSurfaceGen.GridUV, 45° in the strip): the walls run with the tiles' edges
             RectOf = new int[Ids.Length];
-            var rects = new List<RectInt> { new RectInt(0, 0, W, H) };
-            var done = new List<RectInt>();
-            int minSide = Mathf.CeilToInt(BlockSideMin / Cell);
+            float u0 = float.MaxValue, u1 = float.MinValue, v0 = float.MaxValue, v1 = float.MinValue;
+            foreach (var c in new[] { new Vector2(Area.xMin, Area.yMin), new Vector2(Area.xMax, Area.yMin), new Vector2(Area.xMin, Area.yMax), new Vector2(Area.xMax, Area.yMax) })
+            {
+                var g = PlanetSurfaceGen.GridUV(c.x, c.y);
+                u0 = Mathf.Min(u0, g.x); u1 = Mathf.Max(u1, g.x); v0 = Mathf.Min(v0, g.y); v1 = Mathf.Max(v1, g.y);
+            }
+            var rects = new List<Rect> { Rect.MinMaxRect(u0, v0, u1, v1) };
+            var done = new List<Rect>();
             while (rects.Count > 0)
             {
                 var r = rects[rects.Count - 1]; rects.RemoveAt(rects.Count - 1);
                 float target = Mathf.Lerp(BlockAreaMin, BlockAreaMax, (float)rng.NextDouble());
-                bool alongX = r.width >= r.height;
-                int len = alongX ? r.width : r.height;
-                if (r.width * r.height * Cell * Cell <= target || len < minSide * 2) { done.Add(r); continue; }
-                int cut = Mathf.Clamp(Mathf.RoundToInt(len * Mathf.Lerp(0.35f, 0.65f, (float)rng.NextDouble())), minSide, len - minSide);
-                if (alongX) { rects.Add(new RectInt(r.x, r.y, cut, r.height)); rects.Add(new RectInt(r.x + cut, r.y, r.width - cut, r.height)); }
-                else { rects.Add(new RectInt(r.x, r.y, r.width, cut)); rects.Add(new RectInt(r.x, r.y + cut, r.width, r.height - cut)); }
+                bool alongU = r.width >= r.height;
+                float len = alongU ? r.width : r.height;
+                if (r.width * r.height <= target || len < BlockSideMin * 2) { done.Add(r); continue; }
+                float cut = Mathf.Clamp(Mathf.Round(len * Mathf.Lerp(0.35f, 0.65f, (float)rng.NextDouble())), BlockSideMin, len - BlockSideMin);
+                if (alongU) { rects.Add(new Rect(r.x, r.y, cut, r.height)); rects.Add(Rect.MinMaxRect(r.x + cut, r.y, r.xMax, r.yMax)); }
+                else { rects.Add(new Rect(r.x, r.y, r.width, cut)); rects.Add(Rect.MinMaxRect(r.x, r.y + cut, r.xMax, r.yMax)); }
             }
             Rects = new Rect[done.Count + 1];
-            foreach (var r in done)
-            {
-                var patch = new Patch { Id = Patches.Count };
-                Patches.Add(patch);
-                Rects[patch.Id] = new Rect(Area.x + r.x * Cell, Area.y + r.y * Cell, r.width * Cell, r.height * Cell);
-                for (int y = r.y; y < r.yMax; y++)
-                    for (int x = r.x; x < r.xMax; x++)
+            int first = Patches.Count;
+            foreach (var r in done) { var patch = new Patch { Id = Patches.Count }; Patches.Add(patch); Rects[patch.Id] = r; }
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    var c = Centre(x, y); var g = PlanetSurfaceGen.GridUV(c.x, c.y);
+                    int id = first;
+                    for (int k = first; k < Patches.Count; k++)
                     {
-                        int i = y * W + x;
-                        RectOf[i] = patch.Id;
-                        if (Ids[i] != 0) Ids[i] = patch.Id;
+                        var r = Rects[k];
+                        if (g.x >= r.xMin && g.x < r.xMax && g.y >= r.yMin && g.y < r.yMax) { id = k; break; }
                     }
-            }
+                    int i = y * W + x;
+                    RectOf[i] = id;
+                    if (Ids[i] != 0) Ids[i] = id;
+                }
         }
 
         /// <summary>Blocky zones: the patch whose rectangle holds the spot (under the path too), or null.</summary>

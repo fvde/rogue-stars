@@ -83,8 +83,8 @@ namespace RogueStars.Client.World.Terrain
             // owner 2026-12-05: loose pipe pieces do not work as random scenery (pipes are expected to be attached): none are placed.
             // Critters (the correction pack): jellies and puffers drift over the gas, the beetle buzzes round the buildings, the slug
             // crawls on the decks.
-            set.Critters.Add(new CritterKind { Id = "creature_jelly", Size = 1.0f, Speed = 0.5f, Gait = CritterGait.Flap, StepHz = 1.5f, Bob = 0.3f, MinAlt = 0.8f, MaxAlt = 2.4f, Count = 6, Zones = new[] { "jelly_drift", "storm" } });
-            set.Critters.Add(new CritterKind { Id = "creature_puffer", View = CritterView.Side, Size = 1.0f, Speed = 0.6f, Gait = CritterGait.Flap, StepHz = 1.2f, Bob = 0.25f, MinAlt = 1.2f, MaxAlt = 3.2f, Count = 4, Zones = new[] { "storm", "jelly_drift" } });
+            set.Critters.Add(new CritterKind { Id = "creature_jelly", Size = 1.0f, Speed = 0.5f, Gait = CritterGait.Flap, StepHz = 1.5f, Bob = 0.3f, MinAlt = 0.8f, MaxAlt = 2.4f, Count = 10, Zones = new[] { "jelly_drift", "storm" } });
+            set.Critters.Add(new CritterKind { Id = "creature_puffer", View = CritterView.Side, Size = 1.0f, Speed = 0.6f, Gait = CritterGait.Flap, StepHz = 1.2f, Bob = 0.25f, MinAlt = 1.2f, MaxAlt = 3.2f, Count = 7, Zones = new[] { "storm", "jelly_drift" } });
             set.Critters.Add(new CritterKind { Id = "creature_beetle", View = CritterView.Side, Size = 0.8f, Speed = 2.0f, Gait = CritterGait.Buzz, StepHz = 24, Bob = 0.12f, MinAlt = 1.0f, MaxAlt = 2.6f, Count = 5, Zones = new[] { "crane_yard", "landing_pad", "vent_stacks", "cloud_shelves" } });
             set.Critters.Add(new CritterKind { Id = "creature_electric_slug", View = CritterView.Side, Size = 0.85f, Speed = 0.3f, Gait = CritterGait.Scuttle, StepHz = 2, Bob = 0.01f, Count = 5, Zones = new[] { "machine_yard", "cargo_deck", "landing_pad" } });
             // logical groups per zone type, spread over the zone's island (the gas zones take nothing); spaced wide, the islands are big
@@ -458,6 +458,33 @@ namespace RogueStars.Client.World.Terrain
             var z = r.Zones; var rng = new System.Random(seed ^ 0x5B07);
             foreach (var p in z.Patches)
             {
+                if (r.Floating && p.Size > 0 && p.Type != null && (p.Type.Role == ZoneRole.Fluid || p.Type.Role == ZoneRole.Vegetation))
+                {
+                    // the gas zones live (owner 2026-12-05: "particles coming out of them"): plumes rising out of the open gas,
+                    // low drifting vapour, and in the storm bubbles with crackling sparks
+                    var gas = new List<Vector2>();
+                    foreach (int i in z.Cells[p.Id])
+                    {
+                        var q = z.CellCentre(i);
+                        if (r.LavaAt(q.x, q.y) > 0.9f && r.PathDistance(q.x, q.y) > 2.5f) gas.Add(q);
+                    }
+                    void Take(List<Vector2> from, float gap, SpotKind kind, float size)
+                    {
+                        var pool = new List<Vector2>(from);
+                        for (int k = pool.Count - 1; k > 0; k--) { int j = rng.Next(k + 1); (pool[k], pool[j]) = (pool[j], pool[k]); }
+                        var took = new List<Vector2>();
+                        foreach (var q in pool)
+                        {
+                            bool far = true; foreach (var o in took) if ((o - q).sqrMagnitude < gap * gap) { far = false; break; }
+                            if (!far) continue;
+                            took.Add(q); list.Add(new AreaSpot { Kind = kind, S = q.x, T = q.y, Size = size });
+                        }
+                    }
+                    Take(gas, 5, SpotKind.Plume, p.Type.Role == ZoneRole.Fluid ? 1.2f : 0.9f);
+                    Take(gas, 8, SpotKind.Vapour, 1.8f);
+                    if (p.Type.Role == ZoneRole.Fluid) Take(gas, 7, SpotKind.Bubbles, 1);
+                    continue;
+                }
                 if (p.Size == 0 || p.Type == null || p.Type.Role != ZoneRole.Fluid) continue;
                 var inside = new List<Vector2>(); var shore = new List<Vector2>();
                 foreach (int i in z.Cells[p.Id])
