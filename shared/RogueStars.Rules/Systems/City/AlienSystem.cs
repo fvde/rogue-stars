@@ -136,7 +136,10 @@ namespace RogueStars.Rules.Systems
             return v;
         }
 
-        /// <summary>Roll a brand-new alien of a type (genes uniform ±InitialGeneSpread, stored but inactive; traits from its pool).</summary>
+        /// <summary>
+        /// Roll a brand-new alien of a type (genes uniform ±InitialGeneSpread, stored but inactive). No traits: a pulled alien gains
+        /// them only through breeding (owner 2026-12-05: "do not give pulled aliens traits; they shall only gain them through breeding").
+        /// </summary>
         public static OwnedAlien RollNew(Rng rng, ContentDb content, AlienTypeDef def)
         {
             var t = content.AlienTuning;
@@ -146,13 +149,6 @@ namespace RogueStars.Rules.Systems
             a.Genes.Def = RollGene(rng, t.InitialGeneSpread);
             a.Genes.Speed = RollGene(rng, t.InitialGeneSpread);
             a.Genes.Work = RollGene(rng, t.InitialGeneSpread);
-            for (int i = 0; i < t.TraitChances.Length && i < t.MaxTraits; i++)
-            {
-                if (!rng.Chance(t.TraitChances[i])) break;
-                string trait = PickTrait(rng, content, TraitPool(content), a.Traits);
-                if (trait == null) break;
-                a.Traits.Add(trait);
-            }
             return a;
         }
 

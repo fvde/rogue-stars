@@ -39,9 +39,7 @@ public class AlienTests
         GrantAlien(e, s, "alien_emberkit");
         var a = AlienSystem.Owned(s, "alien_emberkit");
         Assert.Equal(1, a.Stars);
-        Assert.InRange(a.Traits.Count, 1, 3);
-        foreach (var t in a.Traits) Assert.Contains(t, AlienSystem.TraitPool(e.Content)); // one shared pool, no species traits (owner 2026-12-02)
-        Assert.True(a.Traits.Count(t => e.Content.AlienTrait(t)!.Kind == AlienTraitKind.Tempo) <= 1, "Swift or Eager, not both");
+        Assert.Empty(a.Traits); // owner 2026-12-05: a pulled alien has no traits; it gains them only through breeding
         foreach (var g in new[] { a.Genes.Hp, a.Genes.Atk, a.Genes.Def, a.Genes.Speed, a.Genes.Work }) Assert.InRange(g, -15, 15);
         var genes = TestHelpers.Clone(a.Genes);
 
