@@ -451,7 +451,9 @@ namespace RogueStars.Rules.Systems
         private static double AwakeningScaled(ContentDb c, ActiveRun run, double amount)
         {
             var mods = Level(c, run).Modifiers;
-            return amount * Math.Max(0.1, 1 - Math.Min(90, run.AwakeningReductionPct) / 100.0) * (1 + mods.AwakeningPct / 100.0);
+            // a loop's boss meter holds RunTuning.LoopBossMeterPct more (owner 2026-12-05: the larger loops need laps before the boss)
+            double loop = run.Shape == BoardShape.Loop ? 1 + c.RunTuning.LoopBossMeterPct / 100.0 : 1;
+            return amount * Math.Max(0.1, 1 - Math.Min(90, run.AwakeningReductionPct) / 100.0) * (1 + mods.AwakeningPct / 100.0) / loop;
         }
 
         /// <summary>
