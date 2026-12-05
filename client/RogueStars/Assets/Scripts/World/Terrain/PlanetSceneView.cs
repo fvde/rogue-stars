@@ -325,7 +325,7 @@ namespace RogueStars.Client.World.Terrain
         private void Realize(Piece pc)
         {
             var p = pc.P; var g = pc.G; var art = Art(p.Id);
-            var sr = Sprite("Piece:" + p.Id, art, g.Flat ? 0.05f : 0.35f + p.Size * 0.3f);
+            var sr = Sprite("Piece:" + p.Id, art, g.Flat ? FlatPull : 0.35f + p.Size * 0.3f);
             var vis = VisibleSize(p.Id);
             float k = g.Flat ? p.Size / Mathf.Max(0.01f, vis.x) : p.Size / Mathf.Max(0.01f, vis.y);
             sr.transform.localScale = new Vector3(k, k, 1);
@@ -354,6 +354,13 @@ namespace RogueStars.Client.World.Terrain
             float d = Mathf.Abs(Mathf.Repeat(s - spotS, _wrap));
             return Mathf.Min(d, _wrap - d);
         }
+
+        /// <summary>
+        /// How much nearer in depth a lying piece (a lava pool, a crack, a crater) is drawn (world units): the ground's bumps and curve
+        /// under a decal of 2–3 units reach a few tenths, at 0.05 parts of it fought the ground and flickered as the camera moved
+        /// (owner 2026-12-05: "moving the camera causes some ground textures, like lava lake, to flicker"); a hill in front still hides it.
+        /// </summary>
+        public const float FlatPull = 0.35f;
 
         /// <summary>A lying piece on the ground, turned at random (standing ones face the camera every frame).</summary>
         private void PlaceFlat(Piece pc)
