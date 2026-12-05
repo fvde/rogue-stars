@@ -158,6 +158,13 @@ namespace RogueStars.Client.PlayTests
             while (screen.Root.Find("PortalLoading") != null && Time.realtimeSinceStartup - t0 < 20) yield return null;
             yield return Wait(0.5f);
             yield return Shot("looping_open");
+            var scenery = screen.World.Scenery;
+            if (scenery != null)
+            {
+                // streamed props (owner 2026-12-05): only the stretch round the worm has its sprites
+                Debug.Log("[Looping] props " + scenery.RealizedCount + " of " + scenery.PieceCount + " made, critters " + scenery.CritterCount);
+                Assert.Less(scenery.RealizedCount, scenery.PieceCount, "the ring's far props wait until the worm comes near");
+            }
             foreach (float k in new[] { 4f, 12f, 30f })
             {
                 WorldBoard.ToolPullBack = k; // the camera pulled back along its look

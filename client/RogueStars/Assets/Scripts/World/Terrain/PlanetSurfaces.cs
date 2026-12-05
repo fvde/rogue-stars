@@ -18,11 +18,11 @@ namespace RogueStars.Client.World.Terrain
         public Mesh[] Meshes { get; private set; }
         public float Seconds { get; private set; }
 
-        public PlanetGround(string key, PlanetSurfaceSpec spec, List<Vector2> tiles, int seed, float inner, float horizon, bool sync, float back = float.MaxValue)
+        public PlanetGround(string key, PlanetSurfaceSpec spec, List<Vector2> tiles, int seed, float inner, float horizon, bool sync, float back = float.MaxValue, float wrap = 0)
         {
             Key = key; Spec = spec;
             var t0 = System.Diagnostics.Stopwatch.StartNew();
-            System.Func<PlanetSurfaceGen.Result> work = () => { var r = PlanetSurfaceGen.Generate(spec, tiles, seed, inner, horizon, back); Seconds = (float)t0.Elapsed.TotalSeconds; return r; };
+            System.Func<PlanetSurfaceGen.Result> work = () => { var r = PlanetSurfaceGen.Generate(spec, tiles, seed, inner, horizon, back, wrap); Seconds = (float)t0.Elapsed.TotalSeconds; return r; };
             if (sync) Result = work(); else _task = Task.Run(work);
         }
 

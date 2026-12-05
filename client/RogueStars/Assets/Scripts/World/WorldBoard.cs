@@ -247,16 +247,21 @@ namespace RogueStars.Client.World
             double lo = double.MaxValue, hi = double.MinValue;
             foreach (var t in run.Tiles) { double a = t.PosX + t.PosY; lo = Math.Min(lo, a); hi = Math.Max(hi, a); }
             _globeA0 = (float)((lo + hi) / 2);
+            _globeWrap = 0;
             if (run.Shape == BoardShape.Looping)
             {
                 // The Loop (docs/design/looping-path-and-dark-side.md): the wavy ring runs once round the planet, whose lap is the
                 // tuned climb (a normal two-dice level's planet: the size and curvature stay exactly as on any level)
-                GlobeRadius = (float)content.RunTuning.LoopingLapClimb * GlobeH / (2 * Mathf.PI);
+                _globeWrap = (float)content.RunTuning.LoopingLapClimb * GlobeH;
+                GlobeRadius = _globeWrap / (2 * Mathf.PI);
                 return;
             }
             float length = (float)(hi - lo + 2) * GlobeH;
             GlobeRadius = Mathf.Max(Mathf.Max(MinGlobeRadius, solved), length / (2 * Mathf.PI * GlobeRingShare));
         }
+
+        /// <summary>A Looping path's lap along the ground's s (0 otherwise): the ground closes its seam, the props stream.</summary>
+        private float _globeWrap;
 
         /// <summary>The camera's distance to the worm's spot at full zoom-out (GlobeCamera's solution scaled to the view width).</summary>
         private float _globeCamDistance = 24;
@@ -366,11 +371,11 @@ namespace RogueStars.Client.World
             var spec = RogueStars.Client.World.Terrain.PlanetSurfaceSpec.For(_globeBiome);
             if (spec == null) { DropGround(); return; }
             float horizon = Mathf.Round(GlobeHorizon() + 10);
-            string key = run.RunId + "|" + run.LevelId + "|" + run.Tiles.Count + "|" + _globeA0 + "|" + horizon + "|" + RogueStars.Client.World.Terrain.PlanetSurfaceGen.ForceIdentity;
+            string key = run.RunId + "|" + run.LevelId + "|" + run.Tiles.Count + "|" + _globeA0 + "|" + horizon + "|" + _globeWrap + "|" + RogueStars.Client.World.Terrain.PlanetSurfaceGen.ForceIdentity;
             if (_ground != null && _ground.Key == key) return;
             DropGround();
             int seed = (run.RunId ?? "").GetHashCode() ^ (run.LevelId ?? "").GetHashCode();
-            _ground = new RogueStars.Client.World.Terrain.PlanetGround(key, spec, GroundPoints(run), seed, InnerBand, horizon, GroundSync, BackReach);
+            _ground = new RogueStars.Client.World.Terrain.PlanetGround(key, spec, GroundPoints(run), seed, InnerBand, horizon, GroundSync, BackReach, _globeWrap);
         }
 
         private void DropGround()
@@ -423,7 +428,7 @@ namespace RogueStars.Client.World
             if (set != null && _lastRun != null)
             {
                 int seed = (_lastRun.RunId ?? "").GetHashCode() ^ (_lastRun.LevelId ?? "").GetHashCode();
-                _scene = new RogueStars.Client.World.Terrain.PlanetSceneView(Root.transform, GroundLayer, set, _ground.Result, radius, TilesST(_lastRun), seed);
+                _scene = new RogueStars.Client.World.Terrain.PlanetSceneView(Root.transform, GroundLayer, set, _ground.Result, radius, TilesST(_lastRun), seed, _ground.Result.Wrap);
                 Debug.Log("[Planet] scenery: " + _scene.PieceCount + " pieces, " + _scene.CritterCount + " critters");
             }
             return true;

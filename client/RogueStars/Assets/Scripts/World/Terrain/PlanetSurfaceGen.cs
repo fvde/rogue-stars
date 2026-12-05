@@ -43,6 +43,8 @@ namespace RogueStars.Client.World.Terrain
             public List<Landmark> Landmarks = new List<Landmark>();
             public float InnerBand, OuterBand;
             public bool Floating; // the spec's floating mode: solid ground only on the deck and the islands
+            /// <summary>A Looping path's lap along s (0 = none) and where it starts: s and s + Wrap are the same spot.</summary>
+            public float Wrap, WrapS0;
             /// <summary>The ground's height at a strip point (bilinear over the coarse grid; scenery placement).</summary>
             public Func<float, float, float> HeightAt;
             /// <summary>The exact ground height (the fine field; scenery and critters stand on it).</summary>
@@ -61,8 +63,20 @@ namespace RogueStars.Client.World.Terrain
         public static string ForceIdentity;
 
         /// <summary>Builds the ground around <paramref name="tiles"/> (tile centres, s / t). Pure: safe on a worker thread.</summary>
-        public static Result Generate(PlanetSurfaceSpec spec, IList<Vector2> tiles, int seed, float innerBand, float horizon, float back = float.MaxValue)
+        /// <param name="wrap">A Looping path's lap along s (world units; 0 = none): the ground covers exactly one lap from the first
+        /// tile and is sampled periodically, so where the ring comes round its ground meets the start's seamlessly.</param>
+        public static Result Generate(PlanetSurfaceSpec spec, IList<Vector2> tiles, int seed, float innerBand, float horizon, float back = float.MaxValue, float wrap = 0)
         {
+            float wrapS0 = 0;
+            if (wrap > 0 && tiles.Count > 0)
+            {
+                wrapS0 = float.MaxValue;
+                foreach (var p in tiles) wrapS0 = Mathf.Min(wrapS0, p.x);
+                // the distance field sees the ring's ends across the seam: the tiles once more a lap before and after
+                var copies = new List<Vector2>(tiles);
+                foreach (var p in tiles) { if (p.x < wrapS0 + horizon + innerBand) copies.Add(p + new Vector2(wrap, 0)); if (p.x > wrapS0 + wrap - horizon - innerBand) copies.Add(p - new Vector2(wrap, 0)); }
+                tiles = copies;
+            }
             var res = new Result { InnerBand = innerBand, OuterBand = innerBand + horizon };
             float outer = res.OuterBand;
             float s0 = float.MaxValue, s1 = float.MinValue, t0 = float.MaxValue, t1 = float.MinValue;
@@ -71,11 +85,12 @@ namespace RogueStars.Client.World.Terrain
             float C = spec.Chunk;
             // behind the path's first tile (owner 2026-12-03) only what the camera can see from there: <paramref name="back"/>
             int cs0 = Mathf.FloorToInt((s0 - Mathf.Min(outer, back)) / C), cs1 = Mathf.FloorToInt((s1 + outer) / C);
+            if (wrap > 0) { cs0 = Mathf.FloorToInt(wrapS0 / C); cs1 = Mathf.FloorToInt((wrapS0 + wrap - 1e-3f) / C); } // one lap (the last chunk's overhang repeats the start exactly)
             int ct0 = Mathf.FloorToInt((t0 - outer) / C), ct1 = Mathf.FloorToInt((t1 + outer) / C);
             res.Area = new Rect(cs0 * C, ct0 * C, (cs1 - cs0 + 1) * C, (ct1 - ct0 + 1) * C);
 
             var dist = new DistanceField(tiles, res.Area, spec.DistCell);
-            var field = new Field(spec, seed, dist, tiles, ZonePatches.ViewBounds(tiles, innerBand, 1.5f, 5, horizon));
+            var field = new Field(spec, seed, dist, tiles, ZonePatches.ViewBounds(tiles, innerBand, 1.5f, 5, horizon)) { Wrap = wrap, WrapS0 = wrapS0 };
             res.Identity = field.Id; res.Zones = field.Zones; res.Fields = field.Fields;
             res.Landmarks.AddRange(field.Landmarks);
             foreach (var l in field.Landmarks) if (l.Kind == LandmarkKind.Volcano) res.Volcanoes.Add(new Vector3(l.S, l.T, l.Height));
@@ -88,6 +103,13 @@ namespace RogueStars.Client.World.Terrain
             res.PathDistance = dist.At;
             if (spec.Scenery != null) res.Scenery.AddRange(PlanetScenery.Place(spec.Scenery, res, seed, outer));
             if (res.Zones != null) res.Spots.AddRange(PlanetScenery.Spots(res, seed));
+            if (wrap > 0)
+            {
+                // one lap's worth: what stands past the seam is the start's own ground (sampled periodically), never twice
+                res.Scenery.RemoveAll(p => p.S < wrapS0 || p.S >= wrapS0 + wrap);
+                res.Spots.RemoveAll(p => p.S < wrapS0 || p.S >= wrapS0 + wrap);
+                res.Wrap = wrap; res.WrapS0 = wrapS0;
+            }
             var sun = spec.Sun.normalized;
             res.ShadowAt = (s, t) => coarse.Shadow(s, t, field.Height(s, t) + 0.6f, sun);
             res.GlowAt = coarse.Glow;
@@ -500,6 +522,7 @@ namespace RogueStars.Client.World.Terrain
             /// </summary>
             public void RenderSample(float s, float t, out float h, out Color mask)
             {
+                s = W(s);
                 if (!_s.Floating) { Sample(s, t, out h, out mask); return; }
                 h = _s.SeaLevel + (Fbm((new Vector3(s, t, 0) + _off) / 5f, 3) - 0.5f) * 0.35f; // as SampleFloating's sea
                 mask = new Color(1, 0, 0, 0.2f);
@@ -682,18 +705,24 @@ namespace RogueStars.Client.World.Terrain
             public float Height(float s, float t) { Sample(s, t, out float h, out _); return h; }
 
             /// <summary>1 on the path's bed (under and right around the tiles), fading to 0 where the landscape takes over.</summary>
-            public float Bed(float s, float t) => _deck != null
+            /// <summary>A Looping path's lap (0 = none) and its start: every sample is taken within one lap, so the ring's ends meet.</summary>
+            public float Wrap, WrapS0;
+            private float W(float s) => Wrap > 0 ? WrapS0 + Mathf.Repeat(s - WrapS0, Wrap) : s;
+
+            public float Bed(float s, float t) => BedAt(W(s), t);
+            private float BedAt(float s, float t) => _deck != null
                 ? 1 - Smooth(_s.DeckHalfWidth - 0.15f, _s.DeckHalfWidth + 0.05f, _deck.At(s, t)) // floating: the deck's grating, square with the tiles
                 : 1 - Smooth(_s.BedFlat, _s.BedFlat + _s.BedRamp * 0.6f, _dist.At(s, t));
 
             /// <summary>The ground's tone there (0 dark and cool .. 1 light and warm; the zone's).</summary>
-            public float Tone(float s, float t) => Fields != null ? Fields.Tone(s, t) : 0.5f;
+            public float Tone(float s, float t) => Fields != null ? Fields.Tone(W(s), t) : 0.5f;
 
             /// <summary>The zone's own ground texture's share there (0..1).</summary>
-            public float Special(float s, float t) => Fields != null ? Fields.Special(s, t) : 0;
+            public float Special(float s, float t) => Fields != null ? Fields.Special(W(s), t) : 0;
 
             public void Sample(float s, float t, out float h, out Color mask)
             {
+                s = W(s);
                 if (_s.Floating) { SampleFloating(s, t, out h, out mask); return; }
                 var p = new Vector3(s, t, 0) + _off;
                 float d = _dist.At(s, t);

@@ -17,7 +17,7 @@ namespace RogueStars.Client.World.Terrain
         private sealed class Piece
         {
             public ScenePiece P; public SceneGroup G; public SpriteRenderer Sr; public MeshRenderer Blob;
-            public Vector3 Pos, N, ES; public GameObject Fx; public float Phase; public bool Shown; public SpriteRenderer Card; public Light Lamp, OwnLamp;
+            public Vector3 Pos, N, ES; public GameObject Fx; public float Phase; public bool Shown, Placed; public SpriteRenderer Card; public Light Lamp, OwnLamp;
         }
 
         private sealed class Beast { public Critter C; public SpriteRenderer Sr; public MeshRenderer Blob; public SpriteRenderer Card; public float BaseScale; public bool Flip; }
@@ -44,6 +44,8 @@ namespace RogueStars.Client.World.Terrain
         public static readonly Color Haze = new Color(0.62f, 0.42f, 0.5f, 1);
 
         public int PieceCount => _pieces.Count;
+        /// <summary>Pieces with a sprite now (a streamed board: only those near the worm).</summary>
+        public int RealizedCount { get { int n = 0; foreach (var pc in _pieces) if (pc.Sr != null) n++; return n; } }
         public int CritterCount => _beasts.Count;
         public int ActiveFx { get; private set; }
 
@@ -53,9 +55,17 @@ namespace RogueStars.Client.World.Terrain
         private static Mesh _quad, _blobMesh;
         private static Material _blobMat;
 
-        public PlanetSceneView(Transform parent, int layer, SceneSet set, PlanetSurfaceGen.Result r, float radius, IList<Vector2> tiles, int seed)
+        /// <summary>
+        /// A Looping path's lap along s (0 = none). Then the props stream (owner 2026-12-05: the ground, geometry and tiles stay,
+        /// the assets come and go): a piece's sprite and shadow card exist only within <see cref="StreamIn"/> of the worm's spot
+        /// along the ring, and go again past <see cref="StreamOut"/>; its particles and lamp already live only near the camera.
+        /// </summary>
+        private readonly float _wrap;
+        public const float StreamIn = 50, StreamOut = 60; // the limb of a radius-27.5 planet is ~43 along the ground from the worm
+
+        public PlanetSceneView(Transform parent, int layer, SceneSet set, PlanetSurfaceGen.Result r, float radius, IList<Vector2> tiles, int seed, float wrap = 0)
         {
-            _set = set; _r = r; _R = radius; _layer = layer;
+            _set = set; _r = r; _R = radius; _layer = layer; _wrap = wrap;
             var go = new GameObject("Scenery") { layer = layer };
             go.transform.SetParent(parent, false);
             _root = go.transform;
@@ -281,18 +291,13 @@ namespace RogueStars.Client.World.Terrain
             foreach (var pc in _pieces)
             {
                 Point(pc.P.S, pc.P.T, pc.P.H, out pc.Pos, out pc.N, out pc.ES);
+                pc.Placed = true;
                 if (pc.Blob != null)
                 {
                     pc.Blob.transform.localPosition = pc.Pos + pc.N * 0.02f;
                     pc.Blob.transform.localRotation = Quaternion.LookRotation(pc.ES, pc.N);
                 }
-                if (pc.G.Flat)
-                {
-                    // lying on the ground, turned at random
-                    var up = Quaternion.AngleAxis(pc.P.Turn, pc.N) * pc.ES;
-                    pc.Sr.transform.localPosition = pc.Pos + pc.N * 0.03f;
-                    pc.Sr.transform.localRotation = Quaternion.LookRotation(-pc.N, up);
-                }
+                if (pc.Sr != null) PlaceFlat(pc);
             }
             foreach (var sp in _spots)
             {
@@ -310,17 +315,53 @@ namespace RogueStars.Client.World.Terrain
         private void AddPiece(ScenePiece p)
         {
             var g = _set.Groups[p.Group];
-            var art = Art(p.Id);
-            if (art == null) return;
+            if (Art(p.Id) == null) return;
+            var pc = new Piece { P = p, G = g, Phase = (p.S * 7.1f + p.T * 3.3f) % 6.28f };
+            if (_wrap <= 0) Realize(pc); // a streamed board makes its pieces when the worm comes near (Tick)
+            _pieces.Add(pc);
+        }
+
+        /// <summary>The piece's sprite and its shadow card (a streamed piece: when it comes within <see cref="StreamIn"/>).</summary>
+        private void Realize(Piece pc)
+        {
+            var p = pc.P; var g = pc.G; var art = Art(p.Id);
             var sr = Sprite("Piece:" + p.Id, art, g.Flat ? 0.05f : 0.35f + p.Size * 0.3f);
             var vis = VisibleSize(p.Id);
             float k = g.Flat ? p.Size / Mathf.Max(0.01f, vis.x) : p.Size / Mathf.Max(0.01f, vis.y);
             sr.transform.localScale = new Vector3(k, k, 1);
             sr.flipX = p.Flip;
-            var pc = new Piece { P = p, G = g, Sr = sr, Phase = (p.S * 7.1f + p.T * 3.3f) % 6.28f };
+            pc.Sr = sr;
+            pc.Shown = true;
+            if (pc.Blob != null) pc.Blob.gameObject.SetActive(true);
             // its real shadow: the silhouette turned to the sun (lying pieces throw none)
             if (!g.Flat) pc.Card = ShadowCard(sr.transform, art, _layer);
-            _pieces.Add(pc);
+            if (pc.Placed) PlaceFlat(pc);
+        }
+
+        /// <summary>A streamed piece out of reach: its sprite, shadow card, particles and lamp go (its data stays).</summary>
+        private void Unrealize(Piece pc)
+        {
+            DropFx(pc);
+            if (pc.OwnLamp != null) { Kill(pc.OwnLamp.gameObject); pc.OwnLamp = null; }
+            if (pc.Sr != null) Kill(pc.Sr.gameObject); // the shadow card is its child
+            if (pc.Blob != null) pc.Blob.gameObject.SetActive(false);
+            pc.Sr = null; pc.Card = null; pc.Shown = false;
+        }
+
+        /// <summary>The worm's distance along the ring to a streamed piece (the lap wraps).</summary>
+        private float RingDistance(float s, float spotS)
+        {
+            float d = Mathf.Abs(Mathf.Repeat(s - spotS, _wrap));
+            return Mathf.Min(d, _wrap - d);
+        }
+
+        /// <summary>A lying piece on the ground, turned at random (standing ones face the camera every frame).</summary>
+        private void PlaceFlat(Piece pc)
+        {
+            if (!pc.G.Flat) return;
+            var up = Quaternion.AngleAxis(pc.P.Turn, pc.N) * pc.ES;
+            pc.Sr.transform.localPosition = pc.Pos + pc.N * 0.03f;
+            pc.Sr.transform.localRotation = Quaternion.LookRotation(-pc.N, up);
         }
 
         // ---- critters ------------------------------------------------------------------------------------------------------
@@ -405,6 +446,13 @@ namespace RogueStars.Client.World.Terrain
             int fx = 0, lights = 0;
             foreach (var pc in _pieces)
             {
+                if (_wrap > 0)
+                {
+                    // streamed (a Looping path): made near the worm along the ring, gone again past StreamOut
+                    float ring = RingDistance(pc.P.S, spotS);
+                    if (pc.Sr == null) { if (ring < StreamIn) Realize(pc); else continue; }
+                    else if (ring > StreamOut) { Unrealize(pc); continue; }
+                }
                 float dist = (pc.Pos - camPos).magnitude;
                 bool show = dist < ShowRange;
                 if (show != pc.Shown)
@@ -492,7 +540,9 @@ namespace RogueStars.Client.World.Terrain
         private void Roam(Beast b, float dt, Vector3 camPos, Vector3 fwd, Vector3 right, float spotS, float spotT)
         {
             var c = b.C;
-            bool live = (c.Pos - new Vector2(spotS, spotT)).magnitude < LiveRange;
+            var off = c.Pos - new Vector2(spotS, spotT);
+            if (_wrap > 0) off.x = RingDistance(c.Pos.x, spotS); // across the ring's seam too
+            bool live = off.magnitude < LiveRange;
             if (b.Sr.gameObject.activeSelf != live) b.Sr.gameObject.SetActive(live);
             if (!live) return;
             c.Step(Mathf.Min(dt, 0.1f), _ground);

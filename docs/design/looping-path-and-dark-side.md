@@ -47,8 +47,10 @@ The game has three board shapes, no others:
 - **Two boss paths a lap:** path 1 runs from the start to the far side, where boss 1's arena stands; **path 2 starts on that
   arena** and comes round to the start, whose tile is **boss 2's arena** (the boss sits on the start tile).
 - The 3D ground (biomes, zones, scenery) uses **one biome per Loop, chosen at random**.
-- Next: stream the ground and scenery per stretch (the camera stays on the current stretch), and make the ground generator
-  wrap at the seam.
+- Built: the ground is made once for the whole lap and **wraps at the seam** (its noise, bed, tones and zones repeat every lap,
+  so the last chunk meets the first). Ground meshes, geometry and tiles are never discarded. The **props stream**: a piece's
+  sprite and shadow card exist only within 50 along the ring from the worm and go again past 60 (the limb of the radius-27.5
+  planet is about 43 away); its particles and lamp already live only near the camera. About half the ring's props exist at once.
 
 ### 2.3 Push deeper or go home
 - After each boss the **victory screen** offers one big choice:
