@@ -35,10 +35,11 @@ public class ShapedBoardTests(ITestOutputHelper output)
     [Fact]
     public void ShapedLengthsFollowTheAverageRoll()
     {
-        Assert.Equal(75, RunBoard.ShapedLength(C.RunTuning, BoardShape.Fixed, 1));
-        Assert.Equal(145, RunBoard.ShapedLength(C.RunTuning, BoardShape.Fixed, 2));
-        Assert.Equal(45, RunBoard.ShapedLength(C.RunTuning, BoardShape.Loop, 1)); // owner 2026-12-05: loops 50 % larger (were 30 / 60)
-        Assert.Equal(90, RunBoard.ShapedLength(C.RunTuning, BoardShape.Loop, 2));
+        // owner 2026-12-05: fixed paths longer (were 75 / 145), loops larger (were 30 / 60): both 25–30 rolls a run
+        Assert.Equal(90, RunBoard.ShapedLength(C.RunTuning, BoardShape.Fixed, 1));
+        Assert.Equal(175, RunBoard.ShapedLength(C.RunTuning, BoardShape.Fixed, 2));
+        Assert.Equal(40, RunBoard.ShapedLength(C.RunTuning, BoardShape.Loop, 1));
+        Assert.Equal(80, RunBoard.ShapedLength(C.RunTuning, BoardShape.Loop, 2));
     }
 
     public static IEnumerable<object[]> Kinds() =>

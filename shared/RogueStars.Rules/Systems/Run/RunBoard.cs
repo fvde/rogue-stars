@@ -151,8 +151,10 @@ namespace RogueStars.Rules.Systems
                 // a loop's middle holds the boss's platform (owner 2026-12-03: a narrow loop shrank it to one tile)
                 bool Roomy(Board x) => !loop || LoopPlatformRoom(x.Tiles) >= MinLoopPlatformRoom;
                 int Score(Board x) => Got(x) * 4 + (Roomy(x) ? 2 : 0) + (x.ArenaClear ? 1 : 0);
-                if (best == null || Score(b) > Score(best)) { best = b; bestQuest = run?.Quest?.Placed ?? false; bestTile = run?.Quest?.Tile ?? -1; }
-                if (Got(best) >= want && best.ArenaClear && Roomy(best)) break;
+                // equal scores: the lairs nearer their even marks win (owner 2026-12-05: spread reasonably equal)
+                if (best == null || Score(b) > Score(best) || Score(b) == Score(best) && !loop && Spread(b) < Spread(best)) { best = b; bestQuest = run?.Quest?.Placed ?? false; bestTile = run?.Quest?.Tile ?? -1; }
+                // a fixed path whose lairs stray from their marks gets one more try with as many splits (attempt 1 keeps them)
+                if (Got(best) >= want && best.ArenaClear && Roomy(best) && (loop || attempt >= 1 || Spread(best) <= 0.12)) break;
             }
             if (run?.Quest != null) { run.Quest.Placed = bestQuest; run.Quest.Tile = bestTile; }
             return best;
@@ -177,13 +179,18 @@ namespace RogueStars.Rules.Systems
                 // more), so the default path gives the splits' extra length back (built again, shorter)
                 // a rebuild has its own splits: a few tries, the closest walked length wins
                 int Walked(RunTrack.Track tr) => tr.Main.Count - 1 + RunTrack.Excess(tr);
+                // within 3 steps of the length, the build with more splits wins (a split-free track always walks exactly the
+                // length, so it used to win: longer paths lost their splits, owner 2026-12-05 lengthened them)
+                bool Close(RunTrack.Track tr) => Math.Abs(Walked(tr) - steps) <= 3;
+                bool Better(RunTrack.Track a, RunTrack.Track b) => Close(a) != Close(b) ? Close(a)
+                    : Close(a) ? a.Detours.Count > b.Detours.Count : Math.Abs(Walked(a) - steps) < Math.Abs(Walked(b) - steps);
                 var best = track;
                 int target = steps;
-                for (int i = 0; i < 10 && Math.Abs(Walked(best) - steps) > 3; i++)
+                for (int i = 0; i < 10 && !(Close(best) && (forks == 0 || best.Detours.Count > 0)); i++)
                 {
                     target = Math.Max(20, target - (Walked(track) - steps)); // corrected by the latest build's overshoot
                     var again = RunTrack.Build(look == 0, false, target, forks, rng);
-                    if (Math.Abs(Walked(again) - steps) < Math.Abs(Walked(best) - steps)) best = again;
+                    if (Better(again, best)) best = again;
                     track = again;
                 }
                 track = best;

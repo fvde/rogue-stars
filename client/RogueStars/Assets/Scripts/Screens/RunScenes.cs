@@ -188,7 +188,7 @@ namespace RogueStars.Client.Screens
                     case RunEffectKind.Meter:
                     {
                         // the number the result will show: gains scale with the boss's pace (RunSystem.EventAwakening)
-                        double m = c != null && run != null ? Math.Abs(RunSystem.EventAwakening(c, run, v)) : a;
+                        double m = c != null && run != null ? Math.Abs(RunSystem.EventAwakening(c, run, v)) * 100 / RunSystem.MeterFull(c, run) : a; // % of the run's bar
                         Add(v < 0, "Boss wakes " + Fmt.Whole(m) + "% " + (v < 0 ? "later" : "sooner"));
                         break;
                     }

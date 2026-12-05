@@ -349,7 +349,7 @@ namespace RogueStars.Rules.Systems
         // ---- the boss on the board --------------------------------------------------------------------------------
         // GDD §3.3 (owner playtest 2026-11-28): the boss hovers over a tile ahead of the worm. Its place is the awakening meter
         // read as a distance: the path column the worm is expected to reach when the meter is full,
-        //     column = steps per roll × min(MaxRolls, Rolls + (100 − Awakening) / awakening per roll).
+        //     column = steps per roll × min(MaxRolls, Rolls + (MeterFull − Awakening) / awakening per roll).
         // The per-roll growth keeps that number (one roll more, one roll's worth of meter less), so the boss stands still while
         // the worm walks towards it; every effect that adds or drains awakening or changes its pace moves it forward / back.
 
@@ -370,7 +370,7 @@ namespace RogueStars.Rules.Systems
         {
             if (Boss(c, run) == null) return -1;
             double per = AwakeningPerRoll(c, run);
-            double left = Math.Max(0, 100 - MeterCounted(c, run));
+            double left = Math.Max(0, MeterFull(c, run) - MeterCounted(c, run));
             double due = per <= 0 ? run.MaxRolls : Math.Min(run.MaxRolls, run.Rolls + left / per);
             return due * StepsPerRoll(run);
         }
@@ -432,7 +432,16 @@ namespace RogueStars.Rules.Systems
         }
 
         /// <summary>The boss's meter is full: it comes as soon as the current move has resolved.</summary>
-        private static bool BossAwake(ContentDb c, ActiveRun run) => Boss(c, run) != null && run.Awakening >= 100 - 1e-9;
+        private static bool BossAwake(ContentDb c, ActiveRun run) => Boss(c, run) != null && run.Awakening >= MeterFull(c, run) - 1e-9;
+
+        /// <summary>
+        /// The awakening the boss needs (owner 2026-12-05: a larger bar on loops, not smaller gains): 100, a loop
+        /// RunTuning.LoopBossMeter. The boss's action marks and the miniboss marks are shares of it (their 0–100 numbers × full / 100).
+        /// </summary>
+        public static double MeterFull(ContentDb c, ActiveRun run) => run != null && run.Shape == BoardShape.Loop ? c.RunTuning.LoopBossMeter : 100;
+
+        /// <summary>A mark on the 0–100 scale (boss actions, miniboss marks) on this run's bar.</summary>
+        private static double Mark(ContentDb c, ActiveRun run, double at) => at * MeterFull(c, run) / 100;
 
         /// <summary>Meter points the next roll adds (the boss's base pace, skills, buildings and level modifiers applied).</summary>
         public static double AwakeningPerRoll(ContentDb c, ActiveRun run)
@@ -451,9 +460,7 @@ namespace RogueStars.Rules.Systems
         private static double AwakeningScaled(ContentDb c, ActiveRun run, double amount)
         {
             var mods = Level(c, run).Modifiers;
-            // a loop's boss meter holds RunTuning.LoopBossMeterPct more (owner 2026-12-05: the larger loops need laps before the boss)
-            double loop = run.Shape == BoardShape.Loop ? 1 + c.RunTuning.LoopBossMeterPct / 100.0 : 1;
-            return amount * Math.Max(0.1, 1 - Math.Min(90, run.AwakeningReductionPct) / 100.0) * (1 + mods.AwakeningPct / 100.0) / loop;
+            return amount * Math.Max(0.1, 1 - Math.Min(90, run.AwakeningReductionPct) / 100.0) * (1 + mods.AwakeningPct / 100.0);
         }
 
         /// <summary>
@@ -470,7 +477,7 @@ namespace RogueStars.Rules.Systems
                 return Math.Min(run.MaxRolls, run.Rolls + (steps <= 0 ? 0 : (int)Math.Ceiling(steps / StepsPerRoll(run) - 1e-9)));
             }
             double per = AwakeningPerRoll(c, run);
-            double left = Math.Max(0, 100 - MeterCounted(c, run));
+            double left = Math.Max(0, MeterFull(c, run) - MeterCounted(c, run));
             int more = per <= 0 ? run.MaxRolls : (int)Math.Ceiling(left / per - 1e-9);
             return Math.Min(run.MaxRolls, run.Rolls + more);
         }
@@ -482,8 +489,8 @@ namespace RogueStars.Rules.Systems
             var boss = Boss(c, run);
             if (boss == null || amount == 0 || run.Shape == BoardShape.Fixed) return; // a fixed path has no awakening clock
             if (amount > 0) amount = AwakeningScaled(c, run, amount);
-            run.Awakening = CombatMath.Clamp(run.Awakening + amount, 0, 100);
-            while (run.ActionsTriggered < boss.Actions.Count && run.Awakening >= boss.Actions[run.ActionsTriggered].AtMeter)
+            run.Awakening = CombatMath.Clamp(run.Awakening + amount, 0, MeterFull(c, run));
+            while (run.ActionsTriggered < boss.Actions.Count && run.Awakening >= Mark(c, run, boss.Actions[run.ActionsTriggered].AtMeter))
             {
                 var a = boss.Actions[run.ActionsTriggered];
                 run.ActionsTriggered++;
@@ -495,7 +502,7 @@ namespace RogueStars.Rules.Systems
             var at = run.Shape == BoardShape.Loop ? c.RunTuning.LoopMinibossAtMeter : c.RunTuning.MinibossAtMeter;
             var levelDef = c.RunLevel(run.LevelId);
             bool clock = levelDef == null || levelDef.ClockMinibosses; // the first main levels have none yet (GDD §16)
-            while (clock && run.Mode != RunMode.Burrow && run.MinibossesSpawned < at.Count && run.Awakening >= at[run.MinibossesSpawned] - 1e-9)
+            while (clock && run.Mode != RunMode.Burrow && run.MinibossesSpawned < at.Count && run.Awakening >= Mark(c, run, at[run.MinibossesSpawned]) - 1e-9)
             {
                 run.MinibossesSpawned++;
                 // a loop: the miniboss appears on the next slot ahead (the worm meets it there); else (or no free slot) it attacks after the move

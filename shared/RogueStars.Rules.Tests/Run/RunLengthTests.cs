@@ -75,7 +75,7 @@ public class RunLengthTests(ITestOutputHelper output)
 
     [Theory]
     [MemberData(nameof(Levels))]
-    public void RunLength_AveragesAbout23Rolls_With8To12Drafts(int n, RunMode mode)
+    public void RunLength_25To30Rolls_OnShapedBoards_With2To6Drafts(int n, RunMode mode)
     {
         var e = RunTestKit.Engine(new RunTestKit.WormSetup { Hp = 1e12, Atk = 1e10, Def = 1e9, Speed = 1000 });
         string id = LevelId(e.Content, n, mode);
@@ -91,10 +91,14 @@ public class RunLengthTests(ITestOutputHelper output)
         }
         double avg = rolls.Average(), avgDrafts = drafts.Average();
         output.WriteLine($"{id} ({e.Content.RunLevel(id).Dice} dice): rolls avg {avg:0.0} min {rolls.Min()} max {rolls.Max()}, drafts avg {avgDrafts:0.0}");
-        // base pace 100 / 4.5 = 22.2 rolls (was 27–33.5 at 3.6 per roll); 27: GAME tiles stop the worm when passed (GDD §3.6)
-        // and relief tiles push the meter back, measured 22.3–23.3
-        Assert.InRange(avg, 21.5, 27);
-        Assert.True(rolls.Max() <= e.Content.RunLevel(id).MaxRolls);
+        // owner 2026-12-05: fixed paths and loops both 25–30 rolls (fixed: FixedRolls 25; loops: the boss's bar LoopBossMeter 120);
+        // endless boards keep the base pace 100 / 4.5 = 22.2 rolls (GAME tiles stop the worm, relief tiles push the meter back)
+        var shape = RunBoard.LevelShape(e.Content, e.Content.RunLevel(id));
+        output.WriteLine($"  shape {shape}");
+        if (shape == BoardShape.Endless) Assert.InRange(avg, 21.5, 27);
+        else Assert.InRange(avg, 25, 30);
+        int limit = shape == BoardShape.Fixed ? Math.Max(e.Content.RunLevel(id).MaxRolls, e.Content.RunTuning.FixedMaxRolls) : e.Content.RunLevel(id).MaxRolls; // as RunSystem sets run.MaxRolls
+        Assert.True(rolls.Max() <= limit, $"{rolls.Max()} rolls > the limit {limit}");
         // 8 → 7 (owner playtest 2026-12-02): mini-games no longer pay skill rolls (coins only), measured 7.6
         Assert.InRange(avgDrafts, 2, 6); // run XP redesign (owner 2026-12-03): ~3–4 level-ups a run (was ~10)
     }

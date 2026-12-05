@@ -2197,9 +2197,10 @@ namespace RogueStars.Client.World
                     // its body's middle on the loop's middle (the body hovers HoverLift + its height above its feet)
                     BossFocus = Cell((float)cx, (float)cy);
                     PlaceBoss(BossFocus - new Vector2(0, (HoverLift + BossHeight / 2) * bossScale), new Vector2((float)cx, (float)cy));
-                    bool awake = run.Awakening >= 100 - 1e-9 || run.Phase == RunPhase.Encounter && run.EncounterKind == "boss";
+                    double full = RogueStars.Rules.Systems.RunSystem.MeterFull(content, run), awakeShare = run.Awakening / full; // a loop's bar is larger
+                    bool awake = run.Awakening >= full - 1e-9 || run.Phase == RunPhase.Encounter && run.EncounterKind == "boss";
                     // the planet board lights the scene itself: a sleeping boss is only a touch dimmer there (owner 2026-12-03: it looked dark)
-                    float lit = awake ? 1f : Globe ? Mathf.Lerp(0.85f, 1f, (float)(run.Awakening / 100.0)) : Mathf.Lerp(0.45f, 0.85f, (float)(run.Awakening / 100.0));
+                    float lit = awake ? 1f : Globe ? Mathf.Lerp(0.85f, 1f, (float)awakeShare) : Mathf.Lerp(0.45f, 0.85f, (float)awakeShare);
                     bossBody.color = new Color(lit, lit, lit, 1);
                     LoopMinibosses(run, content, (float)cx, (float)cy, lit);
                     BossTileDrawn = -1;

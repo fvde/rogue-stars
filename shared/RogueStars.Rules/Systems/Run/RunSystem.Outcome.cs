@@ -159,7 +159,7 @@ namespace RogueStars.Rules.Systems
                 if (bonus > 0) Add(OutcomeKind.CoinBonus, r.Quest.BonusName, bonus, true);
                 if (r.XpTotal > _xp) Add(OutcomeKind.Xp, null, r.XpTotal - _xp, true);
                 if (r.Level > _level) Add(OutcomeKind.LevelUp, null, r.Level - _level, true);
-                if (Math.Abs(r.Awakening - _awakening) >= 0.05) Add(OutcomeKind.Awakening, null, Math.Round(r.Awakening - _awakening, 1), r.Awakening < _awakening);
+                if (Math.Abs(r.Awakening - _awakening) >= 0.05) Add(OutcomeKind.Awakening, null, Math.Round((r.Awakening - _awakening) * 100 / MeterFull(c, r), 1), r.Awakening < _awakening); // % of the run's bar
                 if (Math.Abs(r.AwakeningReductionPct - _awakenRed) >= 0.05) Add(OutcomeKind.AwakenRate, null, Math.Round(_awakenRed - r.AwakeningReductionPct, 1), r.AwakeningReductionPct > _awakenRed);
                 if (Math.Abs(r.BossStatPct - _bossPct) >= 0.05) Add(OutcomeKind.BossStat, null, r.BossStatPct - _bossPct, r.BossStatPct < _bossPct);
                 if (Math.Abs(r.BossAtkPct - _bossAtk) >= 0.05) Add(OutcomeKind.BossStat, BossAtkParam, r.BossAtkPct - _bossAtk, r.BossAtkPct < _bossAtk);
