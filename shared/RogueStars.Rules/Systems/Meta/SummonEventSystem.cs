@@ -62,20 +62,22 @@ namespace RogueStars.Rules.Systems
         }
 
         /// <summary>
-        /// The player's event of a type now, or null while its feature is locked. The first event starts at the feature unlock
-        /// and runs to the end of the global occurrence containing unlock + FirstEventMinMs, featuring the hero / mount of the
-        /// occurrence running at the unlock; after it the player is in the global rotation.
+        /// The player's event of a type now, or null while its feature is locked. Every event lasts exactly DurationMs (owner
+        /// 2026-12-05: "make hero event 6 days long" — a countdown of 7+ days came from the first event running on to the end of
+        /// a global occurrence): the player's events run back to back from the feature unlock, each featuring the hero / mount
+        /// of the global rotation at its start; the first is the welcome event. Without an unlock time: the global occurrence.
         /// </summary>
         public static SummonEventInfo CurrentEvent(GameState s, ContentDb c, SummonEventType type, long nowMs)
         {
             var def = c.SummonType(type);
             if (def == null || !Features.IsUnlocked(s, c, def.Feature)) return null;
-            if (s.Onboarding.Unlocked.TryGetValue(def.Feature, out long unlockMs))
+            if (def.DurationMs > 0 && s.Onboarding.Unlocked.TryGetValue(def.Feature, out long unlockMs) && nowMs >= unlockMs)
             {
-                var first = GlobalEvent(c, type, unlockMs);
-                var last = GlobalEvent(c, type, unlockMs + def.FirstEventMinMs);
-                if (first != null && last != null && nowMs < last.EndMs && nowMs >= unlockMs)
-                    return new SummonEventInfo { Type = type, Id = Key(type) + "@welcome", FeaturedId = first.FeaturedId, StartMs = unlockMs, EndMs = last.EndMs, Welcome = true };
+                long k = MetaTime.FloorDiv(nowMs - unlockMs, def.DurationMs), start = unlockMs + k * def.DurationMs;
+                var global = GlobalEvent(c, type, start);
+                if (global != null)
+                    return new SummonEventInfo { Type = type, Id = k == 0 ? Key(type) + "@welcome" : Key(type) + "@p" + k, FeaturedId = global.FeaturedId,
+                        StartMs = start, EndMs = start + def.DurationMs, Welcome = k == 0 };
             }
             return GlobalEvent(c, type, nowMs);
         }
@@ -84,7 +86,7 @@ namespace RogueStars.Rules.Systems
         public static SummonEventInfo NextEvent(GameState s, ContentDb c, SummonEventType type, long nowMs)
         {
             var cur = CurrentEvent(s, c, type, nowMs);
-            return cur == null ? null : GlobalEvent(c, type, cur.EndMs);
+            return cur == null ? null : CurrentEvent(s, c, type, cur.EndMs);
         }
 
         public static string Key(SummonEventType type) => type == SummonEventType.Hero ? "hero" : "mount";

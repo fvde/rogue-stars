@@ -470,6 +470,8 @@ namespace RogueStars.Client.Tests
             var card = Named<Image>(city.Root, "Tray:new:" + Mine);
             Assert.That(card.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text.Contains("3/3 placed")), Is.True);
             Assert.That(card.GetComponent<CityDragSource>(), Is.Null, "over the cap: not draggable");
+            var info = card.GetComponentsInChildren<Button>(true).First(x => x.name == "Info:" + Mine);
+            Assert.That(info.GetComponent<CanvasGroup>()?.ignoreParentGroups, Is.True, "the info button stays at full strength on a dimmed card");
         }
 
         [Test]

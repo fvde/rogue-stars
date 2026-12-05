@@ -105,7 +105,7 @@ public class SummonEventTests
     }
 
     [Fact]
-    public void FirstEvent_StartsWhenTheFeatureUnlocks_ThenTheGlobalRotation()
+    public void Events_StartWhenTheFeatureUnlocks_EachExactlyItsDuration()
     {
         var e = Engine();
         var s = Player(e);
@@ -119,16 +119,19 @@ public class SummonEventTests
         Assert.True(first.Welcome);
         Assert.Equal(unlock, first.StartMs);
         Assert.Equal(SummonEventSystem.GlobalEvent(e.Content, Hero, unlock)!.FeaturedId, first.FeaturedId);
-        Assert.Equal(SummonEventSystem.GlobalEvent(e.Content, Hero, unlock + def.FirstEventMinMs)!.EndMs, first.EndMs);
-        Assert.True(first.EndMs - first.StartMs >= def.FirstEventMinMs);
-        Assert.True(first.EndMs - first.StartMs < def.FirstEventMinMs + def.DurationMs);
+        // owner 2026-12-05: every hero event exactly 6 days (the first ran on to a global occurrence's end: 7+ days left)
+        Assert.Equal(6 * 24 * H, def.DurationMs);
+        Assert.Equal(def.DurationMs, first.EndMs - first.StartMs);
         e.Settle(s, unlock + H);
         Assert.Equal(first.Id, s.Summons.Events[Hero].EventId);
 
-        // Afterwards the player is in the global rotation, from the start of the next occurrence.
+        // Then back to back, each exactly as long, featuring the global rotation's hero at its start.
         var next = SummonEventSystem.CurrentEvent(s, e.Content, Hero, first.EndMs)!;
         Assert.False(next.Welcome);
         Assert.Equal(first.EndMs, next.StartMs);
+        Assert.Equal(def.DurationMs, next.EndMs - next.StartMs);
+        Assert.Equal(SummonEventSystem.GlobalEvent(e.Content, Hero, next.StartMs)!.FeaturedId, next.FeaturedId);
+        Assert.NotEqual(first.Id, next.Id);
         Assert.Equal(SummonEventSystem.NextEvent(s, e.Content, Hero, unlock)!.Id, next.Id);
     }
 
@@ -538,9 +541,11 @@ public class SummonEventTests
         Assert.Equal(4, loaded.Heroes.Owned["hero_star_knight"].Stars);
         Assert.Equal(33, Bal(loaded, Currencies.HeroShards("hero_chef")));
         Assert.Equal(70, Bal(loaded, Currencies.MountShards("mount_scout_saucer")));
-        // Long-unlocked features go straight into the global rotation.
-        Assert.False(SummonEventSystem.CurrentEvent(loaded, e.Content, Hero, later)!.Welcome);
-        Assert.Equal(SummonEventSystem.GlobalEvent(e.Content, Hero, later)!.Id, loaded.Summons.Events[Hero].EventId);
+        // Long-unlocked features: the player's own 6-day events, long past the welcome one (owner 2026-12-05: every event 6 days).
+        var now = SummonEventSystem.CurrentEvent(loaded, e.Content, Hero, later)!;
+        Assert.False(now.Welcome);
+        Assert.Equal(now.Id, loaded.Summons.Events[Hero].EventId);
+        Assert.Equal(e.Content.SummonType(Hero)!.DurationMs, now.EndMs - now.StartMs);
         e.Settle(loaded, later + D);
         Assert.Equal(10, Bal(loaded, Currencies.HeroTickets)); // once
     }

@@ -39,7 +39,7 @@ namespace RogueStars.Rules.Systems
     [Serializable]
     public sealed class SummonEventProgress
     {
-        /// <summary>"hero@12" (global occurrence 12) or "hero@welcome" (the first event, started by the feature unlock).</summary>
+        /// <summary>"hero@welcome" (the first event, started by the feature unlock), "hero@p3" (the player's 4th) or "hero@12" (global occurrence 12, no unlock time).</summary>
         public string EventId;
         public string FeaturedId;
         public long StartMs;

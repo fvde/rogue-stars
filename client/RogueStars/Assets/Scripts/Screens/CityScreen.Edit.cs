@@ -644,6 +644,8 @@ namespace RogueStars.Client.Screens
                 var d = def;
                 info.Button.onClick.AddListener(() => ItemTip.Show(App.ModalLayer, irt, RewardKinds.Blueprint, d.Id, d.Name, d.Rarity, Content, State));
                 info.gameObject.AddComponent<KeepClick>(); // owner 2026-12-05: a jittery tap must not drag the (affordable) card out
+                // owner 2026-12-05: on a dimmed card (can't afford / at the cap) the info button faded with it and was nearly invisible
+                info.gameObject.AddComponent<CanvasGroup>().ignoreParentGroups = true;
             }
             if (!enabled) card.gameObject.AddComponent<CanvasGroup>().alpha = 0.55f;
             if (!enabled && def != null) return; // over the cap / can't afford: dimmed, not draggable (its info still opens)

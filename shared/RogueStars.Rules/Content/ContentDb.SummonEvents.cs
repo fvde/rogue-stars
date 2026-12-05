@@ -80,11 +80,6 @@ namespace RogueStars.Rules.Content
         public long EpochMs;
         public long DurationMs;
         public List<string> Rotation = new List<string>();
-        /// <summary>
-        /// The player's first event starts when the feature unlocks and runs to the end of the global occurrence that
-        /// contains unlock + this (so it lasts at least this long).
-        /// </summary>
-        public long FirstEventMinMs;
         public List<SummonTaskLineDef> Tasks = new List<SummonTaskLineDef>();
         public List<SummonMilestoneDef> Milestones = new List<SummonMilestoneDef>();
         public List<SummonExchangeItemDef> Exchange = new List<SummonExchangeItemDef>();
@@ -210,7 +205,7 @@ namespace RogueStars.Rules.Content
             {
                 Type = SummonEventType.Hero, Name = "Hero Summon", Feature = Features.Heroes,
                 TicketCurrency = Currencies.HeroTickets, TokenCurrency = Currencies.HeroSigils,
-                EpochMs = LiveOps.EpochMs, DurationMs = 6 * D, FirstEventMinMs = 6 * D, // owner 2026-12-05: "make hero event 6 days long" (the first one too)
+                EpochMs = LiveOps.EpochMs, DurationMs = 6 * D, // owner 2026-12-05: every hero event 6 days (SummonEventSystem.CurrentEvent)
                 PassProductId = "summon_pass_hero", AdPlacementId = "summon_ad_hero",
             };
             hero.Rotation.AddRange(new[]
@@ -257,7 +252,7 @@ namespace RogueStars.Rules.Content
             {
                 Type = SummonEventType.Mount, Name = "Mount Summon", Feature = Features.Mounts,
                 TicketCurrency = Currencies.MountTickets, TokenCurrency = Currencies.MountBolts,
-                EpochMs = LiveOps.EpochMs, DurationMs = 3 * D, FirstEventMinMs = 2 * D,
+                EpochMs = LiveOps.EpochMs, DurationMs = 3 * D,
                 PassProductId = "summon_pass_mount", AdPlacementId = "summon_ad_mount",
             };
             mount.Rotation.AddRange(new[]
