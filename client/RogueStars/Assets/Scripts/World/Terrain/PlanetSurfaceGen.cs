@@ -119,8 +119,8 @@ namespace RogueStars.Client.World.Terrain
                 for (int x = -1; x <= n + 1; x++)
                 {
                     float s = sa + x * step, t = ta + y * step;
-                    if (x >= 0 && x <= n && y >= 0 && y <= n) { f.Sample(s, t, out float hh, out var m); h[(y + 1) * (side + 2) + x + 1] = hh; masks[y * side + x] = m; }
-                    else h[(y + 1) * (side + 2) + x + 1] = f.Height(s, t);
+                    if (x >= 0 && x <= n && y >= 0 && y <= n) { f.RenderSample(s, t, out float hh, out var m); h[(y + 1) * (side + 2) + x + 1] = hh; masks[y * side + x] = m; }
+                    else h[(y + 1) * (side + 2) + x + 1] = f.RenderHeight(s, t);
                 }
             float H(int x, int y) => h[(y + 1) * (side + 2) + x + 1];
             for (int y = 0; y <= n; y++)
@@ -136,7 +136,7 @@ namespace RogueStars.Client.World.Terrain
                     c.Normals[i] = nrm;
                     c.Uv[i] = new Vector2(s, t) / 4;
                     c.Uv2[i] = new Vector2(coarse.Occlusion(s, t, hh), coarse.Glow(s, t));
-                    c.Uv3[i] = new Vector2(f.Bed(s, t), f.Tone(s, t)); // the path's bed (1 on it), the zone's tone
+                    c.Uv3[i] = new Vector2(f.RenderBed(s, t), f.Tone(s, t)); // the path's bed (1 on it), the zone's tone
                     c.Uv4[i] = new Vector2(f.Special(s, t), 0);        // the zone's own ground texture (obsidian, wet mud)
                     c.Colors[i] = m;
                 }
@@ -491,13 +491,28 @@ namespace RogueStars.Client.World.Terrain
             /// <summary>Floating mode: the islands' raised storeys (the tiles' grid frame <see cref="GridUV"/>: centre, half sizes along u / v, top height).</summary>
             public readonly List<(Vector2 C, Vector2 Half, float Top)> Blocks = new List<(Vector2, Vector2, float)>();
             public PlanetSurfaceSpec Spec => _s;
+            /// <summary>The ground points the path stands on (tiles, the big platforms' footprints).</summary>
+            public IList<Vector2> Tiles { get; private set; }
+
+            /// <summary>
+            /// What the ground MESH shows: floating biomes draw only the gas there (the islands, deck, floors and tower are crisp
+            /// boxes, <see cref="PlanetPipes"/>; owner 2026-12-05: the height grid's 45° walls were sawtooth); queries still see them.
+            /// </summary>
+            public void RenderSample(float s, float t, out float h, out Color mask)
+            {
+                if (!_s.Floating) { Sample(s, t, out h, out mask); return; }
+                h = _s.SeaLevel + (Fbm((new Vector3(s, t, 0) + _off) / 5f, 3) - 0.5f) * 0.35f; // as SampleFloating's sea
+                mask = new Color(1, 0, 0, 0.2f);
+            }
+            public float RenderHeight(float s, float t) { RenderSample(s, t, out float h, out _); return h; }
+            public float RenderBed(float s, float t) => _s.Floating ? 0 : Bed(s, t);
             public DeckField Deck => _deck;
 
             private readonly DeckField _deck;
 
             public Field(PlanetSurfaceSpec s, int seed, DistanceField dist, IList<Vector2> tiles, Rect view)
             {
-                _s = s; _dist = dist;
+                _s = s; _dist = dist; Tiles = tiles;
                 if (s.Floating) _deck = new DeckField(tiles);
                 var rng = new System.Random(seed);
                 _off = new Vector3((float)rng.NextDouble() * 1000, (float)rng.NextDouble() * 1000, (float)rng.NextDouble() * 1000);
@@ -545,6 +560,9 @@ namespace RogueStars.Client.World.Terrain
             /// vegetation-like drift zones are open gas.</summary>
             public static bool IsIsland(ZoneType t) => t != null && t.Role != ZoneRole.Fluid && t.Role != ZoneRole.Vegetation && t.Role != ZoneRole.Path;
 
+            /// <summary>Floating mode: one floor of a building (world units).</summary>
+            public const float FloorHeight = 1.4f;
+
             /// <summary>Floating mode: the rig tower's levels (half size, top height; × the landmark's square half and its tower height).</summary>
             public static readonly Vector2[] TowerLevels = { new Vector2(1f, 0.45f), new Vector2(0.74f, 0.75f), new Vector2(0.5f, 1f) };
 
@@ -574,23 +592,34 @@ namespace RogueStars.Client.World.Terrain
                     var isl = Zones.Rects[p.Id];
                     var inner = Rect.MinMaxRect(isl.xMin + IslandGap + 1, isl.yMin + IslandGap + 1, isl.xMax - IslandGap - 1, isl.yMax - IslandGap - 1);
                     if (inner.width < 3 || inner.height < 3) continue;
-                    // multi-layered (owner 2026-12-05): 1–4 storeys, side by side or stacked up to three high
-                    int want = rng.Next(1, 5);
-                    var mine = new List<(Rect R, float Top, int Level)>();
-                    for (int attempt = 0; attempt < 30 && mine.Count < want; attempt++)
+                    // multi-layered (owner 2026-12-05: "easily 2-3 floors where there's place"): 1–2 buildings side by side,
+                    // each stacked a second floor where its roof has room and a third on top of that
+                    int bases = rng.Next(1, 3);
+                    var level1 = new List<Rect>();
+                    for (int attempt = 0; attempt < 20 && level1.Count < bases; attempt++)
                     {
-                        int on = mine.Count > 0 && rng.Next(2) == 0 ? rng.Next(mine.Count) : -1;
-                        if (on >= 0 && mine[on].Level >= 3) continue;
-                        var host = on >= 0 ? Rect.MinMaxRect(mine[on].R.xMin + 1, mine[on].R.yMin + 1, mine[on].R.xMax - 1, mine[on].R.yMax - 1) : inner;
-                        if (host.width < 2.5f || host.height < 2.5f) continue;
-                        float w = host.width * R(0.35f, 0.7f), hgt = host.height * R(0.35f, 0.7f);
-                        var r = new Rect(R(host.xMin, host.xMax - w), R(host.yMin, host.yMax - hgt), w, hgt);
+                        float w = inner.width * (bases == 1 ? R(0.5f, 0.8f) : R(0.35f, 0.55f)), hgt = inner.height * (bases == 1 ? R(0.5f, 0.8f) : R(0.35f, 0.55f));
+                        var r = new Rect(R(inner.xMin, inner.xMax - w), R(inner.yMin, inner.yMax - hgt), w, hgt);
                         if (r.width < 2.5f || r.height < 2.5f || !ClearOfPath(r)) continue;
-                        // side by side: clear of the other storeys on its level (stacked ones sit inside their host)
-                        if (mine.Exists(o => (on < 0 ? o.Level == 1 : o.Level == mine[on].Level + 1 && o.R.Overlaps(host)) && Rect.MinMaxRect(o.R.xMin - 1, o.R.yMin - 1, o.R.xMax + 1, o.R.yMax + 1).Overlaps(r))) continue;
-                        float top = on >= 0 ? mine[on].Top + s.TerraceStep : s.BedHeight + s.TerraceStep * rng.Next(1, 3);
-                        mine.Add((r, top, on >= 0 ? mine[on].Level + 1 : 1));
+                        if (level1.Exists(o => Rect.MinMaxRect(o.xMin - 1.2f, o.yMin - 1.2f, o.xMax + 1.2f, o.yMax + 1.2f).Overlaps(r))) continue;
+                        level1.Add(r);
+                        float top = s.BedHeight + FloorHeight * (1 + rng.Next(2) * 0.4f);
                         Blocks.Add((r.center, r.size / 2, top));
+                        var host = r;
+                        for (int floor = 2; floor <= 3; floor++)
+                        {
+                            float side = Mathf.Min(host.width, host.height);
+                            if (side < (floor == 2 ? 3.6f : 3f) || rng.NextDouble() > (floor == 2 ? 0.9f : 0.7f)) break;
+                            float fw = host.width * R(0.55f, 0.8f), fh = host.height * R(0.55f, 0.8f);
+                            // set back from the floor below, flush to one of its sides now and then (a stepped silhouette)
+                            float fx = rng.Next(3) == 0 ? host.xMin + 0.4f : rng.Next(2) == 0 ? host.xMax - 0.4f - fw : R(host.xMin + 0.6f, host.xMax - 0.6f - fw);
+                            float fy = R(host.yMin + 0.6f, Mathf.Max(host.yMin + 0.6f, host.yMax - 0.6f - fh));
+                            var up = new Rect(Mathf.Clamp(fx, host.xMin + 0.4f, host.xMax - 0.4f - fw), fy, fw, fh);
+                            if (up.width < 2f || up.height < 2f) break;
+                            top += FloorHeight;
+                            Blocks.Add((up.center, up.size / 2, top));
+                            host = up;
+                        }
                     }
                 }
             }

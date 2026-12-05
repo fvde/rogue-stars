@@ -1158,6 +1158,54 @@
    "status": "superseded",
    "note": "kit v3 piece (Kit3Art.V2Map) is drawn instead",
    "date": ""
+  },
+  {
+   "path": "Enemies/boss_tusk_colossus",
+   "status": "hq-new",
+   "note": "approved batch 02 (the boss had no own art)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/boss_volt_orchid",
+   "status": "hq-new",
+   "note": "approved batch 02 (the boss had no own art)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/boss_stasis_warden",
+   "status": "hq-new",
+   "note": "approved batch 02 (the boss had no own art)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/boss_bonbon_behemoth",
+   "status": "hq-new",
+   "note": "approved batch 02 (the boss had no own art)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/boss_tide_hydra",
+   "status": "hq-new",
+   "note": "approved batch 02 (the boss had no own art)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/boss_scarab_sun_king",
+   "status": "hq-new",
+   "note": "approved batch 02 (the boss had no own art)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/boss_hailwing_roc",
+   "status": "hq-new",
+   "note": "approved batch 02 (the boss had no own art)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/boss_spore_monarch",
+   "status": "hq-new",
+   "note": "approved batch 02 (the boss had no own art)",
+   "date": "2026-12-05"
   }
  ]
 }

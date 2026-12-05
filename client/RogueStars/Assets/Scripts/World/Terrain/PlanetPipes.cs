@@ -21,7 +21,56 @@ namespace RogueStars.Client.World.Terrain
         {
             public readonly List<Vector3> V = new List<Vector3>(), N = new List<Vector3>();
             public readonly List<float> Paint = new List<float>();
+            public readonly List<Color> Mask = new List<Color>();
+            public readonly List<Vector2> BedTone = new List<Vector2>();
             public readonly List<int> T = new List<int>();
+
+            private void Vert(Vector3 g, Vector3 n, float paint, Color mask, Vector2 bedTone)
+            {
+                V.Add(Strip(g)); N.Add((Strip(n) - Strip(Vector3.zero)).normalized); Paint.Add(paint); Mask.Add(mask); BedTone.Add(bedTone);
+            }
+
+            /// <summary>
+            /// A box (grid frame: rect in u / v, from bottom to top), its faces cut into ≤ 1 unit squares so they follow the
+            /// planet's curve when the shader bends them. Owner 2026-12-05: crisp walls and decks instead of the height grid's
+            /// sawtooth at 45°. The top: plating (or the deck's grating with <paramref name="bed"/>); the walls: cliffs.
+            /// </summary>
+            public void Box(Rect r, float bottom, float top, bool bed, float tone)
+            {
+                int nx = Mathf.Max(1, Mathf.CeilToInt(r.width)), nz = Mathf.Max(1, Mathf.CeilToInt(r.height));
+                var topMask = new Color(0, 0, 1, 0.2f); var wallMask = new Color(0, 1, 0, 0);
+                var bt = new Vector2(bed ? 1 : 0, tone);
+                int b0 = V.Count;
+                for (int j = 0; j <= nz; j++)
+                    for (int i = 0; i <= nx; i++)
+                        Vert(new Vector3(r.xMin + r.width * i / nx, top, r.yMin + r.height * j / nz), Vector3.up, 0, topMask, bt);
+                for (int j = 0; j < nz; j++)
+                    for (int i = 0; i < nx; i++)
+                    {
+                        int a = b0 + j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
+                        T.Add(a); T.Add(c); T.Add(b); T.Add(b); T.Add(c); T.Add(d);
+                    }
+                void Wall(Vector3 from, Vector3 to, Vector3 n)
+                {
+                    int m = Mathf.Max(1, Mathf.CeilToInt((to - from).magnitude)), w0 = V.Count;
+                    for (int i = 0; i <= m; i++)
+                    {
+                        var q = Vector3.Lerp(from, to, i / (float)m);
+                        Vert(new Vector3(q.x, top, q.z), n, 0, wallMask, new Vector2(0, tone));
+                        Vert(new Vector3(q.x, bottom, q.z), n, 0, wallMask, new Vector2(0, tone));
+                    }
+                    for (int i = 0; i < m; i++)
+                    {
+                        int a = w0 + i * 2;
+                        T.Add(a); T.Add(a + 2); T.Add(a + 1); T.Add(a + 1); T.Add(a + 2); T.Add(a + 3);
+                    }
+                }
+                Vector3 P(float u, float v) => new Vector3(u, 0, v);
+                Wall(P(r.xMin, r.yMin), P(r.xMax, r.yMin), Vector3.back);
+                Wall(P(r.xMax, r.yMin), P(r.xMax, r.yMax), Vector3.right);
+                Wall(P(r.xMax, r.yMax), P(r.xMin, r.yMax), Vector3.forward);
+                Wall(P(r.xMin, r.yMax), P(r.xMin, r.yMin), Vector3.left);
+            }
 
             // grid frame (u, h, v) → strip (t, h, s)
             private static Vector3 Strip(Vector3 g) { var st = PlanetSurfaceGen.FromGridUV(g.x, g.z); return new Vector3(st.y, g.y, st.x); }
@@ -31,6 +80,12 @@ namespace RogueStars.Client.World.Terrain
             {
                 var d = b - a; float len = d.magnitude;
                 if (len < 1e-4f) return;
+                if (len > 1.5f) // short pieces follow the planet's curve when bent
+                {
+                    int m = Mathf.CeilToInt(len / 1.5f);
+                    for (int i = 0; i < m; i++) Tube(Vector3.Lerp(a, b, i / (float)m), Vector3.Lerp(a, b, (i + 1) / (float)m), r, paint);
+                    return;
+                }
                 d /= len;
                 var p1 = Vector3.Cross(d, Mathf.Abs(d.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
                 var p2 = Vector3.Cross(d, p1);
@@ -41,7 +96,7 @@ namespace RogueStars.Client.World.Terrain
                     var n = p1 * Mathf.Cos(ang) + p2 * Mathf.Sin(ang);
                     foreach (var c in new[] { a, b })
                     {
-                        V.Add(Strip(c + n * r)); N.Add((Strip(n) - Strip(Vector3.zero)).normalized); Paint.Add(paint);
+                        Vert(c + n * r, n, paint, new Color(0, 0, 0, 0), new Vector2(0, 0.5f));
                     }
                 }
                 for (int i = 0; i < Sides; i++)
@@ -86,9 +141,9 @@ namespace RogueStars.Client.World.Terrain
                 {
                     c.Uv[i] = new Vector2(V[i].z, V[i].x) / 4;
                     c.Uv2[i] = new Vector2(1, 0);      // no occlusion, no glow
-                    c.Uv3[i] = new Vector2(0, 0.5f);   // off the path's bed, a neutral tone
+                    c.Uv3[i] = BedTone[i];             // the deck's grating, the zone's tone
                     c.Uv4[i] = new Vector2(0, Paint[i]);
-                    c.Colors[i] = new Color(0, 0, 0, 0);
+                    c.Colors[i] = Mask[i];
                 }
                 return c;
             }
@@ -140,6 +195,34 @@ namespace RogueStars.Client.World.Terrain
                 islands.Add((p.Id, Rect.MinMaxRect(r.xMin + gap, r.yMin + gap, r.xMax - gap, r.yMax - gap)));
             }
 
+            // the structures as crisp boxes: each island, the path's deck square round every tile (a hair above the islands it
+            // crosses), every floor, the rig tower's levels; walls reach well into the gas
+            float deep = spec.SeaLevel - 1.6f;
+            foreach (var (id, a) in islands)
+            {
+                var cst = PlanetSurfaceGen.FromGridUV(a.center.x, a.center.y);
+                bld.Box(a, deep, bed, false, f.Fields != null ? f.Fields.Tone(cst.x, cst.y) : 0.5f);
+            }
+            foreach (var t in f.Tiles)
+            {
+                var g = PlanetSurfaceGen.GridUV(t.x, t.y); float hw = spec.DeckHalfWidth;
+                bld.Box(new Rect(g.x - hw, g.y - hw, 2 * hw, 2 * hw), deep, bed + 0.03f, true, 0.5f);
+            }
+            foreach (var b in f.Blocks)
+            {
+                var cst = PlanetSurfaceGen.FromGridUV(b.C.x, b.C.y);
+                bld.Box(new Rect(b.C - b.Half, b.Half * 2), bed - 0.1f, b.Top, false, f.Fields != null ? f.Fields.Tone(cst.x, cst.y) : 0.5f);
+            }
+            foreach (var l in f.Landmarks)
+            {
+                var c = PlanetSurfaceGen.GridUV(l.S, l.T);
+                foreach (var lv in PlanetSurfaceGen.Field.TowerLevels)
+                {
+                    float hf = l.Radius * 0.45f * lv.x;
+                    if (hf > 0.3f) bld.Box(new Rect(c.x - hf, c.y - hf, 2 * hf, 2 * hf), deep, l.Height * 0.55f * lv.y, false, 0.4f);
+                }
+            }
+
             foreach (var (id, a) in islands)
             {
                 // edge bundles: along one or two of the island's sides, diving into the deck at both ends
@@ -189,7 +272,7 @@ namespace RogueStars.Client.World.Terrain
                     var foot = WallMid(wall, baseH) + o * 0.28f + t * along * span;
                     var pts = new List<Vector3> { foot, new Vector3(foot.x, b.Top + 0.3f, foot.z) };
                     var roof = pts[1] - o * Mathf.Min(1.6f, (wall < 2 ? hf.y : hf.x) * 0.8f);
-                    pts.Add(roof); pts.Add(roof + Vector3.up * 0.7f);
+                    pts.Add(roof); pts.Add(roof + Vector3.up * R(1.2f, 2.2f)); // its vent stands up into the air
                     if (AllFree(pts)) bld.Run(pts, R(0.2f, 0.28f));
                 }
                 {
@@ -199,6 +282,37 @@ namespace RogueStars.Client.World.Terrain
                     var mid = WallMid(w2, h) + o * 0.22f;
                     var pts = new List<Vector3> { mid - t * span - o * 0.22f, mid - t * span, mid + t * span, mid + t * span - o * 0.22f };
                     if (AllFree(pts)) bld.Run(pts, R(0.13f, 0.18f));
+                }
+            }
+
+            // stacks into the air (owner 2026-12-05: "more pipes should stick up into the air"): on every top roof 1–3
+            // chimneys, on open deck now and then a tall one; flanged, a wide cap on top
+            void Stack(Vector3 foot, float height, float r)
+            {
+                var top = foot + Vector3.up * height;
+                bld.Run(new List<Vector3> { foot, top }, r);
+                bld.Tube(top, top + Vector3.up * r * 0.9f, r * 1.7f, Band);
+            }
+            foreach (var b in f.Blocks)
+            {
+                bool covered = false;
+                foreach (var o in f.Blocks)
+                    if (o.Top > b.Top && Mathf.Abs(o.C.x - b.C.x) < b.Half.x && Mathf.Abs(o.C.y - b.C.y) < b.Half.y) { covered = true; break; }
+                int n = covered ? rng.Next(0, 2) : rng.Next(1, 4);
+                for (int k = 0; k < n; k++)
+                {
+                    var foot = new Vector3(b.C.x + R(-0.7f, 0.7f) * b.Half.x, b.Top, b.C.y + R(-0.7f, 0.7f) * b.Half.y);
+                    if (InStorey(foot + Vector3.up * 0.05f, 0.25f) && covered) continue;
+                    if (Free(foot)) Stack(foot, R(1.6f, 3.6f), R(0.18f, 0.32f));
+                }
+            }
+            foreach (var (id, a) in islands)
+            {
+                int n = rng.Next(0, 3);
+                for (int k = 0; k < n; k++)
+                {
+                    var foot = new Vector3(R(a.xMin + 1, a.xMax - 1), bed, R(a.yMin + 1, a.yMax - 1));
+                    if (Free(foot) && Free(foot + Vector3.right) && Free(foot + Vector3.left) && !InStorey(foot, 0.6f)) Stack(foot, R(2.5f, 5f), R(0.25f, 0.4f));
                 }
             }
 
@@ -273,6 +387,13 @@ namespace RogueStars.Client.World.Terrain
                         bld.Run(new List<Vector3> { wallMid + o * 0.25f - t * (hf + 0.25f) + Vector3.up * bh, wallMid + o * 0.25f + t * (hf + 0.25f) + Vector3.up * bh }, 0.18f);
                     }
                     below = top;
+                }
+                // the rig's tall stacks rising off its top level
+                float topHalf = half0 * levels[levels.Length - 1].x;
+                for (int k = 0; k < 3; k++)
+                {
+                    var foot = new Vector3(c.x + (k - 1) * topHalf * 0.55f, H, c.y + (k == 1 ? topHalf * 0.5f : -topHalf * 0.4f));
+                    Stack(foot, R(3f, 5.5f), R(0.3f, 0.45f));
                 }
             }
             return bld.Chunk();
