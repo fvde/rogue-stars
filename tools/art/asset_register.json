@@ -1215,8 +1215,8 @@
   },
   {
    "path": "Enemies/boss_bandit_king",
-   "status": "hq-new",
-   "note": "approved batch 03/04 (replaced the legacy art)",
+   "status": "hq-confirmed",
+   "note": "owner 2026-12-05: kept the existing high-quality art over batch 03",
    "date": "2026-12-05"
   },
   {
@@ -1233,14 +1233,14 @@
   },
   {
    "path": "Enemies/boss_forest_colossus",
-   "status": "hq-new",
-   "note": "approved batch 03/04 (replaced the legacy art)",
+   "status": "hq-confirmed",
+   "note": "owner 2026-12-05: kept the existing high-quality art over batch 03",
    "date": "2026-12-05"
   },
   {
    "path": "Enemies/boss_kraken_sovereign",
-   "status": "hq-new",
-   "note": "approved batch 03/04 (replaced the legacy art)",
+   "status": "hq-confirmed",
+   "note": "owner 2026-12-05: kept the existing high-quality art over batch 03",
    "date": "2026-12-05"
   },
   {
@@ -1263,8 +1263,8 @@
   },
   {
    "path": "Enemies/boss_the_wall",
-   "status": "hq-new",
-   "note": "approved batch 03/04 (replaced the legacy art)",
+   "status": "hq-confirmed",
+   "note": "owner 2026-12-05: kept the existing high-quality art over batch 03",
    "date": "2026-12-05"
   }
  ]
