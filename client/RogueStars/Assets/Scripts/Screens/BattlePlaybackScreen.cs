@@ -622,6 +622,9 @@ namespace RogueStars.Client.Screens
             return Mathf.Clamp((EnemyColumnTop - EnemyColumnBottom - 16 * (count - 1)) / (count * EnemyVisibleH), 0.5f, 1f);
         }
 
+        /// <summary>Elites stand this much bigger than the regular enemies (owner 2026-12-05: "you can't tell they're special").</summary>
+        public const float EliteScale = 1.25f;
+
         /// <summary>A shrunk fighter's bars, HP number and status chips keep at least this effective scale (readable, #30).</summary>
         public const float MinBarScale = 0.92f;
 
@@ -689,8 +692,16 @@ namespace RogueStars.Client.Screens
 
         /// <summary>Size of a status icon under a fighter (board 53) and the gap between icons.</summary>
         public const float StatusChipSize = 56, StatusGap = 14;
-        /// <summary>Effect tiles in a row under a fighter's bars before the next row starts.</summary>
+        /// <summary>Most effect tiles in a row under a fighter's bars before the next row starts.</summary>
         public const int EffectColumns = 6;
+
+        /// <summary>Columns of effect tiles that fit a bar <paramref name="width"/> wide (gaps ≥ 8, at most <see cref="EffectColumns"/>), and the gap that makes a full row exactly that wide.</summary>
+        public static int EffectGrid(float width, out float gap)
+        {
+            int n = Mathf.Clamp(Mathf.FloorToInt((width + 8) / (StatusChipSize + 8)), 1, EffectColumns);
+            gap = n > 1 ? (width - n * StatusChipSize) / (n - 1) : 0;
+            return n;
+        }
 
         private FighterView Fighter(BattleFighterInfo f, int index, int count)
         {
@@ -709,7 +720,8 @@ namespace RogueStars.Client.Screens
                 : playerSide && index == count - 1 ? CompanionPosition(index) : StagePosition(f.Side, index, count);
             if (sidekick) root.localScale = Vector3.one * SidekickScale;
             else if (playerSide && !worm) root.localScale = Vector3.one * 0.62f;
-            else if (f.Side != BattleSide.Player) root.localScale = Vector3.one * (_layout == null ? EnemyScale(count) : f.Role == CombatRole.Boss ? 1 : _layout.EnemyScale);
+            else if (f.Side != BattleSide.Player) root.localScale = Vector3.one * (_layout == null ? EnemyScale(count) : f.Role == CombatRole.Boss ? 1 : _layout.EnemyScale)
+                * (f.Role == CombatRole.Elite ? EliteScale : 1); // owner 2026-12-05: elites must read as special
             if (worm && _layout != null) root.localScale = Vector3.one * _layout.WormScale;
             if (_layout != null)
             {
@@ -787,6 +799,21 @@ namespace RogueStars.Client.Screens
             if (hero == null && f.Role != CombatRole.Mount) UiShapes.Outline(srt, worm ? Theme.WormLight : color, radius, 6);
             v.Sprite = srt;
             v.SpriteImage = body;
+            // owner 2026-12-05: the aliens, the mount and the worm's hero skin answer a tap with their tooltip
+            string tipKind = f.Role == CombatRole.Alien ? RewardKinds.Alien : f.Role == CombatRole.Mount ? RewardKinds.Mount
+                : worm && !string.IsNullOrEmpty(heroId) ? RewardKinds.Hero : null;
+            string tipId = worm ? heroId : f.Id;
+            if (tipKind != null && hero != null && !string.IsNullOrEmpty(tipId) && tipId != "mount")
+            {
+                // a clear hit area over the sprite (the sprite keeps its name "Sprite"; tests and the motion find it by it)
+                var hit = Ui.Panel(srt, new Color(1, 1, 1, 0), "Tip:" + f.Index);
+                Ui.Stretch(hit.rectTransform);
+                hit.raycastTarget = true;
+                var tap = hit.gameObject.AddComponent<Button>();
+                tap.transition = Selectable.Transition.None;
+                string k = tipKind, id = tipId, nm = worm ? (Content.HeroConfig.Defs.TryGetValue(heroId, out var hd) ? hd.Name : heroId) : f.Name;
+                tap.onClick.AddListener(() => ItemTip.Show(App.ModalLayer, srt, k, id, nm, PullReveal.TierOf(new Reward(k, id, 1), Content), Content, State));
+            }
             // the worm's art faces left but the enemies stand on the right: it starts turned to them and follows its target (Face)
             v.MirrorsWorm = worm && hero != null;
             if (v.MirrorsWorm)
@@ -817,13 +844,17 @@ namespace RogueStars.Client.Screens
             // one grid under the bars (owner 2026-12-04): left to right, buffs first then debuffs, EffectColumns a row, then the next row
             var chips = Ui.Rect(stack, "Status");
             chips.anchorMin = chips.anchorMax = new Vector2(0.5f, 0); chips.pivot = new Vector2(0.5f, 1);
-            chips.sizeDelta = new Vector2(EffectColumns * StatusChipSize + (EffectColumns - 1) * StatusGap, StatusChipSize);
+            // exactly the bar's width (owner 2026-12-05: the tiles must line up left and right with the HP bar): as many columns
+            // as fit, the gaps spread so a full row runs from the bar's left edge to its right edge
+            float gridW = barW * ViewSize.x;
+            int cols = EffectGrid(gridW, out float gap);
+            chips.sizeDelta = new Vector2(gridW, StatusChipSize);
             chips.anchoredPosition = new Vector2(0, (worm ? hpY - BarGap - RageBarHeight : hpY) - BarGap);
             var grid = chips.gameObject.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(StatusChipSize, StatusChipSize); grid.spacing = new Vector2(StatusGap, StatusGap);
+            grid.cellSize = new Vector2(StatusChipSize, StatusChipSize); grid.spacing = new Vector2(gap, StatusGap);
             grid.startCorner = GridLayoutGroup.Corner.UpperLeft; grid.startAxis = GridLayoutGroup.Axis.Horizontal;
             grid.childAlignment = TextAnchor.UpperLeft;
-            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount; grid.constraintCount = EffectColumns;
+            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount; grid.constraintCount = cols;
             chips.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             v.Chips = chips;
             // its effect tiles answer taps (their tooltips) although the bar stack under them lets taps through

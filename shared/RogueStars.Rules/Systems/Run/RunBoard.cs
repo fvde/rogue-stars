@@ -123,6 +123,17 @@ namespace RogueStars.Rules.Systems
         /// <summary>Miniboss slots on a loop.</summary>
         public const int MinibossSlots = 3;
 
+        /// <summary>The largest distance (share of the default path) of a lair from its even mark k/(M+1); 0 without lairs.</summary>
+        public static double Spread(Board b)
+        {
+            var at = new List<int>();
+            for (int i = 0; i < b.MainPath.Count; i++) if (b.Tiles[b.MainPath[i]].TileId == "miniboss") at.Add(i);
+            int end = Math.Max(1, b.MainPath.Count - 1);
+            double worst = 0;
+            for (int k = 0; k < at.Count; k++) worst = Math.Max(worst, Math.Abs(at[k] / (double)end - (k + 1) / (double)(at.Count + 1)));
+            return worst;
+        }
+
         public static Board GenerateShaped(ContentDb content, LevelDef level, Rng rng, ActiveRun run, BoardShape shape)
         {
             // every platform gets its exact room (HasRoom): a track without enough clear straights is laid again (a few tries,
@@ -267,6 +278,32 @@ namespace RogueStars.Rules.Systems
             int segments = 0;
             foreach (var x in b.Tiles) segments = Math.Max(segments, x.Segment + 1);
             b.Segments = segments;
+            // a fixed path's miniboss lairs (owner 2026-12-05: one 3 tiles before the boss): RunTuning.MinibossesPerRun of them
+            // evenly along the whole trunk, like the shops, each on the nearest tile with room for its platform;
+            // before the shops (a shop's neighbours cannot make room: shops on the same marks pushed the lairs to the end)
+            if (!loop && level.FixedTiles.Exists(f => f.TileId == "miniboss"))
+                for (int i = 1; i <= t.MinibossesPerRun; i++)
+                {
+                    int want = (int)Math.Round(i / (double)(t.MinibossesPerRun + 1) * (n - 1));
+                    // the nearest tile with room within 12 % of the mark, else anywhere from 10 % to 80 % of the way: never by the arena
+                    foreach (var (lo, hi) in new[] { (want - (int)(0.12 * (n - 1)), want + (int)(0.12 * (n - 1))), ((int)(0.1 * (n - 1)), (int)(0.8 * (n - 1))) })
+                    {
+                        bool placed = false;
+                        for (int dd = 0; dd < n && !placed; dd++)
+                        {
+                            int idx = (dd % 2 == 0 ? want + dd / 2 : want - (dd + 1) / 2);
+                            if (idx <= 0 || idx >= n - 1 || idx < lo || idx > hi) continue;
+                            var x = main[idx];
+                            if (!onTrunk.Contains(x.Id) || x.TileId != null || !HasRoom(b, main, idx, false, preds)) continue;
+                            x.TileId = "miniboss";
+                            x.Fixed = true;
+                            lairs++;
+                            Reserve(main, idx, false, onTrunk);
+                            placed = true;
+                        }
+                        if (placed) break;
+                    }
+                }
             // a fixed path's shops: RunTuning.ShopsPerRun of them evenly along the whole trunk (not two per stretch)
             if (!loop && level.FixedTiles.Exists(f => f.TileId == "shop"))
                 for (int i = 1; i <= t.ShopsPerRun; i++)
@@ -295,7 +332,7 @@ namespace RogueStars.Rules.Systems
                 {
                     if (loop && ft.TileId == "campfire") continue; // the campsite is the start
                     if (!loop && ft.TileId == "shop") continue; // placed along the whole path above
-                    if (ft.TileId == "miniboss" && (loop || lairs >= t.MinibossesPerRun)) continue; // a loop's minibosses wait in its middle
+                    if (ft.TileId == "miniboss") continue; // a loop's minibosses wait in its middle; a fixed path's are placed above
                     int want = Math.Max(0, Math.Min(last, (int)Math.Round(ft.At * last)));
                     RunTile slot = null;
                     bool lair = ft.TileId == "miniboss";
@@ -315,19 +352,6 @@ namespace RogueStars.Rules.Systems
                     if (x.TileId != null && content.BoardTiles.TryGetValue(x.TileId, out var def) && def.Once) usedOnce.Add(x.TileId);
                 foreach (var x in all)
                     if (x.TileId == null) x.TileId = PickPoolTile(content, level.TilePoolId, rng, usedOnce, theme, run);
-                // a run has RunTuning.MinibossesPerRun lairs: a loop (one stretch) or a short path gets the rest spread out
-                if (!loop && seg == segments - 1 && level.FixedTiles.Exists(f => f.TileId == "miniboss"))
-                    for (int k = 1; lairs < t.MinibossesPerRun && k <= 4; k++)
-                    {
-                        var ways = new List<RunTile>();
-                        for (int i = 0; i < n; i++) if (onTrunk.Contains(main[i].Id) && !main[i].Fixed && HasRoom(b, main, i, false, preds)) ways.Add(main[i]);
-                        if (ways.Count == 0) break;
-                        var slot = ways[(int)((0.68 + 0.5 * k) % 1.0 * (ways.Count - 1))];
-                        slot.TileId = "miniboss";
-                        slot.Fixed = true;
-                        lairs++;
-                        Reserve(main, main.IndexOf(slot), false, onTrunk);
-                    }
                 // a scheduled Run Quest encounter (a loop has one stretch: it counts as the quest's segment)
                 RunSystem.PlaceQuestTile(content, run, loop ? Math.Max(seg, content.QuestTuning.Segment) : seg, path, onTrunk);
             }

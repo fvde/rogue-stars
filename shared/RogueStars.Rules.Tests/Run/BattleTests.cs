@@ -73,6 +73,23 @@ public class BattleSimulatorTests
     }
 
     [Fact]
+    public void BossFights_TheWormClearsTheAddsFirst()
+    {
+        // owner 2026-12-05: in boss / miniboss fights the worm kills the additional enemies before the leader
+        var c = ContentDb.Default;
+        foreach (bool addsFirst in new[] { true, false })
+        {
+            var setup = new BattleSetup { RoundCap = 1, AddsFirst = addsFirst };
+            setup.Player.Add(Unit("worm", CombatRole.Worm, 1000, 100, 0, 200));
+            setup.Enemy.Add(Unit("boss", CombatRole.Boss, 100_000, 0, 0, 1));
+            setup.Enemy.Add(Unit("add", CombatRole.Enemy, 100_000, 0, 0, 1));
+            var res = BattleSimulator.Simulate(setup, c, new Rng(1));
+            var hit = res.Log.First(e => e.Action == BattleAction.Basic && res.Fighters[e.Actor].Role == CombatRole.Worm);
+            Assert.Equal(addsFirst ? "add" : "boss", res.Fighters[hit.Target].Id);
+        }
+    }
+
+    [Fact]
     public void BasicHit_UsesFormula_NoVariance()
     {
         var c = ContentDb.Default;

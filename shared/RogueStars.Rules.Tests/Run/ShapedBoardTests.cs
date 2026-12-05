@@ -58,6 +58,7 @@ public class ShapedBoardTests(ITestOutputHelper output)
         var level = LevelOf(look, shape, dice);
         int len = RunBoard.ShapedLength(C.RunTuning, shape, dice);
         var forkCounts = new List<int>();
+        var spreads = new List<double>();
         for (ulong seed = 1; seed <= 40; seed++)
         {
             var b = RunBoard.GenerateShaped(C, level, new Rng(seed), null, shape);
@@ -104,6 +105,11 @@ public class ShapedBoardTests(ITestOutputHelper output)
                 var lairs = tiles.Where(t => t.TileId == "miniboss").ToList();
                 Assert.Equal(C.RunTuning.MinibossesPerRun, lairs.Count);
                 Assert.All(lairs, l => Assert.Contains(l.Id, mainPath));
+                // spread evenly along the path (owner 2026-12-05: one stood 3 tiles before the boss): the k-th near k/(M+1)
+                var at = lairs.Select(l => mainPath.IndexOf(l.Id)).OrderBy(i => i).ToList();
+                int end = mainPath.Count - 1;
+                spreads.Add(RunBoard.Spread(b));
+                Assert.True(at[^1] <= end * 0.85, $"{what}: the last lair at {at[^1]} of {end} (too near the arena)");
             }
             int forks = tiles.Count(t => t.Next.Count > 1);
             forkCounts.Add(forks);
@@ -141,6 +147,11 @@ public class ShapedBoardTests(ITestOutputHelper output)
             Dump(level, seed, shape, b);
         }
         output.WriteLine($"{level.Id} look {look} {shape} dice {dice}: forks {string.Join(",", forkCounts)}");
+        if (spreads.Count > 0)
+        {
+            output.WriteLine($"lair spread: worst {spreads.Max():0.00}, mean {spreads.Average():0.00}");
+            Assert.True(spreads.Average() <= 0.16, "lairs spread evenly (on average within 16 % of their marks; curvy paths have less room for the platform)");
+        }
         // side paths hold at least RunTrack.MinArm tiles (owner 2026-12-03): fewer fit, above all on the strict grid's staircases
         double minSplits = shape == BoardShape.Loop ? (look == 0 ? 0.35 : 1) : (look == 0 ? 0.5 : 1.5);
         Assert.True(forkCounts.Average() >= minSplits, "too few splits");

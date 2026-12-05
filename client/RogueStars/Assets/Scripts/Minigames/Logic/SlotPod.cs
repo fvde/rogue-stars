@@ -12,7 +12,9 @@ namespace RogueStars.Client.Minigames
     public sealed class SlotPod : MinigameLogic
     {
         public const int Spins = 4, Reels = 3, Symbols = 6, Triple = 12, Pair = 4, HoldCost = 3;
-        private const float ReelSpeed = 6.5f, ReelW = 230, ReelH = 420, Cy = 640, SpinY = 120, HoldY = 330, SymbolH = 160;
+        // owner 2026-12-05: "impossible": the first spin rolls slowly, each spin faster, the last at the old speed (the final challenge)
+        public const float FirstReelSpeed = 2.5f, ReelSpeed = 6.5f;
+        private const float ReelW = 230, ReelH = 420, Cy = 640, SpinY = 120, HoldY = 330, SymbolH = 160;
         private static readonly float[] ReelX = { 200, 450, 700 };
 
         public override float TimeLimit => 30;
@@ -43,7 +45,7 @@ namespace RogueStars.Client.Minigames
         {
             if (Spinning)
             {
-                for (int r = 0; r < Reels; r++) if (!_stopped[r]) _pos[r] += ReelSpeed * Dt * (1 + r * 0.12f);
+                for (int r = 0; r < Reels; r++) if (!_stopped[r]) _pos[r] += SpeedOf(Spin) * Dt * (1 + r * 0.12f);
                 return;
             }
             _idle += Dt;
@@ -85,6 +87,9 @@ namespace RogueStars.Client.Minigames
             _held[r] = true;
             Score -= HoldCost;
         }
+
+        /// <summary>Reel speed (symbols a second) on spin <paramref name="spin"/> (1-based): from FirstReelSpeed up to ReelSpeed on the last.</summary>
+        public static float SpeedOf(int spin) => FirstReelSpeed + (ReelSpeed - FirstReelSpeed) * Math.Max(0, Math.Min(1, (spin - 1) / (float)(Spins - 1)));
 
         private void StartSpin()
         {

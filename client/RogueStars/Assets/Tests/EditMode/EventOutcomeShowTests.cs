@@ -141,6 +141,26 @@ namespace RogueStars.Client.Tests
             Assert.That(FindNamed(_f.App.ModalLayer, "Modal:Defeated!"), Is.Null, "no give-up sheet");
         }
 
+        /// <summary>Owner 2026-12-05: giving up after a lost fight replayed the fight and the game got stuck; straight to the result.</summary>
+        [Test]
+        public void GiveUp_AfterALostFight_NeverReplaysIt()
+        {
+            var screen = EventOnScreen("training_dummy", run => run.WormHp = 1);
+            Choose(screen, "training_dummy", "Spar with an elite");
+            int played = 0;
+            while (_f.App.Router.Current is BattlePlaybackScreen bp) { bp.PlayAll(); _f.App.Router.Pop(); played++; }
+            screen.Rebuild();
+            var give = _f.App.ModalLayer.GetComponentsInChildren<UnityEngine.UI.Button>(true).FirstOrDefault(b => b.name == "Button:Give up");
+            Assert.That(give, Is.Not.Null, "the give-up button");
+            give.onClick.Invoke();
+            for (int i = 0; i < 20 && !(_f.App.Router.Current is RunResultScreen); i++)
+            {
+                Assert.That(_f.App.Router.Current, Is.Not.InstanceOf<BattlePlaybackScreen>(), "the lost fight replayed after giving up");
+                _f.App.Router.Current.Frame(0.1f);
+            }
+            Assert.That(S.Run.Active == null || S.Run.Active.Phase == RunPhase.Failed, Is.True, "the run is over");
+        }
+
         [Test]
         public void FullHp_RestAndTonic_SayHpAlreadyFull()
         {

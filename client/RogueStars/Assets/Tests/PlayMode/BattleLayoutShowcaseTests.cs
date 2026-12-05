@@ -85,6 +85,10 @@ namespace RogueStars.Client.PlayTests
                     var tile = playback.Root.GetComponentsInChildren<Button>(true).FirstOrDefault(x => x.name.StartsWith("Effect:status:")) ??
                                playback.Root.GetComponentsInChildren<Button>(true).FirstOrDefault(x => x.name.StartsWith("Effect:"));
                     if (tile != null) { tile.onClick.Invoke(); yield return Wait(0.3f); yield return Shot(playback.LayoutId + "_tip"); RogueStars.Client.Screens.EffectTooltip.Close(); }
+                    // an alien's tooltip on a tap (owner 2026-12-05: aliens, mount and hero skin are tappable in battle)
+                    var unit = playback.Root.GetComponentsInChildren<Button>(true).FirstOrDefault(x => x.name.StartsWith("Tip:"));
+                    Assert.That(unit, Is.Not.Null, "a tappable unit");
+                    unit.onClick.Invoke(); yield return Wait(0.3f); yield return Shot(playback.LayoutId + "_unit_tip"); RogueStars.Client.Screens.ItemTip.Hide(_app.ModalLayer);
                     playback.PlayAll();
                     playback.Continue();
                     yield return Wait(0.3f);

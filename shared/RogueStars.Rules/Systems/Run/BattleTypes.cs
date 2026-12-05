@@ -127,6 +127,11 @@ namespace RogueStars.Rules.Systems
         public int RoundCap;
         /// <summary>Synergy weather of the level (main campaign Normal / Overcharged only; ContentDb.Weather); null = none.</summary>
         public BattleWeather Weather;
+        /// <summary>
+        /// Boss and miniboss fights (owner 2026-12-05: "worm should kill additional enemies first"): the player side's default
+        /// target skips the enemy leader (the first enemy) while another enemy stands.
+        /// </summary>
+        public bool AddsFirst;
     }
 
     [Serializable]

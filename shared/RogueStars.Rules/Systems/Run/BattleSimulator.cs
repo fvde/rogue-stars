@@ -1141,8 +1141,18 @@ namespace RogueStars.Rules.Systems
 
         private Fighter DefaultTarget(Fighter f)
         {
-            foreach (var o in F) if (o.Side != f.Side && o.Alive && o.Targetable) return o;
-            return null;
+            Fighter first = null;
+            bool leader = true;
+            foreach (var o in F)
+            {
+                if (o.Side == f.Side) continue;
+                bool isLeader = leader; leader = false;
+                if (!o.Alive || !o.Targetable) continue;
+                // boss / miniboss fights: the player side clears the adds before the leader (BattleSetup.AddsFirst)
+                if (_setup.AddsFirst && f.Side == BattleSide.Player && isLeader) { first = o; continue; }
+                return o;
+            }
+            return first;
         }
 
         private Fighter CharmTarget(Fighter f)

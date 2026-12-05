@@ -278,9 +278,10 @@ namespace RogueStars.Rules.Content
             ShopItems["daily_biomass"].ScaleHours = RewardValues.MediumHours;
             Item("daily_ore", "Ore", "daily", new Cost(Currencies.Diamonds, 50), Reward.Cur(Currencies.Ore, 1), 5, LimitPeriod.Daily);
             ShopItems["daily_ore"].ScaleHours = RewardValues.MediumHours;
-            Item("tokens_part_10", "Crates ×10", "tokens", null, Reward.Cur(Currencies.PartTokens, 10), 5, LimitPeriod.Weekly);
-            Item("tokens_blueprint_10", "Schematics ×10", "tokens", null, Reward.Cur(Currencies.BlueprintTokens, 10), 5, LimitPeriod.Weekly);
-            Item("tokens_alien_10", "Signals ×10", "tokens", null, Reward.Cur(Currencies.AlienTokens, 10), 5, LimitPeriod.Weekly);
+            // three a week each (owner 2026-12-05; was 5)
+            Item("tokens_part_10", "Crates ×10", "tokens", null, Reward.Cur(Currencies.PartTokens, 10), 3, LimitPeriod.Weekly);
+            Item("tokens_blueprint_10", "Schematics ×10", "tokens", null, Reward.Cur(Currencies.BlueprintTokens, 10), 3, LimitPeriod.Weekly);
+            Item("tokens_alien_10", "Signals ×10", "tokens", null, Reward.Cur(Currencies.AlienTokens, 10), 3, LimitPeriod.Weekly);
             foreach (var id in new[] { "tokens_part_10", "tokens_blueprint_10", "tokens_alien_10" }) ShopItems[id].CostHours = 80;
             // Arena shop (Arena Medals, ShopBuyItem; needs the Arena). Awaken Cores are the endgame purchase (weekly limit);
             // the rest keeps medals useful once the limit is reached.

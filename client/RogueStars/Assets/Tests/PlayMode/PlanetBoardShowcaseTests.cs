@@ -164,6 +164,31 @@ namespace RogueStars.Client.PlayTests
             wait.Dismiss();
             yield return Wait(0.6f);
             Assert.That(wait == null, "it fades out and is gone");
+
+            // a real run start (owner 2026-12-05): the loading covers it at least a second, the signature pick comes after it
+            _svc.DevGrantStarterKit();
+            var level = _svc.Content.MainLevel(3);
+            _svc.State.Counters[Requirements.MainLevelCounter] = 3;
+            for (int i = 1; i <= 3; i++) _svc.State.Run.Levels[_svc.Content.MainLevelId(i)] = new LevelProgress { Cleared = true, Clears = 1, Feats = new System.Collections.Generic.List<bool> { true, true, false } };
+            _svc.Refresh(_ => { });
+            bool started = false;
+            RogueStars.Client.Screens.SignaturePick.StartRun(_app, new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Normal },
+                r => { Assert.That(r.Ok, Is.True, r.Error); started = true; _app.Router.Push(new RunScreen()); });
+            Assert.That(started, Is.True);
+            bool sigPhase = _svc.State.Run.Active.Phase == RunPhase.Signature;
+            float t0 = Time.realtimeSinceStartup;
+            var runScreen = _app.Router.Current;
+            yield return Wait(0.4f);
+            Assert.That(runScreen.Root.Find("PortalLoading"), Is.Not.Null, "the loading shows at the run's start");
+            Assert.That(_app.ModalLayer.GetComponentsInChildren<Transform>(true).Any(x => x.name.StartsWith("Modal:")), Is.False, "no decision over the loading");
+            yield return Shot("run_start_loading");
+            while (runScreen.Root.Find("PortalLoading") != null && Time.realtimeSinceStartup - t0 < 10) yield return null;
+            Debug.Log("[PortalWait] loading gone after " + (Time.realtimeSinceStartup - t0).ToString("0.00") + " s; on top: " + _app.Router.Current.GetType().Name);
+            Assert.That(Time.realtimeSinceStartup - t0, Is.GreaterThanOrEqualTo(1f), "shown at least a second");
+            yield return Wait(0.3f);
+            if (sigPhase) Assert.That(_app.ModalLayer.GetComponentsInChildren<Transform>(true).Any(x => x.name.StartsWith("Modal:")), Is.True, "the signature pick after the loading");
+            yield return Shot("run_start_after_loading");
+            Debug.Log("[PortalWait] signature phase at start: " + sigPhase);
         }
 
         /// <summary>

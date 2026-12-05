@@ -12,12 +12,17 @@ namespace RogueStars.Client.Screens
     /// </summary>
     public sealed class PortalLoading : MonoBehaviour
     {
-        public const float MinShown = 0.6f, GiveUp = 8f, Fade = 0.3f, FallPeriod = 1.3f;
+        // owner 2026-12-05: the worm and portal visible as long as it takes, at least a second (every run start shows it)
+        public const float MinShown = 1f, GiveUp = 8f, Fade = 0.3f, FallPeriod = 1.3f;
         private RectTransform _portal, _worm;
         private CanvasGroup _group;
         private float _age, _fadeAt = -1;
+        private bool _started;
 
         public bool Done => _fadeAt >= 0;
+
+        /// <summary>Still covering the screen (not dismissed, or not faded out yet): decisions wait (the signature pick comes after it).</summary>
+        public bool Covering => _fadeAt < 0 || _age < _fadeAt + Fade;
 
         public static PortalLoading Show(RectTransform parent, string heroId)
         {
@@ -50,7 +55,9 @@ namespace RogueStars.Client.Screens
 
         private void Update()
         {
-            float dt = Time.unscaledDeltaTime;
+            // on screen time only: the first frame (the run's board being built) and long hitches do not count towards MinShown
+            float dt = _started ? Mathf.Min(Time.unscaledDeltaTime, 0.1f) : 0;
+            _started = true;
             _age += dt;
             if (_age > GiveUp) Dismiss();
             // the portal turns and breathes

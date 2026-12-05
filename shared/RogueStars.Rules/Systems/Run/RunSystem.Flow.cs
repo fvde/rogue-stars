@@ -743,7 +743,7 @@ namespace RogueStars.Rules.Systems
         private static bool Fight(CommandContext ctx, ActiveRun run, List<CombatantSpec> enemies, string kind, int xp, long coins, List<RunEffect> followUp)
         {
             var c = ctx.Content;
-            var setup = new BattleSetup { RoundCap = kind == "boss" ? c.Combat.BossRoundCap : c.Combat.RoundCap };
+            var setup = new BattleSetup { RoundCap = kind == "boss" ? c.Combat.BossRoundCap : c.Combat.RoundCap, AddsFirst = kind == "boss" || kind == "miniboss" || kind == "ambush" };
             // synergy weather: main campaign levels only (Normal and Overcharged; not Dark Side, Burrow, invasions or the Arena)
             if (run.Mode == RunMode.Normal || run.Mode == RunMode.Overcharged) setup.Weather = c.Weather(Level(c, run));
             setup.Player.AddRange(BattleSimulator.BuildPlayerSide(run.Loadout, c, run.Skills, WormExtraStats(c, run), run.SkillLevels));
@@ -977,25 +977,37 @@ namespace RogueStars.Rules.Systems
             var level = Level(c, run);
             var table = c.RunLootTable(level.LootTableId);
             if (table == null || table.Entries.Count == 0) return;
-            if (!RollLootEntry(run, table)) return;
+            if (!RollLootEntry(c, run, table)) return;
             if (raisesDanger) run.Danger++;
             double luck = LootLuck(c, run);
             if (luck <= 0) return; // no RNG draw without luck: unlucky runs keep their streams
             int bonus = (int)(luck / 100);
             if (run.Rng.NextDouble() * 100 < luck - bonus * 100) bonus++;
-            for (int i = 0; i < bonus; i++) RollLootEntry(run, table);
+            for (int i = 0; i < bonus; i++) RollLootEntry(c, run, table);
         }
 
-        private static bool RollLootEntry(ActiveRun run, LootTableDef table)
+        private static bool RollLootEntry(ContentDb c, ActiveRun run, LootTableDef table)
+        {
+            var r = LootRoll(c, run.Rng, table);
+            if (r == null) return false;
+            run.PendingLoot.Add(r);
+            return true;
+        }
+
+        /// <summary>
+        /// One loot table roll (pure on <paramref name="rng"/>): an entry by weight, its amount, and a random rune rolled now, like all
+        /// other loot (owner 2026-12-05: the run showed "random rune"). Null for an empty table.
+        /// </summary>
+        public static Reward LootRoll(ContentDb c, Rng rng, LootTableDef table)
         {
             var weights = new double[table.Entries.Count];
             for (int i = 0; i < weights.Length; i++) weights[i] = table.Entries[i].Weight;
-            int idx = run.Rng.PickWeighted(weights);
-            if (idx < 0) return false;
+            int idx = rng.PickWeighted(weights);
+            if (idx < 0) return null;
             var e = table.Entries[idx];
-            long amount = e.Max > e.Min ? e.Min + run.Rng.Range(0, (int)(e.Max - e.Min + 1)) : e.Min;
-            run.PendingLoot.Add(new Reward(e.Kind, e.Id, amount, e.Rarity));
-            return true;
+            long amount = e.Max > e.Min ? e.Min + rng.Range(0, (int)(e.Max - e.Min + 1)) : e.Min;
+            string id = e.Kind == RewardKinds.Rune && e.Id == RewardWildcard.Any && c.PartsConfig.Runes.Count > 0 ? RewardWildcard.PickAny(rng, c.PartsConfig.Runes) : e.Id;
+            return new Reward(e.Kind, id, amount, e.Rarity);
         }
 
         /// <summary>The worm's Loot Luck points in this run (% chance of a bonus item per loot roll).</summary>
@@ -2100,7 +2112,7 @@ namespace RogueStars.Rules.Systems
         private static void GrantRunReward(CommandContext ctx, Reward r, RunSummary summary, string source, bool biome = false)
         {
             // a random item (wildcard) is shown as what it rolled and is never doubled (owner 2026-12-02)
-            bool doublable = RunRewardLine.IsDoublable(source) && !RewardWildcard.IsWildcard(r);
+            bool doublable = RunRewardLine.IsDoublable(source) && !RewardWildcard.IsWildcard(r) && r.Kind != RewardKinds.Rune; // a rolled rune stays an item
             var reward = new Reward(r.Kind, r.Id, r.Amount, r.Rarity);
             if (reward.Kind == RewardKinds.Currency)
             {

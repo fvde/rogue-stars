@@ -32,6 +32,8 @@ namespace RogueStars.Client.Screens
         private int _trailSeen;
         private int _rollsSeen;
         private int _battlesSeen;
+        /// <summary>The run whose lost fight this device already played (before the revive / give-up sheet).</summary>
+        internal static string LostBattleShownRun;
         private bool _auto;
         private float _autoTimer;
         private string _decisionKey;
@@ -348,15 +350,28 @@ namespace RogueStars.Client.Screens
 
         // ---- build -------------------------------------------------------------------------------
 
-        private PortalLoading _portalWait;
+        private PortalLoading _portalWait, _portalCover;
+        private ActiveRun _decisionDeferred;
+
+        /// <summary>The portal loading still covers the screen (decisions wait for it: owner 2026-12-05).</summary>
+        private bool LoadingCovers => _portalCover != null && _portalCover.Covering;
+
+        private void ShowLoading()
+        {
+            if (_portalWait != null || Root == null || !Application.isPlaying) return;
+            _portalWait = _portalCover = PortalLoading.Show(Root, State?.Run?.Active?.Loadout?.HeroId ?? State?.Heroes?.Equipped);
+        }
 
         public override void Tick()
         {
             base.Tick();
+            // a decision that waited for the loading (the run's signature pick) opens once it is gone
+            if (_portalCover != null && _portalCover.Covering) _portalCover.transform.SetAsLastSibling(); // over the board built after it
+            if (_decisionDeferred != null && !LoadingCovers) { var st = _decisionDeferred; _decisionDeferred = null; ShowOutcomeOrDecision(st); }
             // the planet's ground is made on a worker thread: a portal with the worm falling in covers the wait (owner 2026-12-04)
             if (_world != null && _world.GroundPending && Application.isPlaying) // tests without a frame loop never finish the ground
             {
-                if (_portalWait == null && Root != null) _portalWait = PortalLoading.Show(Root, State?.Run?.Active?.Loadout?.HeroId ?? State?.Heroes?.Equipped);
+                ShowLoading();
             }
             else if (_portalWait != null) { _portalWait.Dismiss(); _portalWait = null; }
             var run = State?.Run.Active;
@@ -384,6 +399,7 @@ namespace RogueStars.Client.Screens
             if (newRun)
             {
                 _runId = run.RunId; _trailSeen = run.Trail.Count; _rollsSeen = run.Rolls; _battlesSeen = run.BattleCount; _outcomeSeen = run.OutcomeSeq;
+                ShowLoading(); // every run start: the worm falls into the portal at least a second (owner 2026-12-05)
                 _bossSeen = run.BossTile;
                 _bossPanned = false;
                 _ambushShown = 0;
@@ -503,6 +519,7 @@ namespace RogueStars.Client.Screens
             if (battle)
             {
                 var result = run.LastBattleForPlayback(); // this device's log (local-first); the summary after a server correction
+                if (run.Phase == RunPhase.Defeated) LostBattleShownRun = run.RunId; // the run's end must not replay it (owner 2026-12-05)
                 var ctx = BattleContext();
                 _anim.Call(() => App.Router.Push(new BattlePlaybackScreen(result, ctx)));
             }
@@ -1442,7 +1459,10 @@ namespace RogueStars.Client.Screens
         {
             var summary = State.Run.LastSummary;
             Ui.Display(body, "Run finished", Theme.FontTitle, Theme.Cream, TextAnchor.MiddleCenter);
-            if (summary != null && summary.RunId == _runId && summary.LastBattle != null && !_summaryBattleShown)
+            // a lost run's last fight was already shown before the revive / give-up sheet: straight to the result (owner 2026-12-05:
+            // giving up replayed the fight and the game got stuck); a won run's final fight (the boss) still plays
+            bool lostSeen = summary != null && !summary.Won && LostBattleShownRun == summary.RunId;
+            if (summary != null && summary.RunId == _runId && summary.LastBattle != null && !_summaryBattleShown && !lostSeen)
             {
                 _summaryBattleShown = true;
                 var battle = summary.LastBattleForPlayback();
@@ -1731,6 +1751,7 @@ namespace RogueStars.Client.Screens
         private void ShowDecision(ActiveRun stale)
         {
             if (Root == null || App.Router.Current != this) return;
+            if (LoadingCovers) { _decisionDeferred = stale; return; } // after the loading (owner 2026-12-05: the signature pick showed first)
             if (_outcome != null && _outcome.IsOpen) return; // the outcome result first; its Continue opens the decision
             var run = State.Run.Active;
             if (run == null || run.RunId != stale.RunId) return;
@@ -1800,6 +1821,7 @@ namespace RogueStars.Client.Screens
         private void ShowOutcomeOrDecision(ActiveRun stale)
         {
             if (Root == null || App.Router.Current != this) return;
+            if (LoadingCovers) { _decisionDeferred = stale; return; }
             var run = State.Run.Active;
             if (run == null || run.RunId != stale.RunId) return;
             if (_outcome != null && _outcome.IsOpen) return;

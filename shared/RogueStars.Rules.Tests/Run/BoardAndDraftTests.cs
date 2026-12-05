@@ -389,6 +389,24 @@ public class ContentTests
     }
 
     [Fact]
+    public void RunLoot_RollsASpecificRune_NeverARandomOne()
+    {
+        // owner 2026-12-05: a rune in the run's loot is a specific rune from the moment it drops, like all other loot
+        var c = ContentDb.Default;
+        var rng = new Rng(3);
+        int runes = 0;
+        for (int i = 0; i < 2000; i++)
+        {
+            var r = RunSystem.LootRoll(c, rng, c.RunLootTables["loot_p1"])!;
+            if (r.Kind != RewardKinds.Rune) continue;
+            runes++;
+            Assert.NotEqual(RewardWildcard.Any, r.Id);
+            Assert.True(c.PartsConfig.Runes.ContainsKey(r.Id), r.Id);
+        }
+        Assert.True(runes > 0, "some runes drop");
+    }
+
+    [Fact]
     public void Campaign_ReachesEveryFeatureGate_WithARisingThreatCurve()
     {
         var c = ContentDb.Default;
