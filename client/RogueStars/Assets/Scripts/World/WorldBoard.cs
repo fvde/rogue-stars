@@ -1890,11 +1890,13 @@ namespace RogueStars.Client.World
         /// Tiles drawn around the worm: a depth window from <see cref="Behind"/> behind to <see cref="Ahead"/> ahead.
         /// Hand-built boards (no layout) draw every tile.
         /// </summary>
-        public static bool InWindow(ActiveRun run, RunTile t, int centreDepth)
+        public static bool InWindow(ActiveRun run, RunTile t, int centreDepth, int lap = 0)
         {
             if (t.Segment < 0 || run.Shape == BoardShape.Circular) return true; // a loop is drawn whole
-            int d = Depth(t);
-            return d >= centreDepth - Behind && d <= centreDepth + Ahead;
+            int d = Depth(t) - centreDepth;
+            // a Looping ring (lap > 0) closes: the window is measured round it (from the start, the ring's end lies just behind)
+            if (lap > 0) d = ((d % lap) + lap + lap / 2) % lap - lap / 2;
+            return d >= -Behind && d <= Ahead;
         }
 
         /// <summary>
@@ -2078,9 +2080,10 @@ namespace RogueStars.Client.World
             var centre = run.Tiles[Mathf.Clamp(tokenTile, 0, run.Tiles.Count - 1)];
             int cd = Depth(centre);
             var visible = new List<RunTile>();
-            foreach (var t in run.Tiles) if (InWindow(run, t, cd)) visible.Add(t);
+            int lap = run.Shape == BoardShape.Looping ? Mathf.RoundToInt((float)content.RunTuning.LoopingLapClimb) : 0;
+            foreach (var t in run.Tiles) if (InWindow(run, t, cd, lap)) visible.Add(t);
             var bounds = new Rect(TopOf(centre), Vector2.zero);
-            foreach (var t in visible) { var at = TopOf(t); bounds.xMin = Mathf.Min(bounds.xMin, at.x); bounds.xMax = Mathf.Max(bounds.xMax, at.x); bounds.yMin = Mathf.Min(bounds.yMin, at.y); bounds.yMax = Mathf.Max(bounds.yMax, at.y); }
+            foreach (var t in visible) { var at = TopOf(t); at += LapsToward(at, TopOf(centre)) * LapFlat; bounds.xMin = Mathf.Min(bounds.xMin, at.x); bounds.xMax = Mathf.Max(bounds.xMax, at.x); bounds.yMin = Mathf.Min(bounds.yMin, at.y); bounds.yMax = Mathf.Max(bounds.yMax, at.y); }
             PathBounds = bounds;
 
             // the plinth (one level): path cells and set-piece floors; its walls show only where no neighbour stands in front

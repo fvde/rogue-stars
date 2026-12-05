@@ -299,6 +299,15 @@ namespace RogueStars.Client.PlayTests
             var run = _svc.State.Run.Active;
             if (run.Phase == RunPhase.Signature && run.StartSignatures.Count > 0) _svc.ExecuteNow(new RunPickSignature { SignatureId = run.StartSignatures[0] });
             run = _svc.State.Run.Active;
+            // the very start: the closed ring shows, its end coming in behind the start tile (owner 2026-12-05)
+            WorldBoard.GroundSync = true;
+            _app.Router.Push(new RunScreen());
+            float s0 = Time.realtimeSinceStartup;
+            while (_app.Router.Current.Root.Find("PortalLoading") != null && Time.realtimeSinceStartup - s0 < 20) yield return null;
+            yield return Wait(1.0f);
+            yield return Shot("seam_start");
+            _app.Router.Pop();
+            yield return Wait(0.3f);
             // stretch 1 skipped: its boss beaten, pushed on to stretch 2
             run.Position = run.BoardEnd; run.Phase = RunPhase.LoopChoice; run.LoopBossesBeaten = 1;
             Assert.That(_svc.ExecuteNow(new RunLoopPush()).Ok, Is.True);
