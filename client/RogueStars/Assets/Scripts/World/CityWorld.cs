@@ -568,6 +568,8 @@ namespace RogueStars.Client.World
 
         /// <summary>A building's foundation block: this high over the ground (world units), a hair wider than the art's plate.</summary>
         public const float FoundationHeight = 0.3f, FoundationLip = 1.05f;
+        /// <summary>World units one repeat of the foundation's stone texture covers (~6 stones across: a stone about a third of a unit).</summary>
+        public const float StoneTile = 2f;
 
         private Material _foundationMat;
 
@@ -584,9 +586,11 @@ namespace RogueStars.Client.World
             if (_foundationMat == null)
             {
                 _foundationMat = new Material(Resources.Load<Shader>("Planet/PlanetSurface")) { name = "city_foundation" };
-                // plain stone in the art's plates' lavender grey (the sun and the shadows give it its form)
-                _foundationMat.mainTexture = Texture2D.whiteTexture;
-                _foundationMat.color = new Color(0.74f, 0.71f, 0.82f);
+                // a masonry plinth (owner 2026-12-05: "more believable, a basic rock / wall texture"): the City pack's flagstones,
+                // a little toward the plates' lavender grey
+                var stone = Resources.Load<Texture2D>("Art/City3D/tex_street");
+                _foundationMat.mainTexture = stone != null ? stone : Texture2D.whiteTexture;
+                _foundationMat.color = stone != null ? new Color(0.9f, 0.86f, 0.96f) : new Color(0.74f, 0.71f, 0.82f);
                 _foundationMat.SetFloat("_Cutoff", 0f);
                 _foundationMat.SetFloat("_Cull", 0f); // both sides: the walls need no winding
             }
@@ -604,7 +608,7 @@ namespace RogueStars.Client.World
             Ground(PlaneOf(centre), 0, out _, out var up, out _, out _);
             // the top
             int t0 = verts.Count;
-            for (int i = 0; i < 4; i++) { verts.Add(top[i]); norms.Add(up); var pl = PlaneOf(flat[i]); uvs.Add(pl / 2.2f); }
+            for (int i = 0; i < 4; i++) { verts.Add(top[i]); norms.Add(up); var pl = PlaneOf(flat[i]); uvs.Add(pl / StoneTile); }
             tris.AddRange(new[] { t0, t0 + 1, t0 + 2, t0, t0 + 2, t0 + 3 });
             // the walls
             for (int i = 0; i < 4; i++)
@@ -615,7 +619,8 @@ namespace RogueStars.Client.World
                 float len = (top[j] - top[i]).magnitude;
                 verts.Add(top[i]); verts.Add(top[j]); verts.Add(bottom[j]); verts.Add(bottom[i]);
                 for (int q = 0; q < 4; q++) norms.Add(wn);
-                uvs.Add(new Vector2(0, 0.45f)); uvs.Add(new Vector2(len / 2.2f, 0.45f)); uvs.Add(new Vector2(len / 2.2f, 0)); uvs.Add(new Vector2(0, 0));
+                float hgt = (top[i] - bottom[i]).magnitude / StoneTile, u0 = i * 0.37f; // each wall its own patch of stones
+                uvs.Add(new Vector2(u0, hgt)); uvs.Add(new Vector2(u0 + len / StoneTile, hgt)); uvs.Add(new Vector2(u0 + len / StoneTile, 0)); uvs.Add(new Vector2(u0, 0));
                 tris.AddRange(new[] { b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3 });
             }
             var mesh = new Mesh { name = "Foundation" };
