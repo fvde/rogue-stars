@@ -68,5 +68,7 @@ reward amounts, curves, quest targets, quest days, stamina costs, odds, bands) i
 ## Still required
 
 - Unity only with `-batchmode`, one instance machine-wide (wait while `pgrep -x Unity` finds one).
+- While `scripts/release.sh` is in its `== build` phase (Unity building the AAB from the working tree), touch no repo files;
+  from `== publish` on (the upload of the finished AAB) editing is fine (owner 2026-12-05).
 - All tests green before anything is pushed; releases only with the owner's explicit OK. A red balance test is never made
   green by adjusting numbers (see "Balance tests" above): report it and wait.
