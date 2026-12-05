@@ -63,6 +63,89 @@ namespace RogueStars.Rules.Systems
         /// A track: <paramref name="steps"/> moves from the start (open: Main has steps + 1 points, the last is the end;
         /// closed: Main has steps points, the last leads back to the start), with about <paramref name="forks"/> splits.
         /// </summary>
+        /// <summary>A track along given points (open), with about <paramref name="forks"/> splits added where they fit.</summary>
+        public static Track Along(List<P> pts, bool strict, int forks, Rng rng)
+        {
+            var t = new Track { Strict = strict, Closed = false };
+            t.Main.AddRange(pts);
+            for (int i = 0; i < pts.Count; i++) t.Jump.Add(false);
+            if (forks > 0) AddDetours(t, forks, rng);
+            return t;
+        }
+
+        /// <summary>
+        /// The Loop's ring (owner 2026-12-05: a wavy path once round the planet, two boss paths a lap): the points of the climb
+        /// range [<paramref name="from"/>, <paramref name="to"/>] of a closed wave round a lap of <paramref name="lapClimb"/>
+        /// climb units (X + Y). The lateral offset (X − Y) is a flattened sine, <paramref name="periods"/> waves a lap: steep flanks,
+        /// flat stretches between them ~lap / (2 × periods) apart, so no lane crowds another. Its height is solved so the range
+        /// holds <paramref name="count"/> tiles: one apart on a natural track, a 4-connected staircase of grid cells on a strict one.
+        /// </summary>
+        public static List<P> WaveRing(bool strict, double lapClimb, int periods, double from, double to, int count)
+        {
+            double lo = 0, hi = lapClimb; // the wave's half height in lateral units
+            List<P> best = null;
+            for (int it = 0; it < 40; it++)
+            {
+                double a = (lo + hi) / 2;
+                var pts = Wave(strict, lapClimb, periods, from, to, a, count);
+                best = pts;
+                if (pts.Count == count) break;
+                if (pts.Count < count) lo = a; else hi = a;
+            }
+            return best;
+        }
+
+        private static List<P> Wave(bool strict, double lap, int periods, double from, double to, double amp, int count)
+        {
+            const double Sharp = 3;
+            double V(double u) => amp * Math.Tanh(Sharp * Math.Sin(2 * Math.PI * periods * u / lap)) / Math.Tanh(Sharp);
+            P At(double u) { double v = V(u); return new P((u + v) / 2, (u - v) / 2); }
+            int samples = (int)Math.Ceiling((to - from) * 200);
+            var dense = new List<P>(samples + 1);
+            for (int i = 0; i <= samples; i++) dense.Add(At(from + (to - from) * i / samples));
+            var outPts = new List<P>();
+            if (strict)
+            {
+                int cx = (int)Math.Round(dense[0].X), cy = (int)Math.Round(dense[0].Y);
+                outPts.Add(new P(cx, cy));
+                // lazy: along one axis until the wave is 2.5 cells off, so the staircase has straights (a board game's corridors,
+                // room for the splits' bumps) instead of a one-by-one zigzag
+                const double Slack = 2.5;
+                int axis = -1;
+                void StepTo(double tx, double ty, double slack)
+                {
+                    while (Math.Abs(tx - cx) > slack || Math.Abs(ty - cy) > slack)
+                    {
+                        double dx = tx - cx, dy = ty - cy;
+                        // keep the current axis while it still closes the gap, else take the one further off
+                        int ax = axis == 0 && Math.Abs(dx) > 0.5 ? 0 : axis == 1 && Math.Abs(dy) > 0.5 ? 1 : Math.Abs(dx) >= Math.Abs(dy) ? 0 : 1;
+                        if (ax == 0) cx += Math.Sign(dx); else cy += Math.Sign(dy);
+                        axis = ax;
+                        outPts.Add(new P(cx, cy));
+                    }
+                }
+                foreach (var q in dense) StepTo(q.X, q.Y, Slack);
+                var endQ = dense[dense.Count - 1];
+                StepTo(Math.Round(endQ.X), Math.Round(endQ.Y), 0); // the range's end exactly (the next stretch / the start)
+                return outPts;
+            }
+            // natural: evenly spaced along the curve, count points (about one unit apart when the height is right)
+            double total = 0;
+            var acc = new double[dense.Count];
+            for (int i = 1; i < dense.Count; i++) { total += (dense[i] - dense[i - 1]).Len; acc[i] = total; }
+            int n = Math.Max(2, (int)Math.Round(total) + 1);
+            if (n != count) { for (int i = 0; i < n; i++) outPts.Add(dense[0]); return outPts; } // only the count matters while solving
+            int j = 0;
+            for (int i = 0; i < n; i++)
+            {
+                double want = total * i / (n - 1);
+                while (j + 1 < dense.Count - 1 && acc[j + 1] < want) j++;
+                double seg = acc[j + 1] - acc[j], f = seg > 0 ? (want - acc[j]) / seg : 0;
+                outPts.Add(dense[j] + (dense[j + 1] - dense[j]) * f);
+            }
+            return outPts;
+        }
+
         public static Track Build(bool strict, bool closed, int steps, int forks, Rng rng)
         {
             Track t = strict

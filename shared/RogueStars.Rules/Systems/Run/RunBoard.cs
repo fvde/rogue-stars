@@ -138,62 +138,62 @@ namespace RogueStars.Rules.Systems
         public static bool IsPath(BoardShape s) => s == BoardShape.Fixed || s == BoardShape.Looping;
 
         /// <summary>
-        /// A Looping path (The Loop, docs/design/looping-path-and-dark-side.md): <paramref name="stretches"/> Fixed paths chained
-        /// end to end — each one starts right behind the previous boss's arena — and a short connector from the last arena back
-        /// into the first start's lane, whose last tile leads to the start: the client sizes the planet so the chain runs once
-        /// round it (its climb span is the circumference). Main path = the whole chain; EndTile = the first stretch's arena.
+        /// A Looping path (The Loop, docs/design/looping-path-and-dark-side.md; owner 2026-12-05: the planet stays exactly the
+        /// size of a normal level, the path winds round it): one closed wavy ring of RunTuning.LoopingLapClimb climb units (the
+        /// circumference a two-dice Fixed path's planet has), in two Fixed stretches of a normal length each. Stretch 1 runs from
+        /// the start to the far side, where its boss's arena stands; stretch 2 starts on that arena and comes round to the start,
+        /// whose tile is stretch 2's arena (the boss sits on the start tile). Each stretch is dressed like any Fixed path (splits,
+        /// lairs, shops, the arena's room). EndTile = stretch 1's arena.
         /// </summary>
-        public static Board GenerateLooping(ContentDb content, LevelDef level, Rng rng, ActiveRun run, int stretches)
+        public static Board GenerateLooping(ContentDb content, LevelDef level, Rng rng, ActiveRun run, int stretches = 2)
         {
+            var t = content.RunTuning;
+            bool strict = LevelLook(t, level) == 0;
+            double lap = t.LoopingLapClimb, part = lap / Math.Max(1, stretches);
             var all = new Board();
-            int prevEnd = -1, segBase = 0, firstEnd = -1;
-            double ox = 0, oy = 0, colBase = 0;
+            int prevEnd = -1, segBase = 0;
             for (int k = 0; k < Math.Max(1, stretches); k++)
             {
-                var b = GenerateShaped(content, level, rng, k == 0 ? run : null, BoardShape.Fixed);
-                int idBase = all.Tiles.Count, segs = 0, maxCol = 0;
-                foreach (var t in b.Tiles)
+                double from = k * part, to = (k + 1) * part;
+                var b = GenerateShapedOnce(content, level, rng, k == 0 ? run : null, BoardShape.Fixed, 0,
+                    (steps, forks) => RunTrack.Along(RunTrack.WaveRing(strict, lap, t.LoopingWaves, from, to, steps + 1), strict,
+                        (int)Math.Round(forks * 0.35), rng)); // the ring takes nearly every split asked for: about as many as a normal board keeps
+                bool last = k == stretches - 1;
+                // stretch 2+ starts ON the previous arena (its own start tile goes), the last one ends ON the start (tile 0)
+                var map = new Dictionary<int, int>();
+                int nextId = all.Tiles.Count;
+                foreach (var x in b.Tiles)
                 {
-                    t.Id += idBase;
-                    for (int i = 0; i < t.Next.Count; i++) t.Next[i] += idBase;
-                    t.PosX += ox; t.PosY += oy;
-                    t.X += (int)colBase;
-                    if (t.Segment >= 0) { segs = Math.Max(segs, t.Segment + 1); t.Segment += segBase; }
-                    maxCol = Math.Max(maxCol, t.X);
-                    all.Tiles.Add(t);
+                    if (k > 0 && x.Id == 0) { map[x.Id] = prevEnd; continue; }
+                    if (last && x.Id == b.EndTile) { map[x.Id] = 0; continue; }
+                    map[x.Id] = nextId++;
                 }
-                foreach (int id in b.MainPath) all.MainPath.Add(id + idBase);
-                int start = idBase, end = b.EndTile + idBase;
-                if (prevEnd >= 0) { all.Tiles[prevEnd].Next.Add(start); all.Tiles[start].TileId = PickPoolTile(content, level.TilePoolId, rng, new HashSet<string>(), null, null); }
-                if (firstEnd < 0) firstEnd = end;
-                prevEnd = end;
+                int segs = 0;
+                var added = new List<RunTile>();
+                foreach (var x in b.Tiles)
+                {
+                    int id = map[x.Id];
+                    if (id < all.Tiles.Count) // merged into an existing tile (the previous arena / the start): it takes the links
+                    {
+                        foreach (int nx in x.Next) { int m = map[nx]; if (!all.Tiles[id].Next.Contains(m)) all.Tiles[id].Next.Add(m); }
+                        continue;
+                    }
+                    x.Id = id;
+                    for (int i = 0; i < x.Next.Count; i++) x.Next[i] = map[x.Next[i]];
+                    if (x.Segment >= 0) { segs = Math.Max(segs, x.Segment + 1); x.Segment += segBase; }
+                    added.Add(x);
+                }
+                added.Sort((p, q) => p.Id.CompareTo(q.Id));
+                all.Tiles.AddRange(added);
+                foreach (int id in b.MainPath) { int m = map[id]; if (!all.MainPath.Contains(m)) all.MainPath.Add(m); }
+                if (k == 0) all.EndTile = map[b.EndTile];
+                prevEnd = map[b.EndTile];
                 segBase += Math.Max(1, segs);
-                // the next stretch starts one step on (+X on the ground: one climb step, one lane step)
-                var e = all.Tiles[end];
-                ox = e.PosX + 2; oy = e.PosY; colBase = maxCol + 2; // past the arena (a big tile takes the room of three)
             }
-            // the connector: back into the start's lane (lateral X − Y ends at −1), then the last tile leads to the start
-            var last = all.Tiles[prevEnd];
-            double x = last.PosX, y = last.PosY;
-            int col = last.X, from = prevEnd;
-            void Step(double dx, double dy)
-            {
-                x += dx; y += dy; col++;
-                var t = new RunTile { Id = all.Tiles.Count, PosX = x, PosY = y, X = col, Y = 0, Look = last.Look, Segment = segBase,
-                    TileId = PickPoolTile(content, level.TilePoolId, rng, new HashSet<string>(), null, null), Dir = dx > 0 ? 45 : -45 };
-                all.Tiles.Add(t);
-                all.Tiles[from].Next.Add(t.Id);
-                all.MainPath.Add(t.Id);
-                from = t.Id;
-            }
-            Step(1, 0); Step(1, 0); // off the arena
-            while (x - y > -1 + 0.5) Step(0, 1);
-            while (x - y < -1 - 0.5) Step(1, 0);
-            all.Tiles[from].Next.Add(0); // round the planet: the start's tile follows (one climb step on, lane 0)
-            all.EndTile = firstEnd;
-            all.Segments = segBase + 1;
+            all.Segments = segBase;
             return all;
         }
+
 
         public static Board GenerateShaped(ContentDb content, LevelDef level, Rng rng, ActiveRun run, BoardShape shape)
         {
@@ -221,7 +221,8 @@ namespace RogueStars.Rules.Systems
             return best;
         }
 
-        private static Board GenerateShapedOnce(ContentDb content, LevelDef level, Rng rng, ActiveRun run, BoardShape shape, int fewerForks)
+        private static Board GenerateShapedOnce(ContentDb content, LevelDef level, Rng rng, ActiveRun run, BoardShape shape, int fewerForks,
+            Func<int, int, RunTrack.Track> preset = null)
         {
             var t = content.RunTuning;
             int look = LevelLook(t, level);
@@ -233,8 +234,9 @@ namespace RogueStars.Rules.Systems
             int steps = ShapedLength(t, shape, level.Dice) + (loop ? (slots ? 2 * MinibossSlots : 0) : 1 + (level.FixedTiles.Exists(f => f.TileId == "miniboss") ? 2 * t.MinibossesPerRun : 0));
             int forks = level.BranchChance > 0 ? Math.Max(1, (int)Math.Round(steps / (double)Math.Max(4, t.TrackForkEvery))) : 0;
             forks = Math.Max(0, forks - fewerForks);
-            var track = RunTrack.Build(look == 0, loop, steps, forks, rng);
-            if (!loop)
+            // a preset track (The Loop's ring: its points given, steps and forks as planned here) skips the length correction
+            var track = preset != null ? preset(steps, forks) : RunTrack.Build(look == 0, loop, steps, forks, rng);
+            if (!loop && preset == null)
             {
                 // the length is what the worm walks: a split's long arm adds steps (players and bots mostly take it, it holds
                 // more), so the default path gives the splits' extra length back (built again, shorter)

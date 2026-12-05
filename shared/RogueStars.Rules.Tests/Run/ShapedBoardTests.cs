@@ -32,24 +32,32 @@ public class ShapedBoardTests(ITestOutputHelper output)
         Assert.Equal(BoardShape.Endless, RunBoard.LevelShape(C, C.RunLevel("the_burrow_3")));
     }
 
-    [Fact]
-    public void LoopingPath_ChainsFixedStretches_AndComesBackRoundToTheStart()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void LoopingPath_TwoBossPathsOnAWavyRing_BackOntoTheStart(int look)
     {
-        // owner 2026-12-05 (The Loop): Fixed paths chained round the whole planet until the last reaches the first start
-        var level = C.MainLevel(12)!;
-        for (ulong seed = 1; seed <= 10; seed++)
+        // owner 2026-12-05 (The Loop): the planet keeps a normal level's size; a wavy ring round it holds two full boss paths,
+        // the second starting on the first's arena (the far side) and ending on the start tile
+        var level = MainLevels(200).First(l => RunBoard.LevelLook(C.RunTuning, l) == look && l.Dice == 2 && l.FixedTiles.Any(f => f.TileId == "miniboss"));
+        double lap = C.RunTuning.LoopingLapClimb;
+        for (ulong seed = 1; seed <= 6; seed++)
         {
-            var b = RunBoard.GenerateLooping(C, level, new Rng(seed), null, C.RunTuning.LoopingStretches);
+            var b = RunBoard.GenerateLooping(C, level, new Rng(seed), null);
             var tiles = b.Tiles;
+            string what = $"{level.Id} look {look} seed {seed}";
             Assert.Equal(tiles.Count, RunBoard.Reachable(tiles, 0).Count);
-            Assert.Equal(C.RunTuning.LoopingStretches, tiles.Count(t => t.TileId == "boss_gate"));
-            var back = tiles.Single(t => t.Next.Contains(0));
-            Assert.InRange(back.PosX - back.PosY, -1.5, -0.5); // the start's lane: one step (+X) onto the start
-            Assert.Equal(back.Id, b.MainPath[^1]);
-            Assert.All(tiles, t => Assert.NotNull(t.TileId));
-            // the chain climbs all the way: the last tile is the highest, the start the lowest
-            Assert.Equal(tiles.Max(t => t.PosX + t.PosY), back.PosX + back.PosY, 3);
-            Assert.Equal(0, tiles.Min(t => t.PosX + t.PosY), 3);
+            Assert.Equal("boss_gate", tiles[b.EndTile].TileId);
+            var arena = tiles[b.EndTile];
+            Assert.InRange(arena.PosX + arena.PosY, lap / 2 - 6, lap / 2 + 6); // the far side
+            Assert.Contains(tiles, t => t.Next.Contains(0)); // back round onto the start
+            // the whole lap's climb, every tile inside it
+            Assert.All(tiles, t => Assert.InRange(t.PosX + t.PosY, -2, lap + 2));
+            // each stretch is a normal boss path: its tiles between the start, the far arena and the start again
+            int first = b.MainPath.Count(id => tiles[id].PosX + tiles[id].PosY < lap / 2), second = b.MainPath.Count - first;
+            output.WriteLine($"{what}: tiles {tiles.Count}, main path {first} + {second}, forks {tiles.Count(t => t.Next.Count > 1)}, lateral {tiles.Min(t => t.PosX - t.PosY):0}..{tiles.Max(t => t.PosX - t.PosY):0}, lairs {tiles.Count(t => t.TileId == "miniboss")}, shops {tiles.Count(t => t.TileId == "shop")}");
+            Assert.InRange(first, 140, 200);
+            Assert.InRange(second, 140, 200);
         }
     }
 

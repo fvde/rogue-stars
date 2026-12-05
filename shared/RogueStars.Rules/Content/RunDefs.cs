@@ -700,8 +700,12 @@ namespace RogueStars.Rules.Content
         public int FixedMaxRolls = 40;
         /// <summary>Loop boards: tiles per lap per die (owner 2026-12-05: larger, was 30; 1 die 40, 2 dice 80: a lap every ~11–12 rolls).</summary>
         public int LoopTilesPerDie = 40;
-        /// <summary>Looping paths (The Loop): Fixed stretches chained round the planet (design: as many as it takes; the planet is sized for them).</summary>
-        public int LoopingStretches = 4;
+        /// <summary>Looping paths (The Loop; owner 2026-12-05): two boss paths a lap round a planet of a normal level's size.</summary>
+        public int LoopingStretches = 2;
+        /// <summary>The ring's lap in climb units (X + Y): a two-dice Fixed path climbs ~152, its planet's ring is that / 0.85 + 2.</summary>
+        public double LoopingLapClimb = 181;
+        /// <summary>Waves a lap (the ring's lateral swings; flat stretches between them keep the lanes apart).</summary>
+        public int LoopingWaves = 8;
         /// <summary>Loop boards: the awakening the boss needs (fixed paths and the rest: 100; owner 2026-12-05: more on loops, runs of 25–30 rolls, ~2 laps).</summary>
         public double LoopBossMeter = 120;
         /// <summary>Shaped boards: one split per this many tiles (levels with forks only).</summary>

@@ -37,17 +37,18 @@ The game has three board shapes, no others:
 - Burrow Keys and the Burrow's daily attempts are removed.
 - No cap on stored keys; no keys in the shop or the season pass.
 
-### 2.2 The path: round the whole planet
-- A Looping path is **Fixed paths chained**: start → path → boss → (push deeper) → the next path starts right behind the boss's
-  arena → boss → … until the last path ends **back at the first start tile**.
-- Each stretch is a normal Fixed path: same length rules (25–30 rolls), minibosses evenly spread, a shop before, between and
-  after them, the boss's arena at its end.
-- **The planet grows to fit:** today a bounded board covers at most 85 % of the equator (`WorldBoard.GlobeRingShare`) and the
-  planet's radius is solved from the board. A Looping path covers the whole equator, the radius is solved so the chain's total
-  length is the circumference, and the last stretch's end meets the first start. Owner: "let's see if this breaks our
-  generator, but I'd like to see it" — the first build step is exactly this prototype (§6, step 1).
-- **Stretches per Loop:** as many as it takes to come round (owner brief); the planet is sized for them.
-- The 3D ground (biomes, zones, scenery) runs round the whole planet in **one biome per Loop, chosen at random**.
+### 2.2 The path: a wavy ring round the planet
+- Owner 2026-12-05: the planet keeps **exactly** a normal level's size and curvature (everything is tuned to it); the path
+  winds round it instead of beelining along the equator.
+- Built (`RunBoard.GenerateLooping`, `RunTrack.WaveRing`): one closed wavy ring of `RunTuning.LoopingLapClimb` = 181 climb
+  units — the circumference a normal two-dice level's planet has (radius ≈ 27.5) — with `LoopingWaves` = 8 flattened waves
+  (steep flanks, flat stretches ~11 climb units apart, about ±33° latitude), solved so each half holds **one normal two-dice
+  Fixed path** (175 tiles on the main path, ~5 splits, 2 minibosses, 3 shops, its arena).
+- **Two boss paths a lap:** path 1 runs from the start to the far side, where boss 1's arena stands; **path 2 starts on that
+  arena** and comes round to the start, whose tile is **boss 2's arena** (the boss sits on the start tile).
+- The 3D ground (biomes, zones, scenery) uses **one biome per Loop, chosen at random**.
+- Next: stream the ground and scenery per stretch (the camera stays on the current stretch), and make the ground generator
+  wrap at the seam.
 
 ### 2.3 Push deeper or go home
 - After each boss the **victory screen** offers one big choice:

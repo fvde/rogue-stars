@@ -285,6 +285,7 @@ namespace RogueStars.Client.PlayTests
             for (int n = 2; n <= 400 && level == null; n++) { var l = c.MainLevel(n); if (l == null) break; if (l.Biome == biome) level = l; }
             Assert.That(level, Is.Not.Null, "a " + biome + " main level");
             if (shape.HasValue) level.Shape = shape; // this service's content only
+            if (shape == BoardShape.Looping) level.Dice = 2; // The Loop: two boss paths of a two-dice level round its planet
             for (int k = 1; k <= level.Number; k++)
                 _svc.State.Run.Levels[c.MainLevelId(k)] = new LevelProgress { Cleared = k < level.Number, Clears = 1 };
             _svc.State.Wallet.Add(Currencies.Stamina, 500);

@@ -237,7 +237,7 @@ namespace RogueStars.Client.World
         private static float GlobeH => GlobeCell / 1.41421356f;
 
         /// <summary>Sizes and centres the planet for a new board (once per run and level; Burrow floors get their own).</summary>
-        private void PlaceBoard(ActiveRun run)
+        private void PlaceBoard(ActiveRun run, ContentDb content)
         {
             float solved = SolveGlobeCamera();
             string key = run.RunId + "|" + run.LevelId + "|" + solved;
@@ -249,9 +249,9 @@ namespace RogueStars.Client.World
             _globeA0 = (float)((lo + hi) / 2);
             if (run.Shape == BoardShape.Looping)
             {
-                // The Loop (docs/design/looping-path-and-dark-side.md): the chain runs once round the planet, its last tile one
-                // climb step before the start, so the circumference is its climb span + that step
-                GlobeRadius = (float)(hi - lo + 1) * GlobeH / (2 * Mathf.PI);
+                // The Loop (docs/design/looping-path-and-dark-side.md): the wavy ring runs once round the planet, whose lap is the
+                // tuned climb (a normal two-dice level's planet: the size and curvature stay exactly as on any level)
+                GlobeRadius = (float)content.RunTuning.LoopingLapClimb * GlobeH / (2 * Mathf.PI);
                 return;
             }
             float length = (float)(hi - lo + 2) * GlobeH;
@@ -1992,7 +1992,7 @@ namespace RogueStars.Client.World
             _globeBiome = content.RunLevel(run.LevelId)?.Biome;
             var biomeTiles = ArtCatalog.BoardTiles(_globeBiome);
             TrailLayout.Prepare(run.Tiles, run.Shape != BoardShape.Endless);
-            if (Globe) { PlaceBoard(run); StartGround(run); }
+            if (Globe) { PlaceBoard(run, content); StartGround(run); }
             var centre = run.Tiles[Mathf.Clamp(tokenTile, 0, run.Tiles.Count - 1)];
             int cd = Depth(centre);
             var visible = new List<RunTile>();
