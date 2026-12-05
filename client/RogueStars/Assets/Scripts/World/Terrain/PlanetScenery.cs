@@ -83,10 +83,10 @@ namespace RogueStars.Client.World.Terrain
             // owner 2026-12-05: loose pipe pieces do not work as random scenery (pipes are expected to be attached): none are placed.
             // Critters (the correction pack): jellies and puffers drift over the gas, the beetle buzzes round the buildings, the slug
             // crawls on the decks.
-            set.Critters.Add(new CritterKind { Id = "creature_jelly", Size = 1.0f, Speed = 0.5f, Gait = CritterGait.Flap, StepHz = 1.5f, Bob = 0.3f, MinAlt = 0.8f, MaxAlt = 2.4f, Count = 4, Zones = new[] { "jelly_drift", "storm" } });
-            set.Critters.Add(new CritterKind { Id = "creature_puffer", View = CritterView.Side, Size = 1.0f, Speed = 0.6f, Gait = CritterGait.Flap, StepHz = 1.2f, Bob = 0.25f, MinAlt = 1.2f, MaxAlt = 3.2f, Count = 3, Zones = new[] { "storm", "jelly_drift" } });
-            set.Critters.Add(new CritterKind { Id = "creature_beetle", View = CritterView.Side, Size = 0.8f, Speed = 2.0f, Gait = CritterGait.Buzz, StepHz = 24, Bob = 0.12f, MinAlt = 1.0f, MaxAlt = 2.6f, Count = 3, Zones = new[] { "crane_yard", "landing_pad", "vent_stacks" } });
-            set.Critters.Add(new CritterKind { Id = "creature_electric_slug", View = CritterView.Side, Size = 0.85f, Speed = 0.3f, Gait = CritterGait.Scuttle, StepHz = 2, Bob = 0.01f, Count = 3, Zones = new[] { "machine_yard", "cargo_deck" } });
+            set.Critters.Add(new CritterKind { Id = "creature_jelly", Size = 1.0f, Speed = 0.5f, Gait = CritterGait.Flap, StepHz = 1.5f, Bob = 0.3f, MinAlt = 0.8f, MaxAlt = 2.4f, Count = 6, Zones = new[] { "jelly_drift", "storm" } });
+            set.Critters.Add(new CritterKind { Id = "creature_puffer", View = CritterView.Side, Size = 1.0f, Speed = 0.6f, Gait = CritterGait.Flap, StepHz = 1.2f, Bob = 0.25f, MinAlt = 1.2f, MaxAlt = 3.2f, Count = 4, Zones = new[] { "storm", "jelly_drift" } });
+            set.Critters.Add(new CritterKind { Id = "creature_beetle", View = CritterView.Side, Size = 0.8f, Speed = 2.0f, Gait = CritterGait.Buzz, StepHz = 24, Bob = 0.12f, MinAlt = 1.0f, MaxAlt = 2.6f, Count = 5, Zones = new[] { "crane_yard", "landing_pad", "vent_stacks", "cloud_shelves" } });
+            set.Critters.Add(new CritterKind { Id = "creature_electric_slug", View = CritterView.Side, Size = 0.85f, Speed = 0.3f, Gait = CritterGait.Scuttle, StepHz = 2, Bob = 0.01f, Count = 5, Zones = new[] { "machine_yard", "cargo_deck", "landing_pad" } });
             // logical groups per zone type, on the zone's building block (the gas around it takes nothing)
             set.Clusters.Add(C("landing beacon", ClusterRole.Fill, 3.5f, "landing_pad", ("lamp", 1, 1, 0), ("cargo", 0, 1, 1.8f)).Lighted());
             set.Clusters.Add(C("machinery", ClusterRole.Fill, 3.2f, "machine_yard", ("machine", 1, 1, 0), ("fuel", 0, 1, 1.6f), ("cargo", 0, 1, 1.6f)));
@@ -94,6 +94,7 @@ namespace RogueStars.Client.World.Terrain
             set.Clusters.Add(C("crane", ClusterRole.Fill, 5, "crane_yard", ("crane", 1, 1, 0), ("cabin", 0, 1, 2.4f), ("cargo", 0, 1, 1.8f)).Lighted());
             set.Clusters.Add(C("vent stacks", ClusterRole.Fill, 4, "vent_stacks", ("tower", 1, 1, 0), ("lamp", 0, 1, 1.6f)));
             set.Clusters.Add(C("storm scars", ClusterRole.Fill, 3.5f, "cloud_shelves", ("scar", 1, 1, 0), ("lamp", 0, 1, 1.6f)).Lighted());
+            set.Clusters.Add(C("buoy", ClusterRole.Fill, 3, "jelly_drift", ("lamp", 1, 1, 0), ("cargo", 0, 1, 1.2f)).Lighted()); // the drift's low pontoons
             set.Clusters.Add(C("rig foot", ClusterRole.Foot, 4, "rig", ("machine", 1, 1, 0), ("cargo", 1, 2, 1.5f)));
             return set;
         }
@@ -381,7 +382,11 @@ namespace RogueStars.Client.World.Terrain
                                 case ClusterRole.Shore: ok = liq > 0.05f && liq < 0.35f && r.LavaAt(q.x, q.y) < 0.1f; break;
                                 case ClusterRole.Crest: ok = e >= 2.5f && e <= 4.5f; break; // a plateau's top, just inside its rim
                                 case ClusterRole.Rim: ok = e >= 0.8f && e <= 2.2f; break;
-                                case ClusterRole.Fill: ok = e >= 1.2f && liq < 0.05f; break;
+                                case ClusterRole.Fill:
+                                    ok = r.Floating // on an island's top, clear of its walls (the zone's edge means nothing over gas)
+                                        ? r.LavaAt(q.x, q.y) < 0.05f && r.LavaAt(q.x + 0.8f, q.y) < 0.05f && r.LavaAt(q.x - 0.8f, q.y) < 0.05f && r.LavaAt(q.x, q.y + 0.8f) < 0.05f && r.LavaAt(q.x, q.y - 0.8f) < 0.05f
+                                        : e >= 1.2f && liq < 0.05f;
+                                    break;
                                 case ClusterRole.Foot: ok = false; break;
                                 default: ok = e >= 1.5f && liq < 0.05f; break;
                             }

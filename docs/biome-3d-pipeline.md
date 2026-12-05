@@ -144,9 +144,10 @@ wedge: about ±5 units of the path near the worm, ±10 near the horizon, and the
 - **Baked per vertex**: masks (R hazard liquid, G cliff, B crust), ambient occlusion and the hazard's glow, the bed.
 - **Floating mode** (`PlanetSurfaceSpec.Floating`, the gas giant; owner 2026-12-05: "almost everything should float in the
   sea of gas"): no landscape. The path runs on a deck (`DeckHalfWidth` beside the tiles, sheer walls) over a heaving sea
-  at `SeaLevel`; outside the path is open sea. Each Feature or Clearing zone patch gets ONE square block (a building,
-  never organic: flat top on the bed or a terrace step up, vertical walls, `BlockMin..BlockMax` wide, clear of the path and
-  of each other), and the scenery's Fill clusters stand on the blocks; the landmark is a tall square tower block. The sea
+  at `SeaLevel`; outside the path is open sea with islands (owner: "a few more varied floating islands with assets and
+  critters"): every zone but the fluid, path and defining one gets 1–4 building-shaped islands 4.5–22 units out (a block,
+  tiered, twin blocks, a low pontoon, a small tower; flat tops, vertical walls, free gas to the deck and each other), the
+  vegetation-like drift zone 1–2 low pontoons; the scenery's Fill clusters stand on the island tops; the landmark is a tall square tower block. The sea
   is the hazard liquid by height (walls take the cliff look). Use it for any biome without ground (cloud islands may).
 - **Shader** (`Resources/Planet/PlanetTerrain.shader`): bends the strip onto the planet, paints the 6 textures by the masks
   (cliffs sampled from the side), flowing liquid, real lighting (step 5). Textures come from the `SceneSet` (`PlanetSurfaces`).

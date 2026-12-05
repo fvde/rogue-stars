@@ -42,6 +42,7 @@ namespace RogueStars.Client.World.Terrain
             public ZoneFields Fields;
             public List<Landmark> Landmarks = new List<Landmark>();
             public float InnerBand, OuterBand;
+            public bool Floating; // the spec's floating mode: solid ground only on the deck and the islands
             /// <summary>The ground's height at a strip point (bilinear over the coarse grid; scenery placement).</summary>
             public Func<float, float, float> HeightAt;
             /// <summary>The exact ground height (the fine field; scenery and critters stand on it).</summary>
@@ -82,7 +83,7 @@ namespace RogueStars.Client.World.Terrain
             var coarse = new Grid(res.Area, spec.LightCell, field);
             res.HeightAt = coarse.Height;
             res.GroundAt = field.Height;
-            res.LavaAt = coarse.Lava;
+            res.LavaAt = coarse.Lava; res.Floating = spec.Floating;
             res.SlopeAt = coarse.Slope;
             res.PathDistance = dist.At;
             if (spec.Scenery != null) res.Scenery.AddRange(PlanetScenery.Place(spec.Scenery, res, seed, outer));
@@ -491,34 +492,73 @@ namespace RogueStars.Client.World.Terrain
             }
 
             /// <summary>
-            /// Floating mode: one square building block per building zone (Feature, Clearing), at the zone's deepest spot 5–14 units
-            /// off the path (in the camera's wedge), its size as the zone allows, its top a deck level or a step above; never over
-            /// the path or another block.
+            /// Floating mode: the islands. Every zone but the fluid, the path and the defining one gets 1–4 (the drift zone 1–2 low
+            /// pontoons), 4.5–22 units off the path, in five shapes (a block, tiered, twin blocks, a low pontoon, a small tower);
+            /// flat tops, vertical walls, a gap of free gas to the deck and to each other.
             /// </summary>
             private void PlaceBlocks(PlanetSurfaceSpec s, DistanceField dist, System.Random rng)
             {
+                // owner 2026-12-05 ("too empty: a few more varied floating islands with assets and critters"): every zone but the
+                // fluid one gets islands, the bigger patches several, in five shapes; the drift zone only low pontoons
+                var bases = new List<(Vector2 C, Vector2 Half)>();
+                bool Clear(Vector2 c, Vector2 half)
+                {
+                    float need = s.DeckHalfWidth + 1.4f; // a gap of free gas between the deck and every island
+                    for (int i = -1; i <= 1; i++)
+                        for (int j = -1; j <= 1; j++)
+                            if (dist.At(c.x + i * half.x, c.y + j * half.y) < need) return false;
+                    foreach (var o in bases)
+                        if (Mathf.Abs(o.C.x - c.x) < o.Half.x + half.x + 1.2f && Mathf.Abs(o.C.y - c.y) < o.Half.y + half.y + 1.2f) return false;
+                    return true;
+                }
+                float R(float a, float b) => Mathf.Lerp(a, b, (float)rng.NextDouble());
                 foreach (var p in Zones.Patches)
                 {
-                    if (p.Size == 0 || p.Type == null || (p.Type.Role != ZoneRole.Feature && p.Type.Role != ZoneRole.Clearing)) continue;
-                    Vector2 at = p.Centroid; float best = float.MinValue, depth = 0;
+                    if (p.Size == 0 || p.Type == null || p.Type.Role == ZoneRole.Fluid || p.Type.Role == ZoneRole.Path || p.Type.Role == ZoneRole.Defining) continue;
+                    bool drift = p.Type.Role == ZoneRole.Vegetation;
+                    int want = Mathf.Clamp(Mathf.RoundToInt(p.Area / (drift ? 160f : 90f)), 1, drift ? 2 : 4);
+                    // candidate spots: the patch's cells 4.5..22 from the path, deep inside the patch first, a little shuffle
+                    var cand = new List<(Vector2 Q, float Score)>();
                     foreach (int c in Zones.Cells[p.Id])
                     {
                         var q = Zones.CellCentre(c); float pd = dist.At(q.x, q.y);
-                        if (pd < 5 || pd > 16) continue;
-                        float score = Mathf.Min(Zones.EdgeDist[c], 5) - Mathf.Max(0, pd - 12) * 0.5f;
-                        if (score > best) { best = score; at = q; depth = Zones.EdgeDist[c]; }
+                        if (pd < 4.5f || pd > 22) continue;
+                        cand.Add((q, Mathf.Min(Zones.EdgeDist[c], 4) - Mathf.Max(0, pd - 14) * 0.25f + (float)rng.NextDouble() * 1.5f));
                     }
-                    if (best == float.MinValue) continue;
-                    float hs = Mathf.Lerp(s.BlockMin, s.BlockMax, (float)rng.NextDouble()) / 2, ht = Mathf.Lerp(s.BlockMin, s.BlockMax, (float)rng.NextDouble()) / 2;
-                    float pd0 = dist.At(at.x, at.y), room = Mathf.Max(1.5f, pd0 - 2.8f); // its corner stays clear of the path
-                    float k = Mathf.Min(1, room / Mathf.Sqrt(hs * hs + ht * ht));
-                    hs *= k; ht *= k;
-                    bool clash = false;
-                    foreach (var b in Blocks)
-                        if (Mathf.Abs(b.C.x - at.x) < b.Half.x + hs + 1 && Mathf.Abs(b.C.y - at.y) < b.Half.y + ht + 1) { clash = true; break; }
-                    if (clash || hs < 1.2f || ht < 1.2f) continue;
-                    float top = s.BedHeight + (p.Type.Role == ZoneRole.Clearing ? 0 : (float)rng.Next(0, 3) * s.TerraceStep);
-                    Blocks.Add((at, new Vector2(hs, ht), top));
+                    cand.Sort((x, y) => y.Score.CompareTo(x.Score));
+                    int placed = 0;
+                    for (int ci = 0; ci < cand.Count && placed < want; ci += 3)
+                    {
+                        var at = cand[ci].Q;
+                        // the shape: 0 a block, 1 tiered, 2 twin blocks, 3 a low pontoon, 4 a small tall tower
+                        int kind = drift ? 3 : p.Type.Role == ZoneRole.Clearing && placed == 0 ? 0 : rng.Next(0, 5);
+                        Vector2 half = kind == 3 ? new Vector2(R(1.3f, 2.2f), R(1.3f, 2.2f))
+                            : kind == 4 ? new Vector2(R(1.2f, 1.7f), R(1.2f, 1.7f))
+                            : new Vector2(R(s.BlockMin, s.BlockMax) / 2, R(s.BlockMin, s.BlockMax) / 2);
+                        for (int tries = 0; tries < 4 && !Clear(at, half); tries++) half *= 0.8f;
+                        if (half.x < 1.2f || half.y < 1.2f || !Clear(at, half)) continue;
+                        float top = kind == 3 ? s.BedHeight - s.TerraceStep * R(0.5f, 1f)
+                            : kind == 4 ? s.BedHeight + s.TerraceStep * rng.Next(2, 4)
+                            : s.BedHeight + (p.Type.Role == ZoneRole.Clearing ? 0 : rng.Next(0, 2) * s.TerraceStep);
+                        Blocks.Add((at, half, top)); bases.Add((at, half)); placed++;
+                        if (kind == 1)
+                        {
+                            // a smaller upper storey set into one corner
+                            var up = half * R(0.45f, 0.6f);
+                            var c2 = at + new Vector2((rng.Next(2) * 2 - 1) * (half.x - up.x), (rng.Next(2) * 2 - 1) * (half.y - up.y));
+                            Blocks.Add((c2, up, top + s.TerraceStep));
+                        }
+                        else if (kind == 2)
+                        {
+                            // a second block beside it, a storey higher or lower, sharing one wall
+                            bool alongS = rng.Next(2) == 0;
+                            var h2 = new Vector2(R(1.4f, 2.4f), R(1.4f, 2.4f));
+                            var c2 = at + (alongS ? new Vector2((rng.Next(2) * 2 - 1) * (half.x + h2.x - 0.3f), 0) : new Vector2(0, (rng.Next(2) * 2 - 1) * (half.y + h2.y - 0.3f)));
+                            var first = bases[bases.Count - 1]; bases.RemoveAt(bases.Count - 1); // it may touch its partner
+                            bool ok = Clear(c2, h2); bases.Add(first);
+                            if (ok) { Blocks.Add((c2, h2, top + (rng.Next(2) * 2 - 1) * s.TerraceStep)); bases.Add((c2, h2)); }
+                        }
+                    }
                 }
             }
 
