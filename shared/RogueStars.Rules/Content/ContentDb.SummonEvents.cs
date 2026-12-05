@@ -228,7 +228,7 @@ namespace RogueStars.Rules.Content
             var ht = Cur(hero.TicketCurrency, 1);
             hero.Tasks.Add(Task("enemies", "Defeat {0} enemies", "run_enemies_defeated", ht, 50, 150, 250, 500, 1000));
             hero.Tasks.Add(Task("levels", "Win {0} levels", "runs_completed", ht, 2, 5, 10, 20, 35));
-            hero.Tasks.Add(Task("minigames", "Win {0} mini-games", "run_minigames_won", ht, 2, 5, 10, 20, 35));
+            hero.Tasks.Add(Task("minigames", "Win {0} mini-games", "run_minigames_won", ht, 2, 5, 10, 20, 25)); // final stage 25 (owner 2026-12-05: one mini-game per run)
             hero.Tasks.Add(Task("alien_pulls", "Do {0} Alien pulls", "pulls_alien", ht, 5, 10, 20, 35, 60));
             hero.Tasks.Add(Task("part_pulls", "Do {0} Part pulls", "pulls_part", ht, 10, 20, 35, 60, 100));
             hero.Tasks.Add(Task("blueprint_pulls", "Do {0} Blueprint pulls", "pulls_blueprint", ht, 3, 6, 10, 15, 25));

@@ -697,8 +697,8 @@ namespace RogueStars.Rules.Content
         public int FixedRolls = 21;
         /// <summary>Fixed boards: the roll limit (the boss comes to the worm at the latest after this roll).</summary>
         public int FixedMaxRolls = 40;
-        /// <summary>Loop boards: tiles per lap per die (1 die 30, 2 dice 60: a lap every 8–9 rolls).</summary>
-        public int LoopTilesPerDie = 30;
+        /// <summary>Loop boards: tiles per lap per die (owner 2026-12-05: 50 % larger, was 30; 1 die 45, 2 dice 90: a lap every ~13 rolls).</summary>
+        public int LoopTilesPerDie = 45;
         /// <summary>Shaped boards: one split per this many tiles (levels with forks only).</summary>
         public int TrackForkEvery = 14;
         /// <summary>Steps ahead of the worm in which boss awakening actions transform / summon tiles.</summary>

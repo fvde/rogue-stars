@@ -623,7 +623,7 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>Elites stand this much bigger than the regular enemies (owner 2026-12-05: "you can't tell they're special").</summary>
-        public const float EliteScale = 1.25f;
+        public const float EliteScale = 1.4f;
 
         /// <summary>A shrunk fighter's bars, HP number and status chips keep at least this effective scale (readable, #30).</summary>
         public const float MinBarScale = 0.92f;
@@ -703,8 +703,27 @@ namespace RogueStars.Client.Screens
             return n;
         }
 
+        /// <summary>
+        /// A non-boss enemy's slot on its side (owner 2026-12-05: elites always take the upper slot): the elites first, then the
+        /// rest, each group in its order; the player side keeps <paramref name="index"/>.
+        /// </summary>
+        private int EnemySlot(BattleFighterInfo f, int index)
+        {
+            if (f.Side == BattleSide.Player || f.Role == CombatRole.Boss) return index;
+            int slot = 0;
+            foreach (bool elites in new[] { true, false })
+                foreach (var o in _battle.Fighters)
+                {
+                    if (o.Side == BattleSide.Player || o.Role == CombatRole.Boss || (o.Role == CombatRole.Elite) != elites) continue;
+                    if (o == f) return slot;
+                    slot++;
+                }
+            return index;
+        }
+
         private FighterView Fighter(BattleFighterInfo f, int index, int count)
         {
+            index = EnemySlot(f, index);
             var v = new FighterView { Info = f, HpNow = f.StartHp, ShieldNow = f.StartShield, RageNow = f.StartRage };
             var root = Ui.Rect(_stage, "Fighter:" + f.Index);
             root.anchorMin = root.anchorMax = new Vector2(0.5f, 0.5f);
@@ -726,11 +745,9 @@ namespace RogueStars.Client.Screens
             if (_layout != null)
             {
                 // the layout's spot: the worm on "player", sidekicks on the alien / airborne spots, the boss on "boss", the rest on the enemy spots
-                int ally = 0;
-                if (!playerSide) foreach (var o in _battle.Fighters) { if (o == f) break; if (o.Side != BattleSide.Player && o.Role != CombatRole.Boss) ally++; }
                 string side = playerSide ? "" : BattleLayouts.EnemySide;
                 string spot = worm ? side + "player" : sidekick ? side + BattleLayouts.SidekickSpot(SidekickOrdinal(f))
-                    : BattleLayouts.EnemySpot(_layout, _layout.Boss ? ally : index, count, f.Role == CombatRole.Boss);
+                    : BattleLayouts.EnemySpot(_layout, index, count, f.Role == CombatRole.Boss); // index: EnemySlot (elites first, bosses apart)
                 v.Home = LayoutHome(spot, root.localScale.x, worm ? WormSpriteSize : sidekick ? AlienSpriteSize : EnemySpriteSize);
             }
             root.anchoredPosition = v.Home;

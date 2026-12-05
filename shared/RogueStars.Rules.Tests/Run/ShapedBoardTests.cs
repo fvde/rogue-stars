@@ -37,8 +37,8 @@ public class ShapedBoardTests(ITestOutputHelper output)
     {
         Assert.Equal(75, RunBoard.ShapedLength(C.RunTuning, BoardShape.Fixed, 1));
         Assert.Equal(145, RunBoard.ShapedLength(C.RunTuning, BoardShape.Fixed, 2));
-        Assert.Equal(30, RunBoard.ShapedLength(C.RunTuning, BoardShape.Loop, 1));
-        Assert.Equal(60, RunBoard.ShapedLength(C.RunTuning, BoardShape.Loop, 2));
+        Assert.Equal(45, RunBoard.ShapedLength(C.RunTuning, BoardShape.Loop, 1)); // owner 2026-12-05: loops 50 % larger (were 30 / 60)
+        Assert.Equal(90, RunBoard.ShapedLength(C.RunTuning, BoardShape.Loop, 2));
     }
 
     public static IEnumerable<object[]> Kinds() =>
