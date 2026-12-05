@@ -79,7 +79,7 @@ public class MinigameTests
             total += n;
             if (n == 0) none++;
         }
-        Assert.True(total / 40.0 >= 1.0 && total / 40.0 <= 2.0, "GAME tiles per run: " + total / 40.0 + ", none: " + none); // ≈ 1–2 per run
+        Assert.True(total / 40.0 >= 0.9 && total / 40.0 <= 2.0, "GAME tiles per run: " + total / 40.0 + ", none: " + none); // ≈ 1–2 per run (owner 2026-12-05: 0.975 on the real boards, "slightly less is fine")
         Assert.True(none <= 8, "boards without a GAME tile: " + none);
         // the first (tutorial) level stays plain
         for (long seed = 1; seed <= 10; seed++)
