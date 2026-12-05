@@ -125,7 +125,8 @@ namespace RogueStars.Client.Tests
                             float h = r.GroundAt(s, t), hx = r.GroundAt(s + 0.3f, t), hy = r.GroundAt(s, t + 0.3f);
                             var n = new Vector3(-(hx - h) / 0.3f, 1, -(hy - h) / 0.3f).normalized;
                             c *= Mathf.Clamp01(0.5f + 0.65f * Vector3.Dot(n, new Vector3(-0.5f, 0.75f, 0.45f).normalized));
-                            if (r.LavaAt(s, t) > 0.4f) c = Color.Lerp(c, liquid, 0.85f);
+                            if (r.LavaAt(s, t) > 0.4f) c = spec.Floating ? Color.Lerp(c, Color.white, 0.45f) : Color.Lerp(c, liquid, 0.85f); // floating: the zones show through a pale gas wash
+                            else if (spec.Floating) c *= 0.8f; // floating: the islands and the deck, solid
                             float fr = Mathf.Repeat(h, 2f);
                             if (fr < 0.1f || fr > 1.9f) c *= 0.75f;
                             float e = 1f / Px;
