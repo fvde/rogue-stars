@@ -607,6 +607,70 @@ def req_zone_fluid():
     return [{"id": i, "name": n, "kind": k, "size": sz, "visual": v} for i, n, k, sz, v in out]
 
 
+def req_minigames():
+    """The run mini-games' art (owner 2026-12-05: "mini games are fun, request art package to make them look good"). Today every game
+    is drawn from flat shapes (circles, rounded boxes, rings). Per game: its arena background and its pieces; the game places,
+    scales, turns and animates them. The worm and the aliens come from the game's existing art."""
+    bg = ("portrait mini-game arena background, 900 × 1100, fully opaque, no characters, no text, no UI; calm in the middle "
+          "where the game plays, detail towards the edges")
+    pc = "single game piece on a transparent background, centred, no text, no shadow on the ground"
+    G = [
+        ("portal_slip", "Portal Slip", "a portal ring pulses open and shut; the player taps while it is fully open to slip the worm through",
+         [("portal_ring", "portal ring, fully open: a glowing round space portal with a bright outline and swirling inside", [512, 512])]),
+        ("comet_catch", "Comet Catch", "comets streak down across the sky; the worm moves along the ground to eat the icy ones and dodge the fiery ones",
+         [("comet_icy", "icy comet: a light blue ice rock with a short frosty tail pointing up", [256, 256]),
+          ("comet_fiery", "fiery comet: an orange-red burning rock with a short fiery tail pointing up", [256, 256])]),
+        ("saucer_landing", "Saucer Landing", "the player drags a wobbling saucer onto a landing pad while solar wind pushes it sideways",
+         [("saucer", "small flying saucer seen from the side", [384, 256]), ("landing_pad", "landing pad seen from the side, flat top", [512, 192])]),
+        ("clock_stopper", "Clock Stopper", "a broken time-clock spins its hand; the player taps to stop it on the glowing target hour",
+         [("clock_face", "round clock face with 12 hour marks, slightly broken and cracked, no hand", [768, 768]),
+          ("clock_hand", "single clock hand pointing straight up, its pivot at the bottom centre of the canvas", [128, 512])]),
+        ("wormhole_dash", "Wormhole Dash", "the worm races down a wormhole with two lanes, grabbing coins and dodging asteroids",
+         [("asteroid", "asteroid: a grey-brown space rock", [256, 256])]),
+        ("shield_parry", "Shield Parry", "coloured alien shots fly at the worm; the player taps the shield of the same colour as the shot",
+         [("shield_red", "red energy shield button, wide rounded", [256, 160]), ("shield_cyan", "cyan energy shield button, wide rounded", [256, 160]),
+          ("shield_gold", "gold energy shield button, wide rounded", [256, 160]),
+          ("shot_red", "red alien energy shot", [128, 128]), ("shot_cyan", "cyan alien energy shot", [128, 128]), ("shot_gold", "gold alien energy shot", [128, 128])]),
+        ("slingshot_spore", "Slingshot Spore", "the player pulls a spore back in a slingshot and flings it at aliens on floating platforms",
+         [("slingshot", "wooden slingshot standing upright, empty", [256, 384]), ("spore", "round spore ball", [128, 128]),
+          ("platform", "small floating rock platform, flat top", [384, 160])]),
+        ("asteroid_slice", "Asteroid Slice", "rocks are hurled up through the frame; the player swipes to slice them",
+         [("rock", "space rock, whole", [256, 256]), ("rock_half_left", "left half of the same rock, cut straight", [256, 256]),
+          ("rock_half_right", "right half of the same rock, cut straight", [256, 256])]),
+        ("jelly_stack", "Jelly Stack", "an alien jelly block swings above a tower; the player drops it to stack the tower",
+         [("jelly_block", "rectangular jelly block, wide and flat, translucent, the game stretches it horizontally", [512, 160]),
+          ("tower_base", "tower base the first block stands on", [512, 192])]),
+        ("signal_echo", "Signal Echo", "four aliens blink a signal; the player taps them back in the same order",
+         [("pad_green", "round glowing floor pad, green", [384, 384]), ("pad_pink", "round glowing floor pad, pink", [384, 384]),
+          ("pad_cyan", "round glowing floor pad, cyan", [384, 384]), ("pad_gold", "round glowing floor pad, gold", [384, 384])]),
+        ("fossil_flip", "Fossil Flip", "16 cards from a time rift hide 8 pairs of prehistoric fossils; the player flips two at a time",
+         [("card_back", "card back with a time-rift swirl", [256, 320])] +
+         [("fossil_%d" % i, "card front: a prehistoric fossil (each of the 8 fronts a different fossil)", [256, 320]) for i in range(1, 9)]),
+        ("codebreaker_hatch", "Codebreaker Hatch", "the player cracks a vault hatch's 4-colour code with colour pegs",
+         [("hatch", "round vault hatch, closed", [768, 768])] +
+         [("peg_%s" % c, "%s code peg, round gem" % c, [128, 128]) for c in ("red", "gold", "green", "cyan", "purple", "pink")]),
+        ("odd_alien_out", "Odd Alien Out", "a grid of near-identical aliens, one different; the player taps the odd one",
+         []),
+        ("slot_pod", "Slot Pod", "an alien slot pod with 3 reels and 6 symbols; the player stops each reel",
+         [("slot_machine", "alien slot machine with 3 empty reel windows, front view", [768, 768])] +
+         [("symbol_%d" % i, "slot symbol (each of the 6 different, alien themed)", [192, 192]) for i in range(1, 7)]),
+    ]
+    out = []
+    for gid, name, what, pieces in G:
+        out.append({"id": gid + "_bg", "name": name + " background", "kind": "arena background", "size": [900, 1100],
+                    "visual": "%s. The game: %s. %s" % (name, what, bg), "game_path": "Minigames/%s/bg" % gid})
+        for pid, v, sz in pieces:
+            out.append({"id": gid + "_" + pid, "name": name + ": " + pid.replace("_", " "), "kind": "game piece", "size": sz,
+                        "visual": "%s for %s. %s" % (v, name, pc), "game_path": "Minigames/%s/%s" % (gid, pid)})
+    return out
+
+
+def minigame_samples():
+    art = os.path.join(REPO, "client/RogueStars/Assets/Art/Resources/Art")
+    fs = ["Hero/worm_still.png", "Run/Props/campfire_big.png"] + ["Aliens/" + f for f in sorted(os.listdir(os.path.join(art, "Aliens")))[:4] if f.endswith(".png")]
+    return [os.path.join(art, f) for f in fs if os.path.exists(os.path.join(art, f))]
+
+
 def req_city_3d():
     """The City as a 3D planet (owner 2026-12-03): a flat, raw planet like the cutscenes; kept simple, the buildings carry the look."""
     T, D, P, F = "ground texture", "decal", "standing prop", "particle texture"
@@ -724,6 +788,12 @@ CATS = {
               "stand upright, three-quarter view, base at the bottom centre. Particles are soft sprites the game tints; the glow is a ROUND disc. "
               "Match the cartoon style and outline of samples/. Every asset has its own canvas size in manifest.json."),
     **{"%s_3d_level" % b: biome_3d_cat(b) for b in ("toxic_swamp", "shipwreck", "gas_giant", "cloud_islands")},
+    "minigames": dict(title="Run mini-games: arena backgrounds and game pieces (14 games)", samples=minigame_samples, max_samples=8, req=req_minigames,
+        size=[512, 512], anchor="per asset (see kind)", rework=False,
+        notes="The run's 14 mini-games are fun but drawn from flat shapes today (owner 2026-12-05: make them look good). Each game gets its "
+              "arena background (portrait 900 × 1100, opaque) and its pieces on transparent canvases; the game moves, scales and animates "
+              "them, so pieces are single still images. The worm and the aliens already exist (samples/): match their cartoon style and "
+              "navy outline. Every asset has its own canvas size and its game in manifest.json."),
     "zone_fluid_3d": dict(title="3D run zones: two ground textures and fluid particles (lava, swamp, shipwreck)", samples=lambda: [os.path.join(REPO, "client/RogueStars/Assets/Art/Resources/Art", f) for f in
             ("Lava3D/tex_basalt.png", "Lava3D/tex_lava.png", "Lava3D/fx_smoke.png", "Lava3D/fx_lava_splash.png", "ToxicSwamp3D/tex_ground.png", "ToxicSwamp3D/tex_liquid.png",
              "ToxicSwamp3D/fx_splash.png", "Shipwreck3D/tex_liquid.png", "Shipwreck3D/fx_spark.png") if os.path.exists(os.path.join(REPO, "client/RogueStars/Assets/Art/Resources/Art", f))],

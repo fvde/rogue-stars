@@ -377,15 +377,16 @@ namespace RogueStars.Rules.Content
             // 2026-12-02: two mines = ~800 a day from the City at best)
             CityProduction("bp_diamond_mine", "Diamond Mine", Rarity.Epic, BuildingCostType.Ore, Currencies.Diamonds, 0.7,
                 Skill(PlacementKind.Cliffside, 30, 30, "+30% output on the land edge."));
+            // owner 2026-12-05: the tooltips name what the building visibly makes (its icon) and no "1 to X"
             CityPullBuilding("bp_token_relay", "Blueprint Relay", BuildingCostType.Ore, Currencies.BlueprintTokens, "Research Scroll",
-                "Makes Research Scrolls: sealed blueprint scrolls from the archive. Pop one for 1 to X Blueprint pulls.",
+                "Makes Research Scrolls over time. Open a scroll for Blueprint pulls: 1 at first, more with more stars.",
                 Skill(PlacementKind.AcrossStreet, 30, 30, "+30% scroll speed facing a Signal Beacon across a street.", "bp_signal_beacon"));
             CityPullBuilding("bp_signal_beacon", "Alien Signal Beacon", BuildingCostType.Ore, Currencies.AlienTokens, "Incoming Transmission",
-                "Makes Incoming Transmissions: alien signals caught by the dish. Pop one for 1 to X Alien pulls.",
+                "Catches Incoming Transmissions over time. Open a transmission for Alien pulls: 1 at first, more with more stars.",
                 Skill(PlacementKind.Cliffside, 30, 30, "+30% transmission speed on the land edge."));
-            CityPullBuilding("bp_part_fabricator", "Part Fabricator", BuildingCostType.Ore, Currencies.PartTokens, "Meteor Drop",
-                "Makes Meteor Drops: meteors that fall next to the fabricator and hold salvage. Pop one for 1 to X Part pulls.",
-                Skill(PlacementKind.Neighbours, 15, 30, "+15% meteor speed per touching Gear Works (max +30%).", "bp_gear_works"));
+            CityPullBuilding("bp_part_fabricator", "Part Fabricator", BuildingCostType.Ore, Currencies.PartTokens, "Part Crate",
+                "Packs Part Crates over time. Open a crate for Part pulls: 1 at first, more with more stars.",
+                Skill(PlacementKind.Neighbours, 15, 30, "+15% crate speed per touching Gear Works (max +30%).", "bp_gear_works"));
 
             // ---- housing (3) ----
             var pod = CityDef(LaunchPodId, "Launch Pod", Rarity.Common, BuildingCategory.Housing, BuildingCostType.Biomass,

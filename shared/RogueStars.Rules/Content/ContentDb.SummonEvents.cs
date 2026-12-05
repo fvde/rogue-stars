@@ -210,7 +210,7 @@ namespace RogueStars.Rules.Content
             {
                 Type = SummonEventType.Hero, Name = "Hero Summon", Feature = Features.Heroes,
                 TicketCurrency = Currencies.HeroTickets, TokenCurrency = Currencies.HeroSigils,
-                EpochMs = LiveOps.EpochMs, DurationMs = 6 * D, FirstEventMinMs = 4 * D,
+                EpochMs = LiveOps.EpochMs, DurationMs = 6 * D, FirstEventMinMs = 6 * D, // owner 2026-12-05: "make hero event 6 days long" (the first one too)
                 PassProductId = "summon_pass_hero", AdPlacementId = "summon_ad_hero",
             };
             hero.Rotation.AddRange(new[]

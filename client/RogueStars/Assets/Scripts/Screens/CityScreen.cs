@@ -896,8 +896,8 @@ namespace RogueStars.Client.Screens
                 pt.textWrappingMode = TextWrappingModes.Normal;
                 Ui.Size(pt, -1, 64, 1);
                 var pops = Ui.Row(card, 70, 10, null, 0, "PopRow");
-                Ui.Button(pops, "Pop", () => PopChances(b.Uid, false), Theme.Purple, -1, 70, ready >= 1, 28).name = "PopOne";
-                Ui.Button(pops, "Pop all", () => PopChances(b.Uid, true), Theme.Purple, -1, 70, ready >= 2, 28).name = "PopAll";
+                Ui.Button(pops, "Open", () => PopChances(b.Uid, false), Theme.Purple, -1, 70, ready >= 1, 28).name = "PopOne";
+                Ui.Button(pops, "Open all", () => PopChances(b.Uid, true), Theme.Purple, -1, 70, ready >= 2, 28).name = "PopAll";
             }
             // the boons on the shared skill block: the numbers the next level raises in colour
             foreach (var boon in def.Boons)

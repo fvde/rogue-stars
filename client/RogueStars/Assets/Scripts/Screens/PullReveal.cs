@@ -466,7 +466,7 @@ namespace RogueStars.Client.Screens
                 var nm = SummonKit.Chunky(face.transform, it.Name ?? "", (int)(21 * ks), Color.white, TextAnchor.UpperCenter, "Name");
                 SummonKit.Place(nm.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -side / 2 - 30 * ks), new Vector2(w, 48 * ks));
                 nm.enableAutoSizing = true; nm.fontSizeMin = 12; nm.fontSizeMax = (int)(21 * ks);
-                if (it.IsNew) NewRibbon(face.transform, ks);
+                if (it.IsNew) NewRibbon(face.transform, ks, new Vector2(side / 2, side / 2)); // on the tile's corner, not the taller card's (owner 2026-12-05)
                 face.gameObject.SetActive(false);
                 return root;
             }
@@ -525,12 +525,17 @@ namespace RogueStars.Client.Screens
             return root;
         }
 
-        /// <summary>The NEW ribbon: a red band across the card's top-right corner.</summary>
-        private static void NewRibbon(Transform card, float s)
+        /// <summary>
+        /// The NEW ribbon: a red band across the top-right corner of the card, or of the reward tile centred in it
+        /// (<paramref name="tileCorner"/>: that corner from the card's centre).
+        /// </summary>
+        private static void NewRibbon(Transform card, float s, Vector2? tileCorner = null)
         {
             var clip = Ui.Rect(card, "NewRibbon");
-            clip.anchorMin = clip.anchorMax = new Vector2(1, 1); clip.pivot = new Vector2(1, 1);
-            clip.sizeDelta = new Vector2(96 * s, 96 * s); clip.anchoredPosition = Vector2.zero;
+            if (tileCorner is Vector2 tc) { clip.anchorMin = clip.anchorMax = new Vector2(0.5f, 0.5f); clip.anchoredPosition = tc; }
+            else { clip.anchorMin = clip.anchorMax = new Vector2(1, 1); clip.anchoredPosition = Vector2.zero; }
+            clip.pivot = new Vector2(1, 1);
+            clip.sizeDelta = new Vector2(96 * s, 96 * s);
             clip.gameObject.AddComponent<RectMask2D>();
             var band = Ui.Panel(clip, SummonKit.BadgeRed, "Band");
             band.raycastTarget = false;

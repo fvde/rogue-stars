@@ -439,6 +439,23 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
+        public void Screen_RailInfo_AlwaysOpens_AlsoOnAnAffordableCard()
+        {
+            // owner 2026-12-05: on an affordable (draggable) card a tap with a little finger movement began dragging the card (the
+            // ghost came out) instead of opening the tooltip; the info button takes its own drags so the tap stays a click
+            Grant(Mine);
+            _f.Service.DevGrant(new List<Reward> { Reward.Cur(Currencies.Ore, 50_000_000), Reward.Cur(Currencies.Biomass, 50_000_000) });
+            var city = OpenCity();
+            city.EnterEdit();
+            var card = Named<Image>(city.Root, "Tray:new:" + Mine);
+            Assert.That(card.GetComponent<CityDragSource>(), Is.Not.Null, "affordable: draggable");
+            var info = card.GetComponentsInChildren<Button>(true).First(x => x.name == "Info:" + Mine);
+            Assert.That(UnityEngine.EventSystems.ExecuteEvents.GetEventHandler<UnityEngine.EventSystems.IDragHandler>(info.gameObject), Is.EqualTo(info.gameObject));
+            info.onClick.Invoke();
+            Assert.That(_f.App.ModalLayer.Find(ItemTip.LayerName), Is.Not.Null, "the tooltip is open");
+        }
+
+        [Test]
         public void Screen_RailCardDimsAtTheCap()
         {
             Grant(Mine);

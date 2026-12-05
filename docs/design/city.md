@@ -157,7 +157,7 @@ bonus and the production priority do not apply to pull buildings; free digs from
 
 ## Pull buildings
 
-Blueprint Relay, Alien Signal Beacon, Part Fabricator make chances (Research Scrolls, Incoming Transmissions, Meteor Drops):
+Blueprint Relay, Alien Signal Beacon, Part Fabricator make chances (Research Scrolls, Incoming Transmissions, Part Crates):
 0.5 a day × (1 + level ladder + 10% per star 2..4) × (1 + placement); storage 3 × (1 + level ladder) (3 → 6). Work bonus and
 city production bonuses do not apply. A pop rolls 1..3 pulls on the star odds (`CityTuning.PopOdds`: 100% one pull up to 4★,
 90/10 at 5★ … 70/30 at 9★, 70/20/10 at 10★) with the player RNG and grants the token currency.

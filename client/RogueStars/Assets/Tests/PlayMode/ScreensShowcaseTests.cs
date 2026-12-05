@@ -181,6 +181,29 @@ namespace RogueStars.Client.PlayTests
                 _app.Router.Pop();
             }
 
+            // 5b. a pull's reveal: the cards with their NEW ribbon (owner 2026-12-05: the ribbon was off the tile)
+            if (Want("pull"))
+            {
+                Ui.Clear(_app.ModalLayer);
+                _svc.ExecuteNow(new RunAbandon());
+                while (_app.Router.Depth > 1) _app.Router.Pop();
+                _app.Open("signals");
+                yield return Wait(0.3f);
+                var pull = _svc.ExecuteNow(new GachaPull { PullType = GachaType.Part, Count = 10, Payment = GachaPayment.Tokens });
+                Assert.That(pull.Ok, Is.True, pull.Error);
+                ((ShopScreen)_app.Router.Current).Reveal((GachaPullResult)pull.Payload).Root.GetComponent<PullRevealPlayer>().Skip();
+                yield return Wait(2f);
+                yield return Shot("sc_pull_reveal");
+                Ui.Clear(_app.ModalLayer);
+                _svc.DevGrant(new List<Reward> { Reward.Cur(Currencies.AlienTokens, 10) });
+                var aliens = _svc.ExecuteNow(new GachaPull { PullType = GachaType.Alien, Count = 10, Payment = GachaPayment.Tokens });
+                Assert.That(aliens.Ok, Is.True, aliens.Error);
+                ((ShopScreen)_app.Router.Current).Reveal((GachaPullResult)aliens.Payload).Root.GetComponent<PullRevealPlayer>().Skip();
+                yield return Wait(2f);
+                yield return Shot("sc_pull_reveal_new");
+                Ui.Clear(_app.ModalLayer);
+            }
+
             // 6. home
             if (Want("home"))
             {

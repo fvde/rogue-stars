@@ -598,8 +598,8 @@ namespace RogueStars.Client.Screens
             }
         }
 
-        /// <summary>Height of a build rail card: picture 104, name 48, the line under it.</summary>
-        public const float RailCardHeight = 206;
+        /// <summary>Height of a build rail card: picture 124, name 44, the cost line under it (owner 2026-12-05: bigger, easy to read).</summary>
+        public const float RailCardHeight = 218;
 
         /// <summary>
         /// A build rail card (owner 2026-12-04: our own controls): the building on its rarity tile (the modular universal tile; Streets
@@ -622,8 +622,10 @@ namespace RogueStars.Client.Screens
             if (def == null) art.color = new Color32(0xE6, 0xCC, 0x94, 255);
             var tt = KitLabel.Label(card, title, 22, Color.white, TMPro.TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Title", true);
             SummonKit.Place(tt, new Vector2(0.5f, 1), new Vector2(0, -128), new Vector2(194, 44));
-            var st = KitLabel.Label(card, sub, 18, Theme.Cream, TMPro.TextAlignmentOptions.Center, false, KitLabelStyle.Outlined, "Sub", true);
-            SummonKit.Place(st, new Vector2(0.5f, 1), new Vector2(0, -170), new Vector2(198, 36));
+            // the cost line (owner 2026-12-05: "too hard to read"): big and bold, shrinking only for a long line
+            var st = KitLabel.Label(card, sub, 28, Theme.Cream, TMPro.TextAlignmentOptions.Center, true, KitLabelStyle.Outlined, "Sub", false);
+            st.enableAutoSizing = true; st.fontSizeMin = 20; st.fontSizeMax = 28;
+            SummonKit.Place(st, new Vector2(0.5f, 1), new Vector2(0, -170), new Vector2(200, 46));
             if (count != null)
             {
                 // the copies on the tile's lower left, like the other tiles' counts (owner 2026-12-04)
@@ -641,6 +643,7 @@ namespace RogueStars.Client.Screens
                 SummonKit.Place(irt, new Vector2(1, 1), new Vector2(6, 6), new Vector2(48, 48)); // the icon's top right corner
                 var d = def;
                 info.Button.onClick.AddListener(() => ItemTip.Show(App.ModalLayer, irt, RewardKinds.Blueprint, d.Id, d.Name, d.Rarity, Content, State));
+                info.gameObject.AddComponent<KeepClick>(); // owner 2026-12-05: a jittery tap must not drag the (affordable) card out
             }
             if (!enabled) card.gameObject.AddComponent<CanvasGroup>().alpha = 0.55f;
             if (!enabled && def != null) return; // over the cap / can't afford: dimmed, not draggable (its info still opens)
@@ -756,6 +759,18 @@ namespace RogueStars.Client.Screens
     /// A rail card (drag a building onto the land; Streets picks the street tool) or an alien chip of the Workers strip (drag it onto
     /// a building). Drags along the strip's own scroll direction scroll it instead.
     /// </summary>
+    /// <summary>
+    /// Takes the drags of a small button inside a drag source (the rail card's info button): Unity cancels a click once a drag
+    /// starts on another object, so a tap with a little finger movement dragged the card instead of opening the tooltip.
+    /// </summary>
+    public sealed class KeepClick : MonoBehaviour, IInitializePotentialDragHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
+    {
+        public void OnInitializePotentialDrag(PointerEventData e) { }
+        public void OnBeginDrag(PointerEventData e) { }
+        public void OnDrag(PointerEventData e) { }
+        public void OnEndDrag(PointerEventData e) { }
+    }
+
     public sealed class CityDragSource : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler, IInitializePotentialDragHandler
     {
         public CityScreen Screen;

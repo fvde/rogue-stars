@@ -96,10 +96,10 @@ namespace RogueStars.Rules.Content
     [Serializable]
     public sealed class MinigameTuning
     {
-        /// <summary>Weight of the GAME tile in every tile pool (≈ 1–2 per run with the cap below).</summary>
+        /// <summary>Weight of the GAME tile in every tile pool (≈ 1 per run with the cap below).</summary>
         public double PoolWeight = 4;
-        /// <summary>At most this many GAME tiles per run (each resolves once, then it is cleared).</summary>
-        public int MaxPerRun = 2;
+        /// <summary>At most this many GAME tiles per run (each resolves once, then it is cleared). Owner 2026-12-05: one per run.</summary>
+        public int MaxPerRun = 1;
         /// <summary>
         /// No GAME tiles on main levels below this: the Alien Arcade is level-unlocked run content (GDD §16,
         /// Features.RunMinigames unlocks at this − 1; tests keep the two in step).
