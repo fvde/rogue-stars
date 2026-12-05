@@ -148,7 +148,8 @@ namespace RogueStars.Client.World
         {
             t.localScale = st.Base; // the bottom edge at the intended scale
             var a = BottomOf(t, st.Main);
-            Ground(PlaneOf(st.Flat + a), 0, out var pos, out var n, out var east, out var north);
+            // lifted along the ground's up there (a building onto its foundation's top, a walker's hop)
+            Ground(PlaneOf(st.Flat + a), st.Lift, out var pos, out var n, out var east, out var north);
             // owner 2026-12-05: a card's turn is fixed to its spot on the planet ("we now see the planet turn under them; their own
             // rotation needs to be fixed relative to the planet surface"): it stands on the ground's up there and faces the view the
             // art is drawn for over that spot — it turns with the planet, never with the camera. Only a ground piece (the plaza)
@@ -168,7 +169,7 @@ namespace RogueStars.Client.World
             t.localRotation = rot;
             t.localScale = scale;
             st.Written = scale; st.K = k;
-            t.localPosition = pos + rot * new Vector3(-a.x, (st.Lift - a.y) * k, 0);
+            t.localPosition = pos + rot * new Vector3(-a.x, -a.y * k, 0);
             SortByDepth(st, pos);
         }
 
@@ -310,7 +311,7 @@ namespace RogueStars.Client.World
                 _landMat = new Material(landShader) { name = "city_land_textured" };
                 _landMat.SetTexture("_LandTex", landTex);
                 _landMat.SetTexture("_StreetTex", City3D("tex_street") ?? landTex);
-                _landMat.SetTexture("_PlazaTex", City3D("tex_plaza") ?? landTex);
+                _landMat.SetTexture("_PlazaTex", landTex); // owner 2026-12-05: no paved plaza, the campfire stands on the open ground
                 _landMat.SetTexture("_WildTex", City3D("tex_wild") ?? _rawGround);
                 _landMat.SetTexture("_GardenTex", City3D("tex_garden") ?? landTex);
                 _landMat.SetFloat("_Tile", LandTile);

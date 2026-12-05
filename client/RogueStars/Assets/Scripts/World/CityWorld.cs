@@ -33,7 +33,8 @@ namespace RogueStars.Client.World
         public const int Layer = 26;
         /// <summary>Zoom stops (view width in world units): overview and edit (one step in); pinches stay within Min..Max. Owner 2026-11-29: the overview was too far away (was 12.5 / 9 / 6 / 24).</summary>
         public const float OverviewWidth = 9f, EditWidth = 6.5f, MinWidth = 4.5f, MaxWidth = 20f;
-        public const int SpriteBudget = 180;
+        /// <summary>A guard against runaway sprite counts, not a device limit (owner 2026-12-05: "raise it a lot"; was 180 from the flat 2D diorama).</summary>
+        public const int SpriteBudget = 600;
         public const int MaxLamps = 10, MaxFx = 36;
         public const float WalkerHeight = 1.05f; // owner 2026-12-05: "aliens larger" (was 0.74)
 
@@ -42,6 +43,8 @@ namespace RogueStars.Client.World
             public string Uid;
             public GameObject Go;
             public SpriteRenderer Body, Scaffold, Glow;
+            /// <summary>Its 3D foundation block on the planet (<see cref="Foundation"/>), rebuilt when its footprint moves.</summary>
+            public GameObject Base;
             /// <summary>The building's shader look (sway, glow pulse, smoke...), applied once it is built.</summary>
             public PropFxRef Fx;
             public Sprite Sprite;
@@ -90,11 +93,9 @@ namespace RogueStars.Client.World
         private readonly Transform _content;
         private readonly int _gw, _gh;
         private readonly ContentDb _c;
-        private SpriteRenderer _fire, _fireGlow, _saucer, _plaza, _drill, _ghostBody;
-        /// <summary>Sorting order of the plaza art: above the terrain and the edit grid, under the edit marks and everything standing.</summary>
+        private SpriteRenderer _fire, _fireGlow, _drill, _ghostBody;
+        /// <summary>Sorting order of the campfire's ground decals: above the terrain and the edit grid, under the edit marks and everything standing.</summary>
         public const int PlazaOrder = -29985;
-        /// <summary>The plaza art (null: the code-drawn stand-ins, the campfire and the saucer).</summary>
-        public SpriteRenderer PlazaArt => _plaza;
         private Texture2D _terrainTex, _gridTex, _kinds2Tex;
         private string _terrainKey;
         private readonly Dictionary<string, BuildingView> _buildings = new Dictionary<string, BuildingView>();
@@ -156,7 +157,7 @@ namespace RogueStars.Client.World
                 var t = _c.CityTuning;
                 if (WalkerSim.GatherKinds[kind] == "story") return new Vector2(t.FireX, t.FireY);
                 float a = Sim.Random01() * Mathf.PI * 2;
-                return new Vector2(t.FireX + Mathf.Cos(a) * 1.15f, t.FireY + Mathf.Sin(a) * 1.15f);
+                return new Vector2(t.FireX + Mathf.Cos(a) * 1.9f, t.FireY + Mathf.Sin(a) * 1.9f);
             };
             Sim.Gathered += OnGathered;
         }
@@ -350,57 +351,75 @@ namespace RogueStars.Client.World
             if (_fireGlow != null) return;
             _fireGlow = Sr("FireGlow", CityArt.Glow(), fire + new Vector2(0, 0.35f), 32110);
             _fireGlow.transform.localScale = Vector3.one * 2.6f;
-            var plaza = CityArt.Plaza();
-            if (plaza != null)
-            {
-                // the owner's plaza art: one ground piece on the 3 x 3 plaza (its plate centre on the plaza centre, the fireplace
-                // over the fire cell), drawn just above the terrain so walkers and buildings stand on it
-                var holder = new GameObject("Plaza") { layer = Layer };
-                holder.transform.SetParent(_content, false);
-                var go = new GameObject("Sprite") { layer = Layer };
-                go.transform.SetParent(holder.transform, false);
-                _plaza = go.AddComponent<SpriteRenderer>();
-                Lit(_plaza);
-                _plaza.sortingOrder = PlazaOrder;
-                FitBuilding(_plaza, plaza, true, t.PlazaSize, t.PlazaSize);
-                // the plaza is a floor: it spreads with the cells (the buildings keep their size)
-                _plaza.transform.localScale *= Spread; _plaza.transform.localPosition *= Spread;
-                PlaceGround(holder.transform, FootprintCentre(t.PlazaX, t.PlazaY, t.PlazaSize, t.PlazaSize), _plaza);
-                // no shadow: a floor (its upright silhouette threw a big dark slab over the ground)
-                Fireplace(_plaza);
-                return;
-            }
-            _fire = Standing("Fire", CityArt.Fire(), fire, 1.25f, 1.3f, Order(t.FireX, t.FireY) + 5);
-            _saucer = Standing("Saucer", CityArt.Saucer(), Pos(t.PlazaX + 0.1f, t.PlazaY + 0.1f), 2.0f, 1.3f, Order(t.PlazaX, t.PlazaY) + 4);
-            SelfLight(_fire);
+            Campfire(t);
         }
 
         /// <summary>
-        /// The plaza's fireplace (owner 2026-12-05: "needs an actual fireplace at the center"): a real fire burning in the plaza
-        /// art's hearth — flames licking up, embers rising, a thin smoke (the lava pack's particles, approved art) — fixed to the
-        /// art's own bowl (<see cref="HearthPx"/>, measured on bp_city_plaza.png), so it stays in it wherever the plaza stands.
+        /// The heart of the City (owner 2026-12-05: "get rid of the current plaza entirely and replace it with a cozy fireplace
+        /// arrangement, emitting smoke and sparks"): a campfire in a ring of stones on a bed of pebbles, flat stones round it for
+        /// the aliens to sit on, moss at its edge; flames licking up, embers drifting, sparks crackling out in bursts, smoke rising.
+        /// Approved art only: the City pack's rocks and ground decals, the lava pack's fire particles.
         /// </summary>
-        private void Fireplace(SpriteRenderer plaza)
+        private void Campfire(CityTuningDef t)
         {
-            if (plaza == null || plaza.sprite == null) return;
-            var sp = plaza.sprite;
-            var local = new Vector2((HearthPx.x - sp.pivot.x) / sp.pixelsPerUnit, ((sp.rect.height - HearthPx.y) - sp.pivot.y) / sp.pixelsPerUnit);
-            if (plaza.flipX) local.x = -local.x;
-            var holder = new GameObject("FireFx") { layer = Layer };
-            holder.transform.SetParent(plaza.transform, false);
-            holder.transform.localPosition = local;
-            FireParticles(holder.transform, "fx_flame", true, new Color(1f, 0.8f, 0.5f), 30, 0.55f, 0.85f, 0.6f, 1.1f, 0.42f, 0.7f, 0.16f, 1, 0.3f, 0.2f);
-            FireParticles(holder.transform, "fx_ember", true, new Color(1f, 0.6f, 0.25f), 7, 1f, 1.8f, 0.8f, 1.5f, 0.04f, 0.08f, 0.18f, 1, 0.4f, 0.8f);
-            FireParticles(holder.transform, "fx_smoke", false, new Color(0.35f, 0.32f, 0.33f), 2.5f, 2.6f, 3.6f, 0.35f, 0.55f, 0.35f, 0.6f, 0.1f, 0.3f, 2.2f, 0.25f);
+            float fx = t.FireX, fy = t.FireY;
+            Sprite City(string id) => Resources.Load<Sprite>("Art/City3D/" + id);
+            // the ground: pebbles under the fire, moss round the circle's edge
+            Decal(City("decal_pebbles"), Pos(fx, fy), 3.2f, PlazaOrder);
+            for (int i = 0; i < 4; i++)
+            {
+                float a = 0.7f + i * Mathf.PI / 2;
+                Decal(City("decal_moss"), Pos(fx + Mathf.Cos(a) * 1.6f, fy + Mathf.Sin(a) * 1.6f), 1.9f, PlazaOrder + 1);
+            }
+            // the fire ring: small stones round the fire
+            var small = new[] { City("prop_rock_1"), City("prop_rock_3"), City("prop_rock_4") };
+            for (int i = 0; i < 10; i++)
+            {
+                float a = i * Mathf.PI * 2 / 10;
+                var sp = small[i % small.Length];
+                if (sp == null) continue;
+                Standing("FireStone", sp, Pos(fx + Mathf.Cos(a) * 0.42f, fy + Mathf.Sin(a) * 0.42f), 0.5f, 0.36f, 30000);
+            }
+            // the seats: flat stones round the circle (the aliens sit by the fire at night: Ring, radius 1.05)
+            var seat = City("prop_rock_2");
+            if (seat != null)
+                for (int i = 0; i < 5; i++)
+                {
+                    float a = 0.3f + i * Mathf.PI * 2 / 5;
+                    Standing("Seat", seat, Pos(fx + Mathf.Cos(a) * 1.5f, fy + Mathf.Sin(a) * 1.5f), 1.05f, 0.62f, 30000);
+                }
+            // the fire
+            var holder = new GameObject("Campfire") { layer = Layer };
+            holder.transform.SetParent(_content, false);
+            Place(holder.transform, Pos(fx, fy), null, 0.05f);
+            FireParticles(holder.transform, "fx_flame", true, new Color(1f, 0.8f, 0.5f), 46, 0.55f, 0.9f, 1.1f, 1.7f, 0.42f, 0.7f, 0.2f, 1, 0.25f, 0.25f, null, 80, 1.6f); // tongues of flame, stretched up
+            FireParticles(holder.transform, "fx_flame", true, new Color(1f, 0.5f, 0.2f), 16, 0.35f, 0.55f, 0.3f, 0.6f, 0.75f, 1.05f, 0.26f, 0.8f, 0.5f, 0.1f); // the glowing bed
+            FireParticles(holder.transform, "fx_ember", true, new Color(1f, 0.62f, 0.25f), 9, 1.2f, 2.2f, 0.7f, 1.4f, 0.04f, 0.08f, 0.2f, 1, 0.4f, 0.9f);
+            FireParticles(holder.transform, "fx_ember", true, new Color(1f, 0.85f, 0.45f), 0, 0.6f, 1.2f, 1.8f, 3.2f, 0.03f, 0.06f, 0.12f, 1, 0.3f, 0.6f,
+                new[] { new ParticleSystem.Burst(0.4f, 6, 12, 1, 1.7f), new ParticleSystem.Burst(1.1f, 3, 6, 1, 2.9f) }, 40); // the crackle: sparks in bursts
+            FireParticles(holder.transform, "fx_smoke", false, new Color(0.82f, 0.8f, 0.8f), 4, 3.4f, 4.6f, 0.6f, 0.9f, 0.45f, 0.8f, 0.12f, 0.32f, 3.2f, 0.3f);
         }
 
-        /// <summary>The hearth's bowl in the plaza art (pixels from its top-left; the fire's glow measured on bp_city_plaza.png, 964 × 720).</summary>
-        public static readonly Vector2 HearthPx = new Vector2(484, 340);
+        /// <summary>A flat piece lying on the ground (a decal), <paramref name="size"/> across, under everything standing.</summary>
+        private void Decal(Sprite sprite, Vector2 at, float size, int order)
+        {
+            if (sprite == null) return;
+            var go = new GameObject("Decal:" + sprite.name) { layer = Layer };
+            go.transform.SetParent(_content, false);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sortingOrder = order;
+            Lit(sr);
+            float k = size / Mathf.Max(0.01f, sprite.bounds.size.x);
+            go.transform.localScale = new Vector3(k, k, 1);
+            PlaceFlat(go.transform, at, 0.02f);
+        }
 
         private static readonly Dictionary<string, Material> FireMats = new Dictionary<string, Material>();
 
         private void FireParticles(Transform parent, string tex, bool additive, Color color, float rate, float life0, float life1,
-            float speed0, float speed1, float size0, float size1, float radius, float alpha, float growTo, float noise)
+            float speed0, float speed1, float size0, float size1, float radius, float alpha, float growTo, float noise,
+            ParticleSystem.Burst[] bursts = null, int max = 80, float stretch = 0)
         {
             var go = new GameObject("Fire:" + tex) { layer = Layer };
             go.transform.SetParent(parent, false);
@@ -414,9 +433,10 @@ namespace RogueStars.Client.World
             m.startSize = new ParticleSystem.MinMaxCurve(size0, size1);
             m.startRotation = new ParticleSystem.MinMaxCurve(0, 6.28f);
             m.startColor = color;
-            m.maxParticles = 80;
+            m.maxParticles = max;
             var shape = ps.shape; shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 12; shape.radius = radius;
             var e = ps.emission; e.rateOverTime = rate;
+            if (bursts != null) e.SetBursts(bursts);
             var col = ps.colorOverLifetime; col.enabled = true;
             var grad = new Gradient();
             grad.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
@@ -434,6 +454,7 @@ namespace RogueStars.Client.World
                 FireMats[key] = mat;
             }
             r.sharedMaterial = mat;
+            if (stretch > 0) { r.renderMode = ParticleSystemRenderMode.Stretch; r.lengthScale = stretch; r.velocityScale = 0.15f; }
             r.sortingOrder = 32150;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             ps.Play();
@@ -490,7 +511,11 @@ namespace RogueStars.Client.World
                         Caster(v.Body, v.Go.transform);
                     }
                     v.Height = FitBuilding(v.Body, sprite, CityArt.HasOwnArt(it.Def), it.W, it.H, flip);
-                    Place(v.Go.transform, foot, v.Body);
+                    // owner 2026-12-05 ("the buildings still look like they are floating"): a stone foundation block under each,
+                    // the art's plate standing on its top (its front corner on the block's front corner: still glued to the planet)
+                    if (v.Base != null) Destroy(v.Base);
+                    v.Base = Foundation(it.X, it.Y, it.W, it.H);
+                    Place(v.Go.transform, foot, v.Body, FoundationHeight);
                     v.Body.sortingOrder = order;
                     v.Sprite = sprite;
                     v.Foot = foot;
@@ -535,9 +560,75 @@ namespace RogueStars.Client.World
             foreach (var kv in _buildings) if (!seen.Contains(kv.Key)) gone.Add(kv.Key);
             foreach (var uid in gone)
             {
+                if (_buildings[uid].Base != null) Destroy(_buildings[uid].Base);
                 Destroy(_buildings[uid].Go);
                 _buildings.Remove(uid);
             }
+        }
+
+        /// <summary>A building's foundation block: this high over the ground (world units), a hair wider than the art's plate.</summary>
+        public const float FoundationHeight = 0.3f, FoundationLip = 1.05f;
+
+        private Material _foundationMat;
+
+        /// <summary>
+        /// A building's foundation (owner 2026-12-05: "give each a 3d foundation block to stand on, that casts a shadow as well"):
+        /// a stone block on the planet under its footprint — the art's plate size (the cells are <see cref="Spread"/> apart, the
+        /// art is not) and a lip — its top <see cref="FoundationHeight"/> over the ground, its walls down into it; lit by the
+        /// City's sun, casting and taking real shadows. The art's plate stands on its top (<see cref="FitBuilding"/> spans the
+        /// plate over exactly this diamond).
+        /// </summary>
+        private GameObject Foundation(int x, int y, int w, int h)
+        {
+            if (_planetRoot == null) return null;
+            if (_foundationMat == null)
+            {
+                _foundationMat = new Material(Resources.Load<Shader>("Planet/PlanetSurface")) { name = "city_foundation" };
+                // plain stone in the art's plates' lavender grey (the sun and the shadows give it its form)
+                _foundationMat.mainTexture = Texture2D.whiteTexture;
+                _foundationMat.color = new Color(0.74f, 0.71f, 0.82f);
+                _foundationMat.SetFloat("_Cutoff", 0f);
+                _foundationMat.SetFloat("_Cull", 0f); // both sides: the walls need no winding
+            }
+            var centre = FootprintCentre(x, y, w, h);
+            float k = FoundationLip / Spread;
+            Vector2 Corner(float gx, float gy) => centre + (Pos(gx, gy) - centre) * k;
+            var flat = new[] { Corner(x - 0.5f, y - 0.5f), Corner(x + w - 0.5f, y - 0.5f), Corner(x + w - 0.5f, y + h - 0.5f), Corner(x - 0.5f, y + h - 0.5f) };
+            var verts = new List<Vector3>(); var norms = new List<Vector3>(); var uvs = new List<Vector2>(); var tris = new List<int>();
+            var top = new Vector3[4]; var bottom = new Vector3[4];
+            for (int i = 0; i < 4; i++)
+            {
+                Ground(PlaneOf(flat[i]), FoundationHeight, out top[i], out _, out _, out _);
+                Ground(PlaneOf(flat[i]), -0.15f, out bottom[i], out _, out _, out _);
+            }
+            Ground(PlaneOf(centre), 0, out _, out var up, out _, out _);
+            // the top
+            int t0 = verts.Count;
+            for (int i = 0; i < 4; i++) { verts.Add(top[i]); norms.Add(up); var pl = PlaneOf(flat[i]); uvs.Add(pl / 2.2f); }
+            tris.AddRange(new[] { t0, t0 + 1, t0 + 2, t0, t0 + 2, t0 + 3 });
+            // the walls
+            for (int i = 0; i < 4; i++)
+            {
+                int j = (i + 1) % 4, b0 = verts.Count;
+                var wn = Vector3.Cross(top[j] - top[i], up).normalized;
+                if (Vector3.Dot(wn, (top[i] + top[j]) / 2 - (top[0] + top[2]) / 2) < 0) wn = -wn;
+                float len = (top[j] - top[i]).magnitude;
+                verts.Add(top[i]); verts.Add(top[j]); verts.Add(bottom[j]); verts.Add(bottom[i]);
+                for (int q = 0; q < 4; q++) norms.Add(wn);
+                uvs.Add(new Vector2(0, 0.45f)); uvs.Add(new Vector2(len / 2.2f, 0.45f)); uvs.Add(new Vector2(len / 2.2f, 0)); uvs.Add(new Vector2(0, 0));
+                tris.AddRange(new[] { b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3 });
+            }
+            var mesh = new Mesh { name = "Foundation" };
+            mesh.SetVertices(verts); mesh.SetNormals(norms); mesh.SetUVs(0, uvs); mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            var go = new GameObject("Foundation") { layer = Layer };
+            go.transform.SetParent(_planetRoot.transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = _foundationMat;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            mr.receiveShadows = true;
+            return go;
         }
 
         private Color Tint(BuildingView v)
@@ -987,7 +1078,7 @@ namespace RogueStars.Client.World
                     v.Glow.color = new Color(1, 1, 1, 0.6f * d);
                 }
             // the plaza art has its fire glow baked in: the extra glow only lights the night
-            if (_fireGlow != null) _fireGlow.color = new Color(1, 1, 1, (_plaza != null ? 0f : 0.35f) + 0.55f * d);
+            if (_fireGlow != null) _fireGlow.color = new Color(1, 1, 1, 0.3f + 0.6f * d); // the campfire's warm light, stronger at night
             if (flip) ApplyNight(_c);
         }
 

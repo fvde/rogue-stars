@@ -349,7 +349,7 @@ namespace RogueStars.Client.World
                 if (n >= 2)
                 {
                     var m = new Meeting { Id = ++_meetSeq, Kind = kind, Centre = centre, Walkers = free.GetRange(0, n), Deadline = Clock + GatherWait };
-                    float r = GatherKinds[kind] == "story" ? 0.95f : 0.32f + 0.06f * n, a0 = Random01() * Mathf.PI * 2;
+                    float r = GatherKinds[kind] == "story" ? 1.15f : 0.32f + 0.06f * n, a0 = Random01() * Mathf.PI * 2;
                     for (int i = 0; i < n; i++)
                     {
                         var w = m.Walkers[i];

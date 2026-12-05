@@ -870,7 +870,7 @@ arch -arm64 $U -batchmode -projectPath $P -logFile /tmp/rs-play.log -runTests -t
   cliff walls under open front edges, streets as a 16-variant autotile from the 4-neighbour mask `StreetTiles.Mask`, contact
   shadows) is ONE baked texture (`World/CityArt.cs`: `CityTerrain`, 64 px/unit), re-baked only when the layout changes; the grid
   overlay is a second, half-resolution texture (15% / 40% in edit mode). Buildings use approved set pieces / markers / props as
-  stand-ins (`CityArt.BuildingArtKey`), fire + saucer on the plaza, crystal / ruin features. Budget ≤ 180 active sprites
+  stand-ins (`CityArt.BuildingArtKey`), the campfire circle at the centre, crystal / ruin features, 3D foundation blocks under the buildings. Budget ≤ 600 active sprites (a runaway guard; owner 2026-12-05 raised it from 180)
   (`CityWorld.ActiveSprites`, tested on a full city at night); walkers and FX pooled; one updater (`CityWorldDriver`); the root
   goes inactive while the screen is hidden. Zoom stops: overview 12.5 / edit 9 units wide; pinch settles on the closer one,
   double tap centres, pan clamped to the land.

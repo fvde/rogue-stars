@@ -388,7 +388,7 @@ namespace RogueStars.Client.Tests
             {
                 Assert.That(w.State, Is.EqualTo(WalkerState.Social));
                 Assert.That(w.Activity, Is.EqualTo(WalkerSim.GatherKinds[kind]));
-                Assert.That(Vector2.Distance(w.Pos, at), Is.LessThan(1.1f), "at the spot");
+                Assert.That(Vector2.Distance(w.Pos, at), Is.LessThan(1.3f), "at the spot (a story sits round the fire at 1.15)");
                 Assert.That(w.FacingLeft, Is.EqualTo(at.x < w.Pos.x), "facing it");
                 Assert.That(w.Meet, Is.EqualTo(0));
             }
@@ -593,7 +593,7 @@ namespace RogueStars.Client.Tests
             Assert.That(city.World.Darkness, Is.EqualTo(1));
             Assert.That(city.World.LampsLit, Is.GreaterThan(0));
             Assert.That(city.World.WalkersVisible, Is.GreaterThan(5));
-            Assert.That(city.World.ActiveSprites, Is.LessThanOrEqualTo(CityWorld.SpriteBudget), "≤ 180 sprites");
+            Assert.That(city.World.ActiveSprites, Is.LessThanOrEqualTo(CityWorld.SpriteBudget), "within the sprite budget");
             Assert.That(city.World.TerrainBakes, Is.EqualTo(1), "the land is baked once until the layout changes");
         }
 
