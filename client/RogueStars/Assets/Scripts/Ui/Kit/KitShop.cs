@@ -121,6 +121,21 @@ namespace RogueStars.Client.UiKit
             return img.rectTransform;
         }
 
+        /// <summary>Height of every claim button in the Shop's pages.</summary>
+        public const float ClaimHeight = 96;
+
+        /// <summary>
+        /// THE claim button of the Shop's pages (owner 2026-12-05: "Claim button not consistent across shop screens"): green "Claim"
+        /// while something waits, grey "Claimed" once taken (or <paramref name="idle"/>), one height and font everywhere. Width −1 =
+        /// flexible in a layout.
+        /// </summary>
+        public static Button Claim(Transform parent, bool can, Action onClick, float width = -1, string name = null, string label = "Claim", string idle = "Claimed")
+        {
+            var b = Kit.Button(parent, can ? label : idle, onClick, can ? KitButtonColor.Positive : KitButtonColor.Secondary, width, ClaimHeight, can, Theme.FontLarge);
+            if (name != null) b.name = name;
+            return b;
+        }
+
         /// <summary>
         /// A price button (<c>02 price_button_&lt;colour&gt;</c>): an optional icon (the Diamond) and the outlined price. Width -1 =
         /// flexible in a layout. Not interactable = dimmed, no taps.

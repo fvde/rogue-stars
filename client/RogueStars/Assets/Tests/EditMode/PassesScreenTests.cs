@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using RogueStars.Client.App;
 using RogueStars.Client.Screens;
+using RogueStars.Client.UiKit;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 using RogueStars.Rules.Systems;
@@ -170,6 +171,26 @@ namespace RogueStars.Client.Tests
             Assert.That(right.First(e => e.Id == "pass").ScreenId, Is.EqualTo("season"));
             Assert.That(HubLayout.UnlockAction(Features.SeasonPass).ScreenId, Is.EqualTo("season"));
             Assert.That(HubLayout.Reachable(S, C, _f.Service.NowMs), Does.Contain("passes").And.Contain("season"));
+        }
+
+        /// <summary>Owner 2026-12-05: "Claim button not consistent across shop screens": one claim button (KitShop.Claim) everywhere.</summary>
+        [Test]
+        public void ClaimButtons_TheSameAcrossTheShopPages()
+        {
+            Unlock(Features.Parts, Features.SeasonPass);
+            var heights = new List<float>();
+            foreach (var id in new[] { "passes", "season" })
+            {
+                _f.App.Open(id);
+                Canvas.ForceUpdateCanvases();
+                foreach (var b in _f.App.Router.Current.Root.GetComponentsInChildren<Button>(true).Where(x => x.name.StartsWith("Claim")))
+                {
+                    var le = b.GetComponent<LayoutElement>();
+                    heights.Add(le != null ? le.preferredHeight : ((RectTransform)b.transform).rect.height);
+                }
+            }
+            Assert.That(heights.Count, Is.GreaterThan(2), "claim buttons on both pages");
+            Assert.That(heights.All(h => Mathf.Approximately(h, KitShop.ClaimHeight)), Is.True, string.Join(", ", heights));
         }
 
         /// <summary>

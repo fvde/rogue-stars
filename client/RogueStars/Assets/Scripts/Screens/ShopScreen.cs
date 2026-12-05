@@ -411,10 +411,10 @@ namespace RogueStars.Client.Screens
 
             var row = Ui.Column(wide ? text : card, 8, 0, null, "Buy");
             if (block != null) Ui.Label(row, Fmt.Humanize(block), Theme.FontSmall, Theme.TextDim, TextAnchor.MiddleCenter);
-            else if (p.PriceUsdCents == 0) KitShop.PriceButton(row, KitShop.Coins, "Claim free", null, () => Run(new ShopClaimFree { ProductId = p.Id }, r => RewardSheet.Show(App, OfferName(p), r)), -1, 90, true, "ClaimFree:" + p.Id);
+            else if (p.PriceUsdCents == 0) KitShop.Claim(row, true, () => Run(new ShopClaimFree { ProductId = p.Id }, r => RewardSheet.Show(App, OfferName(p), r)), -1, "ClaimFree:" + p.Id);
             else PurchaseButton(row, Session, p, "", -1, 90);
             if (p.DailyRewards.Count > 0 && ShopSystem.DailyGrantActive(State, Content, p.Id, Now))
-                Kit.Button(row, "Claim daily", () => Run(new ShopClaimDaily { ProductId = p.Id }, r => RewardSheet.Show(App, OfferName(p), r)), KitButtonColor.Positive, -1, 80, ShopSystem.CanClaimDaily(State, Content, p.Id, Now));
+                KitShop.Claim(row, ShopSystem.CanClaimDaily(State, Content, p.Id, Now), () => Run(new ShopClaimDaily { ProductId = p.Id }, r => RewardSheet.Show(App, OfferName(p), r)), -1, "ClaimDaily:" + p.Id);
         }
 
         /// <summary>
@@ -638,7 +638,8 @@ namespace RogueStars.Client.Screens
                 else
                 {
                     // an ad reward: the ad icon only, the views left on its badge (owner 2026-12-02: no "Free")
-                    var b = PullRevealPlayer.FitButton(row, noAds ? "Claim" : "", noAds ? null : "ad", Theme.Good, left > 0, "Watch:" + ad.Id, () => Session.WatchAd(ad.Id));
+                    var b = noAds ? KitShop.Claim(row, left > 0, () => Session.WatchAd(ad.Id), 260, "Watch:" + ad.Id, "Claim", "Tomorrow")
+                        : PullRevealPlayer.FitButton(row, "", "ad", Theme.Good, left > 0, "Watch:" + ad.Id, () => Session.WatchAd(ad.Id));
                     if (left > 0) Kit.NotifyDot(b.transform, count: left);
                 }
             }

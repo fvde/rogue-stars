@@ -149,8 +149,7 @@ namespace RogueStars.Client.Screens
             {
                 var row = Ui.Row(f, 96, 0, null, 0, "ClaimAllRow");
                 Ui.Spacer(row);
-                var b = Kit.Button(row, n > 0 ? "Claim all (" + n + ")" : "Claim all", () => Run(new PassesClaimAll(), r => RewardSheet.Show(App, "Passes", r)), n > 0 ? KitButtonColor.Positive : KitButtonColor.Secondary, 560, 96, n > 0, Theme.FontLarge);
-                b.name = "ClaimAll";
+                KitShop.Claim(row, n > 0, () => Run(new PassesClaimAll(), r => RewardSheet.Show(App, "Passes", r)), 560, "ClaimAll", "Claim all (" + n + ")", "Claim all");
                 Ui.Spacer(row);
             });
         }
@@ -235,8 +234,7 @@ namespace RogueStars.Client.Screens
             var col = Ui.Column(row, 0, 0, null, "Action");
             col.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
             Ui.Size(col, 300, -1, 0);
-            var b = Kit.Button(col, can ? "Claim" : "Claimed", () => Run(new ShopBuyItem { ItemId = item.Id }, r => { if (r != null && r.Ok) ClaimFlash("PassCard:" + item.Id); }), can ? KitButtonColor.Positive : KitButtonColor.Secondary, 300, 96, can);
-            b.name = (can ? "Claim:" : "Claimed:") + item.Id;
+            KitShop.Claim(col, can, () => Run(new ShopBuyItem { ItemId = item.Id }, r => { if (r != null && r.Ok) ClaimFlash("PassCard:" + item.Id); }), 300, (can ? "Claim:" : "Claimed:") + item.Id);
         }
 
         private void PassCard(RectTransform body, ProductDef p)
@@ -297,8 +295,7 @@ namespace RogueStars.Client.Screens
             if (owned && p.DailyRewards.Count > 0)
             {
                 bool can = ShopSystem.CanClaimDaily(State, Content, p.Id, Now);
-                var b = Kit.Button(action, can ? "Claim" : "Claimed", () => Run(new ShopClaimDaily { ProductId = p.Id }, r => { if (r != null && r.Ok) { ClaimFlash("PassCard:" + p.Id); RewardSheet.Show(App, p.Name, r); } }), can ? KitButtonColor.Positive : KitButtonColor.Secondary, 320, 96, can);
-                b.name = (can ? "Claim:" : "Claimed:") + p.Id;
+                KitShop.Claim(action, can, () => Run(new ShopClaimDaily { ProductId = p.Id }, r => { if (r != null && r.Ok) { ClaimFlash("PassCard:" + p.Id); RewardSheet.Show(App, p.Name, r); } }), 320, (can ? "Claim:" : "Claimed:") + p.Id);
                 if (block == null) ShopScreen.PurchaseButton(action, Session, p, "+" + p.DailyDays + " days ", 320, 64).name += ":extend"; // monthly pass: buying again extends
             }
             else if (owned) Kit.Button(action, "Owned", null, KitButtonColor.Secondary, 320, 96, false).name = "Owned:" + p.Id;

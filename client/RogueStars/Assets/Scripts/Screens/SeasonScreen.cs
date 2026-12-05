@@ -57,8 +57,7 @@ namespace RogueStars.Client.Screens
             }
             else Ui.Label(row, "Premium owned", Theme.FontSmall, Theme.Good);
             int claimable = ShopSystem.PassClaimables(State, Content, Now).FindAll(p => p.Kind == PassClaimKind.SeasonLevel).Count;
-            Kit.Button(row, claimable > 0 ? "Claim all (" + claimable + ")" : "Claim all", () => Run(new SeasonPassClaimAll(), r => RewardSheet.Show(App, "Season pass", r)),
-                claimable > 0 ? KitButtonColor.Positive : KitButtonColor.Secondary, -1, 84, claimable > 0).name = "ClaimAll";
+            KitShop.Claim(row, claimable > 0, () => Run(new SeasonPassClaimAll(), r => RewardSheet.Show(App, "Season pass", r)), -1, "ClaimAll", "Claim all (" + claimable + ")", "Claim all");
 
             // the two tracks side by side, each a snake of its levels
             float w = ContentWidth(body);
