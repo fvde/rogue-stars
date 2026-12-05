@@ -478,8 +478,8 @@ namespace RogueStars.Rules.Content
     /// Loop: a closed circuit with a campsite at its start; used tiles refill each lap; the boss rises in the middle when the
     /// meter is full.
     /// </summary>
-    /// <summary>Endless (to be removed), Fixed, Loop (a circular lap; to be renamed Circular), Looping (Fixed paths chained round the whole planet: The Loop).</summary>
-    public enum BoardShape { Fixed, Circular, Looping }
+    /// <summary>Fixed (a path to the boss's arena; The Loop's stretches too) or Circular (a lap round a campsite).</summary>
+    public enum BoardShape { Fixed, Circular }
 
     [Serializable]
     public sealed class ShopTableDef

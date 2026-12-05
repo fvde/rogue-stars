@@ -143,6 +143,24 @@ namespace RogueStars.Rules.Systems
         public int TimesResolved;
         /// <summary>Resolved (fight won, pickup taken, event decided): kept on the board as it was, drawn cleared.</summary>
         public bool Cleared;
+
+        /// <summary>A copy (every field; its own Next list).</summary>
+        public RunTile Copy()
+        {
+            var t = (RunTile)MemberwiseClone();
+            t.Next = new List<int>(Next);
+            return t;
+        }
+    }
+
+    /// <summary>One half of The Loop's ring (ActiveRun.LoopRing): a fixed path's board as RunBoard laid it.</summary>
+    [Serializable]
+    public sealed class LoopHalf
+    {
+        public List<RunTile> Tiles = new List<RunTile>();
+        public int EndTile;
+        public int Segments;
+        public List<RunSetPiece> SetPieces = new List<RunSetPiece>();
     }
 
     /// <summary>
@@ -193,12 +211,12 @@ namespace RogueStars.Rules.Systems
         public int Position;
         public List<int> Trail = new List<int>();
         /// <summary>
-        /// The tile the boss waits on: a path's arena (Fixed, each Looping stretch); on a lap (Circular) −1 until the full meter
+        /// The tile the boss waits on: a path's arena (Fixed); on a lap (Circular) −1 until the full meter
         /// brings the boss to the worm's tile. Reaching it (a move ends on or passes it) starts the boss fight, and the tile's own
         /// content is ignored.
         /// </summary>
         public int BossTile = -1;
-        /// <summary>The board's shape (RunBoard.LevelShape): a fixed path to the boss, a lap (Circular) or the Loop's ring.</summary>
+        /// <summary>The board's shape (RunBoard.LevelShape): a fixed path to the boss or a lap (Circular).</summary>
         public BoardShape Shape;
         /// <summary>An owner test run on The Loop's board (RunStart.TestLoop).</summary>
         public bool TestLoop;
@@ -210,6 +228,9 @@ namespace RogueStars.Rules.Systems
         public int BoardSegments;
         /// <summary>Set-piece slots of the board's grid layout (RunBoard.Board.SetPieces; display only).</summary>
         public List<RunSetPiece> SetPieces = new List<RunSetPiece>();
+        /// <summary>Counts the boards set up in this run (RunSystem.SetupBoard): a new number = a new board (its tile ids start
+        /// over). One per level; a mode that walks several boards in a row (The Loop's stretches) sets up each the same way.</summary>
+        public int BoardNo;
         /// <summary>Steps the next roll loses (Gravity Vortex).</summary>
         public int StepPenaltyNext;
         /// <summary>Phase Encounter: "ambush" (a miniboss of the awakening clock) or "boss" (the worm reached the boss's tile, or the boss came to the worm).</summary>
@@ -374,6 +395,12 @@ namespace RogueStars.Rules.Systems
         public int LoopStretchLoot;
         /// <summary>The Loop's biome (design §2.2: one per Loop, chosen at random): its ground, scenery and biome events; null = the level's.</summary>
         public string RunBiome;
+        /// <summary>
+        /// The Loop's ring round the planet, laid once when it starts (RunBoard.GenerateLoopRing): its halves, each an ordinary
+        /// fixed path from one arena to the other. Stretch k walks a copy of half (k − 1) mod 2 (RunSystem.Loop.cs); the client
+        /// sizes the planet to the ring and draws the half not walked as scenery. Null off the Loop.
+        /// </summary>
+        public List<LoopHalf> LoopRing;
     }
 
     /// <summary>Kind of one line of a <see cref="RunOutcome"/>.</summary>

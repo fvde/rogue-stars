@@ -106,12 +106,16 @@ namespace RogueStars.Client.Screens
         public static BossClockInfo BossClock(ContentDb c, ActiveRun run)
         {
             // a fixed path has no awakening: the bar shows how far along the path to the boss's arena the worm is
-            bool path = PathRail(run, out float end, out int here, out var onPath);
-            double fill = path ? here / (double)end : run.Awakening / RunSystem.MeterFull(c, run); // a loop's bar is larger (RunTuning.LoopBossMeter)
+            double fill = RunBoard.IsPath(run.Shape) && run.BossTile >= 0 && run.BossTile < run.Tiles.Count && run.Tiles[run.BossTile].X > 0
+                ? (double)run.Tiles[run.Position].X / run.Tiles[run.BossTile].X
+                : run.Awakening / RunSystem.MeterFull(c, run); // a loop's bar is larger (RunTuning.LoopBossMeter)
             var info = new BossClockInfo { Fill = (float)Math.Max(0, Math.Min(1, fill)), RollText = RunScreen.RollText(c, run), ApproachText = ApproachText(run) };
-            if (path)
+            if (RunBoard.IsPath(run.Shape) && run.BossTile >= 0 && run.BossTile < run.Tiles.Count && run.Tiles[run.BossTile].X > 0)
             {
                 // a fixed path: the bar is the way to the boss — its lairs where they stand on the path, the tiles still to go
+                float end = run.Tiles[run.BossTile].X;
+                int here = run.Tiles[run.Position].X;
+                var onPath = run.Tiles.FindAll(t => t.TileId == "miniboss");
                 onPath.Sort((a, b) => a.X.CompareTo(b.X));
                 foreach (var t in onPath)
                     info.Markers.Add(new BossClockMarker { At = t.X / end, Passed = t.Cleared || t.X < here });
@@ -125,39 +129,6 @@ namespace RogueStars.Client.Screens
             for (int i = 0; i < n; i++)
                 info.Markers.Add(new BossClockMarker { At = (i + 1f) / (n + 1f), Passed = run.MinibossesDefeated > i });
             return info;
-        }
-
-        /// <summary>
-        /// The way to a path's boss (Fixed, and the stretch of a Looping ring the worm walks): its length and the worm's place in
-        /// path steps (tile X), its lairs. A Looping stretch runs from the other arena to the boss's (owner 2026-12-05: the rail
-        /// showed the whole ring's lairs; each stretch's X starts over, and stretch 2's boss stands on the start, X 0).
-        /// </summary>
-        public static bool PathRail(ActiveRun run, out float end, out int here, out List<RunTile> lairs)
-        {
-            end = 0; here = 0; lairs = null;
-            if (!RunBoard.IsPath(run.Shape) || run.BossTile < 0 || run.BossTile >= run.Tiles.Count) return false;
-            if (run.Shape != BoardShape.Looping)
-            {
-                end = run.Tiles[run.BossTile].X;
-                here = run.Tiles[run.Position].X;
-                lairs = run.Tiles.FindAll(t => t.TileId == "miniboss");
-                return end > 0;
-            }
-            int start = run.BossTile == run.BoardEnd ? 0 : run.BoardEnd;
-            var seen = new HashSet<int> { start };
-            var todo = new Queue<int>(); todo.Enqueue(start);
-            int maxX = 0;
-            lairs = new List<RunTile>();
-            while (todo.Count > 0)
-            {
-                var t = run.Tiles[todo.Dequeue()];
-                if (t.Id == run.BossTile) continue;
-                if (t.Id != start) { maxX = Math.Max(maxX, t.X); if (t.TileId == "miniboss") lairs.Add(t); }
-                foreach (int n in t.Next) if (seen.Add(n)) todo.Enqueue(n);
-            }
-            end = run.BossTile == 0 ? maxX + 1 : run.Tiles[run.BossTile].X;
-            here = run.Position == start ? 0 : run.Position == run.BossTile ? (int)end : run.Tiles[run.Position].X;
-            return end > 0;
         }
 
         /// <summary>The boss approaching on the board: "Boss in 23" (steps), "Boss here!", null without a boss on the board (pure).</summary>

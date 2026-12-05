@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using RogueStars.Rules.Content;
 using RogueStars.Rules.Core;
 
@@ -6,12 +7,14 @@ namespace RogueStars.Rules.Systems
 {
     /// <summary>
     /// The Loop (docs/design/looping-path-and-dark-side.md §2): a key-gated, push-your-luck dive round the whole planet. One
-    /// Loop Key starts it on the highest main level the player has beaten, on the Looping ring (RunBoard.GenerateLooping: two
-    /// boss paths a lap, the second boss on the start tile). After each boss the player pushes deeper (the next stretch: enemies
-    /// ×RunTuning.LoopEnemyGrowth more, compounding; the worm keeps HP, skills, level and coins) or returns home with everything
-    /// collected. Each stretch s pays ×(1 + LoopRewardStep · s) on the original values; nothing is banked at a boss — a loss
-    /// loses it all. After LoopMaxPushes pushes the Loop dissolves: only the way home is left. A Loop never counts as a level
-    /// clear (no main-level progress).
+    /// Loop Key starts it on the highest main level the player has beaten. The Loop is fixed paths walked one after another
+    /// (owner 2026-12-05: "individual stretches running in a row, stitched together with added rewards"): each stretch is an
+    /// ordinary fixed path set up like any level's board (SetupBoard) — the rest of the game never knows it is in a Loop. The
+    /// stretches are the halves of a ring laid once round the planet (ActiveRun.LoopRing), so they meet: each starts where the
+    /// last one's arena stood. After each boss the player pushes deeper (the next stretch: enemies ×RunTuning.LoopEnemyGrowth
+    /// more, compounding; the worm keeps HP, skills, level and coins) or returns home with everything collected. Each stretch s
+    /// pays ×(1 + LoopRewardStep · s) on the original values; nothing is banked at a boss — a loss loses it all. After
+    /// LoopMaxPushes pushes the Loop dissolves: only the way home is left. A Loop never counts as a level clear.
     /// </summary>
     public static partial class RunSystem
     {
@@ -36,6 +39,9 @@ namespace RogueStars.Rules.Systems
 
         /// <summary>The stretch the worm walks (1-based).</summary>
         public static int LoopStretch(ActiveRun run) => run.LoopPushes + 1;
+
+        /// <summary>The half of the ring (ActiveRun.LoopRing) the stretch being walked lies on.</summary>
+        public static int LoopHalfWalked(ActiveRun run) => run.LoopRing == null || run.LoopRing.Count == 0 ? 0 : (LoopStretch(run) - 1) % run.LoopRing.Count;
 
         /// <summary>Whether another push is offered after this boss (no: the Loop dissolves after LoopMaxPushes).</summary>
         public static bool LoopCanPush(ContentDb c, ActiveRun run) =>
@@ -77,9 +83,8 @@ namespace RogueStars.Rules.Systems
         }
 
         /// <summary>
-        /// Push deeper: the next stretch starts where the worm stands (the arena it just won). Its boss waits at the ring's other
-        /// arena; enemies ×LoopEnemyGrowth once more; the path ahead is fresh again (fights, pickups, lairs and shops; plain
-        /// tiles re-drawn from the level's pool) and the stretch's rolls start over. HP, skills, level and coins carry on.
+        /// Push deeper: the next stretch, set up like any board (SetupBoard); it starts where the worm stands (the arena it just
+        /// won). Enemies ×LoopEnemyGrowth once more; HP, skills, level and coins carry on.
         /// </summary>
         private static void LoopPush(CommandContext ctx, ActiveRun run)
         {
@@ -87,41 +92,50 @@ namespace RogueStars.Rules.Systems
             Require(run.Mode == RunMode.Loop && run.Phase == RunPhase.LoopChoice, "not at a Loop boss");
             Require(run.LoopPushes < c.RunTuning.LoopMaxPushes, "the Loop dissolves: only the way home is left");
             run.LoopPushes++;
+            var level = Level(c, run);
+            SetupBoard(c, run, level, LoopStretchBoard(c, run, level, LoopStretch(run)), BoardShape.Fixed);
             run.ThreatScale = LoopEnemyMult(c, run.LoopPushes);
-            run.BossFought = false;
-            run.BossTile = run.BossTile == run.BoardEnd ? 0 : run.BoardEnd; // the ring's two arenas in turn: the far side, the start
-            run.Rolls = 0;
-            run.Awakening = 0;
-            run.EncounterKind = null;
-            run.StepsLeft = 0;
-            run.ChosenNext = -1;
-            run.BranchOptions.Clear();
             run.LoopStretchLoot = run.PendingLoot.Count;
-            FreshLoopStretch(c, run);
-            run.Trail.Clear();
-            run.Trail.Add(run.Position);
             ctx.State.Count("loop_pushes");
             ProgressionUtil.CountMax(ctx.State, "loop_pushes_max", run.LoopPushes);
             ctx.Emit("loop_push", LoopStretch(run).ToString());
-            run.Phase = RunPhase.AwaitRoll;
             Continue(ctx, run);
         }
 
-        /// <summary>Every resolved tile but the worm's is fresh again: fixed ones (lairs, shops, arenas) reopen, the rest re-drawn.</summary>
-        private static void FreshLoopStretch(ContentDb c, ActiveRun run)
+        /// <summary>The Loop starts: its ring laid round the planet (RunBoard.GenerateLoopRing), stretch 1 its first half.</summary>
+        private static RunBoard.Board LoopFirstStretch(ContentDb c, ActiveRun run, LevelDef level)
         {
-            var level = Level(c, run);
-            var usedOnce = new System.Collections.Generic.HashSet<string>();
-            foreach (var t in run.Tiles)
-                if (!t.Cleared && t.TileId != null && c.BoardTiles.TryGetValue(t.TileId, out var d) && d.Once) usedOnce.Add(t.TileId);
-            foreach (var t in run.Tiles)
+            var halves = RunBoard.GenerateLoopRing(c, level, run.BoardRng, run, c.RunTuning.LoopingStretches, out _);
+            run.LoopRing = new List<LoopHalf>();
+            foreach (var h in halves) run.LoopRing.Add(new LoopHalf { Tiles = h.Tiles, EndTile = h.EndTile, Segments = h.Segments, SetPieces = h.SetPieces });
+            return LoopStretchBoard(c, run, level, 1);
+        }
+
+        /// <summary>
+        /// Stretch <paramref name="stretch"/>'s board: a copy of its half of the ring, a whole lap on for every time round (the
+        /// planet's spot is the same: the path goes on round it); its plain tiles are drawn again from the level's pool after
+        /// the first time round (fixed ones — lairs, shops, the arena — stand where they stood).
+        /// </summary>
+        private static RunBoard.Board LoopStretchBoard(ContentDb c, ActiveRun run, LevelDef level, int stretch)
+        {
+            int n = run.LoopRing.Count, half = (stretch - 1) % n, laps = (stretch - 1) / n; // (LoopHalfWalked)
+            var h = run.LoopRing[half];
+            double lap = c.RunTuning.LoopingLapClimb;
+            int shift = RunBoard.SeamShift(lap, h.Tiles.Count > 0 && h.Tiles[0].Look == 0);
+            double dx = laps * (lap + shift) / 2, dy = laps * (lap - shift) / 2;
+            var board = new RunBoard.Board { EndTile = h.EndTile, Segments = h.Segments };
+            var usedOnce = new HashSet<string>();
+            foreach (var x in h.Tiles)
             {
-                if (t.Id == run.Position || !t.Cleared && t.TimesResolved == 0) continue;
-                if (!t.Fixed && t.Id != 0) t.TileId = RunBoard.PickPoolTile(c, level.TilePoolId, run.BoardRng, usedOnce, null, run);
-                t.Cleared = false;
-                t.TimesResolved = 0;
-                t.BonusPct = 0;
+                var t = x.Copy();
+                t.PosX += dx; t.PosY += dy;
+                if (laps > 0 && !t.Fixed && t.Id != 0 && t.Id != h.EndTile)
+                    t.TileId = RunBoard.PickPoolTile(c, level.TilePoolId, run.BoardRng, usedOnce, null, run);
+                board.Tiles.Add(t);
             }
+            foreach (var p in h.SetPieces)
+                board.SetPieces.Add(new RunSetPiece { X = p.X + (int)Math.Round(dx), Y = p.Y + (int)Math.Round(dy), W = p.W, H = p.H, Height = p.Height, Segment = p.Segment, Shape = p.Shape });
+            return board;
         }
     }
 }

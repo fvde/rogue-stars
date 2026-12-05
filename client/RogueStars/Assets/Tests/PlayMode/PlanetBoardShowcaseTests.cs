@@ -150,7 +150,7 @@ namespace RogueStars.Client.PlayTests
         [UnityTest, Timeout(600000)]
         public IEnumerator PlanetLoopingPath()
         {
-            yield return BiomeSurface(Environment.GetEnvironmentVariable("ROGUESTARS_BIOME") ?? "lava", "looping", false, true, BoardShape.Looping);
+            yield return BiomeSurface(Environment.GetEnvironmentVariable("ROGUESTARS_BIOME") ?? "lava", "looping", false, true, null, RunMode.Loop);
             var screen = (RunScreen)_app.Router.Current;
             var run = _svc.State.Run.Active;
             Debug.Log("[Looping] look " + run.Tiles[0].Look + " tiles " + run.Tiles.Count + " radius " + screen.World.GlobeRadius.ToString("0.0") + " arenas " + run.Tiles.Count(t => t.TileId == "boss_gate"));
@@ -268,9 +268,10 @@ namespace RogueStars.Client.PlayTests
         }
 
         /// <summary>
-        /// The Loop's seam (owner 2026-12-05: "after stretch 2 it weirdly jumped"): the worm two tiles before the start on stretch 2
-        /// rolls onto the start (its boss), the hop and the camera go one step on (stills every 0.15 s); then the boss is skipped,
-        /// the run pushes on and rolls into stretch 3 on the same screen, the camera following the worm.
+        /// The Loop's seam (owner 2026-12-05: "after stretch 2 it weirdly jumped"): the start, then the worm two tiles before
+        /// stretch 2's arena (round on the ring's start) rolls onto it, the hop and the camera go one step on (stills every 0.15 s);
+        /// the boss is skipped, the run pushes on and rolls into stretch 3 (a lap on) on the same screen, the camera following;
+        /// stretch 3's boss gets its own dawn.
         /// </summary>
         [UnityTest, Timeout(600000)]
         public IEnumerator LoopSeam()
@@ -313,7 +314,7 @@ namespace RogueStars.Client.PlayTests
             Assert.That(_svc.ExecuteNow(new RunLoopPush()).Ok, Is.True);
             run = _svc.State.Run.Active;
             // two tiles before the start (stretch 2's arena): any roll ends on it
-            int before = run.Tiles.First(t => t.Next.Contains(0)).Id;
+            int before = run.Tiles.First(t => t.Next.Contains(run.BoardEnd)).Id; // stretch 2's arena: round on the ring's start
             int before2 = run.Tiles.First(t => t.Next.Contains(before)).Id;
             run.Position = before2; run.Trail.Clear(); run.Trail.Add(before2); run.Phase = RunPhase.AwaitRoll;
             WorldBoard.GroundSync = true;
@@ -357,15 +358,20 @@ namespace RogueStars.Client.PlayTests
             if (run != null)
             {
                 run.Phase = RunPhase.AwaitRoll; run.EncounterKind = null; // whatever the last roll landed on: skipped
-                int b1 = run.Tiles.First(t => t.Next.Contains(run.BoardEnd)).Id;
-                int b2 = run.Tiles.First(t => t.Next.Contains(b1)).Id;
-                run.Position = b2; run.Trail.Clear(); run.Trail.Add(b2);
+                run.PendingDrafts = 0; run.PendingMythicDrafts = 0; run.PendingRarityDrafts.Clear(); run.DraftOffer.Clear();
+                int b1 = run.Tiles.First(t => t.Next.Contains(run.BoardEnd)).Id; // one tile before the arena: any roll ends on it
+                run.Position = b1; run.Trail.Clear(); run.Trail.Add(b1);
                 while (!(_app.Router.Current is RunScreen) && _app.Router.Depth > 1) { _app.Router.Pop(); yield return null; }
                 yield return Wait(0.5f);
                 _svc.ExecuteNow(new RunRoll());
-                yield return Wait(3.0f);
+                for (int i = 0; i < 6; i++)
+                {
+                    yield return Wait(0.5f);
+                    var wi = (_app.Router.Current as RunScreen)?.World;
+                    Debug.Log("[Seam] boss 3 t" + i + " screen " + _app.Router.Current?.GetType().Name + " phase " + _svc.State.Run.Active?.Phase + " intro " + wi?.BossIntroRunning + " " + wi?.IntroWeight);
+                }
                 var w3 = (_app.Router.Current as RunScreen)?.World;
-                Debug.Log("[Seam] boss 3 position " + _svc.State.Run.Active?.Position + " intro running " + w3?.BossIntroRunning + " weight " + w3?.IntroWeight);
+                Debug.Log("[Seam] boss 3 position " + _svc.State.Run.Active?.Position + " end " + _svc.State.Run.Active?.BoardEnd + " phase " + _svc.State.Run.Active?.Phase + " screen " + _app.Router.Current?.GetType().Name + " intro running " + w3?.BossIntroRunning + " weight " + w3?.IntroWeight);
                 yield return Shot("seam_4_boss3_intro");
             }
             WorldBoard.GroundSync = false;
@@ -516,7 +522,7 @@ namespace RogueStars.Client.PlayTests
             while (_app.Router.Current is RunScreen) { _app.Router.Pop(); yield return null; }
         }
 
-        private IEnumerator BiomeSurface(string biome, string prefix, bool quick = false, bool keep = false, BoardShape? shape = null)
+        private IEnumerator BiomeSurface(string biome, string prefix, bool quick = false, bool keep = false, BoardShape? shape = null, RunMode mode = RunMode.Normal)
         {
             SceneManager.LoadScene("Main");
             yield return null;
@@ -537,11 +543,11 @@ namespace RogueStars.Client.PlayTests
             for (int n = 2; n <= 400 && level == null; n++) { var l = c.MainLevel(n); if (l == null) break; if (l.Biome == biome) level = l; }
             Assert.That(level, Is.Not.Null, "a " + biome + " main level");
             if (shape.HasValue) level.Shape = shape; // this service's content only
-            if (shape == BoardShape.Looping) level.Dice = 2; // The Loop: two boss paths of a two-dice level round its planet
             for (int k = 1; k <= level.Number; k++)
                 _svc.State.Run.Levels[c.MainLevelId(k)] = new LevelProgress { Cleared = k < level.Number, Clears = 1 };
             _svc.State.Wallet.Add(Currencies.Stamina, 500);
-            Assert.That(_svc.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Normal }).Ok, Is.True);
+            if (mode == RunMode.Loop) level = c.RunLevel(RunSystem.LoopLevelId(_svc.State, c)); // The Loop: the highest level beaten (its biome at random)
+            Assert.That(_svc.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = mode, TestLoop = mode == RunMode.Loop }).Ok, Is.True);
             var run = _svc.State.Run.Active;
             if (run.Phase == RunPhase.Signature && run.StartSignatures.Count > 0) _app.Session.Run(new RunPickSignature { SignatureId = run.StartSignatures[0] });
             WorldBoard.GroundSync = true;

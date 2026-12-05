@@ -95,7 +95,7 @@ namespace RogueStars.Client.Tests
             Assert.That(_f.Service.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Loop, TestLoop = true }).Ok, Is.True);
             var run = S.Run.Active;
             if (run.Phase == RunPhase.Signature) { _f.Service.ExecuteNow(new RunPickSignature { SignatureId = run.StartSignatures[0] }); run = S.Run.Active; }
-            Assert.That(run.Tiles.Count(t => t.TileId == "miniboss"), Is.EqualTo(2 * C.RunTuning.MinibossesPerRun), "two stretches, two lairs each");
+            Assert.That(run.LoopRing.Sum(h => h.Tiles.Count(t => t.TileId == "miniboss")), Is.EqualTo(2 * C.RunTuning.MinibossesPerRun), "two stretches, two lairs each");
             void Check(string stretch)
             {
                 var clock = RunPresentation.BossClock(C, run);
@@ -105,12 +105,40 @@ namespace RogueStars.Client.Tests
                 Assert.That(clock.Markers.All(m => !m.Passed), Is.True, stretch);
             }
             Check("stretch 1");
-            // stretch 2: from the far arena round to the start, whose tile holds its boss
+            // stretch 2: a fixed path of its own, from the far arena round onto the ring's start
             run.Position = run.BoardEnd; run.Phase = RunPhase.LoopChoice; run.LoopBossesBeaten = 1;
             Assert.That(_f.Service.ExecuteNow(new RunLoopPush()).Ok, Is.True);
             run = S.Run.Active;
-            Assert.That(run.BossTile, Is.EqualTo(0));
+            Assert.That(run.BossTile, Is.EqualTo(run.BoardEnd));
             Check("stretch 2");
+        }
+
+        /// <summary>
+        /// The Loop's next stretch is a new board for the run screen (ActiveRun.BoardNo), nothing Loop-specific: the worm stays,
+        /// the camera stays, the new board's boss gets its own dawn (owner 2026-12-05: "boss animation did not play after the
+        /// first boss"), the other half of the ring is drawn as scenery.
+        /// </summary>
+        [Test]
+        public void TheLoop_TheNextStretchIsANewBoard_TheBossDawnPlaysAgain()
+        {
+            for (int n = 1; n <= 60; n++) S.Run.Levels[C.MainLevelId(n)] = new LevelProgress { Cleared = true, Clears = 1 };
+            S.Counters[Requirements.MainLevelCounter] = 60;
+            var level = C.RunLevel(RunSystem.LoopLevelId(S, C));
+            Assert.That(_f.Service.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Loop, TestLoop = true }).Ok, Is.True);
+            var run = S.Run.Active;
+            if (run.Phase == RunPhase.Signature) { _f.Service.ExecuteNow(new RunPickSignature { SignatureId = run.StartSignatures[0] }); run = S.Run.Active; }
+            var screen = Open();
+            var world = screen.World;
+            world.StartBossIntro(); // stretch 1's boss had its dawn
+            Assert.That(world.BossIntroRunning, Is.True);
+            int board = run.BoardNo;
+            run.Position = run.BoardEnd; run.Phase = RunPhase.LoopChoice; run.LoopBossesBeaten = 1;
+            Assert.That(_f.Service.ExecuteNow(new RunLoopPush()).Ok, Is.True);
+            screen.Rebuild();
+            screen.Frame(0.1f);
+            Assert.That(S.Run.Active.BoardNo, Is.EqualTo(board + 1));
+            Assert.That(screen.World.BossIntroRunning, Is.False, "the next boss's dawn plays again");
+            Assert.That(screen.World.BossTileDrawn, Is.EqualTo(S.Run.Active.BoardEnd), "its boss at its own arena");
         }
 
         [Test]

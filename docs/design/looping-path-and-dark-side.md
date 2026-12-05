@@ -17,12 +17,13 @@ The game has three board shapes, no others:
 |---|---|---|---|
 | **Fixed** | Fixed | A path from the start to the boss's arena; minibosses on the path, a shop before, between and after them | Main campaign (about half the levels), the Dark Side |
 | **Circular** | Loop | A closed lap round the boss's platform; the boss comes when its bar (120) is full | Main campaign (the other half), the Dark Side |
-| **Looping** | — (new) | Fixed paths chained end to end round the whole planet until the last one reaches the first start | The Loop |
+| **Looping** | — (new) | Fixed paths chained end to end round the whole planet until the last one reaches the first start (no board shape of its own: each stretch is a Fixed path) | The Loop |
 
 - Fixed and Circular runs both take **25–30 rolls** (owner 2026-12-05; measured 27–29).
 - **Endless** boards (the segment-by-segment generator that grows as the worm walks) are **deleted** with everything that
   only serves them (§5).
-- In code: `BoardShape { Fixed, Circular, Looping }` (renamed and the endless shape deleted 2026-12-05).
+- In code: `BoardShape { Fixed, Circular }` (renamed and the endless shape deleted 2026-12-05; the Looping shape removed the
+  same day: The Loop walks Fixed paths in a row, below).
 
 ---
 
@@ -61,7 +62,16 @@ The game has three board shapes, no others:
   path's start moves back along its first heading, a ring's start (a Circular loop's campsite, the Loop's start) sits on a
   straight and its neighbours make room.
 - **Two boss paths a lap:** path 1 runs from the start to the far side, where boss 1's arena stands; **path 2 starts on that
-  arena** and comes round to the start, whose tile is **boss 2's arena** (the boss sits on the start tile).
+  arena** and comes round to the start, where **boss 2's arena** stands.
+- **Individual stretches in a row** (owner 2026-12-05: "make sure that the code barely knows it's running in several attached
+  stretches … stitched together with added rewards. Anything else will break loop mode whenever we touch the core game"):
+  the ring is laid once (`RunBoard.GenerateLoopRing`, kept as `ActiveRun.LoopRing`, its two halves), and every stretch is an
+  **ordinary Fixed path** — a copy of its half (a whole lap further round for every time round, the same spot on the planet;
+  from the second time round its plain tiles drawn again) put in front of the worm by the same `SetupBoard` a level start uses
+  (own tile ids, the boss at its end, rolls and the way to the boss from scratch; `ActiveRun.BoardNo` counts boards). Only
+  `RunSystem.Loop.cs` knows the stretches; the client knows only the ring's planet (`WorldBoard.PlaceBoard`: its size, its
+  ground) and draws the half not walked as plain path round the planet (`WorldBoard.RingScenery`), so the loop is visibly
+  closed from the start.
 - The 3D ground (biomes, zones, scenery) uses **one biome per Loop, chosen at random**.
 - Built: the ground is made once for the whole lap and **wraps at the seam** (its noise, bed, tones and zones repeat every lap,
   so the last chunk meets the first). Ground meshes, geometry and tiles are never discarded. The **props stream**: a piece's
@@ -84,11 +94,11 @@ The game has three board shapes, no others:
   and the run returns home with its rewards.
 
 - **Built (2026-12-05):** `RunMode.Loop` (`RunSystem.Loop.cs`): a Loop Key (`loop_keys`, no regeneration) starts the
-  highest main level beaten on the Looping ring with two dice; the boss of stretch s waits at the far side (odd s) or on the
-  start tile (even s). At each boss the stretch's loot and the level's completion rewards and rolls are banked ×(1 + 0.5 s)
+  highest main level beaten on the ring with two dice; each stretch is a Fixed path whose boss waits at its end (the far side
+  for odd s, round on the start for even s). At each boss the stretch's loot and the level's completion rewards and rolls are banked ×(1 + 0.5 s)
   (currencies but Diamonds), rare drops and an Awaken Core (2 %) at chances ×the same; the choice is `RunLoopPush` /
-  `RunLoopReturn` (`RunPhase.LoopChoice`). A push: enemies `RunTuning.LoopEnemyGrowth`^k, the ring's resolved tiles fresh
-  again (lairs, shops and arenas reopen, the rest re-drawn), the stretch's rolls start over; HP, skills, level, coins carry.
+  `RunLoopReturn` (`RunPhase.LoopChoice`). A push: the next stretch's board (fresh: lairs, shops and the arena open, plain
+  tiles re-drawn from the second time round), enemies `RunTuning.LoopEnemyGrowth`^k; HP, skills, level, coins carry.
   After `LoopMaxPushes` = 20 only the way home. A loss (or giving up) pays nothing. No main-level progress. Keys: the last daily
   chest 1, the last weekly 3 (`QuestSystem.ChestRewards`). Client: Portals → "The Loop" tab (rules, scaling table, keys,
   ENTER THE LOOP), the run HUD's stretch line, the choice modal ("The Loop Dissolves — Well done!" at the end), the result

@@ -44,9 +44,11 @@ public class LoopTests(ITestOutputHelper output)
         Assert.Equal("main_60", run.LevelId);
         Assert.Equal(0, s.Wallet.Get(Currencies.LoopKeys));
         Assert.Equal(stamina, s.Wallet.Get(Currencies.Stamina));
-        Assert.Equal(BoardShape.Looping, run.Shape);
+        Assert.Equal(BoardShape.Fixed, run.Shape); // a stretch is an ordinary fixed path
         Assert.Equal(2, run.Dice);
         Assert.Equal(run.BoardEnd, run.BossTile); // stretch 1: the far side's arena
+        Assert.Equal(2, run.LoopRing!.Count);
+        Assert.Equal(run.LoopRing[0].Tiles.Count, run.Tiles.Count); // stretch 1 walks the ring's first half
         // no key: no Loop
         RunTestKit.Exec(e, ref s, new RunAbandon());
         var no = RunTestKit.Exec(e, ref s, Start(s, e.Content));
@@ -81,18 +83,17 @@ public class LoopTests(ITestOutputHelper output)
         Assert.NotEmpty(run.PendingLoot); // banked, not paid
         Assert.True(RunSystem.LoopCanPush(e.Content, run));
         double hp = run.WormHp;
-        int at = run.Position;
         Assert.True(RunTestKit.Exec(e, ref s, new RunLoopPush()).Ok);
         run = s.Run.Active!;
         Assert.Equal(1, run.LoopPushes);
         Assert.Equal(1.5, run.ThreatScale, 6);
-        Assert.Equal(0, run.BossTile); // stretch 2's boss sits on the start tile
-        Assert.Equal(at, run.Position);
+        Assert.Equal(run.BoardEnd, run.BossTile); // stretch 2: a fixed path of its own, the boss at its end
+        Assert.Equal(0, run.Position); // on its start
         Assert.Equal(hp, run.WormHp); // HP carries
         Assert.Equal(1.5 * RunSystem.EnemyScale(e.Content, run) / 1.5, RunSystem.EnemyScale(e.Content, run) , 6);
         Assert.True(ToChoice(e, ref s), "stretch 2's boss");
         Assert.Equal(2, s.Run.Active!.LoopBossesBeaten);
-        Assert.Equal(0, s.Run.Active!.Position); // back round on the start tile
+        Assert.Equal(s.Run.Active!.BoardEnd, s.Run.Active!.Position); // at stretch 2's arena (round on the start of the ring)
         long gear = s.Wallet.Get(Currencies.GearCores) + s.Wallet.Get(Currencies.Ore) + s.Wallet.Get(Currencies.Biomass);
         Assert.True(RunTestKit.Exec(e, ref s, new RunLoopReturn()).Ok);
         Assert.Null(s.Run.Active);
@@ -104,6 +105,42 @@ public class LoopTests(ITestOutputHelper output)
         Assert.Equal(progressBefore, RunSystem.Progress(s, e.Content, "main_60").Clears);
         Assert.Equal(2, s.Counter("loop_depth_max"));
         output.WriteLine($"paid {s.Run.LastSummary.Rewards.Count} lines");
+    }
+
+    /// <summary>
+    /// Owner 2026-12-05: "individual stretches running in a row, stitched together with added rewards": each stretch is set up
+    /// like a level's board (its own tile ids, the boss at its end, the rolls and the way to the boss from scratch); it starts
+    /// where the last one's arena stood, and from stretch 3 on lies a whole lap further round the planet (the same spot).
+    /// </summary>
+    [Fact]
+    public void Stretches_AreFixedPathsInARow_EachStartingOnTheLastArena()
+    {
+        var e = RunTestKit.Engine(RunTestKit.Strong());
+        var s = Ready(e);
+        Assert.True(RunTestKit.Exec(e, ref s, Start(s, e.Content)).Ok);
+        double lap = e.Content.RunTuning.LoopingLapClimb;
+        var run = s.Run.Active!;
+        int boards = run.BoardNo;
+        for (int stretch = 2; stretch <= 5; stretch++)
+        {
+            var arena = run.Tiles[run.BoardEnd];
+            run.Position = run.BoardEnd; run.Phase = RunPhase.LoopChoice; run.Rolls = 9; // its boss beaten (skipped here)
+            Assert.True(RunTestKit.Exec(e, ref s, new RunLoopPush()).Ok);
+            run = s.Run.Active!;
+            Assert.Equal(boards + stretch - 1, run.BoardNo); // a new board
+            Assert.Equal(BoardShape.Fixed, run.Shape);
+            Assert.Equal(0, run.Position);
+            Assert.Equal(run.BoardEnd, run.BossTile);
+            Assert.Equal(0, run.Rolls);
+            Assert.Equal(0, run.Tiles[0].X);
+            Assert.Equal(new[] { 0 }, run.Trail);
+            Assert.Equal(run.LoopRing![(stretch - 1) % 2].Tiles.Count, run.Tiles.Count);
+            // it starts where the last arena stood (the climb keeps growing: the path goes on round the planet)
+            Assert.InRange(run.Tiles[0].PosX + run.Tiles[0].PosY - (arena.PosX + arena.PosY), -0.01, 0.01);
+            double climb = run.Tiles[run.BoardEnd].PosX + run.Tiles[run.BoardEnd].PosY;
+            Assert.InRange(climb - lap * stretch / 2, -0.01, 0.01);
+            Assert.All(run.Tiles, t => Assert.False(t.Cleared));
+        }
     }
 
     [Fact]

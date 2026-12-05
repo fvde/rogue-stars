@@ -243,40 +243,39 @@ namespace RogueStars.Client.World
             string key = run.RunId + "|" + run.LevelId + "|" + solved;
             if (key == _globeBoard) return;
             _globeBoard = key;
-            _globeWrap = 0; _globeShear = 0; LapFlat = Vector2.zero; LapGrid = Vector2.zero;
+            _globeWrap = 0; _globeShear = 0;
             if (run.Tiles.Count == 0) { _globeA0 = 0; GlobeRadius = Mathf.Max(MinGlobeRadius, solved); return; }
             double lo = double.MaxValue, hi = double.MinValue;
-            foreach (var t in run.Tiles) { double a = t.PosX + t.PosY; lo = Math.Min(lo, a); hi = Math.Max(hi, a); }
+            foreach (var t in PlanetTiles(run)) { double a = t.PosX + t.PosY; lo = Math.Min(lo, a); hi = Math.Max(hi, a); }
             _globeA0 = (float)((lo + hi) / 2);
-            if (run.Shape == BoardShape.Looping)
+            if (run.LoopRing != null)
             {
-                // The Loop (docs/design/looping-path-and-dark-side.md): the wavy ring runs once round the planet, whose lap is the
-                // tuned climb (a normal two-dice level's planet: the size and curvature stay exactly as on any level)
+                // The Loop (docs/design/looping-path-and-dark-side.md): its stretches are fixed paths in a row round a ring that
+                // runs once round the planet, whose lap is the tuned climb (a normal two-dice level's planet). The planet is the
+                // ring's for the whole Loop: every stretch lies on it, a whole lap on for every time round (the same spot).
                 _globeWrap = (float)content.RunTuning.LoopingLapClimb * GlobeH;
                 _globeShear = RunBoard.SeamShift(content.RunTuning.LoopingLapClimb, run.Tiles[0].Look == 0) / (float)content.RunTuning.LoopingLapClimb;
                 GlobeRadius = _globeWrap / (2 * Mathf.PI);
-                // one lap on the grid: the climb round the planet, the seam's lateral cell (GlobeST maps both onto the same spot)
-                float lap = (float)content.RunTuning.LoopingLapClimb, shift = RunBoard.SeamShift(content.RunTuning.LoopingLapClimb, run.Tiles[0].Look == 0);
-                LapGrid = new Vector2((lap + shift) / 2, (lap - shift) / 2);
-                LapFlat = Cell(LapGrid.x, LapGrid.y);
                 return;
             }
             float length = (float)(hi - lo + 2) * GlobeH;
             GlobeRadius = Mathf.Max(Mathf.Max(MinGlobeRadius, solved), length / (2 * Mathf.PI * GlobeRingShare));
         }
 
-        /// <summary>A Looping path's lap along the ground's s (0 otherwise): the ground closes its seam, the props stream.</summary>
+        /// <summary>The Loop's ring's lap along the ground's s (0 otherwise): the planet wraps (the ground closes its seam, the props stream).</summary>
         private float _globeWrap;
 
-        /// <summary>A Looping path's lap on the board's grid and flat plane (zero otherwise): a point and the same point one lap on
-        /// stand on the same spot of the planet.</summary>
-        public Vector2 LapGrid { get; private set; }
-        public Vector2 LapFlat { get; private set; }
-
-        /// <summary>Whole laps to add to <paramref name="flat"/> to bring it nearest <paramref name="near"/> (0 off a Looping ring):
-        /// the worm's hop over the ring's seam and the camera after it go the short way, not back round the planet.</summary>
-        public int LapsToward(Vector2 flat, Vector2 near) =>
-            LapFlat == Vector2.zero ? 0 : Mathf.RoundToInt(Vector2.Dot(near - flat, LapFlat) / LapFlat.sqrMagnitude);
+        /// <summary>
+        /// The tiles the planet is made for: the board's; on The Loop the whole ring (ActiveRun.LoopRing, its halves as laid),
+        /// so the planet and its ground stay the same from stretch to stretch.
+        /// </summary>
+        private static IEnumerable<RunTile> PlanetTiles(ActiveRun run)
+        {
+            if (run.LoopRing == null) return run.Tiles;
+            var all = new List<RunTile>();
+            foreach (var h in run.LoopRing) all.AddRange(h.Tiles);
+            return all;
+        }
 
         /// <summary>The camera's distance to the worm's spot at full zoom-out (GlobeCamera's solution scaled to the view width).</summary>
         private float _globeCamDistance = 24;
@@ -321,10 +320,12 @@ namespace RogueStars.Client.World
         private float BackReach => BackRoam + _globeCamDistance * 0.6f + 6;
 
         /// <summary>The run's tiles in surface coordinates (s along the equator, t across; world units).</summary>
-        private List<Vector2> TilesST(ActiveRun run)
+        private List<Vector2> TilesST(ActiveRun run) => TilesST(run.Tiles);
+
+        private List<Vector2> TilesST(IEnumerable<RunTile> tiles)
         {
-            var points = new List<Vector2>(run.Tiles.Count);
-            foreach (var t in run.Tiles)
+            var points = new List<Vector2>();
+            foreach (var t in tiles)
             {
                 var g = new Vector2((float)t.PosX, (float)t.PosY);
                 points.Add(GlobeST(g));
@@ -339,7 +340,8 @@ namespace RogueStars.Client.World
         /// </summary>
         private List<Vector2> GroundPoints(ActiveRun run)
         {
-            var points = TilesST(run);
+            var planetTiles = new List<RunTile>(PlanetTiles(run));
+            var points = TilesST(planetTiles);
             void Fill(Vector2 grid, float radius)
             {
                 var c = GlobeST(grid);
@@ -347,7 +349,7 @@ namespace RogueStars.Client.World
                     for (float x = -radius; x <= radius; x += 0.6f)
                         if (x * x + y * y <= radius * radius) points.Add(c + new Vector2(x, y));
             }
-            foreach (var t in run.Tiles)
+            foreach (var t in planetTiles)
                 if (RunBoard.IsBigTile(t)) Fill(new Vector2((float)t.PosX, (float)t.PosY), BigTileScale * GlobeCell * 0.6f);
             if (run.Shape == BoardShape.Circular && run.BossId != null && run.Tiles.Count > 0)
             {
@@ -386,7 +388,8 @@ namespace RogueStars.Client.World
             var spec = RogueStars.Client.World.Terrain.PlanetSurfaceSpec.For(_globeBiome);
             if (spec == null) { DropGround(); return; }
             float horizon = Mathf.Round(GlobeHorizon() + 10);
-            string key = run.RunId + "|" + run.LevelId + "|" + run.Tiles.Count + "|" + _globeA0 + "|" + horizon + "|" + _globeWrap + "|" + RogueStars.Client.World.Terrain.PlanetSurfaceGen.ForceIdentity;
+            int planetTiles = 0; foreach (var _ in PlanetTiles(run)) planetTiles++;
+            string key = run.RunId + "|" + run.LevelId + "|" + planetTiles + "|" + _globeA0 + "|" + horizon + "|" + _globeWrap + "|" + RogueStars.Client.World.Terrain.PlanetSurfaceGen.ForceIdentity;
             if (_ground != null && _ground.Key == key) return;
             DropGround();
             int seed = (run.RunId ?? "").GetHashCode() ^ (run.LevelId ?? "").GetHashCode();
@@ -460,14 +463,9 @@ namespace RogueStars.Client.World
             var p = GlobeST(g);
             var tiles = TilesST(run);
             bool moved = false;
-            // never back behind the path's first tile (s runs along the equator: the path's start is its smallest s); a Looping
-            // ring has no back: the view is measured on the lap nearest the tiles
-            if (_globeWrap > 0) p.x = Mathf.Repeat(p.x - tiles[0].x, _globeWrap) + tiles[0].x;
-            else
-            {
-                float sMin = float.MaxValue; foreach (var q in tiles) sMin = Mathf.Min(sMin, q.x);
-                if (p.x < sMin - BackRoam) { p.x = sMin - BackRoam; moved = true; }
-            }
+            // never back behind the path's first tile (s runs along the equator: the path's start is its smallest s)
+            float sMin = float.MaxValue; foreach (var q in tiles) sMin = Mathf.Min(sMin, q.x);
+            if (p.x < sMin - BackRoam) { p.x = sMin - BackRoam; moved = true; }
             Vector2 best = p; float bd = float.MaxValue;
             foreach (var q in tiles) { float d = (q - p).sqrMagnitude; if (d < bd) { bd = d; best = q; } }
             float dist = Mathf.Sqrt(bd);
@@ -479,7 +477,7 @@ namespace RogueStars.Client.World
 
         /// <summary>
         /// A grid point on the ground's surface coordinates (s along the equator from the board's middle climb, t across; world
-        /// units). A strict Looping ring of an odd lap closes one lateral cell off (RunBoard.SeamShift): t takes that back
+        /// units). A strict ring of an odd lap (The Loop) closes one lateral cell off (RunBoard.SeamShift): t takes that back
         /// spread over the lap (1/181 of a cell a step, invisible), so the lap meets its start.
         /// </summary>
         private Vector2 GlobeST(Vector2 grid)
@@ -495,7 +493,7 @@ namespace RogueStars.Client.World
             return new Vector2((u + v) / 2, (u - v) / 2);
         }
 
-        /// <summary>Lateral cells per climb unit the ring's seam takes back (0 but on a strict Looping ring of an odd lap).</summary>
+        /// <summary>Lateral cells per climb unit the ring's seam takes back (0 but on The Loop's strict ring of an odd lap).</summary>
         private float _globeShear;
 
         /// <summary>Longitude (radians, unwrapped) of a grid point.</summary>
@@ -517,7 +515,7 @@ namespace RogueStars.Client.World
         public const float MinGlobeCloser = 0.4f;
         /// <summary>The camera's turn around the worm's spot (degrees; drag sideways).</summary>
         public float GlobeYaw;
-        /// <summary>Tools and showcases: pulls the camera back along its look (1 = the game's view), e.g. to see a whole Looping path's planet.</summary>
+        /// <summary>Tools and showcases: pulls the camera back along its look (1 = the game's view), e.g. to see a whole Loop's planet.</summary>
         public static float ToolPullBack = 1;
         /// <summary>
         /// The player's gestures on the globe (owner, 2026-12-01): a drag orbits the camera around the worm's spot (sideways turns
@@ -680,6 +678,7 @@ namespace RogueStars.Client.World
             var tiles = _tilesByGo;
             tiles.Clear();
             foreach (var tv in _tiles.Values) if (tv.Go != null) tiles[tv.Go] = tv;
+            foreach (var tv in _ringViews) if (tv.Go != null) tiles[tv.Go] = tv;
             TilePress(tiles);
             for (int i = 0; i < root.childCount; i++)
             {
@@ -702,7 +701,7 @@ namespace RogueStars.Client.World
                 // the visible cap: seen when (camera - centre) · normal > radius; pieces fade out over the last band before it.
                 // More than half a lap away (an endless board's far end): hidden, it would land on tiles near the worm
                 float seen = Vector3.Dot(n, camPos - GlobeCentre) - (GlobeRadius - 0.9f);
-                // (a Looping ring wraps: the far side of its seam is near, measured round the lap)
+                // (The Loop's planet wraps: what lies a lap on is near, measured round the lap)
                 float dLon = GlobeLon(g) - focusLon;
                 if (_globeWrap > 0) dLon = Mathf.Repeat(dLon + Mathf.PI, 2 * Mathf.PI) - Mathf.PI;
                 bool front = seen > 0 && Mathf.Abs(dLon) < Mathf.PI * 0.95f;
@@ -1890,13 +1889,11 @@ namespace RogueStars.Client.World
         /// Tiles drawn around the worm: a depth window from <see cref="Behind"/> behind to <see cref="Ahead"/> ahead.
         /// Hand-built boards (no layout) draw every tile.
         /// </summary>
-        public static bool InWindow(ActiveRun run, RunTile t, int centreDepth, int lap = 0)
+        public static bool InWindow(ActiveRun run, RunTile t, int centreDepth)
         {
             if (t.Segment < 0 || run.Shape == BoardShape.Circular) return true; // a loop is drawn whole
-            int d = Depth(t) - centreDepth;
-            // a Looping ring (lap > 0) closes: the window is measured round it (from the start, the ring's end lies just behind)
-            if (lap > 0) d = ((d % lap) + lap + lap / 2) % lap - lap / 2;
-            return d >= -Behind && d <= Ahead;
+            int d = Depth(t);
+            return d >= centreDepth - Behind && d <= centreDepth + Ahead;
         }
 
         /// <summary>
@@ -2053,6 +2050,41 @@ namespace RogueStars.Client.World
             finally { BoardTimings.Build += System.Diagnostics.Stopwatch.GetTimestamp() - tb; BoardTimings.Builds++; }
         }
 
+        /// <summary>The Loop's ring beyond the board (<see cref="RingScenery"/>): plain path tiles, no content.</summary>
+        private readonly List<TileView> _ringViews = new List<TileView>();
+
+        /// <summary>
+        /// The Loop (owner 2026-12-05: the closed loop is visible from the very start): the board is the stretch being walked, an
+        /// ordinary fixed path; the rest of the ring (ActiveRun.LoopRing's other halves) is drawn round the planet as plain path
+        /// tiles without content, so the path visibly closes. Their ends are left out: the board's own start and arena stand there.
+        /// </summary>
+        private void RingScenery(ActiveRun run, IReadOnlyList<Sprite> biomeTiles, int seed)
+        {
+            _ringViews.Clear();
+            if (run.LoopRing == null || biomeTiles.Count == 0 || !Globe) return;
+            int walked = RunSystem.LoopHalfWalked(run);
+            for (int h = 0; h < run.LoopRing.Count; h++)
+            {
+                if (h == walked) continue;
+                var half = run.LoopRing[h];
+                foreach (var t in half.Tiles)
+                {
+                    if (t.Id == 0 || t.Id == half.EndTile) continue;
+                    var cell = CellOf(t);
+                    var go = new GameObject("Ring:" + h + ":" + t.Id) { layer = Layer };
+                    go.transform.SetParent(_content.transform, false);
+                    go.transform.localPosition = TopOf(t);
+                    _ringViews.Add(new TileView
+                    {
+                        Id = -1, Go = go, TopCentre = TopOf(t),
+                        Art = biomeTiles[(int)(Hash(seed, cell.x, cell.y, 11) * biomeTiles.Count) % biomeTiles.Count],
+                        Size = GridTileScale * (RunBoard.IsBigTile(t) ? BigTileScale : 1),
+                        Turn = t.Look == 1 ? Mathf.Repeat(90f - (float)t.Dir + 45f, 90f) - 45f : 0,
+                    });
+                }
+            }
+        }
+
         private void BuildBoard(ActiveRun run, ContentDb content, int landingId, int tokenTile, IDictionary<int, int> branchPaths, int seed, int bossTile)
         {
             if (bossTile == int.MinValue) bossTile = run.BossTile;
@@ -2080,10 +2112,9 @@ namespace RogueStars.Client.World
             var centre = run.Tiles[Mathf.Clamp(tokenTile, 0, run.Tiles.Count - 1)];
             int cd = Depth(centre);
             var visible = new List<RunTile>();
-            int lap = run.Shape == BoardShape.Looping ? Mathf.RoundToInt((float)content.RunTuning.LoopingLapClimb) : 0;
-            foreach (var t in run.Tiles) if (InWindow(run, t, cd, lap)) visible.Add(t);
+            foreach (var t in run.Tiles) if (InWindow(run, t, cd)) visible.Add(t);
             var bounds = new Rect(TopOf(centre), Vector2.zero);
-            foreach (var t in visible) { var at = TopOf(t); at += LapsToward(at, TopOf(centre)) * LapFlat; bounds.xMin = Mathf.Min(bounds.xMin, at.x); bounds.xMax = Mathf.Max(bounds.xMax, at.x); bounds.yMin = Mathf.Min(bounds.yMin, at.y); bounds.yMax = Mathf.Max(bounds.yMax, at.y); }
+            foreach (var t in visible) { var at = TopOf(t); bounds.xMin = Mathf.Min(bounds.xMin, at.x); bounds.xMax = Mathf.Max(bounds.xMax, at.x); bounds.yMin = Mathf.Min(bounds.yMin, at.y); bounds.yMax = Mathf.Max(bounds.yMax, at.y); }
             PathBounds = bounds;
 
             // the plinth (one level): path cells and set-piece floors; its walls show only where no neighbour stands in front
@@ -2266,6 +2297,8 @@ namespace RogueStars.Client.World
                 }
                 _tiles[t.Id] = view;
             }
+
+            RingScenery(run, biomeTiles, seed);
 
             // the boss hovering over its tile (drawn wherever it is: off the window it is simply out of view); a loop's boss
             // stands oversized in the middle of the loop until it is fought (owner, 2026-11-30), dim while it sleeps

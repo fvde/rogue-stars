@@ -76,10 +76,11 @@ public class ShapedBoardTests(ITestOutputHelper output)
         Assert.True(r.Ok, r.Error);
         var run = s.Run.Active!;
         Assert.True(run.TestLoop);
-        Assert.Equal(BoardShape.Looping, run.Shape);
+        Assert.Equal(BoardShape.Fixed, run.Shape); // stretch 1: a fixed path, half the ring
         Assert.Equal(2, run.Dice);
         Assert.Equal("boss_gate", run.Tiles[run.BossTile].TileId);
-        Assert.True(run.Tiles.Count > 250, "two boss paths round the planet");
+        Assert.Equal(2, run.LoopRing!.Count);
+        Assert.True(run.LoopRing.Sum(h => h.Tiles.Count) > 250, "two boss paths round the planet");
     }
 
     [Theory]

@@ -229,10 +229,21 @@ namespace RogueStars.Rules.Systems
             run.ThreatScale = 0;
             run.MinibossOrder = MinibossOrder(level, run.Rng); // a fork: the run's stream (and so its board) is untouched
             run.BoardRng = run.Rng.Fork("board:" + level.Id); // its own stream: the board is the same however early it grows
-            run.Shape = run.Mode == RunMode.Loop ? BoardShape.Looping : RunBoard.LevelShape(c, level); // The Loop: the ring round the planet
-            var board = run.Shape == BoardShape.Looping ? RunBoard.GenerateLooping(c, level, run.BoardRng, run, c.RunTuning.LoopingStretches)
-                : RunBoard.GenerateShaped(c, level, run.BoardRng, run, run.Shape);
+            // The Loop: its ring laid once, stretch 1 its first half (RunSystem.Loop.cs); a stretch is a fixed path like any level's
+            var board = run.Mode == RunMode.Loop ? LoopFirstStretch(c, run, level) : RunBoard.GenerateShaped(c, level, run.BoardRng, run, RunBoard.LevelShape(c, level));
             if (level.MirrorOf != null) RunBoard.Mirror(board); // the Dark Side: its main level's board, left ↔ right
+            SetupBoard(c, run, level, board, run.Mode == RunMode.Loop ? BoardShape.Fixed : RunBoard.LevelShape(c, level));
+        }
+
+        /// <summary>
+        /// Puts a board in front of the worm: the level's (SetupLevel), or the next of several walked in a row (The Loop's
+        /// stretches: RunSystem.Loop.cs). Everything about the board and the way to its boss starts over; the worm (HP, skills,
+        /// level, coins) and the run's rewards carry on.
+        /// </summary>
+        private static void SetupBoard(ContentDb c, ActiveRun run, LevelDef level, RunBoard.Board board, BoardShape shape)
+        {
+            run.BoardNo++;
+            run.Shape = shape;
             run.Tiles = board.Tiles;
             DarkSideBoard(c, run, level);
             run.Laps = 0;
@@ -252,7 +263,7 @@ namespace RogueStars.Rules.Systems
             run.Rolls = 0;
             run.AccountLootOffers = 0;
             run.MaxRolls = RunBoard.IsPath(run.Shape) ? Math.Max(level.MaxRolls, c.RunTuning.FixedMaxRolls) : level.MaxRolls;
-            run.Dice = Math.Max(run.Shape == BoardShape.Looping ? 2 : 1, level.Dice); // The Loop: two dice
+            run.Dice = Math.Max(run.Mode == RunMode.Loop ? 2 : 1, level.Dice); // The Loop: two dice
             run.BossId = level.BossId;
             run.Awakening = 0;
             run.ActionsTriggered = 0;

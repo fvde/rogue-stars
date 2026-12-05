@@ -19,7 +19,7 @@ namespace RogueStars.Rules.Systems
             public List<RunTile> Tiles = new List<RunTile>();
             /// <summary>The default path (trunk and every fork's first arm).</summary>
             public List<int> MainPath = new List<int>();
-            /// <summary>The path's end: a Fixed path's arena; a Circular lap's last tile before the campsite; the Loop's first arena.</summary>
+            /// <summary>The path's end: a Fixed path's arena; a Circular lap's last tile before the campsite.</summary>
             public int EndTile;
             public int Segments;
             /// <summary>A fixed path's arena found its exact room (MakeRoom); else the board is laid again.</summary>
@@ -107,28 +107,42 @@ namespace RogueStars.Rules.Systems
         }
 
         /// <summary>A path to a boss's arena (Fixed, and each stretch of a Looping path): no awakening clock, the boss waits at the arena.</summary>
-        public static bool IsPath(BoardShape s) => s == BoardShape.Fixed || s == BoardShape.Looping;
+        public static bool IsPath(BoardShape s) => s == BoardShape.Fixed;
 
         /// <summary>
         /// A Looping path (The Loop, docs/design/looping-path-and-dark-side.md; owner 2026-12-05: the planet stays exactly the
         /// size of a normal level, the path winds round it): one closed wavy ring of RunTuning.LoopingLapClimb climb units (the
-        /// circumference a two-dice Fixed path's planet has), in two Fixed stretches of a normal length each. Stretch 1 runs from
-        /// the start to the far side, where its boss's arena stands; stretch 2 starts on that arena and comes round to the start,
-        /// whose tile is stretch 2's arena (the boss sits on the start tile). Each stretch is dressed like any Fixed path (splits,
-        /// lairs, shops, the arena's room). EndTile = stretch 1's arena.
+        /// circumference a two-dice Fixed path's planet has), in two Fixed halves of a normal length each, merged into one board
+        /// (the ring's geometry; its seam is checked on it). Half 1 runs from the start to the far side's arena, half 2 from
+        /// there round onto the start. Each half is dressed like any Fixed path (splits, lairs, shops, the arena's room). The
+        /// game walks the halves one at a time (<see cref="GenerateLoopRing"/>, RunSystem.Loop.cs). EndTile = half 1's arena.
         /// </summary>
         public static Board GenerateLooping(ContentDb content, LevelDef level, Rng rng, ActiveRun run, int stretches = 2)
+        {
+            GenerateLoopRing(content, level, rng, run, stretches, out var ring);
+            return ring;
+        }
+
+        /// <summary>
+        /// The Loop's ring as its halves (RunSystem.Loop.cs walks them one after another): each an ordinary fixed path's board
+        /// with its own tile ids, from its start (where the previous half's arena stands) to its arena (where the next half
+        /// starts). <paramref name="ring"/>: the whole ring merged (<see cref="GenerateLooping"/>; its seam is checked on it).
+        /// </summary>
+        public static List<Board> GenerateLoopRing(ContentDb content, LevelDef level, Rng rng, ActiveRun run, int stretches, out Board ring)
         {
             // the seam (where the lap closes onto the start) is clear, else the ring is laid again (a few tries)
             bool questPlaced = run?.Quest?.Placed ?? false; int questTile = run?.Quest?.Tile ?? -1;
             Board b = null;
+            List<Board> halves = null;
             for (int attempt = 0; attempt < 6; attempt++)
             {
                 if (run?.Quest != null) { run.Quest.Placed = questPlaced; run.Quest.Tile = questTile; }
-                b = GenerateLoopingOnce(content, level, rng, run, stretches);
+                halves = new List<Board>();
+                b = GenerateLoopingOnce(content, level, rng, run, stretches, halves);
                 if (SeamClear(b, content.RunTuning.LoopingLapClimb, LevelLook(content.RunTuning, level) == 0)) break;
             }
-            return b;
+            ring = b;
+            return halves;
         }
 
         /// <summary>
@@ -187,7 +201,7 @@ namespace RogueStars.Rules.Systems
             return true;
         }
 
-        private static Board GenerateLoopingOnce(ContentDb content, LevelDef level, Rng rng, ActiveRun run, int stretches)
+        private static Board GenerateLoopingOnce(ContentDb content, LevelDef level, Rng rng, ActiveRun run, int stretches, List<Board> halves)
         {
             var t = content.RunTuning;
             bool strict = LevelLook(t, level) == 0;
@@ -205,6 +219,10 @@ namespace RogueStars.Rules.Systems
                     (steps, forks) => RunTrack.Along(RunTrack.Meander(strict, from, 0, to, vTo, steps + 1, t.LoopingMaxLateral, rng), strict,
                         (int)Math.Round(forks * 0.35), rng, t.LoopingMaxSplitLateral)); // the ring takes nearly every split asked for: about as many as a normal board keeps
                 bool last = k == stretches - 1;
+                // the half as laid (a fixed path of its own), before it is merged into the ring
+                var half = new Board { EndTile = b.EndTile, Segments = b.Segments, SetPieces = new List<RunSetPiece>(b.SetPieces) };
+                foreach (var x in b.Tiles) half.Tiles.Add(x.Copy());
+                halves.Add(half);
                 // stretch 2+ starts ON the previous arena (its own start tile goes), the last one ends ON the start (tile 0)
                 var map = new Dictionary<int, int>();
                 int nextId = all.Tiles.Count;
