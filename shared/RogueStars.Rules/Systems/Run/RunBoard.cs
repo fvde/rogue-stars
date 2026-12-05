@@ -79,7 +79,8 @@ namespace RogueStars.Rules.Systems
         /// levels (a stable hash of the level id), else 0 = board game; always 0 in a <see cref="RunTuning.StrictBiomes"/> biome. Every tile of the level uses that look.
         /// </summary>
         public static int LevelLook(RunTuning t, LevelDef level) =>
-            level == null || string.IsNullOrEmpty(level.Id) || (level.Biome != null && t.StrictBiomes.Contains(level.Biome)) ? 0
+            level != null && level.MirrorOf != null ? LevelLook(t, new LevelDef { Id = level.MirrorOf, Biome = level.Biome }) // the Dark Side: its main level's look
+            : level == null || string.IsNullOrEmpty(level.Id) || (level.Biome != null && t.StrictBiomes.Contains(level.Biome)) ? 0
             : (LevelHash(level.Id) & 0xFFFF) / 65536.0 < t.NaturalLevelShare ? 1 : 0;
 
         /// <summary>
@@ -134,6 +135,19 @@ namespace RogueStars.Rules.Systems
             double worst = 0;
             for (int k = 0; k < at.Count; k++) worst = Math.Max(worst, Math.Abs(at[k] / (double)end - (k + 1) / (double)(at.Count + 1)));
             return worst;
+        }
+
+        /// <summary>
+        /// The board mirrored left ↔ right (the Dark Side, design §4.1): a tile's screen side is X − Y, so X and Y swap (grid cells
+        /// stay grid cells, the climb X + Y is the same); headings mirror too.
+        /// </summary>
+        public static void Mirror(Board b)
+        {
+            foreach (var t in b.Tiles)
+            {
+                (t.PosX, t.PosY) = (t.PosY, t.PosX);
+                t.Dir = 90 - t.Dir;
+            }
         }
 
         /// <summary>A path to a boss's arena (Fixed, and each stretch of a Looping path): no awakening clock, the boss waits at the arena.</summary>

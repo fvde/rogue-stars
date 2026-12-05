@@ -391,7 +391,7 @@ namespace RogueStars.Client.Screens
             }
             if (run == null) { BuildFinished(body); return; }
             var level = Content.RunLevel(run.LevelId);
-            _biome = ArtCatalog.BiomeFor(level);
+            _biome = run.RunBiome != null ? ArtCatalog.BiomeById(run.RunBiome) : ArtCatalog.BiomeFor(level); // the Loop: its own biome
             _lastSkills = RunPresentation.ShownSkills(run);
             _lastSkillLevels = new Dictionary<string, int>();
             foreach (var id in _lastSkills) _lastSkillLevels[id] = RunDraft.Level(run, id);
@@ -1020,6 +1020,7 @@ namespace RogueStars.Client.Screens
             _hud = SliceHud.Build(_holder, _holderSize.x, PauseModal, () => App.Feedback.Tip("Run level " + _hud.Level.text + " · " + _hud.XpText, _hud.Level.rectTransform, true), true); // T50
             _coins = _hud.Coins;
             SliceHud.BossRail(_holder, RunPresentation.BossClock(Content, run), _hud.Scale);
+            ModeLine(run);
             FpsLabel();
             ShowHud(shown, shown.Level, shown.XpNeed > 0 ? (float)shown.Xp / shown.XpNeed : 0);
         }
@@ -1406,6 +1407,44 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>The fps readout under the settings icon, when switched on in the run's settings (<see cref="FpsReadout"/>).</summary>
+        /// <summary>
+        /// Under the top bar: the Dark Side's three modifiers (design §4.4: on the run's HUD; tap for their effects) or the Loop's
+        /// stretch with its enemy and reward multipliers.
+        /// </summary>
+        private void ModeLine(ActiveRun run)
+        {
+            var old = _holder.Find("ModeLine");
+            if (old != null) Ui.DestroyGo(old.gameObject);
+            string text = run.Mode == RunMode.DarkSide && run.DarkMods.Count > 0
+                ? "DARK SIDE · " + string.Join(" · ", run.DarkMods.ConvertAll(id => DarkSideModifiers.Get(id)?.Name ?? id))
+                : run.Mode == RunMode.Loop ? LoopLine(run).ToUpperInvariant() : null;
+            if (text == null) return;
+            var t = Ui.Label(_holder, text, 24, Color.white, TextAnchor.MiddleCenter, "ModeLine");
+            t.fontStyle = TMPro.FontStyles.Bold;
+            t.outlineWidth = 0.25f; t.outlineColor = new Color32(0, 0, 0, 220);
+            t.color = run.Mode == RunMode.DarkSide ? Color.Lerp(DarkSideSwitch.Purple, Color.white, 0.45f) : new Color(1f, 0.86f, 0.5f);
+            var rt = t.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1);
+            rt.pivot = new Vector2(0.5f, 1);
+            float s = _hud.Scale;
+            rt.sizeDelta = new Vector2(1000 * s, 40 * s);
+            rt.anchoredPosition = new Vector2(0, -232 * s);
+            t.enableAutoSizing = true; t.fontSizeMax = Mathf.Max(16, 34 * s); t.fontSizeMin = 12;
+            if (run.Mode == RunMode.DarkSide)
+            {
+                t.raycastTarget = true;
+                var btn = t.gameObject.AddComponent<Button>();
+                btn.onClick.AddListener(() => Modal("Dark Side modifiers", b =>
+                {
+                    foreach (var id in run.DarkMods)
+                    {
+                        var m = DarkSideModifiers.Get(id);
+                        if (m != null) Ui.Label(b, m.Name + ": " + m.Effect, Theme.FontNormal, Theme.Text);
+                    }
+                }, new ModalButton("Close", null)));
+            }
+        }
+
         private void FpsLabel()
         {
             var gear = _hud?.SettingsButton;

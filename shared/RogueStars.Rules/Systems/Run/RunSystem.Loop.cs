@@ -24,6 +24,16 @@ namespace RogueStars.Rules.Systems
         /// <summary>The enemy multiplier after <paramref name="pushes"/> pushes: LoopEnemyGrowth ^ pushes (1, 1.5, 2.25, 3.4, …).</summary>
         public static double LoopEnemyMult(ContentDb c, int pushes) => CombatMath.PowInt(c.RunTuning.LoopEnemyGrowth, Math.Max(0, pushes));
 
+        /// <summary>The run's biome: the Loop's own (chosen at random when it starts), else its level's.</summary>
+        public static string RunBiome(ContentDb c, ActiveRun run) => run?.RunBiome ?? Level(c, run)?.Biome;
+
+        /// <summary>A Loop's biome, one of the playable biomes at random (design §2.2).</summary>
+        private static void PickLoopBiome(ContentDb c, ActiveRun run)
+        {
+            var ready = c.Campaign.Biomes.FindAll(b => b.Ready);
+            if (ready.Count > 0) run.RunBiome = ready[run.Rng.Fork("loop_biome").Range(0, ready.Count)].Id;
+        }
+
         /// <summary>The stretch the worm walks (1-based).</summary>
         public static int LoopStretch(ActiveRun run) => run.LoopPushes + 1;
 

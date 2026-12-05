@@ -90,6 +90,7 @@ namespace RogueStars.Client.Screens
         {
             if (SkyOverride != null) return SkyOverride;
             if (State == null) return ArtCatalog.SkyDay;
+            if (DarkSideSwitch.Active(Session)) return ArtCatalog.SkyInvasion; // the Dark Side: the dark invasion sky (design §4.3)
             int hour = System.DateTimeOffset.FromUnixTimeMilliseconds(Now).ToLocalTime().Hour;
             return SkyState(HubLayout.LiveEvents(State, Content, Now), hour);
         }
@@ -206,7 +207,8 @@ namespace RogueStars.Client.Screens
             var run = State.Run.Active;
             var nextLevel = RunSystem.NextMainLevel(State, Content);
             Part(_design, "start", K(run?.LevelId, nextLevel?.Id, nextLevel != null ? RunSystem.EntryCost(Content, nextLevel.Id, RunMode.Normal).Amount : 0, _h,
-                ModesUnlocked(), Session.IsUnlocked(Features.Guilds)), f => BuildStart());
+                ModesUnlocked(), Session.IsUnlocked(Features.Guilds), Session.IsUnlocked(Features.DarkSide), DarkSideSwitch.Active(Session),
+                PortalsScreen.DarkSideFrontier(State)), f => BuildStart());
         }
 
         /// <summary>In place: sky, season bar, rails, title, planet, quick band, guide and START are keyed parts.</summary>
@@ -423,7 +425,7 @@ namespace RogueStars.Client.Screens
             var squad = new System.Text.StringBuilder();
             foreach (var id in AlienSystem.ActiveSquad(State, Content)) squad.Append(id).Append(',');
             var pod = CrashSiteVisible(State) ? CitySystem.LaunchPod(State) : null;
-            return K(_s, _h, Shift, Session.IsUnlocked(Features.Parts), PlanetStage(State), GuideHeight(), squad.ToString(), pod?.BlueprintId);
+            return K(_s, _h, Shift, Session.IsUnlocked(Features.Parts), PlanetStage(State), GuideHeight(), squad.ToString(), pod?.BlueprintId, DarkSideSwitch.Active(Session));
         }
 
         /// <summary>Places by centre and size in frame px (board px at 1080).</summary>
@@ -463,6 +465,9 @@ namespace RogueStars.Client.Screens
             planet.sprite = ScreenArt.Planet(PlanetStage(State)); planet.preserveAspect = true; planet.raycastTarget = false;
             // owner 2026-11-29 ("not centred"): the planet art's opaque centre (not its canvas) sits on 540
             At(planet.rectTransform, 540 - (OpaqueCentreX(planet.sprite) - 0.5f) * size, cy, size, size);
+            // the Dark Side (design §4.3): the planet shows its dark side, its night face up
+            if (DarkSideSwitch.Active(Session)) { planet.rectTransform.localEulerAngles = new Vector3(0, 0, 180); planet.color = DarkPlanetTint; }
+            _planet = planet;
             var spaceFront = Ui.Stretch(Ui.Rect(_centre, "SpaceFront"));
             if (parts)
             {
@@ -769,23 +774,27 @@ namespace RogueStars.Client.Screens
         private void BuildStart()
         {
             var run = State.Run.Active;
-            var next = RunSystem.NextMainLevel(State, Content);
+            bool dark = DarkSideSwitch.Active(Session);
+            var next = dark ? DarkSideSwitch.NextLevel(State, Content) : RunSystem.NextMainLevel(State, Content);
             float y = _h - StartFromBottom;
-            var b = KitV2.StartButton(_design, 272, y, 533, 208, run != null ? "ContinueButton" : "PlayButton");
+            // the Dark Side (design §4.3): the START turns purple and shows the Dark Side's 15 stamina
+            var b = KitV2.StartButton(_design, 272, y, 533, 208, run != null ? "ContinueButton" : "PlayButton", dark && run == null);
             var face = (RectTransform)b.Find("Face");
             if (run != null)
                 KitV2.Text(face, "CONTINUE", 20, 40, 493, 101, 84, Color.white, TextAnchor.MiddleCenter, "Title");
             else
             {
-                KitV2.Text(face, "START", 20, next != null ? 26 : 50, 493, 101, 101.3f, Color.white, TextAnchor.MiddleCenter, "Title");
+                KitV2.Text(face, dark ? "DARK SIDE" : "START", 20, next != null ? 26 : 50, 493, 101, dark ? 80f : 101.3f, Color.white, TextAnchor.MiddleCenter, "Title");
                 if (next != null)
                 {
-                    var cost = RunSystem.EntryCost(Content, next.Id, RunMode.Normal);
+                    var cost = RunSystem.EntryCost(Content, next.Id, dark ? RunMode.DarkSide : RunMode.Normal);
                     KitV2.Icon(face, ResourceBar.KitCurrencyIcon(cost.Currency), 203, 127, 53, 54, "Stamina");
                     KitV2.Text(face, "x" + cost.Amount, 262, 128, 120, 51, 42.7f, Color.white, TextAnchor.MiddleLeft, "PillText");
                 }
             }
             KitV2.Tap(b, StartNextLevel);
+            if (Session.IsUnlocked(Features.DarkSide))
+                KitV2.EdgeTab(_design, false, _h - EdgeFromBottom, KitArt.Get("icon_dark_side") ?? ScreenArt.HubIcon("map"), dark ? "Main" : "Dark Side", "DarkSideSwitch", FlipDarkSide);
             if (Session.IsUnlocked(Features.Guilds))
                 KitV2.EdgeTab(_design, true, _h - EdgeFromBottom, KitArt.Get("icon_guild") ?? ScreenArt.HubIcon("guild"), "Guild", "GuildButton", () => App.Open("guild"));
             // no "Modes" button (owner 2026-12-02: it only opened the portal map)
@@ -799,6 +808,7 @@ namespace RogueStars.Client.Screens
         public void StartNextLevel()
         {
             if (State.Run.Active != null) { App.Router.Push(new RunScreen()); return; }
+            if (DarkSideSwitch.Active(Session)) { StartDarkSideLevel(); return; }
             var next = RunSystem.NextMainLevel(State, Content);
             if (next == null || !RunSystem.IsLevelUnlocked(State, Content, next.Id, RunMode.Normal)) { App.Open("portals"); return; }
             var cost = RunSystem.EntryCost(Content, next.Id, RunMode.Normal);
@@ -809,6 +819,47 @@ namespace RogueStars.Client.Screens
                 return;
             }
             SignaturePick.StartRun(App, new RunStart { PortalId = next.PortalId, LevelId = next.Id, Mode = RunMode.Normal }, r => { if (r.Ok) App.Router.Push(new RunScreen()); });
+        }
+
+        /// <summary>The Dark Side's START: the next Dark Side level (15 stamina; not enough opens the refill).</summary>
+        private void StartDarkSideLevel()
+        {
+            var next = DarkSideSwitch.NextLevel(State, Content);
+            if (next == null || !RunSystem.IsLevelUnlocked(State, Content, next.Id, RunMode.DarkSide)) { App.Open("portals"); return; }
+            var cost = RunSystem.EntryCost(Content, next.Id, RunMode.DarkSide);
+            if (!State.Wallet.CanAfford(cost.Currency, cost.Amount)) { StaminaModal.Show(this, App); return; }
+            SignaturePick.StartRun(App, new RunStart { PortalId = next.PortalId, LevelId = next.Id, Mode = RunMode.DarkSide }, r => { if (r.Ok) App.Router.Push(new RunScreen()); });
+        }
+
+        private static readonly Color DarkPlanetTint = new Color(0.55f, 0.42f, 0.85f);
+        private Image _planet;
+
+        /// <summary>
+        /// The switch (design §4.3), animated: the planet rolls over a half turn to its dark side (or back), the sky crossfades to the
+        /// dark invasion sky (or back), then the hub rebuilds with the purple START.
+        /// </summary>
+        public void FlipDarkSide()
+        {
+            bool to = !DarkSideSwitch.On;
+            DarkSideSwitch.On = to;
+            var planet = _planet;
+            var fade = _skyBox != null ? Ui.Panel(_skyBox, Color.white, "SkyFade") : null;
+            if (fade != null)
+            {
+                fade.sprite = ScreenArt.Sky(to ? ArtCatalog.SkyInvasion : CurrentSky(), PlanetStage(State));
+                fade.raycastTarget = false;
+                Ui.Stretch(fade.rectTransform);
+                fade.color = new Color(1, 1, 1, 0);
+            }
+            var host = planet != null ? planet.gameObject : Root.gameObject;
+            float from = planet != null ? planet.rectTransform.localEulerAngles.z : 0;
+            Color c0 = planet != null ? planet.color : Color.white, c1 = to ? DarkPlanetTint : Color.white;
+            UiTweens.Play(host, "dark_flip", 0.7f, t =>
+            {
+                float e = t * t * (3 - 2 * t);
+                if (planet != null) { planet.rectTransform.localEulerAngles = new Vector3(0, 0, from + 180 * e); planet.color = Color.Lerp(c0, c1, e); }
+                if (fade != null) fade.color = new Color(1, 1, 1, e);
+            }, () => Refresh());
         }
 
         // ---- nav badges ----------------------------------------------------------------------------------------------------

@@ -628,8 +628,8 @@ namespace RogueStars.Rules.Content
                 RunLevels[l.Id] = l;
             }
 
-            // Dark Side: procedural levels along the campaign curve, extreme modifiers, own rewards. The long-term Data source
-            // for the Laboratory (Data grows with the level).
+            // Dark Side (design §4): the campaign's flip side, level n mirrors main level n at main level (unlock − 1) + n's
+            // difficulty, double rewards, the Laboratory's Data.
             var dark = new PortalDef { Id = DarkSidePortalId, Name = "Dark Side of the Planet", Kind = PortalKind.DarkSide, Order = Campaign.SidePortalOrder + 1, Endless = true };
             for (int i = 1; i <= Campaign.DarkSideLevels; i++)
             {

@@ -93,7 +93,9 @@ The game has three board shapes, no others:
   chest 1, the last weekly 3 (`QuestSystem.ChestRewards`). Client: Portals → "The Loop" tab (rules, scaling table, keys,
   ENTER THE LOOP), the run HUD's stretch line, the choice modal ("The Loop Dissolves — Well done!" at the end), the result
   screen's bosses. Settings → Developer → "Test Loop run (no key)": the same run without key or unlock (dev-tools players).
-- **Not built yet:** one random biome per Loop (it uses the level's own), Mythic drop chances ×the stretch multiplier.
+- **One random biome per Loop** (`ActiveRun.RunBiome`, `RunSystem.RunBiome`): its ground, scenery, art and biome events.
+- **Mythic drop chances:** run loot never drops Mythic items (drops stop at Legendary, `CampaignDef.MaxDropRarity`), so
+  there is nothing to scale; the Awaken Core and the level's rare drops take the stretch multiplier.
 
 ### 2.4 What we want to learn (simulations)
 - The question the Loop asks: how far does the worm's build scale, and does the player dare to go deeper?
@@ -211,6 +213,25 @@ The game has three board shapes, no others:
 
 - Rules for drawing three: never two of the same family (e.g. two "−75 % synergy" ones), never a combination that makes a level
   impossible by design (e.g. No Healing + Bloodletting at the same time) — the review marks such pairs.
+
+### 4.6 Built (2026-12-05)
+- **Levels** (`ContentDb.CampaignBuildDarkSideLevel`): Dark Side n takes main level n's biome, roster, boss and board shape and
+  look (`LevelDef.MirrorOf`; `RunBoard.Mirror` swaps X ↔ Y, left ↔ right) at main level (`DarkSideUnlockLevel` 25 − 1) + n's
+  threat, fine scaling, run content and completion rewards ×2 (`RewardMultiplier`), two dice, 15 stamina, Data and the 5 %
+  Legendary part. Main level 1 is the tutorial: Dark Side 1 mirrors level 2. Unlock at main level 25 (onboarding moved).
+- **Modifiers** (`Content.DarkSideModifiers`, `RunSystem.DarkSide.cs`): the 46 reviewed ones, three drawn per player and level
+  (FNV hash of player id + level id), never two of a family, never an impossible pair (No Healing with any drain, Glass Worm with
+  Bloodletting / Explosive Deaths, Doom Clock with Second Wind / Thick Skins, No Shops / Pricey with Poverty). Built: all but
+  **Mirror Match** (not drawn until built). Stats on the fighters (crit / combo / counter off, element damage −75 %, healing,
+  shields, rage, lifesteal, crit damage, boss regen; aliens / mount / hero removed), the run (coins, boss ATK, rerolls, drafts of
+  2, shop prices, no shops, hazard bloom, cursed chests, Withering per roll, Bleeding Path per tile, swarm / elites / twin
+  minibosses, danger, enemy DEF) and the simulator (`BattleSetup.Dark`: First Strike, Bloodletting, Second Wind, Explosive
+  Deaths, Overgrowth, Status Immunity, Thorns, Long Statuses; Doom Clock = a 12-round cap). Fog / Lights Out hide the markers
+  beyond the next 1 / 3 tiles (client), Lights Out darkens the light.
+- **Client:** the home screen's switch (edge tab, "Dark Side" / "Main"; `DarkSideSwitch`, kept on the device): flipping rolls the
+  planet a half turn onto its violet night face and crossfades to the invasion sky, then the START is purple, "DARK SIDE ×15";
+  the level screen opens on the Dark Side when the switch is on and has the same switch at its top; the level card and its
+  details list the three modifiers; the run shows them under the top bar (tap: their effects) with a violet sky and sun.
 
 ### 4.5 Decisions (owner review)
 - **Two dice.**

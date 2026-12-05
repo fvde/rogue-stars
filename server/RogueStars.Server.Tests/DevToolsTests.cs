@@ -153,14 +153,14 @@ public class DevToolsTests : IDisposable
         var c = AccountAgeJump.Run(Content, "p", 12, TimeProfile.Active, 43, Now);
         Assert.NotEqual(StateJson.Serialize(a.State), StateJson.Serialize(c.State));
 
-        // Endpoint: two allowlisted players with the same request at the same time get the same progress.
+        // Endpoint: the same request twice at the same time gives the same account. (Not across players: the Dark Side draws each
+        // player's own three modifiers per level, design §4.4, so two players' accounts differ.)
         var p2 = await _app.PlayerAsync("second", "Same");
-        var p3 = await _app.PlayerAsync("third", "Same");
         var s2 = (await p2.PostAsync("/v1/dev/jump", new { day = 12, profile = "active", seed = 42 })).Body;
-        var s3 = (await p3.PostAsync("/v1/dev/jump", new { day = 12, profile = "active", seed = 42 })).Body;
+        var s3 = (await p2.PostAsync("/v1/dev/jump", new { day = 12, profile = "active", seed = 42 })).Body;
         Assert.Equal(42, s2.GetProperty("seed").GetInt64());
-        Assert.Equal(a.MainLevel, s2.GetProperty("mainLevel").GetInt64());
-        Assert.Equal(s2.GetProperty("state").GetRawText().Replace("dev_second", "ID"), s3.GetProperty("state").GetRawText().Replace("dev_third", "ID"));
+        Assert.Equal(s2.GetProperty("mainLevel").GetInt64(), s3.GetProperty("mainLevel").GetInt64());
+        Assert.Equal(s2.GetProperty("state").GetProperty("counters").GetRawText(), s3.GetProperty("state").GetProperty("counters").GetRawText()); // (the stored version moves on)
     }
 
     [Theory]

@@ -380,6 +380,8 @@ namespace RogueStars.Rules.Systems
         public int GuardHits, GuardBy = -1;
 
         // ---- per-battle counters for conditions and timing (skill redesign) ----
+        /// <summary>The Dark Side's Second Wind was spent.</summary>
+        public bool SecondWindUsed;
         public int Turns, HitsLanded, HitsTakenRound, HitsTakenRoundNo = -1, ComboStrikes, Strikes, HiveRound = -1;
         public bool ComboThisTurn, CounterWindow;
         public double CounterCharge;
@@ -577,7 +579,14 @@ namespace RogueStars.Rules.Systems
                 var w = FirstWorm(f.Side);
                 return w == null ? 0 : w.S(StatId.Atk) * Math.Max(0, 1 + f.MountPct / 100.0);
             }
-            if (!f.Sidekick) return f.S(StatId.Atk);
+            if (!f.Sidekick)
+            {
+                double atk = f.S(StatId.Atk);
+                // the Dark Side's Overgrowth: enemies grow stronger every round
+                if (f.Side == BattleSide.Enemy && _setup.Dark != null && _setup.Dark.EnemyAtkPerRoundPct > 0 && Round > 1)
+                    atk *= 1 + _setup.Dark.EnemyAtkPerRoundPct * (Round - 1) / 100.0;
+                return atk;
+            }
             var worm = FirstWorm(f.Side);
             return worm == null ? 0 : worm.S(StatId.Atk) * Math.Max(0, 1 + f.AlienPower / 100.0);
         }
@@ -729,6 +738,7 @@ namespace RogueStars.Rules.Systems
             bool pa = pw != null && pw.Rules.ActFirstRound > 0 && Round >= pw.Rules.ActFirstRound;
             bool ea = ew != null && ew.Rules.ActFirstRound > 0 && Round >= ew.Rules.ActFirstRound;
             if (pa && !ea) playerFirst = true; else if (ea && !pa) playerFirst = false;
+            if (Round <= 1 && _setup.Dark != null && _setup.Dark.EnemiesFirst) playerFirst = false; // the Dark Side's First Strike
             var first = playerFirst ? BattleSide.Player : BattleSide.Enemy;
             var order = new List<Fighter>(F.Count);
             AppendSide(order, first);
@@ -765,6 +775,12 @@ namespace RogueStars.Rules.Systems
             _acting = f;
             EndTurnScopedEffects(f);
             f.ComboThisTurn = false;
+            // the Dark Side's Bloodletting: the worm bleeds a share of its max HP every turn
+            if (f.Role == CombatRole.Worm && f.Side == BattleSide.Player && _setup.Dark != null && _setup.Dark.WormBleedPct > 0)
+            {
+                DealDamage(null, f, f.MaxHp * _setup.Dark.WormBleedPct / 100.0, true, BattleAction.StatusTick, false, StatusId.None, "dark_bloodletting");
+                if (Over || !f.Alive) return;
+            }
             double regen = f.S(StatId.Regen);
             if (regen > 0 && f.Hp < f.MaxHp) Heal(f, f, f.MaxHp * regen / 100.0 * (1 + f.S(StatId.HealPower) / 100.0), BattleAction.Regen, null, false);
 
@@ -1648,6 +1664,15 @@ namespace RogueStars.Rules.Systems
                 Fire(target, TriggerKind.OnFatal, src, StatusId.None, amount);
                 _fatalHpBefore = prevFatal;
             }
+            // the Dark Side's Second Wind: a fallen enemy rises once
+            var dark = _setup.Dark;
+            if (target.Hp < 0.5 && dark != null && dark.EnemySecondWindPct > 0 && target.Side == BattleSide.Enemy && target.SummonedBy < 0 && !target.SecondWindUsed && !Over)
+            {
+                target.SecondWindUsed = true;
+                target.Hp = Math.Max(1, target.MaxHp * dark.EnemySecondWindPct / 100.0);
+                var sw = Log(BattleAction.CheatDeath, target, target, target.Hp);
+                if (sw != null) sw.SkillId = "dark_second_wind";
+            }
             if (target.Hp < 0.5)
             {
                 target.Hp = 0;
@@ -1664,6 +1689,12 @@ namespace RogueStars.Rules.Systems
                 // a foreach ("Collection was modified"); fighters summoned by these triggers do not react to this death.
                 for (int i = 0, n = F.Count; i < n; i++) { var o = F[i]; if (o.Alive && o.Side != target.Side && !Over) Fire(o, TriggerKind.OnEnemyDeath, target); }
                 MarkDied(target); // Spotlight moves on; Contagion carries the statuses over
+                // the Dark Side's Explosive Deaths: a dying enemy blasts the worm
+                if (dark != null && dark.EnemyDeathBlastPct > 0 && target.Side == BattleSide.Enemy && !Over)
+                {
+                    var w = FirstWorm(BattleSide.Player);
+                    if (w != null && w.Alive) DealDamage(target, w, target.MaxHp * dark.EnemyDeathBlastPct / 100.0, false, BattleAction.Skill, false, StatusId.None, "dark_explosive_death");
+                }
                 // Overkill: damage past the killed fighter's HP carries over to the next enemy
                 var ors = RulesOf(src);
                 double excess = amount - absorbed - hpLoss;
@@ -1683,12 +1714,21 @@ namespace RogueStars.Rules.Systems
                 Fire(target, TriggerKind.OnLowHp, src);
             }
             if (target.Alive && !Over && target.Role != CombatRole.Boss) StatusExecute(target);
+            // the Dark Side's Thorns: enemies reflect a share of the damage they take (never a reflection of a reflection)
+            if (dark != null && dark.EnemyThornsPct > 0 && !_reflecting && dealt > 0 && src != null && src.Alive && target.Side == BattleSide.Enemy && src.Side == BattleSide.Player && !Over)
+            {
+                _reflecting = true;
+                var back = src.Sidekick || src.Rider ? FirstWorm(BattleSide.Player) : src;
+                if (back != null && back.Alive) DealDamage(target, back, dealt * dark.EnemyThornsPct / 100.0, false, BattleAction.Skill, false, StatusId.None, "dark_thorns");
+                _reflecting = false;
+            }
             if (absorbed > 0) ShieldParts(target, src); // siphon / ice-wall parts of the shield; a broken ice wall bursts
             _lastAbsorbed = absorbed;
             return dealt;
         }
 
         private bool _lastBroke;
+        private bool _reflecting;
 
         /// <summary>Decay Stinger: a non-boss enemy carrying N+ of the rule's status dies below the rule's HP % (the highest threshold applies).</summary>
         private void StatusExecute(Fighter target)
@@ -2953,7 +2993,15 @@ namespace RogueStars.Rules.Systems
                 if (r != null) { r.Status = id; r.SkillId = skillId; }
                 return;
             }
+            if (_setup.Dark != null && _setup.Dark.EnemiesImmuneToSkip && tg.Side == BattleSide.Enemy && def.SkipsTurn)
+            {
+                var im = Log(BattleAction.StatusResisted, actor, tg, 0); // the Dark Side's Status Immunity
+                if (im != null) { im.Status = id; im.SkillId = skillId; }
+                return;
+            }
             int dur = duration > 0 ? duration : def.DefaultDuration;
+            if (_setup.Dark != null && _setup.Dark.WormStatusTurnsMult > 1 && tg.Role == CombatRole.Worm && tg.Side == BattleSide.Player && src != null && src.Side != tg.Side)
+                dur = (int)Math.Round(dur * _setup.Dark.WormStatusTurnsMult); // the Dark Side's Long Statuses
             // Lingering (aliens pass): a sidekick's Chill or Shock lasts +1 round (never Freeze / Delay)
             if (actor != null && actor.Sidekick && actor.Lingering && (id == StatusId.Chill || id == StatusId.Shock)) dur += C.AlienTuning.LingeringRounds;
             double power = 0;

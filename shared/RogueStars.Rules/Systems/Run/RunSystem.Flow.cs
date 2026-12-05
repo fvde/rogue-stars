@@ -66,6 +66,7 @@ namespace RogueStars.Rules.Systems
                     run.Position = next;
                     run.Trail.Add(next);
                     run.StepsLeft--;
+                    if (Dark(run, "bleeding_path")) DarkSideDrain(run, 2); // the Dark Side's Bleeding Path
                     if (run.Shape == BoardShape.Loop && next == 0) NewLap(c, run);
                     if (next == run.BossTile && BossWaits(c, run))
                     {
@@ -302,6 +303,7 @@ namespace RogueStars.Rules.Systems
                 case TileCategory.Campfire:
                 case TileCategory.Event:
                 {
+                    if (def.Category == TileCategory.Treasure && Dark(run, "cursed_loot")) DarkSideCurse(c, run); // the Dark Side's Cursed Loot
                     string eventId = def.EventId ?? PickRandomEvent(c, run);
                     if (def.EventId == null && eventId != null) run.EventsSeen.Add(eventId); // drawn events never repeat in a run
                     OpenEvent(ctx, run, eventId, tile);
@@ -459,7 +461,7 @@ namespace RogueStars.Rules.Systems
 
         private static double AwakeningScaled(ContentDb c, ActiveRun run, double amount)
         {
-            var mods = Level(c, run).Modifiers;
+            var mods = Mods(c, run);
             return amount * Math.Max(0.1, 1 - Math.Min(90, run.AwakeningReductionPct) / 100.0) * (1 + mods.AwakeningPct / 100.0);
         }
 
@@ -597,14 +599,15 @@ namespace RogueStars.Rules.Systems
         private static List<StatMod> WormExtraStats(ContentDb c, ActiveRun run)
         {
             var list = new List<StatMod>(run.RunStats);
-            var level = Level(c, run);
-            if (level != null && level.Modifiers.HealPct != 0) list.Add(new StatMod(StatId.HealPower, level.Modifiers.HealPct));
+            var mods = Mods(c, run);
+            if (mods.HealPct != 0) list.Add(new StatMod(StatId.HealPower, mods.HealPct));
+            if (Dark(run, "glass_worm")) { list.Add(new StatMod(StatId.Atk, 0, 40)); list.Add(new StatMod(StatId.Hp, 0, -50)); } // the Dark Side's Glass Worm
             return list;
         }
 
         /// <summary>Enemy stat bonus % from carried loot (Danger level).</summary>
         public static double DangerPct(ContentDb c, ActiveRun run) =>
-            run.Danger * c.RunTuning.DangerPctPerLoot * (1 + Level(c, run).Modifiers.DangerPct / 100.0);
+            run.Danger * c.RunTuning.DangerPctPerLoot * (1 + Mods(c, run).DangerPct / 100.0);
 
         /// <summary>
         /// The run's miniboss order for a level (pure): its <see cref="LevelDef.ElitePool"/> (else its MinibossId) shuffled by a
@@ -650,7 +653,7 @@ namespace RogueStars.Rules.Systems
         {
             var t = c.RunTuning;
             var level = Level(c, run);
-            var mods = level.Modifiers;
+            var mods = Mods(c, run);
             double scale = EnemyScale(c, run);
             double common = DangerPct(c, run) + bonusPct + RunGrowthPct(c, run);
             var list = new List<CombatantSpec>();
@@ -689,6 +692,8 @@ namespace RogueStars.Rules.Systems
                     break;
                 }
             }
+            // the Dark Side: Swarm, Elite Ranks, Twin Lieutenants
+            DarkSideEnemies(c, run, kind, list, (id, extra) => BattleSimulator.BuildEnemy(c, id, scale, common + extra + mods.EnemyAtkPct, common + extra + mods.EnemyHpPct, mods.EnemyDefPct));
             return list;
         }
 
@@ -750,6 +755,7 @@ namespace RogueStars.Rules.Systems
             var opening = PlagueOpening(c, run);
             if (opening.Count > 0) setup.Player[setup.Player.Count - 1].OpeningStatuses = opening;
             setup.Enemy.AddRange(enemies);
+            DarkSideBattle(c, run, setup, kind); // the Dark Side's battle modifiers
             // Local-first: the server may take the client's claimed result instead of re-simulating (CommandContext.ResolveBattle).
             var full = ctx.ResolveBattle(setup, run.Rng.Fork("battle:" + run.BattleCount), kind);
             var result = full.Summary(); // the state keeps no log (it only drives the client's playback)
@@ -835,7 +841,7 @@ namespace RogueStars.Rules.Systems
             var boss = Boss(c, run);
             if (boss == null) { BossDefeated(ctx, run); return; }
             var level = Level(c, run);
-            var mods = level.Modifiers;
+            var mods = Mods(c, run);
             double scale = EnemyScale(c, run);
             double common = DangerPct(c, run);
             double bossPct = common + run.BossStatPct + c.RunTuning.BossBuildPct;
@@ -1100,7 +1106,7 @@ namespace RogueStars.Rules.Systems
 
         private static void HealWorm(ContentDb c, ActiveRun run, double pct)
         {
-            double mult = 1 + Level(c, run).Modifiers.HealPct / 100.0;
+            double mult = 1 + Mods(c, run).HealPct / 100.0;
             run.WormHp = Math.Min(run.WormMaxHp, run.WormHp + Math.Max(0, run.WormMaxHp * pct / 100.0 * mult));
         }
 
@@ -1276,6 +1282,7 @@ namespace RogueStars.Rules.Systems
             }
             run.DraftOffer.Clear();
             run.DraftOffer.AddRange(offer);
+            DarkSideDraft(run);
             run.MythicDraft = true;
             run.Phase = RunPhase.Draft;
             ctx.Emit("run_mythic_draft", string.Join(",", offer));
@@ -1294,6 +1301,7 @@ namespace RogueStars.Rules.Systems
             }
             run.DraftOffer.Clear();
             run.DraftOffer.AddRange(offer);
+            DarkSideDraft(run);
             run.MythicDraft = false;
             run.RarityDraft = (int)rarity;
             run.Phase = RunPhase.Draft;
@@ -1311,6 +1319,7 @@ namespace RogueStars.Rules.Systems
             }
             run.DraftOffer.Clear();
             run.DraftOffer.AddRange(offer);
+            DarkSideDraft(run);
             run.MythicDraft = false;
             run.Phase = RunPhase.Draft;
             ctx.Emit("run_draft", string.Join(",", offer));
@@ -1346,9 +1355,10 @@ namespace RogueStars.Rules.Systems
         public static string PickRandomEvent(ContentDb c, ActiveRun run)
         {
             var level = Level(c, run);
-            if (level.Biome != null && c.BiomeEvents.ContainsKey(level.Biome) && run.Rng.NextDouble() * 100 < c.RunTuning.BiomeEventPct)
+            string runBiome = RunBiome(c, run);
+            if (runBiome != null && c.BiomeEvents.ContainsKey(runBiome) && run.Rng.NextDouble() * 100 < c.RunTuning.BiomeEventPct)
             {
-                string biome = PickBiomeEvent(c, run, level.Biome);
+                string biome = PickBiomeEvent(c, run, runBiome);
                 if (biome != null) return biome;
             }
             bool lootLeft = AccountLootOfferLeft(c, run);
@@ -1873,6 +1883,7 @@ namespace RogueStars.Rules.Systems
                 run.Shop.Add(new ShopOffer { Kind = ShopOfferKind.Skill, SkillId = s.Id, Price = table.SkillPrices.TryGetValue(s.Rarity, out var p) ? p : 50 });
             }
             ApplySale(table, run);
+            if (Dark(run, "pricey")) foreach (var o in run.Shop) { o.Price *= 2; if (o.ListPrice > 0) o.ListPrice *= 2; } // the Dark Side's Pricey
             if (kept != null)
             {
                 // a reroll: the heal as it was, every stat perk drawn again (a bought one is for sale again)

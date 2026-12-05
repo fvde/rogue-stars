@@ -195,11 +195,14 @@ namespace RogueStars.Rules.Systems
             if (run.Loadout.WormStats.Value(StatId.Hp) <= 0) run.Loadout.WormStats.AddAll(c.RunTuning.FallbackWormStats);
             run.DraftRerolls = c.RunTuning.DraftRerollsPerRun + run.Loadout.DraftRerolls;
             ScheduleQuest(ctx, run, level); // before the board: a scheduled run gets the quest tile (RunBoard)
+            StartDarkSide(s, c, run); // the Dark Side's three modifiers (the board's own changes come with it, SetupLevel)
+            if (run.Mode == RunMode.Loop) PickLoopBiome(c, run);
             SetupLevel(c, run, level);
             run.Coins = StartCoins(c, level) + run.Loadout.RunStartCoins; // enough for a purchase at the first shop (+ City boons)
             run.CoinGainPct = run.Loadout.RunCoinGainPct; // the worm's talent tiers: +% on every run-coin gain
             run.SkipNegativeEvents += run.Loadout.SkipNegativeEvents;
             run.AwakeningReductionPct += run.Loadout.AwakeningSlowPct;
+            DarkSideRunSetup(run);
             s.Run.Active = run;
             bool pickOnBoard = cmd.PickOnBoard && string.IsNullOrEmpty(cmd.SignatureId) && signatures.Count > 1;
             if (pickOnBoard) run.StartSignatures.AddRange(signatures); // picked on the board before the first roll (RunPickSignature)
@@ -231,7 +234,9 @@ namespace RogueStars.Rules.Systems
             var board = run.Shape == BoardShape.Endless ? RunBoard.Generate(c, level, run.BoardRng, run)
                 : run.Shape == BoardShape.Looping ? RunBoard.GenerateLooping(c, level, run.BoardRng, run, c.RunTuning.LoopingStretches)
                 : RunBoard.GenerateShaped(c, level, run.BoardRng, run, run.Shape);
+            if (level.MirrorOf != null) RunBoard.Mirror(board); // the Dark Side: its main level's board, left ↔ right
             run.Tiles = board.Tiles;
+            DarkSideBoard(c, run, level);
             run.Laps = 0;
             run.LapStart = 0;
             run.BoardEnd = board.EndTile;
@@ -275,6 +280,7 @@ namespace RogueStars.Rules.Systems
             for (int i = 0; i < n; i++) { int d = run.Rng.Range(1, 7); run.LastDice.Add(d); sum += d; }
             if (run.StepPenaltyNext > 0) { sum = Math.Max(1, sum - run.StepPenaltyNext); run.StepPenaltyNext = 0; }
             run.Rolls++;
+            if (Dark(run, "withering")) DarkSideDrain(run, 5); // the Dark Side's Withering
             run.TileOutcomes.Clear(); // a new move: the previous move's tile outcomes were shown
             ctx.State.Count("run_rolls");
             ctx.Emit("run_roll", sum.ToString(), string.Join("+", run.LastDice));
@@ -332,7 +338,7 @@ namespace RogueStars.Rules.Systems
                 : run.RarityDraft >= 0 ? RunDraft.GenerateOfRarity(ctx.Content, run, run.Rng, (Rarity)run.RarityDraft)
                 : RunDraft.Generate(ctx.Content, run, run.Rng);
             if (run.MythicDraft) MaybeOfferSignature(ctx, run, offer);
-            if (offer.Count > 0) { run.DraftOffer.Clear(); run.DraftOffer.AddRange(offer); }
+            if (offer.Count > 0) { run.DraftOffer.Clear(); run.DraftOffer.AddRange(offer); DarkSideDraft(run); }
         }
 
         private static void ShopBuy(CommandContext ctx, ActiveRun run, int index)
@@ -394,6 +400,7 @@ namespace RogueStars.Rules.Systems
         private static void ShopReroll(CommandContext ctx, ActiveRun run)
         {
             Require(run.Phase == RunPhase.Shop, "no shop open");
+            Require(!Dark(run, "no_rerolls"), "no rerolls on this Dark Side level");
             long price = ShopRerollCost(ctx.Content, run);
             Require(run.Coins >= price, "not enough run coins");
             run.Coins -= price;

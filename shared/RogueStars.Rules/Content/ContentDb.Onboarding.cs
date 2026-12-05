@@ -246,6 +246,7 @@ namespace RogueStars.Rules.Content
             S(SkillFamily.Lightning);
             B(Features.GrainFarm, "Grain Farm", "bp_grain_farm", 20, null, "Grain feeds the colony: breeding runs on it.");
             B(Features.OreMine, "Ore Mine", "bp_ore_mine", 20, null, "Ore powers part merges, the Replicator and upgrades.");
+            F(Features.DarkSide, "Dark Side of the Planet", 25, 100, null, "The flip side of the campaign: every level mirrored, three brutal modifiers each, double rewards and Laboratory Data.");
             F(Features.Mounts, "Mounts", 26, 50, null, "Ride into battle: mounts add stats, a shield and their own attacks. Summon events bring more mounts.");
             F(Features.Runes, "Runes", 28, 30, null, "Socket runes into parts for extra stats.");
             F(Features.Arena, "Arena", 32, 50, null, "Fight other players' worms for league points and Arena Medals.");
@@ -257,7 +258,6 @@ namespace RogueStars.Rules.Content
             F(Features.Guilds, "Guilds", 42, 50, null, "Join a guild: chat, a guild shop and invasions together.");
             F(Features.Invasions, "Invasions", 44, 50, null, "Invaders attack the planet: deal damage with your guild for rewards.");
             F(Features.Loop, "The Loop", 46, 50, null, "Round the whole planet with a Loop Key: beat a boss, then push deeper or go home with it all.", since: 4);
-            F(Features.DarkSide, "Dark Side of the Planet", 53, 100, null, "An endless dark campaign that pays in laboratory Data.");
             S(SkillFamily.AlienSynergy);
             S(SkillFamily.Time);
             // Planned biomes past the signatures announce themselves when their art is in and their slot comes (biome-only unlocks).

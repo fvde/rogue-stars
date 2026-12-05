@@ -118,7 +118,7 @@ namespace RogueStars.Rules.Content
             return (long)Math.Round(Legacy(anchor) * Math.Pow(ratio, c.EndlessRewardExponent));
         }
 
-        private double DarkSideThreat(int i) => Campaign.ThreatAt(Campaign.DarkSideMainLevel(i)) - Campaign.DarkSideThreatOffset;
+        private double DarkSideThreat(int i) => Campaign.ThreatAt(Campaign.DarkSideMainLevel(i));
 
         // ---- biomes (docs/design/biomes: data.py BIOMES / WEATHER / UNLOCKS) -----------------------------------------------
 
@@ -621,30 +621,42 @@ namespace RogueStars.Rules.Content
             return t;
         }
 
-        /// <summary>Builds Dark Side level i (pure): procedural along the campaign curve, extreme modifiers, Data reward.</summary>
+        /// <summary>
+        /// Builds Dark Side level i (pure; design §4): main level i's biome, enemies, boss and board (shape and look, mirrored
+        /// left ↔ right: <see cref="LevelDef.MirrorOf"/>) at the difficulty of main level DarkSideMainLevel(i) — its threat, its
+        /// fine HP / ATK scaling, its run content and its rewards ×DarkSideRewardMult (Finish: RewardMultiplier) — with two dice
+        /// and DarkSideStamina stamina; Data (the Laboratory's source) and a 5 % Legendary part on top. Its three modifiers are
+        /// drawn per player (RunSystem.DarkSideModifiers), not stored here.
+        /// </summary>
         private LevelDef CampaignBuildDarkSideLevel(int i)
         {
-            double threat = DarkSideThreat(i);
-            // Legacy levels used the rounded main level; same here (DarkSideMainLevel rounds).
-            int whole = (int)Math.Floor(threat + 1e-9);
-            var l = RunNewLevel(DarkSideLevelPrefix + i, "Dark Side " + i, DarkSidePortalId, i, whole, "pool_dark", "boss_void_maw", "loot_dark",
-                new[] { "void_spawn", "null_shade", "tunnel_stalker" }, new[] { "elite_void_reaver", "elite_rift_echo", "elite_null_wraith" });
+            var c = Campaign;
+            int n = Math.Max(2, i); // main level 1 is the tutorial: Dark Side 1 mirrors level 2's board instead
+            int at = c.DarkSideMainLevel(i);
+            var layout = CampaignBuildMainLevel(n, out _);
+            var diff = CampaignBuildMainLevel(at, out _);
+            var biome = CampaignBiome(n);
+            var roster = BiomeRoster(biome);
+            var l = RunNewLevel(DarkSideLevelPrefix + i, "Dark Side " + i, DarkSidePortalId, i, diff.Threat, c.MainPool, MainLevelBossId(n), diff.LootTableId,
+                roster.Enemies.ToArray(), roster.Elites.ToArray());
             l.Number = i;
-            l.StaminaCost = 10; l.ShopTableId = "shop_dark"; l.Dice = 2; l.MaxRolls = Campaign.MaxRolls; l.BoardLength = 51; // 12 → 10 (owner 2026-12-04: Overcharged and Dark Side 10 each)
-            l.RewardMultiplier = 2.5;
-            double extreme = 40 + 5 * Math.Min(i, 10);
-            // Threat fraction as extra enemy HP/ATK %, on top of the extreme modifier.
-            double frac = (ThreatFractionMultiplier(threat) - 1) * 100;
-            l.Modifiers = new LevelModifiers
-            {
-                EnemyAtkPct = Math.Round(extreme + frac, 2), EnemyHpPct = Math.Round(extreme + frac, 2), HealPct = -50, DangerPct = 50,
-                Text = "Enemies +" + extreme + "% ATK/HP, healing -50%, danger +50%.",
-            };
+            l.Biome = biome.Id;
+            l.MirrorOf = layout.Id;
+            l.Shape = RunBoard.LevelShape(this, layout);
+            l.Modifiers = diff.Modifiers != null ? new LevelModifiers { EnemyHpPct = diff.Modifiers.EnemyHpPct, EnemyAtkPct = diff.Modifiers.EnemyAtkPct } : new LevelModifiers();
+            l.StaminaCost = c.DarkSideStamina;
+            l.ShopTableId = "shop_dark";
+            l.Dice = 2;
+            l.MaxRolls = c.MaxRolls;
+            l.BoardLength = diff.BoardLength;
+            l.RewardMultiplier = c.DarkSideRewardMult;
+            l.CompletionRewards.AddRange(diff.CompletionRewards);
+            CampaignBiomeReward(l, biome, c.ChapterOf(at));
             l.CompletionRewards.Add(Reward.Cur(Currencies.Data, DarkSideData(i)));
             // parts v2: a Dark Side clear has a 5% chance of a random Legendary part
-            l.RareDrops.Add(new RareDrop(new Reward(RewardKinds.Part, "*", 1, (int)Rarity.Legendary), Campaign.DarkSideLegendaryPartPct));
-            l.CompletionRewards.Add(Reward.Cur(Currencies.Diamonds, 8));
-            l.CompletionRewards.Add(Reward.Cur(Currencies.Fuel, 300 * (1 + Math.Min(i, 12) / 4))); // was 1–4 Mount Cores (1 core = 300 Fuel)
+            l.RareDrops.Add(new RareDrop(new Reward(RewardKinds.Part, "*", 1, (int)Rarity.Legendary), c.DarkSideLegendaryPartPct));
+            CampaignIntroduceRunContent(l, at); // the run content of its difficulty (every element by then)
+            l.Modifiers.Text = null;
             return l;
         }
 

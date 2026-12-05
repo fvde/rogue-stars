@@ -87,8 +87,8 @@ public class BiomeRulesTests
             Assert.Equal(!line, l.BiomeRollMax > 0);
             if (b.Resource == Currencies.Data) Assert.Equal(c.Campaign.BiomeDataRollMax * (long)Math.Round(c.MainRewardScale(c.Campaign.ChapterOf(n))), l.BiomeRollMax);
         }
-        Assert.Equal(0, c.DarkSideLevel(1).BiomeRollMax);
-        Assert.Null(c.DarkSideLevel(1).BiomeResource);
+        // the Dark Side: its mirrored main level's biome resource (design §4.1)
+        Assert.Equal(c.CampaignBiome(2).Resource, c.DarkSideLevel(1).BiomeResource);
     }
 
     [Theory]

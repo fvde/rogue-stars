@@ -24,6 +24,7 @@ namespace RogueStars.Client.Screens
     {
         private static readonly string[] Tabs = { "Main", "Overcharged", "The Loop", "Dark Side" };
         private int _tab;
+        private bool _tabFromSwitch; // the first build takes the Dark Side switch's side (design §4.3)
         /// <summary>Dark Side page (-1 = the page with the next level to clear).</summary>
         private int _page = -1;
         /// <summary>First main level shown (-1 = the window around the frontier).</summary>
@@ -246,10 +247,23 @@ namespace RogueStars.Client.Screens
                     Ui.Display(card, "Run in progress: " + (Content.RunLevel(active.LevelId) != null ? LevelTitle(Content.RunLevel(active.LevelId)) : active.LevelId) + " (" + active.Mode + ")", Theme.FontNormal, Theme.Cream);
                     Ui.Button(card, "Continue run", () => App.Router.Push(new RunScreen()), Theme.Accent);
                 });
+            if (!_tabFromSwitch) { _tabFromSwitch = true; if (DarkSideSwitch.Active(Session)) _tab = 3; }
             bool surgeOn = RunSystem.BiomassSurgeActive(State, Content, Now);
-            Part(body, "top", K(surgeOn, surgeOn ? RunSystem.BiomassBonusRunsLeft(State, Content, Now) : 0, State.Wallet.Get(Currencies.LoopKeys)), b =>
+            bool darkOpen = Session.IsUnlocked(Features.DarkSide);
+            Part(body, "top", K(surgeOn, surgeOn ? RunSystem.BiomassBonusRunsLeft(State, Content, Now) : 0, State.Wallet.Get(Currencies.LoopKeys), darkOpen, _tab), b =>
             {
                 var top = Ui.Row(b, 64, 12);
+                // the Dark Side switch (design §4.3): the same as the home screen's; on, this screen shows the Dark Side's progress
+                if (darkOpen)
+                {
+                    bool on = _tab == 3;
+                    var sw = Ui.Button(top, on ? "● DARK SIDE" : "○ Dark Side", () =>
+                    {
+                        DarkSideSwitch.On = !on;
+                        _tab = on ? 0 : 3; _page = -1; _mainStart = -1; _selected = null; _focus = true; Refresh();
+                    }, on ? DarkSideSwitch.Purple : Theme.Button, 230, 64, true, 24);
+                    sw.name = "DarkSideSwitch";
+                }
                 var surge = SurgeLabel(top, State, Content, Now);
                 if (surge != null) surge.fontSize = 24;
                 else Ui.Label(top, "", 24, Theme.TextDim).name = "SurgeSpacer";
@@ -795,7 +809,14 @@ namespace RogueStars.Client.Screens
             Ui.Size(threat, 220, -1, 0);
             // biome identity: [NEW BIOME] [×2 Ore] [Heat +25%] [Chill −50%] (an empty row keeps the card's height elsewhere)
             var chips = mode == RunMode.Normal || mode == RunMode.Overcharged ? BiomeView.ChipRow(Footer, Content, level, BiomeChipsH) : null;
-            if (chips == null) Ui.Size(Ui.Rect(Footer, "BiomeChips"), -1, BiomeChipsH);
+            if (chips == null && mode == RunMode.DarkSide)
+            {
+                // the Dark Side: this player's three modifiers for this level (design §4.4: shown before the run)
+                var mods = RunSystem.DarkSideModifierIds(State, Content, level.Id);
+                var modRow = Ui.Label(Footer, string.Join("  ·  ", mods.ConvertAll(id => DarkSideModifiers.Get(id)?.Name ?? id)), Theme.FontSmall, Color.Lerp(DarkSideSwitch.Purple, Color.white, 0.35f), TextAnchor.MiddleLeft, "DarkModifiers");
+                Ui.Size(modRow, -1, BiomeChipsH);
+            }
+            else if (chips == null) Ui.Size(Ui.Rect(Footer, "BiomeChips"), -1, BiomeChipsH);
 
             var goals = Ui.Column(Footer, 4, 0, null, "Goals");
             Ui.Size(goals, -1, 3 * GoalH + 8);
@@ -868,6 +889,12 @@ namespace RogueStars.Client.Screens
                 KeyValue(b, "Dice", DiceText(level));
                 KeyValue(b, "Entry", Fmt.Pay(cost.Amount, cost.Currency), State.Wallet.CanAfford(cost.Currency, cost.Amount) ? Theme.Text : Theme.Bad);
                 if (!string.IsNullOrEmpty(level.Modifiers?.Text)) Ui.Label(b, level.Modifiers.Text, Theme.FontSmall, Theme.Warn);
+                if (mode == RunMode.DarkSide)
+                    foreach (var id in RunSystem.DarkSideModifierIds(State, Content, level.Id))
+                    {
+                        var m = DarkSideModifiers.Get(id);
+                        if (m != null) Ui.Label(b, m.Name + ": " + m.Effect, Theme.FontSmall, Color.Lerp(DarkSideSwitch.Purple, Color.white, 0.35f), TextAnchor.MiddleLeft, "DarkModifier:" + id);
+                    }
                 if (mode != RunMode.Loop)
                 {
                     string[] feats = { "Clear the level", "Finish with ≥ " + level.FeatHpPct + "% HP", "Beat the boss within " + level.FeatBossRounds + " rounds" };

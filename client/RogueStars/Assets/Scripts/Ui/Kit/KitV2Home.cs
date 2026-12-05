@@ -538,15 +538,16 @@ namespace RogueStars.Client.UiKit
         /// The big yellow START (board 272,1867 533×208): navy shadow 11 px under it, the glossy yellow face with a navy rim and
         /// the darker lip along the bottom. Returns the button rect (children: Face).
         /// </summary>
-        public static RectTransform StartButton(Transform parent, float x, float y, float w, float h, string name)
+        public static RectTransform StartButton(Transform parent, float x, float y, float w, float h, string name, bool purple = false)
         {
             var holder = Place(parent, name, x, y, w, h + 11);
             if (RSControls.Available)
             {
-                // rollout A: the gold modular face (the caller's Tap on the holder keeps the click; UiPress the feedback)
+                // rollout A: the gold modular face (the caller's Tap on the holder keeps the click; UiPress the feedback); purple:
+                // the Dark Side's START (design §4.3)
                 var rsFace = Place(holder, "Face", 0, 0, w, h).gameObject.AddComponent<Image>();
                 rsFace.raycastTarget = false;
-                RSControls.Face(rsFace, RSColor.Gold);
+                RSControls.Face(rsFace, purple ? RSColor.Purple : RSColor.Gold);
                 return holder;
             }
             var s = KitArt.Get("start_button");

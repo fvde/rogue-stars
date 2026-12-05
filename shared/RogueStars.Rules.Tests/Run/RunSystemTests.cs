@@ -508,7 +508,7 @@ public class BiomassSurgeTests
 public class DarkSideTests
 {
     [Fact]
-    public void DarkSide_IsProceduralAlongTheCampaign_DataGrowsWithLevel()
+    public void DarkSide_MirrorsTheCampaign_AtTheUnlocksDifficulty_DoubleRewards_DataGrows()
     {
         var c = ContentDb.Default;
         var dark = c.Portal("dark_side")!;
@@ -523,10 +523,19 @@ public class DarkSideTests
             Assert.True(l.Threat >= prevThreat);
             prevData = data; prevThreat = l.Threat;
         }
-        // The last Dark Side level sits near the end of the 500-level campaign and pays many times the first one's Data.
+        // design §4.1–4.2: level n at main level (unlock − 1) + n's difficulty, its rewards ×2, two dice, 15 stamina
         var last = c.RunLevel(dark.LevelIds[^1])!;
-        Assert.True(last.CompletionRewards.Single(r => r.Id == Currencies.Data).Amount >= 10 * c.RunLevel(dark.LevelIds[0])!.CompletionRewards.Single(r => r.Id == Currencies.Data).Amount);
-        Assert.True(last.Threat > c.Campaign.ThreatAt(350));
+        Assert.Equal(c.MainLevel(c.Campaign.DarkSideMainLevel(dark.LevelIds.Count))!.Threat, last.Threat);
+        Assert.True(last.CompletionRewards.Single(r => r.Id == Currencies.Data).Amount > c.RunLevel(dark.LevelIds[0])!.CompletionRewards.Single(r => r.Id == Currencies.Data).Amount);
+        for (int i = 1; i <= 30; i++)
+        {
+            var l = c.DarkSideLevel(i)!;
+            var main = c.MainLevel(c.Campaign.DarkSideMainLevel(i))!;
+            Assert.Equal(2, l.Dice);
+            Assert.Equal(15, l.StaminaCost);
+            Assert.Equal(2.0, l.RewardMultiplier);
+            foreach (var r in main.CompletionRewards) Assert.Contains(l.CompletionRewards, x => x.Id == r.Id && x.Amount == r.Amount);
+        }
         // Main portals pay no Data (the quest chests none either since 2026-11-26).
         Assert.All(c.RunLevels.Values.Where(l => l.PortalId != "dark_side"), l => Assert.DoesNotContain(l.CompletionRewards, r => r.Id == Currencies.Data));
     }

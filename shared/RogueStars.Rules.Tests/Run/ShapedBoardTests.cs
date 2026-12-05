@@ -29,7 +29,8 @@ public class ShapedBoardTests(ITestOutputHelper output)
         foreach (var kv in counts) output.WriteLine($"{kv.Key}: {kv.Value}");
         Assert.Equal(4, counts.Count);
         Assert.All(counts.Values, v => Assert.InRange(v, 30, 70));
-        Assert.Equal(BoardShape.Endless, RunBoard.LevelShape(C, C.RunLevel("dark_side_3")));
+        // the Dark Side plays its main level's shape (design §4.1: the mirror of its campaign level's path)
+        for (int n = 2; n <= 20; n++) Assert.Equal(RunBoard.LevelShape(C, C.MainLevel(n)), RunBoard.LevelShape(C, C.DarkSideLevel(n)));
     }
 
     [Theory]

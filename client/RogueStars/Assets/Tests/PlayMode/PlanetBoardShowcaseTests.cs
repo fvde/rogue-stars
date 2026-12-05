@@ -267,6 +267,62 @@ namespace RogueStars.Client.PlayTests
             WorldBoard.GroundSync = false;
         }
 
+        /// <summary>
+        /// The Dark Side (design §4): the home screen with the switch off, flipping (mid-animation) and on (purple START, the planet
+        /// on its dark side, the dark sky), the level screen on the Dark Side with the level's three modifiers, and a Dark Side run.
+        /// </summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator DarkSideTour()
+        {
+            SceneManager.LoadScene("Main");
+            yield return null;
+            yield return null;
+            _app = AppBootstrap.Current;
+            _dir = Path.Combine(Application.temporaryCachePath, "planet_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_dir);
+            _svc = new LocalGameService(_dir, "local_planet", "Wiggles", new ManualClock(T0), 11) { AdsDisabled = true };
+            _app.Start(_svc);
+            _shots = Environment.GetEnvironmentVariable("ROGUESTARS_SHOTS_DIR") ?? Path.Combine(_dir, "shots");
+            Directory.CreateDirectory(_shots);
+            SetupCapture();
+            yield return Wait(0.3f);
+            bool jumped = false;
+            _svc.DevTools.Jump(15, "active", r => jumped = r.Ok);
+            Assert.That(jumped, Is.True);
+            _svc.State.Run.Active = null;
+            _svc.State.Wallet.Add(Currencies.Stamina, 200);
+            yield return Wait(0.5f);
+            Debug.Log("[Dark] account main level " + _svc.State.Counter(Requirements.MainLevelCounter) + " dark side unlocked " + _app.Session.IsUnlocked(Features.DarkSide));
+            DarkSideSwitch.On = false;
+            _app.Router.Reset(new HubScreen());
+            yield return Wait(1.0f);
+            yield return Shot("dark_1_hub_off");
+            var hub = (HubScreen)_app.Router.Current;
+            hub.FlipDarkSide();
+            yield return Wait(0.35f);
+            yield return Shot("dark_2_hub_flipping");
+            yield return Wait(1.0f);
+            yield return Shot("dark_3_hub_on");
+            _app.Open("portals");
+            yield return Wait(1.0f);
+            yield return Shot("dark_4_levels");
+            var level = DarkSideSwitch.NextLevel(_svc.State, _svc.Content);
+            var start = _svc.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.DarkSide });
+            Assert.That(start.Ok, Is.True, start.Error);
+            var run = _svc.State.Run.Active;
+            Debug.Log("[Dark] " + level.Id + " mirrors " + level.MirrorOf + " threat " + run.Threat + " shape " + run.Shape + " mods " + string.Join(",", run.DarkMods));
+            if (run.Phase == RunPhase.Signature && run.StartSignatures.Count > 0) _svc.ExecuteNow(new RunPickSignature { SignatureId = run.StartSignatures[0] });
+            RunScreen.Planet = true;
+            WorldBoard.GroundSync = true;
+            _app.Router.Push(new RunScreen());
+            float t0 = Time.realtimeSinceStartup;
+            while (_app.Router.Current.Root.Find("PortalLoading") != null && Time.realtimeSinceStartup - t0 < 20) yield return null;
+            yield return Wait(1.0f);
+            yield return Shot("dark_5_run");
+            WorldBoard.GroundSync = false;
+            DarkSideSwitch.On = false;
+        }
+
         /// <summary>The wait for a run's planet ground (owner 2026-12-04): the portal turning, the worm falling into it; three stills.</summary>
         [UnityTest, Timeout(300000)]
         public IEnumerator PortalWait()

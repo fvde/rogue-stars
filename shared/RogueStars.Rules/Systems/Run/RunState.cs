@@ -377,6 +377,8 @@ namespace RogueStars.Rules.Systems
         public int LoopBossesBeaten;
         /// <summary>PendingLoot index where the stretch being walked began (its loot takes that stretch's multiplier).</summary>
         public int LoopStretchLoot;
+        /// <summary>The Loop's biome (design §2.2: one per Loop, chosen at random): its ground, scenery and biome events; null = the level's.</summary>
+        public string RunBiome;
     }
 
     /// <summary>Kind of one line of a <see cref="RunOutcome"/>.</summary>

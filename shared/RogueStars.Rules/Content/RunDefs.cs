@@ -279,6 +279,8 @@ namespace RogueStars.Rules.Content
         public double BranchChance = 0.18;
         /// <summary>The board's shape, when set (else RunBoard.LevelShape picks it: main levels fixed or loop, others endless).</summary>
         public BoardShape? Shape;
+        /// <summary>The Dark Side: the main level whose board this level plays mirrored (its shape and look; tiles left ↔ right).</summary>
+        public string MirrorOf;
         public int Dice = 1;
         /// <summary>Hard roll limit (the awakening meter normally brings the boss first, ~23 rolls; was 45 with ~30-roll runs).</summary>
         public int MaxRolls = 36;
@@ -930,17 +932,20 @@ namespace RogueStars.Rules.Content
         public string MainPool = "pool_main";
         public double TutorialAwakeningPct = 25;
 
-        /// <summary>First Dark Side level (the feature itself unlocks at main level 53, ContentDb.Onboarding).</summary>
-        public int DarkSideFromLevel = 40;
         /// <summary>
-        /// Dark Side: endless procedural levels along the campaign curve. Dark level i sits at main level
-        /// DarkSideFromLevel + DarkSideSpacing × (i − 1) (minus DarkSideThreatOffset threat steps; its extreme modifiers
-        /// make up the difference). The first DarkSideLevels are materialized (PortalDef.LevelIds), later ones are generated.
+        /// The Dark Side (docs/design/looping-path-and-dark-side.md §4): the flip side of the campaign. It unlocks at main level
+        /// DarkSideUnlockLevel; Dark Side level n mirrors main level n (its biome, its board's shape and look, left ↔ right) at the
+        /// difficulty of main level (DarkSideUnlockLevel − 1) + n, with two dice, DarkSideStamina stamina and DarkSideRewardMult ×
+        /// that level's rewards, plus three modifiers drawn per player and level (RunSystem.DarkSideModifiers). The first
+        /// DarkSideLevels are materialized (PortalDef.LevelIds), later ones are generated.
         /// </summary>
+        public int DarkSideUnlockLevel = 25;
         public int DarkSideLevels = 150;
-        public double DarkSideSpacing = 3;
-        public int DarkSideThreatOffset = 5;
-        /// <summary>Data per Dark Side clear (before the level's ×2.5 reward multiplier): DataBase × DataGrowth^(i − 1) up to the anchor.</summary>
+        public long DarkSideStamina = 15;
+        public double DarkSideRewardMult = 2;
+        /// <summary>The main level whose difficulty and rewards Dark Side level <paramref name="i"/> carries.</summary>
+        public int DarkSideMainLevel(int i) => DarkSideUnlockLevel - 1 + Math.Max(1, i);
+        /// <summary>Data per Dark Side clear (before the level's reward multiplier): DataBase × DataGrowth^(i − 1) up to the anchor.</summary>
         public double DarkSideDataBase = 24, DarkSideDataGrowth = 1.025;
         /// <summary>Dark Side portal order (after every main portal).</summary>
         public int SidePortalOrder = 1000;
@@ -1015,7 +1020,6 @@ namespace RogueStars.Rules.Content
         public int ChapterStep(int n) => Math.Max(0, n - 1) % Math.Max(1, ChapterLevels) + 1;
 
         /// <summary>Main level number at which Dark Side level i sits.</summary>
-        public int DarkSideMainLevel(int i) => (int)Math.Round(DarkSideFromLevel + DarkSideSpacing * (i - 1));
 
         /// <summary>One-time rewards of main level n's first clear (milestone chest / bonus chest); empty otherwise.</summary>
         public List<Reward> MilestoneRewards(int n)

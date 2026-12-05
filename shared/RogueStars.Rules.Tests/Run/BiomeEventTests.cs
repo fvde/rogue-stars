@@ -166,17 +166,11 @@ public class BiomeEventTests
     }
 
     [Fact]
-    public void OtherModes_KeepTheSharedPool()
+    public void TheDarkSide_CarriesItsMainLevelsBiome()
     {
-        var run = FreshRun();
-        run.LevelId = "dark_side_1";
-        Assert.Null(C.RunLevel(run.LevelId).Biome);
-        var biomeIds = C.BiomeEvents.Values.SelectMany(l => l).Concat(C.BiomeRites.Values).ToHashSet();
-        for (int i = 0; i < 500; i++)
-        {
-            run.EventsSeen.Clear();
-            Assert.DoesNotContain(RunSystem.PickRandomEvent(C, run)!, biomeIds);
-        }
+        // design §4.1: Dark Side level n mirrors main level n's layout and biome (biome events included)
+        for (int n = 2; n <= 12; n++) Assert.Equal(C.MainLevel(n)!.Biome, C.DarkSideLevel(n)!.Biome);
+        Assert.Equal(C.MainLevel(2)!.Biome, C.DarkSideLevel(1)!.Biome); // level 1 is the tutorial: Dark Side 1 mirrors level 2
     }
 
     [Fact]

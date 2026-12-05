@@ -427,9 +427,10 @@ public class ContentTests
             Assert.InRange(l.StaminaCost, 5, c.Campaign.StaminaMax);
             Assert.True(c.RunLootTables.ContainsKey(l.LootTableId));
         }
-        // The Dark Side starts just below its gate level.
+        // The Dark Side (design §4.1): level n plays at main level (unlock − 1) + n's difficulty — level 1 at its unlock level
         var dark1 = c.RunLevel("dark_side_1")!;
-        Assert.InRange(dark1.Threat, c.Campaign.ThreatAt(c.Campaign.DarkSideFromLevel) - 8, c.Campaign.ThreatAt(c.Campaign.DarkSideFromLevel));
+        Assert.Equal(c.MainLevel(c.Campaign.DarkSideUnlockLevel)!.Threat, dark1.Threat);
+        Assert.Equal(c.MainLevel(c.Campaign.DarkSideUnlockLevel + 9)!.Threat, c.RunLevel("dark_side_10")!.Threat);
     }
 
     [Fact]

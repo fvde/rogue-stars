@@ -24,10 +24,10 @@ public class OnboardingTests
         (Features.Parts, 1), (Features.RunSignatures, 2), (Features.WormLevel, 3), (Features.RunMiniboss, 4), (Features.RunTwoDice, 5),
         (Features.Aliens, 6), (Features.AlienSquad, 6), (Features.AutoRoll, 7), (Features.Patrol, 8), (Features.RunCampfire, 9), (Features.SignatureIce, 9),
         (Features.RunMinigames, 14), (Features.BiomassFarm, 15),
-        (Features.Heroes, 18), (Features.SignatureLightning, 19), (Features.Mounts, 26), (Features.Runes, 28),
+        (Features.Heroes, 18), (Features.SignatureLightning, 19), (Features.DarkSide, 25), (Features.Mounts, 26), (Features.Runes, 28),
         (Features.Arena, 32), (Features.SignatureCounter, 34), (Features.SeasonPass, 36), (Features.Overcharged, 40),
         (Features.Guilds, 42), (Features.Invasions, 44), (Features.Loop, 46),
-        (Features.DarkSide, 53), (Features.SignatureAlien, 59), (Features.SignatureTime, 89),
+        (Features.SignatureAlien, 59), (Features.SignatureTime, 89),
     };
 
     /// <summary>
@@ -107,9 +107,9 @@ public class OnboardingTests
             // signatures at 10 / 20 / 35 / 60 / 90 with their biomes, no Laboratory packages at 24 / 38 / 48 / 56 / 60), which leaves
             // gaps of 7 (Lightning 19 → Mounts 26) and 6 (Dark Side 53 → Alien 59), and Time alone at 89 (the endgame cadence of
             // the biome path; later unlocks are biomes).
-            // The Loop at 46 (owner review 2026-12-05) leaves 7 to the Dark Side at 53 until the Dark Side moves to the mid 20s
-            // (design §4.1, the next build step).
-            int max = levels[i] <= 26 ? 7 : levels[i] <= 53 ? 7 : levels[i] <= 60 ? 6 : 30;
+            // The Dark Side moved to 25 (owner review 2026-12-05, design §4.1): 46 (the Loop) → 59 (Alien signature) is now a
+            // gap of 13 with nothing between; reported to the owner (move something into it or accept).
+            int max = levels[i] <= 26 ? 7 : levels[i] == 59 ? 13 : levels[i] <= 60 ? 6 : 30;
             Assert.True(gap <= max, "gap of " + gap + " levels before level " + levels[i]);
         }
     }
@@ -214,7 +214,7 @@ public class OnboardingTests
         t2.Counters[Requirements.MainLevelCounter] = 20;
         var back = Tick(e, ref t2, OnDay(30));
         Assert.Equal(Schedule.Where(x => x.level <= 20).Select(x => x.id), back);
-        Assert.Equal(Features.Mounts, Features.Next(t2, e.Content, OnDay(30))!.Ids[0]); // building features are never teased
+        Assert.Equal(Features.DarkSide, Features.Next(t2, e.Content, OnDay(30))!.Ids[0]); // building features are never teased
     }
 
     [Fact]
@@ -312,7 +312,7 @@ public class OnboardingTests
 
         // runs once
         s.Counters[Requirements.MainLevelCounter] = 26;
-        Assert.Equal(new[] { Features.Mounts }, Tick(e, ref s, TestHelpers.T0 + H));
+        Assert.Equal(new[] { Features.DarkSide, Features.Mounts }, Tick(e, ref s, TestHelpers.T0 + H)); // the Dark Side at 25 (design §4.1)
         Assert.Contains(Features.Mounts, OnboardingSystem.PendingCelebrations(s, e.Content));
     }
 

@@ -608,6 +608,13 @@ namespace RogueStars.Client.World
             Cam.farClipPlane = Mathf.Max(300, horizon * 1.15f + 60);
             // the sun (real lighting, owner 2026-12-03) moves across the sky in the local frame: across, up, along the equator at the spot
             SunState(SunTime ?? RunSunTime(), out var sunStrip, out var sunCol, out float sunInt, out float night, out float shadowK);
+            if (_lastRun != null && _lastRun.Mode == RunMode.DarkSide)
+            {
+                // the Dark Side (design §4.1): a dark, violet sky and sun; Lights Out darker still
+                sunCol = Color.Lerp(sunCol, new Color(0.62f, 0.42f, 1f), 0.7f);
+                sunInt *= RunSystem.Dark(_lastRun, "lights_out") ? 0.35f : 0.75f;
+                night = Mathf.Max(night, 0.45f);
+            }
             float slon = focusLon, slat = GlobeST(focus).y / GlobeRadius;
             var eLon = Mathf.Cos(slon) * EqV - Mathf.Sin(slon) * EqU;
             var eLat = (-Mathf.Sin(slat) * (Mathf.Cos(slon) * EqU + Mathf.Sin(slon) * EqV) + Mathf.Cos(slat) * Pole).normalized;
@@ -825,7 +832,7 @@ namespace RogueStars.Client.World
             bool carriesLight = t == Token || t == Boss || bigTile;
             LightPiece(t, carriesLight);
             if (carriesLight) PieceLamp(t, pos, n, front, t == Token ? WormLight : BiomeLight.Boss(_globeBiome), t == Token ? 1.3f : 2.2f);
-            if (view != null && !bigTile) { MarkerChip(view, n, front, camFwd); return; }
+            if (view != null && !bigTile) { MarkerChip(view, n, front && !DarkHidden(view.Id), camFwd); return; }
             if (view != null && view.Marker != null) { view.Marker.enabled = true; if (view.MarkerShadow != null) view.MarkerShadow.enabled = false; } // a (mini)boss stands on its platform
             // the painted 2D contact shadows give way to the real ones
             foreach (var sr in t.GetComponentsInChildren<SpriteRenderer>(false))
@@ -869,6 +876,29 @@ namespace RogueStars.Client.World
         /// printed on its face, lit by the sun and the lava, casting and receiving shadows. The flat marker sprite and its painted
         /// shadow hide; the chip follows the marker (its bob, its place) and goes when the marker goes.
         /// </summary>
+        /// <summary>
+        /// The Dark Side's Fog (contents hidden until the worm is next to them) and Lights Out (only the 3 tiles ahead are seen):
+        /// a tile further along the path than that shows no marker.
+        /// </summary>
+        private bool DarkHidden(int tileId)
+        {
+            var run = _lastRun;
+            if (run == null || run.DarkMods.Count == 0) return false;
+            int reach = RunSystem.Dark(run, "fog") ? 1 : RunSystem.Dark(run, "lights_out") ? 3 : -1;
+            if (reach < 0 || tileId == run.Position) return false;
+            var near = new HashSet<int>();
+            var front = new List<int> { run.Position };
+            for (int d = 0; d < reach; d++)
+            {
+                var next = new List<int>();
+                foreach (int id in front)
+                    if (id >= 0 && id < run.Tiles.Count)
+                        foreach (int k in run.Tiles[id].Next) if (near.Add(k)) next.Add(k);
+                front = next;
+            }
+            return !near.Contains(tileId);
+        }
+
         private void MarkerChip(TileView view, Vector3 n, bool front, Vector3 camFwd)
         {
             var m = view.Marker;
@@ -1352,6 +1382,8 @@ namespace RogueStars.Client.World
             _sky.transform.localPosition = new Vector3(0, 0, far);
             _sky.transform.localRotation = Quaternion.identity;
             _sky.transform.localScale = new Vector3(k, k, 1);
+            // the Dark Side (design §4.1): a dark, violet sky
+            _sky.color = _lastRun != null && _lastRun.Mode == RunMode.DarkSide ? new Color(0.5f, 0.32f, 0.78f) : Color.white;
         }
 
         private sealed class Flyby { public SpriteRenderer Sr; public Vector3 From, To; public float T, Dur; public bool Meteor; }
@@ -2014,7 +2046,7 @@ namespace RogueStars.Client.World
             bool bossWaits = run.BossTile >= 0 && !run.BossFought && run.BossId != null && content.RunBosses.ContainsKey(run.BossId);
             var lairs = Lairs(run, content);
 
-            _globeBiome = content.RunLevel(run.LevelId)?.Biome;
+            _globeBiome = RunSystem.RunBiome(content, run); // the Loop: its own biome
             var biomeTiles = ArtCatalog.BoardTiles(_globeBiome);
             TrailLayout.Prepare(run.Tiles, run.Shape != BoardShape.Endless);
             if (Globe) { PlaceBoard(run, content); StartGround(run); }

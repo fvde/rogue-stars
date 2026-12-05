@@ -132,6 +132,33 @@ namespace RogueStars.Rules.Systems
         /// target skips the enemy leader (the first enemy) while another enemy stands.
         /// </summary>
         public bool AddsFirst;
+        /// <summary>The Dark Side's battle modifiers (RunSystem.DarkSideBattleRules); null = none.</summary>
+        public DarkBattleRules Dark;
+    }
+
+    /// <summary>
+    /// The Dark Side's battle modifiers (docs/design/looping-path-and-dark-side.md §4.4) the simulator itself applies; the rest are
+    /// stats on the fighters (RunSystem.ApplyDarkSide).
+    /// </summary>
+    [Serializable]
+    public sealed class DarkBattleRules
+    {
+        /// <summary>First Strike: the enemy side acts first in round 1.</summary>
+        public bool EnemiesFirst;
+        /// <summary>Bloodletting: the worm loses this % of its max HP at the start of each of its turns.</summary>
+        public double WormBleedPct;
+        /// <summary>Second Wind: an enemy (not a summon) that falls rises once at this % of its max HP.</summary>
+        public double EnemySecondWindPct;
+        /// <summary>Explosive Deaths: a dying enemy deals this % of its max HP to the worm.</summary>
+        public double EnemyDeathBlastPct;
+        /// <summary>Overgrowth: enemies gain this % ATK every round after the first (additive).</summary>
+        public double EnemyAtkPerRoundPct;
+        /// <summary>Status Immunity: enemies resist every turn-skipping status (Stun, Freeze).</summary>
+        public bool EnemiesImmuneToSkip;
+        /// <summary>Thorns: enemies reflect this % of the damage they take back to its source.</summary>
+        public double EnemyThornsPct;
+        /// <summary>Long Statuses: statuses on the worm last this many times as long.</summary>
+        public double WormStatusTurnsMult = 1;
     }
 
     [Serializable]
