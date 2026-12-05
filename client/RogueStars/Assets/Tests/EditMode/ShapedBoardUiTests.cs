@@ -1,3 +1,4 @@
+using System.Linq;
 using NUnit.Framework;
 using RogueStars.Client.Screens;
 using RogueStars.Client.UiKit;
@@ -82,6 +83,34 @@ namespace RogueStars.Client.Tests
             Assert.That(lairs.Count, Is.EqualTo(C.RunTuning.MinibossesPerRun));
             Assert.That(clock.Markers.Count, Is.EqualTo(lairs.Count));
             foreach (var m in clock.Markers) Assert.That(m.At, Is.InRange(0.05f, 0.98f));
+        }
+
+        [Test]
+        public void TheLoop_TheRailShowsTheStretchsOwnTwoLairs()
+        {
+            // owner 2026-12-05: "why are there three minibosses on that path?" — the rail showed the whole ring's lairs
+            for (int n = 1; n <= 60; n++) S.Run.Levels[C.MainLevelId(n)] = new LevelProgress { Cleared = true, Clears = 1 };
+            S.Counters[Requirements.MainLevelCounter] = 60;
+            var level = C.RunLevel(RunSystem.LoopLevelId(S, C));
+            Assert.That(_f.Service.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Loop, TestLoop = true }).Ok, Is.True);
+            var run = S.Run.Active;
+            if (run.Phase == RunPhase.Signature) { _f.Service.ExecuteNow(new RunPickSignature { SignatureId = run.StartSignatures[0] }); run = S.Run.Active; }
+            Assert.That(run.Tiles.Count(t => t.TileId == "miniboss"), Is.EqualTo(2 * C.RunTuning.MinibossesPerRun), "two stretches, two lairs each");
+            void Check(string stretch)
+            {
+                var clock = RunPresentation.BossClock(C, run);
+                Assert.That(clock.Markers.Count, Is.EqualTo(C.RunTuning.MinibossesPerRun), stretch + ": the stretch's own lairs");
+                Assert.That(clock.Fill, Is.EqualTo(0f).Within(1e-4f), stretch + ": the worm at the stretch's start");
+                foreach (var m in clock.Markers) Assert.That(m.At, Is.InRange(0.05f, 0.98f), stretch);
+                Assert.That(clock.Markers.All(m => !m.Passed), Is.True, stretch);
+            }
+            Check("stretch 1");
+            // stretch 2: from the far arena round to the start, whose tile holds its boss
+            run.Position = run.BoardEnd; run.Phase = RunPhase.LoopChoice; run.LoopBossesBeaten = 1;
+            Assert.That(_f.Service.ExecuteNow(new RunLoopPush()).Ok, Is.True);
+            run = S.Run.Active;
+            Assert.That(run.BossTile, Is.EqualTo(0));
+            Check("stretch 2");
         }
 
         [Test]
