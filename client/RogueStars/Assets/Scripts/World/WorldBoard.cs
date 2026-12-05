@@ -243,16 +243,17 @@ namespace RogueStars.Client.World
             string key = run.RunId + "|" + run.LevelId + "|" + solved;
             if (key == _globeBoard) return;
             _globeBoard = key;
+            _globeWrap = 0; _globeShear = 0;
             if (run.Shape == BoardShape.Endless || run.Tiles.Count == 0) { _globeA0 = 0; GlobeRadius = Mathf.Max(MinGlobeRadius, solved); return; }
             double lo = double.MaxValue, hi = double.MinValue;
             foreach (var t in run.Tiles) { double a = t.PosX + t.PosY; lo = Math.Min(lo, a); hi = Math.Max(hi, a); }
             _globeA0 = (float)((lo + hi) / 2);
-            _globeWrap = 0;
             if (run.Shape == BoardShape.Looping)
             {
                 // The Loop (docs/design/looping-path-and-dark-side.md): the wavy ring runs once round the planet, whose lap is the
                 // tuned climb (a normal two-dice level's planet: the size and curvature stay exactly as on any level)
                 _globeWrap = (float)content.RunTuning.LoopingLapClimb * GlobeH;
+                _globeShear = RunBoard.SeamShift(content.RunTuning.LoopingLapClimb, run.Tiles[0].Look == 0) / (float)content.RunTuning.LoopingLapClimb;
                 GlobeRadius = _globeWrap / (2 * Mathf.PI);
                 return;
             }
@@ -312,7 +313,7 @@ namespace RogueStars.Client.World
             foreach (var t in run.Tiles)
             {
                 var g = new Vector2((float)t.PosX, (float)t.PosY);
-                points.Add(new Vector2((g.x + g.y - _globeA0) * GlobeH, (g.x - g.y) * GlobeH));
+                points.Add(GlobeST(g));
             }
             return points;
         }
@@ -327,7 +328,7 @@ namespace RogueStars.Client.World
             var points = TilesST(run);
             void Fill(Vector2 grid, float radius)
             {
-                var c = new Vector2((grid.x + grid.y - _globeA0) * GlobeH, (grid.x - grid.y) * GlobeH);
+                var c = GlobeST(grid);
                 for (float y = -radius; y <= radius; y += 0.6f)
                     for (float x = -radius; x <= radius; x += 0.6f)
                         if (x * x + y * y <= radius * radius) points.Add(c + new Vector2(x, y));
@@ -442,7 +443,7 @@ namespace RogueStars.Client.World
         {
             if (!Globe || run == null || run.Tiles.Count == 0) return flat;
             var g = GridOf(flat);
-            var p = new Vector2((g.x + g.y - _globeA0) * GlobeH, (g.x - g.y) * GlobeH);
+            var p = GlobeST(g);
             var tiles = TilesST(run);
             bool moved = false;
             // never back behind the path's first tile (s runs along the equator: the path's start is its smallest s)
@@ -453,10 +454,30 @@ namespace RogueStars.Client.World
             float dist = Mathf.Sqrt(bd);
             if (dist > InnerBand) { p = best + (p - best) * (InnerBand / dist); moved = true; }
             if (!moved) return flat;
-            var c = p;
-            float sum = c.x / GlobeH + _globeA0, diff = c.y / GlobeH;
-            return Cell((sum + diff) / 2, (sum - diff) / 2);
+            var back = GridOfST(p);
+            return Cell(back.x, back.y);
         }
+
+        /// <summary>
+        /// A grid point on the ground's surface coordinates (s along the equator from the board's middle climb, t across; world
+        /// units). A strict Looping ring of an odd lap closes one lateral cell off (RunBoard.SeamShift): t takes that back
+        /// spread over the lap (1/181 of a cell a step, invisible), so the lap meets its start.
+        /// </summary>
+        private Vector2 GlobeST(Vector2 grid)
+        {
+            float u = grid.x + grid.y;
+            return new Vector2((u - _globeA0) * GlobeH, (grid.x - grid.y - _globeShear * u) * GlobeH);
+        }
+
+        /// <summary>The grid point at surface coordinates (the inverse of <see cref="GlobeST"/>).</summary>
+        private Vector2 GridOfST(Vector2 st)
+        {
+            float u = st.x / GlobeH + _globeA0, v = st.y / GlobeH + _globeShear * u;
+            return new Vector2((u + v) / 2, (u - v) / 2);
+        }
+
+        /// <summary>Lateral cells per climb unit the ring's seam takes back (0 but on a strict Looping ring of an odd lap).</summary>
+        private float _globeShear;
 
         /// <summary>Longitude (radians, unwrapped) of a grid point.</summary>
         private float GlobeLon(Vector2 grid) => (grid.x + grid.y - _globeA0) * GlobeH / GlobeRadius;
@@ -587,7 +608,7 @@ namespace RogueStars.Client.World
             Cam.farClipPlane = Mathf.Max(300, horizon * 1.15f + 60);
             // the sun (real lighting, owner 2026-12-03) moves across the sky in the local frame: across, up, along the equator at the spot
             SunState(SunTime ?? RunSunTime(), out var sunStrip, out var sunCol, out float sunInt, out float night, out float shadowK);
-            float slon = focusLon, slat = (focus.x - focus.y) * GlobeH / GlobeRadius;
+            float slon = focusLon, slat = GlobeST(focus).y / GlobeRadius;
             var eLon = Mathf.Cos(slon) * EqV - Mathf.Sin(slon) * EqU;
             var eLat = (-Mathf.Sin(slat) * (Mathf.Cos(slon) * EqU + Mathf.Sin(slon) * EqV) + Mathf.Cos(slat) * Pole).normalized;
             _sunWorld = (sunStrip.x * eLat + sunStrip.y * sn + sunStrip.z * eLon).normalized;
@@ -602,7 +623,7 @@ namespace RogueStars.Client.World
             {
                 _scene.SetRadius(ground);
                 long ts = System.Diagnostics.Stopwatch.GetTimestamp();
-                _scene.Tick(Time.deltaTime, camPos, Cam.transform.localRotation, focusLon * GlobeRadius, (focus.x - focus.y) * GlobeH, _sunWorld);
+                _scene.Tick(Time.deltaTime, camPos, Cam.transform.localRotation, focusLon * GlobeRadius, GlobeST(focus).y, _sunWorld);
                 BoardTimings.Scenery += System.Diagnostics.Stopwatch.GetTimestamp() - ts;
             }
             _groundCam.targetTexture = Cam.targetTexture;
@@ -1433,7 +1454,7 @@ namespace RogueStars.Client.World
         /// </summary>
         private void GroundFrame(Vector2 grid, out Vector3 pos, out Vector3 up, out Vector3 ex, out Vector3 ey)
         {
-            float lon = GlobeLon(grid), lat = (grid.x - grid.y) * GlobeH / GlobeRadius;
+            float lon = GlobeLon(grid), lat = GlobeST(grid).y / GlobeRadius;
             var q = Mathf.Cos(lon) * EqU + Mathf.Sin(lon) * EqV;
             up = (Mathf.Cos(lat) * q + Mathf.Sin(lat) * Pole).normalized;
             pos = GlobeCentre + up * GlobeRadius;
@@ -1449,8 +1470,7 @@ namespace RogueStars.Client.World
             float lon = Mathf.Atan2(Vector3.Dot(up, EqV), Vector3.Dot(up, EqU));
             float lap = 2 * Mathf.PI, ref0 = GlobeLon(near);
             lon += lap * Mathf.Round((ref0 - lon) / lap);
-            float a = lon * GlobeRadius / GlobeH + _globeA0, b = lat * GlobeRadius / GlobeH;
-            return new Vector2((a + b) / 2, (a - b) / 2);
+            return GridOfST(new Vector2(lon * GlobeRadius, lat * GlobeRadius));
         }
 
         private readonly List<GameObject> _orphans = new List<GameObject>();

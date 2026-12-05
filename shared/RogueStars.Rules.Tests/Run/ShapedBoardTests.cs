@@ -58,11 +58,27 @@ public class ShapedBoardTests(ITestOutputHelper output)
             output.WriteLine($"{what}: tiles {tiles.Count}, main path {first} + {second}, forks {tiles.Count(t => t.Next.Count > 1)}, lateral {tiles.Min(t => t.PosX - t.PosY):0}..{tiles.Max(t => t.PosX - t.PosY):0}, lairs {tiles.Count(t => t.TileId == "miniboss")}, shops {tiles.Count(t => t.TileId == "shop")}");
             // the seam (the lap closing onto the start, measured round the ring): the start's platform has its room, nothing crowds
             Assert.True(RunBoard.SeamClear(b, lap, look == 0, out string why), $"{what}: the seam is crowded ({why})");
-            // varied waves, never toward the poles (the line's own height ≤ 18, the splits' arms a few more)
-            Assert.All(tiles, t => Assert.InRange(t.PosX - t.PosY, -24, 24));
+            // never toward the poles (the line within LoopingMaxLateral, the split lanes within LoopingMaxSplitLateral)
+            Assert.All(tiles, t => Assert.InRange(t.PosX - t.PosY, -C.RunTuning.LoopingMaxSplitLateral, C.RunTuning.LoopingMaxSplitLateral));
             Assert.InRange(first, 140, 200);
             Assert.InRange(second, 140, 200);
         }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LoopingStretch_IsAlwaysAMeander_NeverAStraightLine(bool strict)
+    {
+        // owner 2026-12-05: one smooth curve, then the pathways; a plan that cannot fit is drawn again (looser on later rounds),
+        // never a straight line (a client run once got one)
+        foreach (int count in new[] { 160, 175, 190 })
+            for (ulong seed = 1; seed <= 5; seed++)
+            {
+                var p = RunTrack.Meander(strict, 0, 0, 90, 0, count, C.RunTuning.LoopingMaxLateral, new Rng(seed * 977 + (ulong)count));
+                Assert.InRange(p.Count, count - 6, count + 6);
+                Assert.True(p.Max(q => q.X - q.Y) - p.Min(q => q.X - q.Y) > 10, $"count {count} seed {seed}: it winds");
+            }
     }
 
     [Fact]

@@ -167,16 +167,25 @@ namespace RogueStars.Rules.Systems
         /// <see cref="BigClearance"/>), and no two tiles from either side of the seam crowd each other (as on any board: closer
         /// than 1.5 cells on the grid / 1.3 units on a natural path, unless joined or one tile apart).
         /// </summary>
+        /// <summary>
+        /// The lateral cells (X − Y) a ring is off when it comes round: a strict ring of an odd lap cannot close on the grid
+        /// (X + Y and X − Y of a cell are both even or both odd), so it closes one cell across; the planet spreads that over the
+        /// lap (lateral − shift × climb / lap, WorldBoard), invisible.
+        /// </summary>
+        public static int SeamShift(double lap, bool strict) => strict && ((long)Math.Round(lap)) % 2 != 0 ? 1 : 0;
+
         public static bool SeamClear(Board b, double lap, bool strict) => SeamClear(b, lap, strict, out _);
 
         public static bool SeamClear(Board b, double lap, bool strict, out string why)
         {
             why = null;
+            int shift = SeamShift(lap, strict);
             var tiles = b.Tiles;
             void Off(RunTile a, RunTile o, out double dx, out double dy)
             {
                 double du = (o.PosX + o.PosY) - (a.PosX + a.PosY), dv = (o.PosX - o.PosY) - (a.PosX - a.PosY);
-                du -= Math.Round(du / lap) * lap;
+                double turns = Math.Round(du / lap);
+                du -= turns * lap; dv -= turns * shift; // across the seam: the ring closes `shift` cells across
                 dx = (du + dv) / 2; dy = (du - dv) / 2;
             }
             bool Near(RunTile a, RunTile o)
@@ -212,17 +221,19 @@ namespace RogueStars.Rules.Systems
         {
             var t = content.RunTuning;
             bool strict = LevelLook(t, level) == 0;
-            double lap = t.LoopingLapClimb, part = lap / Math.Max(1, stretches);
+            double lap = t.LoopingLapClimb;
+            int shift = SeamShift(lap, strict);
             var all = new Board();
             int prevEnd = -1, segBase = 0;
-            RunTrack.RingShape shape = null; // one line for the whole lap, drawn for the first stretch's planned length
             for (int k = 0; k < Math.Max(1, stretches); k++)
             {
-                double from = k * part, to = (k + 1) * part;
+                // each stretch a smooth meander between its ends on the equator (grid cells on a strict ring: an even climb
+                // inside the lap; the lap's end one lateral cell off when the lap is odd, SeamShift)
+                double From(int i) => i == 0 ? 0 : i >= stretches ? lap : strict ? 2 * Math.Round(i * lap / stretches / 2) : i * lap / stretches;
+                double from = From(k), to = From(k + 1), vTo = k + 1 >= stretches ? shift : 0;
                 var b = GenerateShapedOnce(content, level, rng, k == 0 ? run : null, BoardShape.Fixed, 0,
-                    (steps, forks) => RunTrack.Along(RunTrack.WaveRing(strict, lap, shape ??= RunTrack.RingShape.Draw(lap, t.LoopingWaves, strict,
-                        (steps + 1) * stretches, t.LoopingMinHeight, t.LoopingMaxHeight, rng.Fork("ring")), from, to, steps + 1), strict,
-                        (int)Math.Round(forks * 0.35), rng)); // the ring takes nearly every split asked for: about as many as a normal board keeps
+                    (steps, forks) => RunTrack.Along(RunTrack.Meander(strict, from, 0, to, vTo, steps + 1, t.LoopingMaxLateral, rng), strict,
+                        (int)Math.Round(forks * 0.35), rng, t.LoopingMaxSplitLateral)); // the ring takes nearly every split asked for: about as many as a normal board keeps
                 bool last = k == stretches - 1;
                 // stretch 2+ starts ON the previous arena (its own start tile goes), the last one ends ON the start (tile 0)
                 var map = new Dictionary<int, int>();
@@ -314,12 +325,14 @@ namespace RogueStars.Rules.Systems
                 bool Close(RunTrack.Track tr) => Math.Abs(Walked(tr) - steps) <= 3;
                 bool Better(RunTrack.Track a, RunTrack.Track b) => Close(a) != Close(b) ? Close(a)
                     : Close(a) ? a.Detours.Count > b.Detours.Count : Math.Abs(Walked(a) - steps) < Math.Abs(Walked(b) - steps);
+                RunTrack.TrimTo(track, steps);
                 var best = track;
                 int target = steps;
                 for (int i = 0; i < 10 && !(Close(best) && (forks == 0 || best.Detours.Count > 0)); i++)
                 {
                     target = Math.Max(20, target - (Walked(track) - steps)); // corrected by the latest build's overshoot
                     var again = RunTrack.Build(look == 0, false, target, forks, rng);
+                    RunTrack.TrimTo(again, steps); // a long way's extra steps: the path ends that much sooner
                     if (Better(again, best)) best = again;
                     track = again;
                 }
@@ -343,7 +356,9 @@ namespace RogueStars.Rules.Systems
             var armTiles = new List<RunTile>();
             foreach (var d in track.Detours)
             {
-                for (int i = d.From + 1; i < d.To; i++) inArm.Add(main[i].Id);
+                // the path beside a pocket or a long way holds no specials (either arm may be walked); the stretch a shortcut
+                // skips does (it is the way the path goes: skipping its lair or shop is the shortcut's price)
+                if (!RunTrack.IsShortcut(d)) for (int i = d.From + 1; i < d.To; i++) inArm.Add(main[i].Id);
                 RunTile prev = main[d.From];
                 var arm = new List<RunTile>();
                 foreach (var _ in d.Pts)
@@ -352,8 +367,9 @@ namespace RogueStars.Rules.Systems
                     tile.Segment = main[d.From].Segment;
                     if (prev == main[d.From])
                     {
-                        // either arm may be the default (Next[0]): the bend is not always the long way round
-                        if (rng.Chance(0.5)) prev.Next.Insert(0, tile.Id); else prev.Next.Add(tile.Id);
+                        // either arm may be the default (Next[0]): the bend is not always the long way round. A shortcut never is:
+                        // the path stays the default (auto rolls and bots walk it), taking the shortcut is a choice
+                        if (!RunTrack.IsShortcut(d) && rng.Chance(0.5)) prev.Next.Insert(0, tile.Id); else prev.Next.Add(tile.Id);
                     }
                     else prev.Next.Add(tile.Id);
                     arm.Add(tile);

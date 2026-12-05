@@ -40,18 +40,26 @@ The game has three board shapes, no others:
 ### 2.2 The path: a wavy ring round the planet
 - Owner 2026-12-05: the planet keeps **exactly** a normal level's size and curvature (everything is tuned to it); the path
   winds round it instead of beelining along the equator.
-- Built (`RunBoard.GenerateLooping`, `RunTrack.WaveRing`): one closed wavy ring of `RunTuning.LoopingLapClimb` = 182 climb
-  units — the circumference a normal two-dice level's planet has (radius ≈ 27.7; even, so the seam is a grid cell) — solved so
-  each half holds **one normal two-dice Fixed path** (~174 tiles on the main path, ~5 splits, 2 minibosses, 3 shops, its arena).
-- **Varied waves** (owner 2026-12-05: "boring, make them more interesting and varied"; `RunTrack.RingShape`, one per board):
-  5–11 main waves a lap whose height swells and shrinks round the lap (big sweeps beside small bends) and whose shape changes
-  from round to square-shouldered, a slow swing drifting the lane north and south, and a light ripple. Lines are drawn until
-  the furthest swing is 12–18 lateral units off the equator (`LoopingMinHeight` / `LoopingMaxHeight`: never toward the
-  poles). Round the start and the far arena the line runs on the equator for ±4.5 climb units: a straight for the platforms.
+- Built (`RunBoard.GenerateLooping`, `RunTrack.Meander`): one closed ring of `RunTuning.LoopingLapClimb` = 181 climb units —
+  the circumference a normal two-dice level's planet has (radius 27.5, unchanged) — each half holding **one normal two-dice
+  Fixed path** (~175 tiles on the main path, ~5 splits, 2 minibosses, 3 shops, its arena).
+- **One smooth curve first, then the pathways** (owner 2026-12-05): each half is a meander — bends whose heading is a half
+  sine (round turns, straight flanks, turn radius ≥ 2.4 tiles), alternating sides of the equator with swings of half the band
+  to all of it, big swings curling back a little like a river's, small ones gentle S-steps, an occasional straight; a straight
+  where each lair goes and on the equator round the start and the far arena. Its line stays within ±17 lateral units, split
+  lanes within ±22 (`LoopingMaxLateral` / `LoopingMaxSplitLateral`; ≈ 46° of latitude). A strict ring traces the same curve
+  as grid corridors of four or five cells.
+- **The seam** (the lap closing onto the start): a strict ring of an odd lap cannot close on the grid, so it closes one
+  lateral cell across (`RunBoard.SeamShift`); the planet spreads that back over the lap (`WorldBoard.GlobeST`, 1/181 of a cell
+  a step, invisible). `RunBoard.SeamClear` checks the seam measured round the ring; the ring is laid again when crowded.
+- **Splits of three kinds** on every shaped board (owner 2026-12-05: "shortcuts every now and then ... variety in length is
+  an interesting strategic element"): a **shortcut** across a bend's neck (at least 8 tiles shorter than the stretch it
+  skips; that stretch holds 13+ tiles and may hold a lair or shop — skipping them is the price; the path stays the default
+  branch, so auto rolls and bots walk it), a **long way** swinging wide (twice the tiles or more), or a **pocket** beside the
+  path. Natural lanes are smooth curves.
 - **The start is a big platform** on every path (owner 2026-12-05), room for the boss that comes to sit on it here: a fixed
-  path's start moves back along its first heading, a ring's start (a Circular loop's campsite, the Loop's start) sits on its
-  straightest stretch and its neighbours make room. The seam is checked round the ring (`RunBoard.SeamClear`), else the
-  ring is laid again.
+  path's start moves back along its first heading, a ring's start (a Circular loop's campsite, the Loop's start) sits on a
+  straight and its neighbours make room.
 - **Two boss paths a lap:** path 1 runs from the start to the far side, where boss 1's arena stands; **path 2 starts on that
   arena** and comes round to the start, whose tile is **boss 2's arena** (the boss sits on the start tile).
 - The 3D ground (biomes, zones, scenery) uses **one biome per Loop, chosen at random**.

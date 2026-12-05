@@ -703,14 +703,14 @@ namespace RogueStars.Rules.Content
         /// <summary>Looping paths (The Loop; owner 2026-12-05): two boss paths a lap round a planet of a normal level's size.</summary>
         public int LoopingStretches = 2;
         /// <summary>
-        /// The ring's lap in climb units (X + Y): a two-dice Fixed path climbs ~152, its planet's ring is that / 0.85 + 2 (181), made
-        /// even so the seam (lap / 2, lap / 2) is a grid cell: the strict ring's last step lands exactly on the start.
+        /// The ring's lap in climb units (X + Y): a two-dice Fixed path climbs ~152, its planet's ring is that / 0.85 + 2. Odd: a
+        /// strict ring closes one lateral cell off (RunBoard.SeamShift), spread over the lap where it is drawn.
         /// </summary>
-        public double LoopingLapClimb = 182;
-        /// <summary>The most main waves a lap (RunTrack.RingShape draws 3 fewer to this many, each board its own line).</summary>
-        public int LoopingWaves = 8;
-        /// <summary>The ring's furthest swing off the equator, lateral units (X − Y; owner 2026-12-05: varied waves, never toward the poles).</summary>
-        public double LoopingMinHeight = 12, LoopingMaxHeight = 18;
+        public double LoopingLapClimb = 181;
+        /// <summary>The ring's furthest swing off the equator, lateral units (X − Y; never toward the poles; a swing at least half of it).</summary>
+        public double LoopingMaxLateral = 17;
+        /// <summary>The ring's split lanes: no further off the equator than this (≈ 46° of latitude on a normal level's planet).</summary>
+        public double LoopingMaxSplitLateral = 22;
         /// <summary>Loop boards: the awakening the boss needs (fixed paths and the rest: 100; owner 2026-12-05: more on loops, runs of 25–30 rolls, ~2 laps).</summary>
         public double LoopBossMeter = 120;
         /// <summary>Shaped boards: one split per this many tiles (levels with forks only).</summary>

@@ -98,7 +98,11 @@ public class BoardGeometryTests(ITestOutputHelper output)
                     int len = 0, at = first;
                     while (!main.Contains(at) && len < 200) { len++; at = b.Tiles[at].Next[0]; }
                     arms++;
-                    if (len < RunTrack.MinArm && shortArms++ < 10) output.WriteLine($"level {level} seed {seed}: arm of {len}");
+                    // a shortcut (owner 2026-12-05): its lane holds RunTrack.MinShortcut or more, the path it skips MinArm or more
+                    int skipped = b.MainPath.IndexOf(at) - b.MainPath.IndexOf(fork.Id) - 1;
+                    bool shortcut = len < skipped;
+                    bool ok = shortcut ? len >= RunTrack.MinShortcut && skipped >= RunTrack.MinArm : len >= RunTrack.MinArm;
+                    if (!ok && shortArms++ < 10) output.WriteLine($"level {level} seed {seed}: arm of {len} (skips {skipped})");
                 }
         }
         output.WriteLine($"{arms} side paths, {shortArms} short");

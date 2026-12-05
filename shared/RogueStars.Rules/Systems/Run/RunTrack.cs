@@ -47,6 +47,8 @@ namespace RogueStars.Rules.Systems
             /// <summary>Main[i] is reached by a hop over an empty cell (strict open tracks).</summary>
             public List<bool> Jump = new List<bool>();
             public List<Detour> Detours = new List<Detour>();
+            /// <summary>No split lane goes further off the equator than this, lateral units X − Y (The Loop: never toward the poles).</summary>
+            public double MaxLateral = double.MaxValue;
         }
 
         /// <summary>
@@ -108,9 +110,9 @@ namespace RogueStars.Rules.Systems
         /// closed: Main has steps points, the last leads back to the start), with about <paramref name="forks"/> splits.
         /// </summary>
         /// <summary>A track along given points (open), with about <paramref name="forks"/> splits added where they fit.</summary>
-        public static Track Along(List<P> pts, bool strict, int forks, Rng rng)
+        public static Track Along(List<P> pts, bool strict, int forks, Rng rng, double maxLateral = double.MaxValue)
         {
-            var t = new Track { Strict = strict, Closed = false };
+            var t = new Track { Strict = strict, Closed = false, MaxLateral = maxLateral };
             t.Main.AddRange(pts);
             for (int i = 0; i < pts.Count; i++) t.Jump.Add(false);
             if (forks > 0) AddDetours(t, forks, rng);
@@ -118,169 +120,327 @@ namespace RogueStars.Rules.Systems
         }
 
         /// <summary>
-        /// The Loop's ring (owner 2026-12-05: a wavy path once round the planet, two boss paths a lap): the points of the climb
-        /// range [<paramref name="from"/>, <paramref name="to"/>] of a closed wave round a lap of <paramref name="lapClimb"/>
-        /// climb units (X + Y). The lateral offset (X − Y) follows <paramref name="shape"/> (one per board, <see cref="RingShape"/>).
-        /// Its height is solved so the range holds <paramref name="count"/> tiles: one apart on a natural track, a 4-connected
-        /// staircase of grid cells on a strict one.
+        /// One stretch of The Loop's ring (owner 2026-12-05: "start out with a single smoothly curved path and add the pathways
+        /// then"): a meander from (<paramref name="u0"/>, <paramref name="v0"/>) to (<paramref name="u1"/>, <paramref name="v1"/>)
+        /// in climb (X + Y) and lateral (X − Y) units, leaving and arriving straight along the climb (room for the big platforms
+        /// there), <paramref name="count"/> points: one unit apart on a natural track, a 4-connected staircase of grid cells
+        /// tracing the same curve on a strict one. See <see cref="MeanderPlan"/>.
         /// </summary>
-        public static List<P> WaveRing(bool strict, double lapClimb, RingShape shape, double from, double to, int count)
+        public static List<P> Meander(bool strict, double u0, double v0, double u1, double v1, int count, double maxLateral, Rng rng)
         {
-            double lo = 0, hi = lapClimb; // the wave's half height in lateral units
-            List<P> best = null;
-            for (int it = 0; it < 40; it++)
+            // a staircase between two cells has the parity of their grid distance: one tile more when the count cannot fit
+            if (strict && ((count - 1) - (long)Math.Round(Math.Abs(u1 - u0))) % 2 != 0) count++;
+            List<P> best = null; int bestOff = int.MaxValue;
+            for (int tries = 0; tries < 120; tries++)
             {
-                double a = (lo + hi) / 2;
-                var pts = Wave(strict, shape, from, to, a, count);
-                best = pts;
-                if (pts.Count == count) break;
-                if (pts.Count < count) lo = a; else hi = a;
+                // a second round a little looser (slightly tighter turns, narrower swings), a third looser still
+                var plan = new MeanderPlan(rng) { Relax = tries / 40 };
+                var pts = plan.Solve(strict, u0, v0, u1, v1, count, maxLateral);
+                if (pts == null) continue;
+                int off = Math.Abs(pts.Count - count);
+                if (off == 0 || strict && off <= MeanderPlan.StrictSlack) return pts;
+                if (off < bestOff) { bestOff = off; best = pts; }
             }
-            return best;
+            return best ?? Straight(strict, u0, v0, u1, v1);
+        }
+
+        private static List<P> Straight(bool strict, double u0, double v0, double u1, double v1)
+        {
+            var line = new List<P> { FromScreen(v0 / Math.Sqrt(2), u0 / Math.Sqrt(2)), FromScreen(v1 / Math.Sqrt(2), u1 / Math.Sqrt(2)) };
+            return strict ? Staircase(line) : Resample(line, Math.Max(2, (int)Math.Round((line[1] - line[0]).Len) + 1), false);
         }
 
         /// <summary>
-        /// The ring's lateral line, drawn once per board (owner 2026-12-05: "the waves look boring, make them more interesting and
-        /// varied"), -1..1 round the lap. Every part repeats a whole number of times a lap, so the ring closes:
-        /// main waves (<c>waves</c>−3..<c>waves</c> a lap) whose height swells and shrinks round the lap (big sweeps next to small
-        /// bends) and whose shape changes from round to square-shouldered; a slow swing that drifts the lane north and south; a
-        /// light ripple. At the start and the far side's arena (u = 0, lap/2) the line is calm: level and straight for a few
-        /// tiles, room for the big start tile and the arena.
+        /// A meander's plan: lobes between lateral levels. Lobe j carries the path from one level to the next with its heading
+        /// a half sine, 0 → ±A_j → 0 (A past 90°: the bend curls back a little, as a river's does): straight flanks, round turns
+        /// where the lobes meet, the curvature never above 1 / <see cref="MinRadius"/>. The levels, the lobes' A and the
+        /// occasional straight between them are drawn; one scale on all A (how curly) and one on the levels (how wide) are then
+        /// solved so the stretch climbs exactly its range and holds its tiles. Plans that swing too far, turn too tight or
+        /// bring two bends too close are drawn again.
         /// </summary>
-        public sealed class RingShape
+        private sealed class MeanderPlan
         {
-            private readonly double _lap, _norm = 1;
-            private readonly int _main, _envQ, _sharpQ, _swingQ, _rippleQ;
-            private readonly double _mainPh, _env, _envPh, _sharpPh, _swing, _swingPh, _ripple, _ripplePh;
-            public const double Calm = 4.5, CalmRamp = 6; // climb units round the start and the far arena on the equator (a straight), then easing into the waves
+            public const int StrictSlack = 5; // the corridors change the count in jumps (of up to eight)
+            public const double MinRadius = 2.4, Calm = 3.5, MinGap = 2.6, MaxAmp = 2.4; // MaxAmp: 137°, a bend curling well back
+            private static readonly bool Dbg = Environment.GetEnvironmentVariable("RS_DBG") == "1";
+            private static List<P> Fail(string why) { if (Dbg) Console.WriteLine("meander: " + why); return null; }
+            private const int MaxLobes = 16;
+            public int Relax;
+            private double Radius => MinRadius * (Relax == 0 ? 1 : Relax == 1 ? 0.85 : 0.7);
+            private readonly double[] _allLevel, _allA, _allGap; // drawn for MaxLobes; Solve uses the first m (levels −1..1, sides alternating)
+            private double[] _level, _a, _gap;
+            private readonly int[] _order; // the lobe counts tried, in a drawn order
 
-            private RingShape(double lap, int waves, Rng rng)
+            public MeanderPlan(Rng rng)
             {
-                _lap = lap;
-                _main = rng.Range(Math.Max(3, waves - 2), waves + 4);
-                _mainPh = rng.NextDouble() * 2 * Math.PI;
-                _envQ = rng.Range(1, 4); _env = 0.3 + rng.NextDouble() * 0.3; _envPh = rng.NextDouble() * 2 * Math.PI;
-                _sharpQ = rng.Range(1, 4); _sharpPh = rng.NextDouble() * 2 * Math.PI;
-                _swingQ = rng.Range(1, 3); _swing = 0.2 + rng.NextDouble() * 0.3; _swingPh = rng.NextDouble() * 2 * Math.PI;
-                _rippleQ = rng.Range(13, 20); _ripple = 0.06 + rng.NextDouble() * 0.08; _ripplePh = rng.NextDouble() * 2 * Math.PI;
-                double max = 0;
-                for (int i = 0; i < Samples; i++) max = Math.Max(max, Math.Abs(Raw(lap * i / Samples)));
-                _norm = max > 1e-9 ? max : 1;
-            }
-
-            private const int Samples = 2000;
-
-            /// <summary>
-            /// A line whose lap holds <paramref name="lapTiles"/> tiles at a height (the lane's furthest swing off the equator,
-            /// lateral units) inside [<paramref name="minHeight"/>, <paramref name="maxHeight"/>]: lines are drawn until one fits
-            /// (the nearest to the band's middle otherwise), so the ring never climbs toward the poles.
-            /// </summary>
-            public static RingShape Draw(double lap, int waves, bool strict, int lapTiles, double minHeight, double maxHeight, Rng rng)
-            {
-                RingShape best = null; double bestOff = double.MaxValue, mid = (minHeight + maxHeight) / 2;
-                for (int tries = 0; tries < 40; tries++)
+                _allLevel = new double[MaxLobes + 1]; _allA = new double[MaxLobes]; _allGap = new double[MaxLobes];
+                int side = rng.Chance(0.5) ? 1 : -1;
+                for (int j = 1; j <= MaxLobes; j++)
                 {
-                    var c = new RingShape(lap, waves, rng);
-                    double h = c.HeightFor(strict, lapTiles);
-                    if (h >= minHeight && h <= maxHeight) return c;
-                    double off = Math.Abs(h - mid);
-                    if (off < bestOff) { bestOff = off; best = c; }
+                    // the other side of the equator each time, a big step (a small one would be a tight bend)
+                    _allLevel[j] = side * (0.5 + rng.NextDouble() * 0.5); // swings of the band's half to its whole
+                    side = -side;
                 }
-                return best;
+                for (int j = 0; j < MaxLobes; j++)
+                {
+                    // a small swing curls little (a gentle S, no tight turn), a big one curls back
+                    double step = Math.Abs(_allLevel[j + 1] - _allLevel[j]); // 1..2
+                    _allA[j] = 0.62 + 0.45 * Math.Clamp(step - 1, 0, 1) + rng.NextDouble() * 0.15;
+                    _allGap[j] = rng.Chance(0.2) ? 1.5 + rng.NextDouble() * 3 : 0;
+                }
+                var order = new List<int>();
+                for (int m = 4; m <= MaxLobes; m++) order.Add(m);
+                for (int k = order.Count - 1; k > 0; k--) { int j = rng.Range(0, k + 1); (order[k], order[j]) = (order[j], order[k]); }
+                _order = order.ToArray();
             }
 
-            /// <summary>The height at which the lap is <paramref name="tiles"/> long (natural: one unit a tile; strict: grid steps).</summary>
-            private double HeightFor(bool strict, int tiles)
+            private void Use(int m)
             {
-                double lo = 0, hi = _lap;
-                for (int it = 0; it < 40; it++)
+                _level = new double[m + 1]; Array.Copy(_allLevel, _level, m); // the last level is the stretch's end (given)
+                _a = new double[m]; Array.Copy(_allA, _a, m);
+                _gap = new double[m]; Array.Copy(_allGap, _gap, m); _gap[m - 1] = 0;
+                // straights where a stretch's two lairs go (a third and two thirds along): a platform needs its neighbours in line
+                foreach (int k in new[] { (int)Math.Round(m / 3.0) - 1, (int)Math.Round(2 * m / 3.0) - 1 })
+                    if (k >= 0 && k < m - 1) _gap[k] = Math.Max(_gap[k], PlatformStraight);
+            }
+
+            /// <summary>A straight long enough for a big platform and its neighbours in line (screen units).</summary>
+            private const double PlatformStraight = 5;
+
+            public List<P> Solve(bool strict, double u0, double v0, double u1, double v1, int count, double maxLateral)
+            {
+                foreach (int m in _order)
                 {
-                    double a = (lo + hi) / 2, len = 0, du = _lap / Samples;
-                    for (int i = 0; i < Samples; i++)
+                    Use(m);
+                    var pts = SolveUsed(strict, u0, v0, u1, v1, count, maxLateral);
+                    if (pts != null) return pts;
+                }
+                return null;
+            }
+
+            private static readonly double[] STab = new double[301], CTab = new double[301];
+            static MeanderPlan()
+            {
+                for (int i = 0; i <= 300; i++)
+                {
+                    double a = i * 0.01, ss = 0, cc = 0; const int K = 200;
+                    for (int k = 0; k < K; k++) { double x = Math.PI * (k + 0.5) / K; ss += Math.Sin(a * Math.Sin(x)); cc += Math.Cos(a * Math.Sin(x)); }
+                    STab[i] = ss / K; CTab[i] = cc / K;
+                }
+            }
+            // a lobe of heading amplitude A and length ℓ moves ℓ·S(A) across and ℓ·C(A) along
+            private static double Tab(double[] t, double a) { double f = Math.Clamp(a, 0, 2.999) * 100; int i = (int)f; return t[i] + (t[i + 1] - t[i]) * (f - i); }
+
+            /// <summary>The lobes' lengths for a curliness <paramref name="c"/> and level scale <paramref name="w"/> (screen units).</summary>
+            private bool Lobes(double c, double w, double latEnd, double[] len, double[] amp, double[] dlat)
+            {
+                int m = _a.Length;
+                for (int j = 0; j < m; j++)
+                {
+                    double from = j == 0 ? 0 : w * _level[j], to = j == m - 1 ? latEnd : w * _level[j + 1];
+                    amp[j] = c * _a[j];
+                    dlat[j] = to - from;
+                    double sa = Tab(STab, amp[j]);
+                    if (sa < 1e-6) return false;
+                    len[j] = Math.Abs(dlat[j]) / sa;
+                }
+                return true;
+            }
+
+            private double Advance(double c, double w, double latEnd, double[] len, double[] amp, double[] dlat)
+            {
+                if (!Lobes(c, w, latEnd, len, amp, dlat)) return double.NaN;
+                double up = 2 * Calm;
+                for (int j = 0; j < len.Length; j++) up += len[j] * Tab(CTab, amp[j]) + _gap[j];
+                return up;
+            }
+
+            private List<P> SolveUsed(bool strict, double u0, double v0, double u1, double v1, int count, double maxLateral)
+            {
+                double r2 = Math.Sqrt(2), up0 = u0 / r2, lat0 = v0 / r2, wantUp = (u1 - u0) / r2, latEnd = (v1 - v0) / r2;
+                int m = _a.Length;
+                var len = new double[m]; var amp = new double[m]; var dlat = new double[m];
+                // for a curliness c: the level scale that climbs exactly the range (more width climbs less: the lobes get longer
+                // across, their along part grows slower than the across part when A > 0)
+                double WidthFor(double c)
+                {
+                    double lo = 0.5, hi = 30;
+                    for (int it = 0; it < 22; it++)
                     {
-                        double dv = a * (At(du * (i + 1)) - At(du * i));
-                        len += strict ? Math.Max(du, Math.Abs(dv)) : Math.Sqrt(du * du + dv * dv) / Math.Sqrt(2);
+                        double w = (lo + hi) / 2, a = Advance(c, w, latEnd, len, amp, dlat);
+                        if (double.IsNaN(a)) return double.NaN;
+                        if (a < wantUp) lo = w; else hi = w;
                     }
-                    if (len < tiles) lo = a; else hi = a;
+                    return (lo + hi) / 2;
                 }
-                return (lo + hi) / 2;
+                // the plan's bounds for a curliness: lanes within the band, no tight turn (closed form: no curve made yet)
+                string Bounds(double c, double w)
+                {
+                    double maxLat = 0;
+                    for (int j = 1; j < m; j++) maxLat = Math.Max(maxLat, Math.Abs(w * _level[j]));
+                    if (maxLat * r2 > maxLateral || maxLat * r2 < maxLateral * (Relax == 0 ? 0.6 : Relax == 1 ? 0.45 : 0.3)) return "band";
+                    Lobes(c, w, latEnd, len, amp, dlat);
+                    for (int j = 0; j < m; j++)
+                        if (amp[j] > MaxAmp || len[j] / (amp[j] * Math.PI) < Radius) return "tight";
+                    return null;
+                }
+                double Total(double c, double w)
+                {
+                    Lobes(c, w, latEnd, len, amp, dlat);
+                    double l = 2 * Calm;
+                    for (int j = 0; j < m; j++) l += len[j] + _gap[j];
+                    return l;
+                }
+                // the curliness that gives the stretch its length (more curl, longer path; closed form): one unit a tile on a
+                // natural track, about 1.25 grid steps a unit on a strict one (refined on the staircase below)
+                double maxA = 0;
+                foreach (double a in _a) maxA = Math.Max(maxA, a);
+                double cMax = MaxAmp / maxA;
+                double CurlFor(double target)
+                {
+                    double lo = 0.5, hi = cMax;
+                    for (int it = 0; it < 22; it++)
+                    {
+                        double c = (lo + hi) / 2, w = WidthFor(c);
+                        if (double.IsNaN(w) || Total(c, w) > target) hi = c; else lo = c;
+                    }
+                    return (lo + hi) / 2;
+                }
+                double cc = CurlFor(strict ? (count - 1) / 1.25 : count - 1), ww = WidthFor(cc);
+                if (double.IsNaN(ww)) return Fail("none");
+                if (!strict && Math.Abs(Total(cc, ww) - (count - 1)) > 0.5) return Fail("length"); // this plan cannot curl that long
+                if (strict)
+                {
+                    // the staircase's real steps per unit of curve on this plan, then the estimate again
+                    Lobes(cc, ww, latEnd, len, amp, dlat);
+                    var line0 = Line(up0, lat0, len, amp, dlat);
+                    double ratio = (Staircase(line0).Count - 1) / Math.Max(1, Length(line0));
+                    cc = CurlFor((count - 1) / ratio); ww = WidthFor(cc);
+                    if (double.IsNaN(ww)) return Fail("none");
+                }
+                string why = Bounds(cc, ww);
+                if (why != null) return Fail(why);
+                List<P> pts;
+                if (!strict)
+                {
+                    Lobes(cc, ww, latEnd, len, amp, dlat);
+                    pts = Resample(Line(up0, lat0, len, amp, dlat), count, false);
+                }
+                else
+                {
+                    // the staircase's steps: bisection near the estimate
+                    // (its corridors step in jumps: the nearest within StrictSlack tiles of the count will do)
+                    double clo = cc - 0.15, chi = Math.Min(cMax, cc + 0.15);
+                    pts = null; double bc = 0, bw = 0; int boff = int.MaxValue;
+                    for (int it = 0; it < 20; it++)
+                    {
+                        double c = (clo + chi) / 2, w = WidthFor(c);
+                        if (double.IsNaN(w)) { chi = c; continue; }
+                        Lobes(c, w, latEnd, len, amp, dlat);
+                        var stair = Staircase(Line(up0, lat0, len, amp, dlat));
+                        int off = Math.Abs(stair.Count - count);
+                        if (off < boff) { boff = off; pts = stair; bc = c; bw = w; }
+                        if (off == 0) break;
+                        if (stair.Count < count) clo = c; else chi = c;
+                    }
+                    if (pts == null || boff > StrictSlack) return Fail("steps");
+                    cc = bc; ww = bw;
+                    why = Bounds(cc, ww);
+                    if (why != null) return Fail(why);
+                }
+                if (!strict && !Spaced(pts)) return Fail("spaced");
+                if (strict && !Valid(new Track { Strict = true, Main = pts, Jump = new List<bool>(new bool[pts.Count]) })) return Fail("valid");
+                return pts;
             }
 
-            public double At(double u) => Raw(u) / _norm;
-
-            private double Raw(double u)
+            /// <summary>The curve in ground coordinates: calm, the lobes (with their straights), calm.</summary>
+            private List<P> Line(double up0, double lat0, double[] len, double[] amp, double[] dlat)
             {
-                double w = 2 * Math.PI * u / _lap;
-                double sharp = 1 + 3.5 * (0.5 + 0.5 * Math.Sin(_sharpQ * w + _sharpPh)); // round (1) .. square-shouldered (4.5)
-                double main = Math.Tanh(sharp * Math.Sin(_main * w + _mainPh)) / Math.Tanh(sharp);
-                double v = main * (1 + _env * Math.Sin(_envQ * w + _envPh))
-                    + _swing * Math.Sin(_swingQ * w + _swingPh) + _ripple * Math.Sin(_rippleQ * w + _ripplePh);
-                // calm round the start and the far arena: on the equator there, easing into the waves
-                double half = _lap / 2, d = Math.Abs(u - Math.Round(u / half) * half);
-                double x = Math.Clamp((d - Calm) / CalmRamp, 0, 1);
-                return v * x * x * (3 - 2 * x);
+                const double ds = 0.05;
+                var line = new List<P>();
+                double up = up0, lat = lat0;
+                line.Add(FromScreen(lat, up));
+                void Run(double length, Func<double, double> heading)
+                {
+                    int k = Math.Max(1, (int)Math.Ceiling(length / ds));
+                    double h = length / k;
+                    for (int i = 0; i < k; i++)
+                    {
+                        double th = heading((i + 0.5) * h);
+                        up += Math.Cos(th) * h; lat += Math.Sin(th) * h;
+                        line.Add(FromScreen(lat, up));
+                    }
+                }
+                Run(Calm, _ => 0);
+                for (int j = 0; j < len.Length; j++)
+                {
+                    double l = len[j], a = amp[j] * Math.Sign(dlat[j]);
+                    Run(l, s => a * Math.Sin(Math.PI * s / l));
+                    if (_gap[j] > 0) Run(_gap[j], _ => 0);
+                }
+                Run(Calm, _ => 0);
+                return line;
+            }
+
+            private static double Length(List<P> line)
+            {
+                double l = 0;
+                for (int i = 1; i < line.Count; i++) l += (line[i] - line[i - 1]).Len;
+                return l;
+            }
+
+            /// <summary>Two tiles more than six apart along the path keep <see cref="MinGap"/> (room between bends, for lanes).</summary>
+            private static bool Spaced(List<P> pts)
+            {
+                for (int i = 0; i < pts.Count; i++)
+                    for (int j = i + 7; j < pts.Count; j++)
+                        if ((pts[i] - pts[j]).Len < MinGap) return false;
+                return true;
             }
         }
 
-        private static List<P> Wave(bool strict, RingShape shape, double from, double to, double amp, int count)
+        /// <summary>
+        /// A curve traced on the grid: a 4-connected staircase that keeps along one axis until the curve is 2.5 cells off (a
+        /// board game's corridors) and leaves and reaches its ends two cells straight along X (room for the big platforms).
+        /// The ends are grid cells.
+        /// </summary>
+        private static List<P> Staircase(List<P> line)
         {
-            double V(double u) => amp * shape.At(u);
-            P At(double u) { double v = V(u); return new P((u + v) / 2, (u - v) / 2); }
-            int samples = (int)Math.Ceiling((to - from) * 200);
-            var dense = new List<P>(samples + 1);
-            for (int i = 0; i <= samples; i++) dense.Add(At(from + (to - from) * i / samples));
             var outPts = new List<P>();
-            if (strict)
+            int cx = (int)Math.Round(line[0].X), cy = (int)Math.Round(line[0].Y);
+            outPts.Add(new P(cx, cy));
+            const double Slack = 2.5, Overshoot = 2;
+            // when the curve is more than Slack off, a corridor along the axis it is further off, run until the curve lies
+            // Overshoot behind it (legs of four or five cells, also where the curve runs across the grid's diagonal)
+            void StepTo(double tx, double ty, double slack, double overshoot)
             {
-                int cx = (int)Math.Round(dense[0].X), cy = (int)Math.Round(dense[0].Y);
-                outPts.Add(new P(cx, cy));
-                // lazy: along one axis until the wave is 2.5 cells off, so the staircase has straights (a board game's corridors,
-                // room for the splits' bumps) instead of a one-by-one zigzag
-                const double Slack = 2.5;
-                int axis = -1;
-                void StepTo(double tx, double ty, double slack)
+                while (Math.Abs(tx - cx) > slack || Math.Abs(ty - cy) > slack)
                 {
-                    while (Math.Abs(tx - cx) > slack || Math.Abs(ty - cy) > slack)
+                    double dx = tx - cx, dy = ty - cy;
+                    int ax = Math.Abs(dx) >= Math.Abs(dy) ? 0 : 1;
+                    int sg = ax == 0 ? Math.Sign(dx) : Math.Sign(dy);
+                    do
                     {
-                        double dx = tx - cx, dy = ty - cy;
-                        // keep the current axis while it still closes the gap, else take the one further off
-                        int ax = axis == 0 && Math.Abs(dx) > 0.5 ? 0 : axis == 1 && Math.Abs(dy) > 0.5 ? 1 : Math.Abs(dx) >= Math.Abs(dy) ? 0 : 1;
-                        if (ax == 0) cx += Math.Sign(dx); else cy += Math.Sign(dy);
-                        axis = ax;
+                        if (ax == 0) cx += sg; else cy += sg;
                         outPts.Add(new P(cx, cy));
                     }
+                    while ((ax == 0 ? (tx - cx) : (ty - cy)) * sg > -overshoot);
                 }
-                // in and out of the range's ends (the start, the far arena) two cells straight along X: with the stretch on the
-                // other side, five in a line, room for the big platform there (RunBoard.MakeRoom)
-                for (int k = 0; k < 2; k++) { cx++; outPts.Add(new P(cx, cy)); }
-                axis = -1;
-                var endQ = dense[dense.Count - 1];
-                int ex = (int)Math.Round(endQ.X), ey = (int)Math.Round(endQ.Y);
-                // the last stretch (calm, on the equator) never passes the end's line: the staircase then only climbs onto it
-                foreach (var q in dense)
-                {
-                    double u = q.X + q.Y;
-                    if (u >= ex + ey - 3) break;
-                    StepTo(u > ex + ey - 12 ? Math.Min(q.X, ex - 2) : q.X, q.Y, Slack);
-                }
-                StepTo(ex - 2, ey, 0); // the range's end exactly (the next stretch / the start), its last two cells straight
-                for (int k = 0; k < 2; k++) { cx++; outPts.Add(new P(cx, cy)); }
-                return outPts;
             }
-            // natural: evenly spaced along the curve, count points (about one unit apart when the height is right)
-            double total = 0;
-            var acc = new double[dense.Count];
-            for (int i = 1; i < dense.Count; i++) { total += (dense[i] - dense[i - 1]).Len; acc[i] = total; }
-            int n = Math.Max(2, (int)Math.Round(total) + 1);
-            if (n != count) { for (int i = 0; i < n; i++) outPts.Add(dense[0]); return outPts; } // only the count matters while solving
-            int j = 0;
-            for (int i = 0; i < n; i++)
+            for (int k = 0; k < 2; k++) { cx++; outPts.Add(new P(cx, cy)); }
+            var endQ = line[line.Count - 1];
+            int ex = (int)Math.Round(endQ.X), ey = (int)Math.Round(endQ.Y);
+            double endUp = ex + ey;
+            // the last stretch never passes the end's line: the staircase then only climbs onto it
+            foreach (var q in line)
             {
-                double want = total * i / (n - 1);
-                while (j + 1 < dense.Count - 1 && acc[j + 1] < want) j++;
-                double seg = acc[j + 1] - acc[j], f = seg > 0 ? (want - acc[j]) / seg : 0;
-                outPts.Add(dense[j] + (dense[j + 1] - dense[j]) * f);
+                double u = q.X + q.Y;
+                if (u >= endUp - 3 && (q - endQ).Len < 4) break;
+                bool near = u > endUp - 8 && (q - endQ).Len < 8;
+                StepTo(near ? Math.Min(q.X, ex - 2) : q.X, q.Y, Slack, near ? 0 : Overshoot);
             }
+            StepTo(ex - 2, ey, 0, 0);
+            for (int k = 0; k < 2; k++) { cx++; outPts.Add(new P(cx, cy)); }
             return outPts;
         }
 
@@ -294,11 +454,28 @@ namespace RogueStars.Rules.Systems
             return t;
         }
 
+        /// <summary>
+        /// An open track whose walk (the default path plus the splits' long ways) is longer than <paramref name="steps"/> ends
+        /// sooner: its last points go (and a split that would end within four of the new end), a few short of the extra never
+        /// more. A hop into a dropped point is no concern: the path simply stops before it.
+        /// </summary>
+        public static void TrimTo(Track t, int steps)
+        {
+            if (t.Closed) return;
+            while (t.Main.Count - 1 + Excess(t) > steps && t.Main.Count > 24)
+            {
+                t.Main.RemoveAt(t.Main.Count - 1);
+                t.Jump.RemoveAt(t.Jump.Count - 1);
+                int n = t.Main.Count;
+                t.Detours.RemoveAll(d => d.To > n - 5);
+            }
+        }
+
         /// <summary>Steps the splits' detours add over the default path (summed over all splits; a shorter detour subtracts).</summary>
         public static int Excess(Track t)
         {
             int e = 0;
-            foreach (var d in t.Detours) e += d.Pts.Count - (d.To - d.From - 1);
+            foreach (var d in t.Detours) e += Math.Max(0, d.Pts.Count - (d.To - d.From - 1)); // a shortcut's long way is the path itself
             return e;
         }
 
@@ -882,28 +1059,55 @@ namespace RogueStars.Rules.Systems
             int n = t.Main.Count;
             int lo = 2, hi = t.Closed ? n - 2 : n - 4;
             if (hi - lo < 6) return;
-            // evenly spread targets with some jitter
+            // evenly spread targets with some jitter; each split of a drawn kind (owner 2026-12-05: "the pathways could be
+            // shortcuts every now and then, it doesn't need to be the exact same length ... side pockets only is boring"):
+            // a shortcut across a bend's neck, a long way swinging wide, or a pocket beside the path; the others if it fits none
             for (int f = 0; f < forks; f++)
             {
                 double centre = lo + (hi - lo) * (f + 0.5) / forks;
-                var order = new List<int>();
-                for (int o = 0; o <= 8; o++) { order.Add((int)Math.Round(centre) + o); if (o > 0) order.Add((int)Math.Round(centre) - o); }
+                double roll = rng.NextDouble();
+                var kinds = roll < 0.35 ? new[] { SplitKind.Shortcut, SplitKind.Long, SplitKind.Pocket }
+                    : roll < 0.6 ? new[] { SplitKind.Long, SplitKind.Pocket, SplitKind.Shortcut }
+                    : new[] { SplitKind.Pocket, SplitKind.Long, SplitKind.Shortcut };
                 bool placed = false;
-                foreach (int from in order)
+                foreach (var kind in kinds)
                 {
-                    if (from < lo || from >= hi) continue;
-                    foreach (var d in Candidates(t, from, rng))
+                    int reach = kind == SplitKind.Shortcut ? 14 : 8;
+                    var order = new List<int>();
+                    for (int o = 0; o <= reach; o++) { order.Add((int)Math.Round(centre) + o); if (o > 0) order.Add((int)Math.Round(centre) - o); }
+                    foreach (int from in order)
                     {
-                        if (d.To > hi || Overlaps(t, d)) continue;
-                        t.Detours.Add(d);
-                        if (Clear(t, d) && LaneFits(t, d)) { placed = true; break; } // Valid(t), checked for the new lane only
-                        t.Detours.RemoveAt(t.Detours.Count - 1);
+                        if (from < lo || from >= hi) continue;
+                        foreach (var d in Candidates(t, from, kind, rng))
+                        {
+                            if (d.To > hi || Overlaps(t, d) || !InBand(t, d)) continue;
+                            t.Detours.Add(d);
+                            if ((kind == SplitKind.Shortcut ? ClearAcross(t, d) : Clear(t, d)) && LaneFits(t, d)) { placed = true; break; } // Valid(t), checked for the new lane only
+                            t.Detours.RemoveAt(t.Detours.Count - 1);
+                        }
+                        if (placed) break;
                     }
                     if (placed) break;
                 }
             }
             t.Detours.Sort((a, b) => a.From.CompareTo(b.From));
         }
+
+        private enum SplitKind { Pocket, Long, Shortcut }
+
+        private static bool InBand(Track t, Detour d)
+        {
+            foreach (var p in d.Pts) if (Math.Abs(p.X - p.Y) > t.MaxLateral) return false;
+            return true;
+        }
+
+        /// <summary>A shortcut: its lane is at least this many tiles shorter than the stretch of path it skips.</summary>
+        public const int ShortcutSaves = 8;
+        /// <summary>A shortcut's lane holds at least this many tiles (its long way, the path, at least <see cref="MinArm"/>).</summary>
+        public const int MinShortcut = 5;
+
+        /// <summary>Whether a split's lane is a shortcut (shorter than the path it skips).</summary>
+        public static bool IsShortcut(Detour d) => d.Pts.Count < d.To - d.From - 1;
 
         /// <summary>
         /// <see cref="Valid"/> for a track that was valid before <paramref name="d"/> joined it: a new lane only adds links (pairs
@@ -971,6 +1175,36 @@ namespace RogueStars.Rules.Systems
         }
 
         /// <summary>
+        /// A shortcut's lane keeps 2 units (natural) from every tile but the few at its two ends: it crosses open ground, the
+        /// stretch it skips included.
+        /// </summary>
+        private static bool ClearAcross(Track t, Detour d)
+        {
+            int n = t.Main.Count;
+            int M(int i) => t.Closed ? ((i % n) + n) % n : i;
+            var skip = new HashSet<int>();
+            for (int k = -2; k <= 2; k++) { skip.Add(M(d.From + k)); skip.Add(M(d.To + k)); }
+            double gap = t.Strict ? 1.9 : 2.0;
+            for (int k = 0; k < d.Pts.Count; k++)
+            {
+                var p = d.Pts[k];
+                bool nearEnd = k < 2 || k >= d.Pts.Count - 2;
+                for (int i = 0; i < n; i++)
+                {
+                    if (skip.Contains(i) && nearEnd) continue;
+                    if (skip.Contains(i) && (t.Main[i] - p).Len >= 1.2) continue;
+                    if (!skip.Contains(i) && (t.Main[i] - p).Len < gap) return false;
+                    if (skip.Contains(i) && (t.Main[i] - p).Len < 1.2) return false;
+                }
+                foreach (var o in t.Detours)
+                    if (o != d)
+                        foreach (var q in o.Pts)
+                            if ((q - p).Len < gap) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
         /// Every side path holds more than 12 tiles (owner 2026-12-03: with short arms a roll's two targets both lay past the
         /// rejoin, "BEHIND the two paths").
         /// </summary>
@@ -995,23 +1229,108 @@ namespace RogueStars.Rules.Systems
             return true;
         }
 
-        private static IEnumerable<Detour> Candidates(Track t, int from, Rng rng)
+        private static IEnumerable<Detour> Candidates(Track t, int from, SplitKind kind, Rng rng)
         {
-            if (t.Strict) { foreach (var d in AllCandidates(t, from, rng)) if (d.Pts.Count >= MinArm && Outward(t, d)) yield return d; yield break; }
-            // natural lanes are made one by one (each a resampled curve): the first that fits ends the search
-            foreach (int span in rng.Chance(0.5) ? new[] { 12, 11, 13, 14 } : new[] { 11, 13, 12, 14 })
+            if (kind == SplitKind.Shortcut)
+            {
+                foreach (var d in Shortcuts(t, from, rng)) if (Outward(t, d)) yield return d;
+                yield break;
+            }
+            bool wide = kind == SplitKind.Long;
+            if (t.Strict)
+            {
+                foreach (var d in AllCandidates(t, from, wide, rng))
+                    if (d.Pts.Count >= MinArm && Outward(t, d) && (!wide || d.Pts.Count >= d.To - d.From + 7)) yield return d;
+                yield break;
+            }
+            // natural lanes are made one by one (each a resampled curve): the first that fits ends the search. A long way spans
+            // few tiles and swings wide (twice the tiles or more), a pocket runs beside the path
+            int[] spans = wide ? (rng.Chance(0.5) ? new[] { 7, 8, 6, 9 } : new[] { 8, 7, 9, 6 }) : rng.Chance(0.5) ? new[] { 12, 11, 13, 14 } : new[] { 11, 13, 12, 14 };
+            double[] heights = wide ? new[] { 4.5, 5.5, 6.5 } : new[] { 2.2, 2.7 };
+            foreach (int span in spans)
             {
                 if (from + span >= t.Main.Count || Overlaps(t, new Detour { From = from, To = from + span })) continue; // before any curve is made
-                foreach (double h0 in new[] { 2.2, 2.7 })
+                foreach (double h0 in heights)
                     foreach (int side in rng.Chance(0.5) ? new[] { 1, -1 } : new[] { -1, 1 })
+                    foreach (double angle in wide ? new[] { 80.0, 60.0 } : new[] { 55.0, 70.0 })
                     {
-                        var bow = Bow(t, from, from + span, side, h0 + rng.NextDouble() * 0.2);
+                        var bow = Bow(t, from, from + span, side, h0 + rng.NextDouble() * 0.2, angle);
                         if (bow != null && bow.Pts.Count >= MinArm && Outward(t, bow)) yield return bow;
                     }
             }
         }
 
-        private static IEnumerable<Detour> AllCandidates(Track t, int from, Rng rng)
+        /// <summary>
+        /// Shortcuts from Main[from]: a lane to a later point of the path that lies close across open ground (a bend's neck),
+        /// at least <see cref="ShortcutSaves"/> tiles shorter than the stretch it skips (which holds <see cref="MinArm"/> or
+        /// more). Natural: a gentle curve, tiles about one unit apart; strict: an L of grid cells (either corner).
+        /// </summary>
+        private static IEnumerable<Detour> Shortcuts(Track t, int from, Rng rng)
+        {
+            int n = t.Main.Count;
+            var a = t.Main[from];
+            var ends = new List<int>();
+            // (two tiles to spare on the long way: a platform's room may take one or two of its tiles, RunBoard.MakeRoom)
+            for (int j = from + Math.Max(MinArm + 3, MinShortcut + ShortcutSaves + 1); j < Math.Min(n, from + 45); j++)
+            {
+                // a lane is never shorter than the straight line: it saves enough only when the point lies that close
+                double dist = (t.Main[j] - a).Len;
+                if (dist >= 2.5 && dist + 1 <= j - from - 1 - ShortcutSaves && dist <= 16) ends.Add(j);
+            }
+            // the nearest across first (the biggest saving)
+            ends.Sort((x, y) => (t.Main[x] - a).Len.CompareTo((t.Main[y] - a).Len));
+            foreach (int j in ends)
+            {
+                var b = t.Main[j];
+                double dist = (b - a).Len;
+                if (dist > 16) break;
+                int skipped = j - from - 1;
+                if (t.Strict)
+                {
+                    int dx = (int)Math.Round(b.X - a.X), dy = (int)Math.Round(b.Y - a.Y);
+                    int inner = Math.Abs(dx) + Math.Abs(dy) - 1;
+                    if (inner < MinShortcut || inner > skipped - ShortcutSaves || dx == 0 || dy == 0) continue;
+                    foreach (bool xFirst in rng.Chance(0.5) ? new[] { true, false } : new[] { false, true })
+                    {
+                        var d = new Detour { From = from, To = j };
+                        int cx = (int)Math.Round(a.X), cy = (int)Math.Round(a.Y);
+                        void Walk(int sx, int sy, int k) { for (int i = 0; i < k; i++) { cx += sx; cy += sy; d.Pts.Add(new P(cx, cy)); } }
+                        if (xFirst) { Walk(Math.Sign(dx), 0, Math.Abs(dx)); Walk(0, Math.Sign(dy), Math.Abs(dy)); }
+                        else { Walk(0, Math.Sign(dy), Math.Abs(dy)); Walk(Math.Sign(dx), 0, Math.Abs(dx)); }
+                        d.Pts.RemoveAt(d.Pts.Count - 1); // the last cell is Main[j] itself
+                        yield return d;
+                    }
+                    continue;
+                }
+                foreach (double bend in new[] { 0.0, 0.8, -0.8, 1.6, -1.6 })
+                {
+                    var d = Across(a, b, from, j, bend);
+                    if (d == null || d.Pts.Count < MinShortcut || d.Pts.Count > skipped - ShortcutSaves) continue;
+                    yield return d;
+                }
+            }
+        }
+
+        /// <summary>A natural lane straight across from <paramref name="a"/> to <paramref name="b"/>, bowed <paramref name="bend"/> units, tiles one unit apart.</summary>
+        private static Detour Across(P a, P b, int i, int j, double bend)
+        {
+            var chord = b - a; double l = chord.Len;
+            if (l < 2) return null;
+            var nrm = new P(-chord.Y / l, chord.X / l);
+            var line = new List<P>();
+            for (int s = 0; s <= 40; s++) { double f = s / 40.0; line.Add(a + chord * f + nrm * (bend * 4 * f * (1 - f))); }
+            double len = 0;
+            for (int s = 1; s < line.Count; s++) len += (line[s] - line[s - 1]).Len;
+            int inner = Math.Max(1, (int)Math.Round(len) - 1);
+            var pts = Resample(line, inner + 2, false);
+            var d = new Detour { From = i, To = j };
+            for (int s = 1; s <= inner; s++) d.Pts.Add(pts[s]);
+            // tiles about one unit apart, measured tile to tile (on a bend the chord is shorter than the arc)
+            for (int s = 1; s < pts.Count; s++) { double c = (pts[s] - pts[s - 1]).Len; if (c < 0.93 || c > 1.3) return null; }
+            return d;
+        }
+
+        private static IEnumerable<Detour> AllCandidates(Track t, int from, bool wide, Rng rng)
         {
             var list = new List<Detour>();
             if (t.Strict)
@@ -1028,8 +1347,9 @@ namespace RogueStars.Rules.Systems
                 int k = 0;
                 while (from + k + 1 < n && Dir(from + k + 1) == a && !Hop(from + k + 1)) k++;
                 // bump: the other arm runs 2..4 cells out to either side along 3..10 moves of the straight
-                for (int len = Math.Min(k, 10); len >= 3; len--)
-                    for (int outN = 2; outN <= 4; outN++)
+                // (a long way: 5..7 cells out along 3..6 moves, three times the tiles or so)
+                for (int len = Math.Min(k, wide ? 6 : 10); len >= 3; len--)
+                    for (int outN = wide ? 5 : 2; outN <= (wide ? 7 : 4); outN++)
                         foreach (int side in rng.Chance(0.5) ? new[] { 1, 3 } : new[] { 3, 1 })
                         {
                             int p = (a + side) & 3;
@@ -1042,7 +1362,7 @@ namespace RogueStars.Rules.Systems
                             list.Add(d);
                         }
                 // box: a corner after k1 moves along a then k2 along b; the other arm takes b first
-                if (k >= 2)
+                if (k >= 2 && !wide)
                     for (int k1 = Math.Min(k, 8); k1 >= 2; k1--)
                     {
                         int c = from + k1;
@@ -1063,25 +1383,32 @@ namespace RogueStars.Rules.Systems
             return list;
         }
 
-        /// <summary>A natural lane from Main[i] to Main[j] bowing <paramref name="h"/> units out to one side, tiles one unit apart.</summary>
-        private static Detour Bow(Track t, int i, int j, int side, double h)
+        /// <summary>
+        /// A natural lane from Main[i] to Main[j] bowing about <paramref name="h"/> units out to one side, tiles one unit apart:
+        /// a smooth curve (cubic Bézier, owner 2026-12-05: smooth, no kinks) leaving the path turned <paramref name="angle"/>
+        /// degrees outward and coming back in the same way.
+        /// </summary>
+        private static Detour Bow(Track t, int i, int j, int side, double h, double angle = 65)
         {
-            const int dense = 60;
-            var line = new List<P>();
-            for (int s = 0; s <= dense; s++)
+            int n = t.Main.Count;
+            P Tan(int k)
             {
-                double f = (double)s / dense;
-                double at = i + f * (j - i);
-                int k = Math.Min(j - 1, (int)Math.Floor(at));
-                double r = at - k;
-                var a = t.Main[k]; var b = t.Main[k + 1];
-                var basePt = a + (b - a) * r;
-                var tan = b - a;
-                double l = tan.Len;
-                var nrm = l < 1e-9 ? new P(0, 0) : new P(-tan.Y / l * side, tan.X / l * side);
-                // leaves and rejoins steeply, then runs flat beside the track (a plain sine left long lanes crowding the fork)
-                double g = Math.Sin(Math.PI * f);
-                line.Add(basePt + nrm * (h * (1 - Math.Pow(1 - g, 3))));
+                var d = t.Main[Math.Min(n - 1, k + 1)] - t.Main[Math.Max(0, k - 1)];
+                double l = d.Len;
+                return l < 1e-9 ? new P(1, 0) : d * (1 / l);
+            }
+            P Nrm(P tan) => new P(-tan.Y * side, tan.X * side);
+            double a = angle * Math.PI / 180, ca = Math.Cos(a), sa = Math.Sin(a);
+            P t0 = Tan(i), t3 = Tan(j);
+            var leave = t0 * ca + Nrm(t0) * sa;
+            var arrive = t3 * ca - Nrm(t3) * sa;
+            double k = h / (0.75 * sa);
+            P p0 = t.Main[i], p3 = t.Main[j], p1 = p0 + leave * k, p2 = p3 - arrive * k;
+            var line = new List<P>();
+            for (int s = 0; s <= 80; s++)
+            {
+                double f = s / 80.0, g = 1 - f;
+                line.Add(p0 * (g * g * g) + p1 * (3 * g * g * f) + p2 * (3 * g * f * f) + p3 * (f * f * f));
             }
             double len = 0;
             for (int s = 1; s < line.Count; s++) len += (line[s] - line[s - 1]).Len;
@@ -1089,11 +1416,9 @@ namespace RogueStars.Rules.Systems
             var pts = Resample(line, inner + 2, false);
             var d = new Detour { From = i, To = j };
             for (int s = 1; s <= inner; s++) d.Pts.Add(pts[s]);
-            // an even lane: tiles about one unit apart from the fork to the join (the inside of a tight bend bunches them up)
-            var prev = t.Main[i];
-            foreach (var p in d.Pts) { double c = (p - prev).Len; if (c < 0.93 || c > 1.3) return null; prev = p; }
-            double last = (t.Main[j] - prev).Len;
-            return last < 0.93 || last > 1.3 ? null : d;
+            // tiles about one unit apart, measured tile to tile (on a bend the chord is shorter than the arc)
+            for (int s = 1; s < pts.Count; s++) { double c = (pts[s] - pts[s - 1]).Len; if (c < 0.93 || c > 1.3) return null; }
+            return d;
         }
     }
 }

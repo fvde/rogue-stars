@@ -153,7 +153,7 @@ namespace RogueStars.Client.PlayTests
             yield return BiomeSurface(Environment.GetEnvironmentVariable("ROGUESTARS_BIOME") ?? "lava", "looping", false, true, BoardShape.Looping);
             var screen = (RunScreen)_app.Router.Current;
             var run = _svc.State.Run.Active;
-            Debug.Log("[Looping] tiles " + run.Tiles.Count + " radius " + screen.World.GlobeRadius.ToString("0.0") + " arenas " + run.Tiles.Count(t => t.TileId == "boss_gate"));
+            Debug.Log("[Looping] look " + run.Tiles[0].Look + " tiles " + run.Tiles.Count + " radius " + screen.World.GlobeRadius.ToString("0.0") + " arenas " + run.Tiles.Count(t => t.TileId == "boss_gate"));
             float t0 = Time.realtimeSinceStartup;
             while (screen.Root.Find("PortalLoading") != null && Time.realtimeSinceStartup - t0 < 20) yield return null;
             yield return Wait(0.5f);
