@@ -1344,6 +1344,7 @@ namespace RogueStars.Client.Screens
             var hold = btnRt.gameObject.AddComponent<HoldButton>();
             hold.OnTap = () =>
             {
+                UnpauseForRoll();
                 if (_auto && !AutoPaused) StopAuto();
                 else if (Animating) { if (!_anim.FlushUntil(SkipMark)) _anim.Speed = 4; } // tap while the dice roll / the worm hops: there at once
                 else if (_preRolling || Session.InFlight > 0) { } // the roll is on its way: a second tap does nothing
@@ -1693,8 +1694,21 @@ namespace RogueStars.Client.Screens
         /// A hold on the dice: auto mode once Auto Roll is unlocked; before that a short hint says when it unlocks
         /// (owner playtest 0.1.224: a silent hold felt broken).
         /// </summary>
+        /// <summary>
+        /// The dice button while the play speed is paused (owner 2026-12-05: "if speed is at paused, set it to 0.5 if the player
+        /// presses the roll button"): the slowest speed, the board moving again.
+        /// </summary>
+        public void UnpauseForRoll()
+        {
+            if (!PlaySpeed.Paused) return;
+            PlaySpeed.Paused = false;
+            PlaySpeed.Current = PlaySpeed.Slowest;
+            if (_anim != null) _anim.Speed = BoardSpeed;
+        }
+
         public void HoldDice()
         {
+            UnpauseForRoll();
             if (Session.IsUnlocked(Features.AutoRoll)) StartAuto();
             else App.Feedback.Tip(AutoRollHint(Content), _diceAnchor); // anchored above the dice
         }

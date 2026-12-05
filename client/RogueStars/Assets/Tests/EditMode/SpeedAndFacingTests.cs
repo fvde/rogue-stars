@@ -129,6 +129,27 @@ namespace RogueStars.Client.Tests
             Assert.That(RunScreen.BoardSpeed, Is.EqualTo(1f), "and back to x1");
         }
 
+        /// <summary>Owner 2026-12-05: "if speed is at paused, set it to 0.5 if the player presses the roll button".</summary>
+        [Test]
+        public void Board_Paused_TheRollButtonPlaysOnAtHalfSpeed()
+        {
+            StartRun();
+            _f.App.Router.Push(new RunScreen());
+            var screen = (RunScreen)_f.App.Router.Current;
+            PlaySpeed.Current = 2f;
+            PlaySpeed.Paused = true;
+            try
+            {
+                int rolls = S.Run.Active.Rolls;
+                var dice = screen.Root.GetComponentsInChildren<HoldButton>(true).First();
+                dice.OnTap();
+                Assert.That(PlaySpeed.Paused, Is.False, "the roll unpauses");
+                Assert.That(PlaySpeed.Current, Is.EqualTo(PlaySpeed.Slowest), "at x0.5");
+                Assert.That(S.Run.Active == null || S.Run.Active.Rolls > rolls || screen.Animating, Is.True, "and rolls");
+            }
+            finally { PlaySpeed.Paused = false; PlaySpeed.Current = 1f; }
+        }
+
         [Test]
         public void Board_HalfSpeed_RollAndHopsStillComplete()
         {
