@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using RogueStars.Client.App;
 using RogueStars.Client.UiKit;
 using RogueStars.Client.World;
@@ -2289,22 +2290,41 @@ namespace RogueStars.Client.Screens
         {
             int next = RunSystem.LoopStretch(run) + 1;
             bool canPush = RunSystem.LoopCanPush(Content, run);
-            string pending = Fmt.Rewards(run.PendingLoot, Content, State, Now);
             if (!canPush)
                 return Modal("The Loop Dissolves", b =>
                 {
                     Ui.Label(b, run.LoopBossesBeaten + " bosses beaten. The ring closes behind the worm.", Theme.FontNormal);
-                    Note(b, "Yours: " + pending);
+                    Note(b, "Yours:");
+                    LootTiles(b, run);
                 }, new ModalButton("Well done!", () => Run(new RunLoopReturn()), Theme.Good));
             return Modal("Boss " + run.LoopBossesBeaten + " beaten", b =>
             {
                 Ui.Label(b, "Push deeper into stretch " + next + ": enemies ×" + RunSystem.LoopEnemyMult(Content, run.LoopPushes + 1).ToString("0.##")
                     + ", its loot ×" + RunSystem.LoopRewardMult(Content, next).ToString("0.#") + ". The worm keeps its HP ("
                     + Fmt.Whole(run.WormHp) + " / " + Fmt.Whole(run.WormMaxHp) + "), skills and coins.", Theme.FontNormal);
-                Note(b, "Collected so far: " + pending + ". Lose and you keep nothing.");
+                Note(b, "Collected so far (lose and you keep nothing):");
+                LootTiles(b, run);
             },
             new ModalButton("Return home", () => Run(new RunLoopReturn()), Theme.Good),
             new ModalButton("Push deeper", () => Run(new RunLoopPush()), Theme.Bad));
+        }
+
+        /// <summary>
+        /// Everything a Loop has collected so far as the standard reward tiles (owner 2026-12-05: the push / return choice listed it
+        /// as text): the loot and the rare finds, the same reward merged into one tile, five a row.
+        /// </summary>
+        private void LootTiles(RectTransform parent, ActiveRun run)
+        {
+            var merged = new List<Reward>();
+            foreach (var r in run.PendingLoot.Concat(run.PendingRare))
+            {
+                var same = merged.Find(m => m.Kind == r.Kind && m.Id == r.Id && m.Rarity == r.Rarity);
+                if (same != null) same.Amount += r.Amount; else merged.Add(new Reward(r.Kind, r.Id, r.Amount, r.Rarity));
+            }
+            var col = Ui.Column(parent, 8, 0, null, "LoopLoot");
+            for (int i = 0; i < merged.Count; i += 5)
+                RewardTiles.Row(col, merged.GetRange(i, Math.Min(5, merged.Count - i)), Content, State, Now, 110, "LoopLootRow");
+            if (merged.Count == 0) Ui.Label(col, "Nothing yet.", Theme.FontSmall, Theme.TextDim);
         }
 
         /// <summary>Invasions v2: after battle 1 and 2, flee with the loot and score so far, or fight on (a loss pays nothing).</summary>

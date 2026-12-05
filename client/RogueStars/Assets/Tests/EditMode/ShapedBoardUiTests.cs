@@ -141,6 +141,28 @@ namespace RogueStars.Client.Tests
             Assert.That(screen.World.BossTileDrawn, Is.EqualTo(S.Run.Active.BoardEnd), "its boss at its own arena");
         }
 
+        /// <summary>Owner 2026-12-05: the Loop's push / return choice shows what was collected as the standard reward tiles.</summary>
+        [Test]
+        public void TheLoop_TheChoiceShowsTheLootAsRewardTiles()
+        {
+            for (int n = 1; n <= 60; n++) S.Run.Levels[C.MainLevelId(n)] = new LevelProgress { Cleared = true, Clears = 1 };
+            S.Counters[Requirements.MainLevelCounter] = 60;
+            var level = C.RunLevel(RunSystem.LoopLevelId(S, C));
+            Assert.That(_f.Service.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Loop, TestLoop = true }).Ok, Is.True);
+            var run = S.Run.Active;
+            if (run.Phase == RunPhase.Signature) { _f.Service.ExecuteNow(new RunPickSignature { SignatureId = run.StartSignatures[0] }); run = S.Run.Active; }
+            run.PendingLoot.Add(Reward.Cur(Currencies.Ore, 400));
+            run.PendingLoot.Add(Reward.Cur(Currencies.Ore, 600)); // the same: one tile
+            run.PendingLoot.Add(Reward.Cur(Currencies.Diamonds, 50));
+            run.Position = run.BoardEnd; run.Phase = RunPhase.LoopChoice; run.LoopBossesBeaten = 1;
+            var screen = Open();
+            screen.Rebuild();
+            var loot = _f.App.ModalLayer.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(r => r.name == "LoopLoot");
+            Assert.That(loot, Is.Not.Null, "the loot under the choice");
+            var tiles = loot.GetComponentsInChildren<RectTransform>(true).Where(r => r.name.StartsWith("Reward:")).Select(r => r.name).ToList();
+            Assert.That(tiles, Is.EquivalentTo(new[] { "Reward:" + RewardKinds.Currency + ":" + Currencies.Ore, "Reward:" + RewardKinds.Currency + ":" + Currencies.Diamonds }));
+        }
+
         [Test]
         public void HomeShips_FlyClearOfTheWorm()
         {
