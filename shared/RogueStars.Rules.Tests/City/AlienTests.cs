@@ -76,12 +76,13 @@ public class AlienTests
         Assert.DoesNotContain("level", e.Content.CurrencyUse(Currencies.Grain)!.Use, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>Owner 2026-12-02: Mythic keeps 20 copies to 10★; lower rarities need more so each takes about as long.</summary>
+    /// <summary>Owner 2026-12-02: Mythic keeps 20 copies to 10★; lower rarities need more so each takes about as long. Owner
+    /// 2026-12-05: the ladder rises across every star (ShardStarConfig.CopyShape), never a step cheaper than the one before.</summary>
     [Fact]
     public void CopyLadder_PerRarity_Mythic20_OneToUnlock()
     {
         var c = TestHelpers.Engine().Content.ShardStars;
-        var mythic = new long[] { 0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3 }; // the base table in copies: 20
+        var mythic = new long[] { 0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3 }; // 20 copies: the rising shape in whole copies
         Assert.Equal(mythic, c.AlienSteps(Rarity.Mythic));
         Assert.Equal(mythic, c.BlueprintSteps(Rarity.Mythic));
         var alien = new[] { 165, 110, 45, 30, 20 };
@@ -93,6 +94,9 @@ public class AlienTests
                 Assert.Equal(copies, ShardStarConfig.TotalTo(steps, 10));
                 Assert.Equal(ShardStarConfig.UnlockCopies, steps[1]);
                 for (int i = 1; i <= 10; i++) Assert.True(steps[i] > 0, $"rarity {r} step {i} = {steps[i]}");
+                // owner 2026-12-05: a later star never costs less than the one before; a long ladder rises at every star
+                for (int i = 2; i <= 10; i++) Assert.True(steps[i] >= steps[i - 1], $"rarity {r}: step {i} ({steps[i]}) < step {i - 1} ({steps[i - 1]})");
+                if (copies >= 100) for (int i = 3; i <= 10; i++) Assert.True(steps[i] > steps[i - 1], $"rarity {r}: step {i} does not rise");
             }
         }
     }
