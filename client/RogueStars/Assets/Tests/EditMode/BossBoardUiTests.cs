@@ -73,7 +73,7 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void Minibosses_HoverOverTheirLairs_WithTheirOwnArt()
+        public void Minibosses_StandOnTheirLairs_WithTheirOwnArt()
         {
             var run = StartRun(5);
             var lairs = WorldBoard.Lairs(run, C);
@@ -81,15 +81,20 @@ namespace RogueStars.Client.Tests
             var order = run.MinibossOrder;
             int k = 0;
             foreach (var kv in lairs) Assert.That(kv.Value, Is.EqualTo(order[k++ % order.Count]), "the k-th lair meets the k-th miniboss");
-            // walk the worm next to the first lair: its miniboss hovers there
+            // walk the worm next to the first lair: its miniboss stands there
             int first = -1;
             foreach (var kv in lairs) { first = kv.Key; break; }
             run.Position = first - 1 >= 0 ? first - 1 : 0;
             var world = Open().World;
             if (world.Tiles.ContainsKey(first))
             {
-                Assert.That(world.MinibossesDrawn.ContainsKey(first), Is.True, "the miniboss hovers over its lair");
+                Assert.That(world.MinibossesDrawn.ContainsKey(first), Is.True, "the miniboss is on its lair");
                 Assert.That(Find(world.Tiles[first].Go.transform, "Marker:miniboss"), Is.Null, "no skull marker");
+                // owner 2026-12-05: it stands on its big tile — no lift, no float animation
+                var lift = Find(world.Tiles[first].Go.transform, "Lift");
+                Assert.That(lift, Is.Not.Null);
+                Assert.That(lift.localPosition.y, Is.EqualTo(0).Within(1e-4f), "on its feet on the lair");
+                Assert.That(lift.GetComponent<WorldBob>(), Is.Null, "no float animation");
             }
         }
 

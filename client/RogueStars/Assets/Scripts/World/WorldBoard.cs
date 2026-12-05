@@ -2274,7 +2274,7 @@ namespace RogueStars.Client.World
                     var art = ArtCatalog.EnemyOrFamily(mbId, content, out _);
                     if (art != null)
                     {
-                        view.Marker = Hover(go, art, MinibossHeight, order, out view.MarkerShadow, "Miniboss:" + mbId);
+                        view.Marker = Hover(go, art, MinibossHeight, order, out view.MarkerShadow, "Miniboss:" + mbId, true);
                         MinibossesDrawn[t.Id] = mbId;
                         _tiles[t.Id] = view;
                         continue;
@@ -2615,20 +2615,22 @@ namespace RogueStars.Client.World
         public const float HoverLift = 0.55f;
 
         /// <summary>
-        /// A creature hovering over a tile (the boss, a miniboss): its contact shadow on the tile, the creature lifted
-        /// <see cref="HoverLift"/> above it, bobbing (play mode) and breathing. Returns the creature's sprite.
+        /// A creature over a tile: its contact shadow on the tile and the creature breathing; hovering <see cref="HoverLift"/> above
+        /// it and bobbing (play mode), or with <paramref name="stand"/> on its feet on the tile (a miniboss on its lair, owner
+        /// 2026-12-05: "minibosses are still floating; they even have a float animation; should stand on their large tile").
+        /// Returns the creature's sprite.
         /// </summary>
-        private static SpriteRenderer Hover(GameObject parent, Sprite art, float height, int order, out SpriteRenderer shadow, string name)
+        private static SpriteRenderer Hover(GameObject parent, Sprite art, float height, int order, out SpriteRenderer shadow, string name, bool stand = false)
         {
             var holder = new GameObject(name) { layer = Layer };
             holder.transform.SetParent(parent.transform, false);
             var lift = new GameObject("Lift") { layer = Layer };
             lift.transform.SetParent(holder.transform, false);
-            lift.transform.localPosition = new Vector3(0, HoverLift, 0);
+            lift.transform.localPosition = new Vector3(0, stand ? 0 : HoverLift, 0);
             var sr = Fit(lift, art, height * 1.15f, height, order + 4, true, out float bw);
             shadow = ContactShadow(holder, bw, Iso.TileW * 0.45f, Iso.TileW * 0.9f, order + 2);
             shadow.color = new Color(1, 1, 1, 0.85f);
-            if (Application.isPlaying) { var bob = lift.AddComponent<WorldBob>(); bob.Amplitude = 0.14f; bob.Period = 1.9f; }
+            if (Application.isPlaying && !stand) { var bob = lift.AddComponent<WorldBob>(); bob.Amplitude = 0.14f; bob.Period = 1.9f; }
             WorldCreature.Attach(sr);
             return sr;
         }
@@ -2677,7 +2679,7 @@ namespace RogueStars.Client.World
                 var cell = new Vector2(cx + side * 1.6f, cy - side * 1.6f); // either side of the boss, on its line across the screen
                 go.transform.localPosition = Cell(cell.x, cell.y) - new Vector2(0, 0.4f);
                 go.transform.localScale = Vector3.one * 1.5f;
-                var body = Hover(go, art, MinibossHeight, Iso.Order(cell.x, cell.y) + 1, out _, "MinibossBody");
+                var body = Hover(go, art, MinibossHeight, Iso.Order(cell.x, cell.y) + 1, out _, "MinibossBody", true);
                 body.color = new Color(lit, lit, lit, 1);
             }
         }
