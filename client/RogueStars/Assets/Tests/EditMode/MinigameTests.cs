@@ -195,6 +195,16 @@ namespace RogueStars.Client.Tests
             Assert.That(S.Run.Active.Minigame.Finished, Is.EqualTo(1));
         }
 
+        /// <summary>Owner 2026-12-05: the Codebreaker's feedback is per position — right here, elsewhere in the code, or not in it.</summary>
+        [Test]
+        public void Codebreaker_MarksEachPeg_RightElsewhereOrAbsent()
+        {
+            var code = new[] { 0, 1, 2, 3 };
+            Assert.That(CodebreakerHatch.Mark(code, new[] { 0, 2, 4, 5 }), Is.EqualTo(new[] { CodebreakerHatch.Right, CodebreakerHatch.Elsewhere, CodebreakerHatch.Absent, CodebreakerHatch.Absent }));
+            Assert.That(CodebreakerHatch.Mark(code, new[] { 3, 2, 1, 0 }), Is.EqualTo(new[] { CodebreakerHatch.Elsewhere, CodebreakerHatch.Elsewhere, CodebreakerHatch.Elsewhere, CodebreakerHatch.Elsewhere }));
+            Assert.That(CodebreakerHatch.Mark(code, code), Is.EqualTo(new[] { 2, 2, 2, 2 }));
+        }
+
         /// <summary>Owner playtest 2026-12-02: coins by medal are the only prize; the Codebreaker has no timer bar.</summary>
         [Test]
         public void Silver_PaysCoins_NoDraft_AndTheCodebreakerHasNoTimer()

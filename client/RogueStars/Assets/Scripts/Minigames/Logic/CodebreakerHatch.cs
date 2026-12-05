@@ -8,7 +8,9 @@ namespace RogueStars.Client.Minigames
     /// <summary>
     /// 21 · Codebreaker Hatch: crack the vault's 4-colour code (6 colours, no repeats) in 8 tries, no timer (owner playtest
     /// 2026-12-02: "too hard, at the very least remove the timer"). Tap colours to fill the 4 slots (tap a slot to clear it);
-    /// a full row is tried at once. Gold pegs = right colour, right place; white pegs = right colour, wrong place.
+    /// a full row is tried at once. Feedback is per position (owner 2026-12-05: "still too hard, give positioned feedback"): each
+    /// guessed peg gets a gold ring when it is the right colour in the right place, a white ring when the colour is in the code
+    /// but elsewhere, and goes dim with a cross when its colour is not in the code at all.
     /// Score = 9 − tries used (0 if not cracked): Gold within 4 tries, Silver within 6, Bronze within 8.
     /// </summary>
     public sealed class CodebreakerHatch : MinigameLogic
@@ -25,6 +27,9 @@ namespace RogueStars.Client.Minigames
         public readonly int[] Code = new int[Slots];
         public readonly List<int[]> History = new List<int[]>();
         public readonly List<int> Hits = new List<int>(), Near = new List<int>();
+        /// <summary>Per try, per slot: <see cref="Right"/>, <see cref="Elsewhere"/> or <see cref="Absent"/> (<see cref="Mark"/>).</summary>
+        public readonly List<int[]> Marks = new List<int[]>();
+        public const int Absent = 0, Elsewhere = 1, Right = 2;
         public readonly List<int> Current = new List<int>();
         public bool Cracked { get; private set; }
         private float _endIn = -1;
@@ -70,12 +75,20 @@ namespace RogueStars.Client.Minigames
             }
         }
 
+        /// <summary>Each slot of a guess: the right colour in the right place, a colour of the code in the wrong place, or not in the code.</summary>
+        public static int[] Mark(int[] code, int[] guess)
+        {
+            var m = new int[guess.Length];
+            for (int i = 0; i < guess.Length; i++) m[i] = guess[i] == code[i] ? Right : Array.IndexOf(code, guess[i]) >= 0 ? Elsewhere : Absent;
+            return m;
+        }
+
         private void Submit()
         {
             var guess = Current.ToArray();
             Current.Clear();
             Grade(Code, guess, out int hits, out int near);
-            History.Add(guess); Hits.Add(hits); Near.Add(near);
+            History.Add(guess); Hits.Add(hits); Near.Add(near); Marks.Add(Mark(Code, guess));
             if (hits == Slots)
             {
                 Cracked = true;
@@ -120,17 +133,23 @@ namespace RogueStars.Client.Minigames
                 {
                     var c = SlotCenter(r, s);
                     int col = r < History.Count ? History[r][s] : active && s < Current.Count ? Current[s] : -1;
-                    if (col >= 0) Circle(c.X, c.Y, Peg, C(Colors[col]));
+                    if (r < History.Count)
+                    {
+                        // the peg's own verdict: gold ring = right here, white ring = elsewhere in the code, dim + cross = not in it
+                        int mark = Marks[r][s];
+                        Circle(c.X, c.Y, Peg, C(Colors[col], mark == Absent ? 0.35f : 1));
+                        if (mark == Right) Ring(c.X, c.Y, Peg + 14, 9, C(Gold));
+                        else if (mark == Elsewhere) Ring(c.X, c.Y, Peg + 10, 6, C(0xFFFFFF, 0.95f));
+                        else { Box(c.X, c.Y, Peg * 0.8f, 8, C(Red, 0.9f), 4, 45); Box(c.X, c.Y, Peg * 0.8f, 8, C(Red, 0.9f), 4, -45); }
+                    }
+                    else if (col >= 0) Circle(c.X, c.Y, Peg, C(Colors[col]));
                     else Ring(c.X, c.Y, Peg - 6, 4, C(Cream, active ? 0.5f : 0.15f));
                 }
                 if (r < History.Count)
-                    for (int k = 0; k < Slots; k++)
-                    {
-                        float x = 720 + (k % 2) * 36, y = RowTop - r * RowH + (k < 2 ? 16 : -16);
-                        if (k < Hits[r]) Circle(x, y, 26, C(Gold));
-                        else if (k < Hits[r] + Near[r]) Circle(x, y, 26, C(0xFFFFFF));
-                        else Ring(x, y, 22, 3, C(Cream, 0.3f));
-                    }
+                {
+                    // the row's tally beside it: how many are right
+                    Text(760, RowTop - r * RowH, Hits[r] + " / " + Slots, 34, Hits[r] == Slots ? C(Gold) : C(Cream, 0.8f));
+                }
             }
             for (int i = 0; i < Colors.Length; i++)
             {
