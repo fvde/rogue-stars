@@ -726,7 +726,8 @@ def city_3d_refs():
 # modular tiles and bars / the v2 kit pieces mapped to v3) and the loading background. Each item's own sprite is its sample: redraw it.
 LEGACY_REFRESH = {
     # owner 2026-12-04: Burrow Horror, Grub Mother and Null Wraith delivered (approved batch 01), Rift Echo confirmed as it is
-    "legacy_creatures": [("Enemies", "elite_stalker_prime", "elite: Stalker Prime"), ("Sidekicks", "sk_drone", "sidekick drone (flies beside the worm in battle)"),
+    # owner 2026-12-05: Stalker Prime delivered (approved batch 04)
+    "legacy_creatures": [("Sidekicks", "sk_drone", "sidekick drone (flies beside the worm in battle)"),
         ("Run/Characters", "black_marketeer", "run event character: the black-market trader"), ("Run/Characters", "camp_cook", "run event character: the campfire cook"),
         ("Run/Characters", "cursed_vendor", "run event character: the cursed vendor"), ("Run/Characters", "shopkeeper", "run shop: the shopkeeper behind the counter")],
     "legacy_props": [("Run/Props", "abandoned_cart", "run board event prop"), ("Run/Props", "campfire_big", "run board campfire"),

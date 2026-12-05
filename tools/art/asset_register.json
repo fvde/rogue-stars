@@ -267,9 +267,9 @@
   },
   {
    "path": "Enemies/elite_stalker_prime",
-   "status": "refresh-queued",
-   "note": "legacy, in the legacy_creatures package",
-   "date": "2026-12-04"
+   "status": "hq-new",
+   "note": "approved batch 03/04 (replaced the legacy art)",
+   "date": "2026-12-05"
   },
   {
    "path": "Hub/Icons/challenges",
@@ -1205,6 +1205,66 @@
    "path": "Enemies/boss_spore_monarch",
    "status": "hq-new",
    "note": "approved batch 02 (the boss had no own art)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/boss_astral_beholder",
+   "status": "hq-new",
+   "note": "approved batch 03/04 (replaced the legacy art)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/boss_bandit_king",
+   "status": "hq-new",
+   "note": "approved batch 03/04 (replaced the legacy art)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/boss_celestial_stag",
+   "status": "hq-new",
+   "note": "approved batch 03/04 (replaced the legacy art)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/boss_dune_reaper",
+   "status": "hq-new",
+   "note": "approved batch 03/04 (replaced the legacy art)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/boss_forest_colossus",
+   "status": "hq-new",
+   "note": "approved batch 03/04 (replaced the legacy art)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/boss_kraken_sovereign",
+   "status": "hq-new",
+   "note": "approved batch 03/04 (replaced the legacy art)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/boss_night_terror",
+   "status": "hq-new",
+   "note": "approved batch 03/04 (replaced the legacy art)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/boss_phoenix",
+   "status": "hq-new",
+   "note": "approved batch 03/04 (replaced the legacy art)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/boss_storm_hive",
+   "status": "hq-new",
+   "note": "approved batch 03/04 (replaced the legacy art)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/boss_the_wall",
+   "status": "hq-new",
+   "note": "approved batch 03/04 (replaced the legacy art)",
    "date": "2026-12-05"
   }
  ]
