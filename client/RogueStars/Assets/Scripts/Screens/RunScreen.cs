@@ -420,7 +420,9 @@ namespace RogueStars.Client.Screens
 
             var hudNow = RunPresentation.Hud(Content, run);
             // the boss is drawn where it was; an awakening change glides it to its new tile after the move
-            int bossFrom = _bossSeen >= 0 && _bossSeen < run.Tiles.Count && run.BossTile >= 0 ? _bossSeen : run.BossTile;
+            // (The Loop's push: the next stretch's boss is a new one at the other arena, it never glides round the ring)
+            int bossFrom = run.Shape != BoardShape.Looping && _bossSeen >= 0 && _bossSeen < run.Tiles.Count && run.BossTile >= 0 ? _bossSeen : run.BossTile;
+            if (run.Shape == BoardShape.Looping && _bossSeen != run.BossTile) _world?.ResetBossIntro(); // the next boss gets its own dawn
             _bossSeen = run.BossTile;
             Board(body, run, landTile != null ? landTile.Id : -1, tokenStart, bossFrom);
             Hud(run, _hudShown ?? hudNow);
@@ -445,6 +447,11 @@ namespace RogueStars.Client.Screens
                     var from = WorldBoard.TopOf(fromTile);
                     var to = WorldBoard.TopOf(toTile);
                     Vector2 cFrom = WorldBoard.SortCellOf(fromTile), cTo = WorldBoard.SortCellOf(toTile);
+                    // over a Looping ring's seam (the last tile before the start → the start): the hop goes one step on, not
+                    // back round the planet (the tile one lap on is the same spot)
+                    Vector2 baseTo = to, baseCTo = cTo;
+                    int laps = _world != null ? _world.LapsToward(to, from) : 0;
+                    if (laps != 0) { to += laps * _world.LapFlat; cTo += laps * _world.LapGrid; }
                     bool last = i == path.Count - 1;
                     _anim.Call(() => { _world?.FaceToken(from.x, to.x); _world?.HopToken(hop / Mathf.Max(0.25f, BoardSpeed)); }); // the worm looks where it is going (the rig hops)
                     _anim.Then(hop, t =>
@@ -456,6 +463,8 @@ namespace RogueStars.Client.Screens
                         _world?.LiftToken(HopArc * Mathf.Sin(Mathf.Clamp01(t) * Mathf.PI));
                     }, () =>
                     {
+                        // landed one lap on (the ring's seam): back on the tile itself, the same spot (the camera follows, LapsToward)
+                        if (laps != 0) { _tokenPos = baseTo; _world?.PlaceToken(baseTo, baseCTo, RunFx.HopScale(1)); }
                         // a passed pickup (shard, coin cluster) pays as the worm hops over it; the tile keeps its look
                         if (!last) { var pass = RunPresentation.Pass(Content, run, toTile); if (pass.HasValue) SpawnPopups(new List<LandingPopup> { pass.Value }, to, false); }
                     });
@@ -911,6 +920,9 @@ namespace RogueStars.Client.Screens
             if (_camManual) { ApplyCamera(); return; }
             var target = CameraTarget();
             float width = DefaultViewWidth(_holderSize);
+            // a Looping ring: the camera takes the lap nearest its target (the same view), so it never swings back round the planet
+            int laps = _world.LapsToward(_cam, target);
+            if (laps != 0) { _cam += laps * _world.LapFlat; _camReturnFrom += laps * _world.LapFlat; }
             if (_camReturn >= 0)
             {
                 _camReturn = Mathf.Min(1, _camReturn + dt / ReturnSeconds);

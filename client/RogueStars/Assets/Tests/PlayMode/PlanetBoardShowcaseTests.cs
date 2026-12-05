@@ -268,6 +268,82 @@ namespace RogueStars.Client.PlayTests
         }
 
         /// <summary>
+        /// The Loop's seam (owner 2026-12-05: "after stretch 2 it weirdly jumped"): the worm two tiles before the start on stretch 2
+        /// rolls onto the start (its boss), the hop and the camera go one step on (stills every 0.15 s); then the boss is skipped,
+        /// the run pushes on and rolls into stretch 3 on the same screen, the camera following the worm.
+        /// </summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator LoopSeam()
+        {
+            SceneManager.LoadScene("Main");
+            yield return null;
+            yield return null;
+            _app = AppBootstrap.Current;
+            _dir = Path.Combine(Application.temporaryCachePath, "planet_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_dir);
+            _svc = new LocalGameService(_dir, "local_planet", "Wiggles", new ManualClock(T0), 11) { AdsDisabled = true };
+            _app.Start(_svc);
+            _shots = Environment.GetEnvironmentVariable("ROGUESTARS_SHOTS_DIR") ?? Path.Combine(_dir, "shots");
+            Directory.CreateDirectory(_shots);
+            SetupCapture();
+            yield return Wait(0.3f);
+            _svc.DevSetFlag(Features.DevUnlockAllFlag, true);
+            var c = _svc.Content;
+            RunScreen.Planet = true;
+            bool jumped = false;
+            _svc.DevTools.Jump(30, "active", r => jumped = r.Ok);
+            Assert.That(jumped, Is.True);
+            _svc.State.Run.Active = null;
+            var level = c.RunLevel(RunSystem.LoopLevelId(_svc.State, c));
+            Assert.That(_svc.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Loop, TestLoop = true }).Ok, Is.True);
+            var run = _svc.State.Run.Active;
+            if (run.Phase == RunPhase.Signature && run.StartSignatures.Count > 0) _svc.ExecuteNow(new RunPickSignature { SignatureId = run.StartSignatures[0] });
+            run = _svc.State.Run.Active;
+            // stretch 1 skipped: its boss beaten, pushed on to stretch 2
+            run.Position = run.BoardEnd; run.Phase = RunPhase.LoopChoice; run.LoopBossesBeaten = 1;
+            Assert.That(_svc.ExecuteNow(new RunLoopPush()).Ok, Is.True);
+            run = _svc.State.Run.Active;
+            // two tiles before the start (stretch 2's arena): any roll ends on it
+            int before = run.Tiles.First(t => t.Next.Contains(0)).Id;
+            int before2 = run.Tiles.First(t => t.Next.Contains(before)).Id;
+            run.Position = before2; run.Trail.Clear(); run.Trail.Add(before2); run.Phase = RunPhase.AwaitRoll;
+            WorldBoard.GroundSync = true;
+            _app.Router.Push(new RunScreen());
+            float t0 = Time.realtimeSinceStartup;
+            while (_app.Router.Current.Root.Find("PortalLoading") != null && Time.realtimeSinceStartup - t0 < 20) yield return null;
+            yield return Wait(1.0f);
+            yield return Shot("seam_0_before");
+            Assert.That(_svc.ExecuteNow(new RunRoll()).Ok, Is.True);
+            Debug.Log("[Seam] rolled onto " + _svc.State.Run.Active.Position + " phase " + _svc.State.Run.Active.Phase);
+            for (int i = 1; i <= 10; i++) { yield return Wait(0.15f); yield return Shot("seam_1_hop_" + i.ToString("00")); }
+            // boss 2 skipped: the choice, push on to stretch 3 (the same run screen: the camera carries on)
+            run = _svc.State.Run.Active;
+            run.Phase = RunPhase.LoopChoice; run.EncounterKind = null; run.LoopBossesBeaten = 2;
+            while (!(_app.Router.Current is RunScreen) && _app.Router.Depth > 1) { _app.Router.Pop(); yield return null; }
+            Debug.Log("[Seam] before push: screen " + _app.Router.Current?.GetType().Name + " depth " + _app.Router.Depth + " intro " + (_app.Router.Current as RunScreen)?.World?.IntroWeight);
+            Assert.That(_svc.ExecuteNow(new RunLoopPush()).Ok, Is.True);
+            for (int i = 0; i < 8; i++)
+            {
+                yield return Wait(0.25f);
+                var rs = _app.Router.Current as RunScreen;
+                Debug.Log("[Seam] after push " + i + ": screen " + _app.Router.Current?.GetType().Name + " intro " + rs?.World?.IntroWeight + " running " + rs?.World?.BossIntroRunning + " token " + rs?.World?.Token?.localPosition);
+            }
+            yield return Shot("seam_2_stretch3");
+            for (int k = 1; k <= 3; k++)
+            {
+                var a = _svc.State.Run.Active;
+                if (a == null || a.Phase != RunPhase.AwaitRoll) { Debug.Log("[Seam] stretch 3 phase " + a?.Phase); break; }
+                _svc.ExecuteNow(new RunRoll());
+                Debug.Log("[Seam] stretch 3 roll " + k + " position " + _svc.State.Run.Active?.Position);
+                yield return Wait(0.6f);
+                yield return Shot("seam_3_roll" + k + "_a");
+                yield return Wait(1.6f);
+                yield return Shot("seam_3_roll" + k + "_b");
+            }
+            WorldBoard.GroundSync = false;
+        }
+
+        /// <summary>
         /// The Dark Side (design §4): the home screen with the switch off, flipping (mid-animation) and on (purple START, the planet
         /// on its dark side, the dark sky), the level screen on the Dark Side with the level's three modifiers, and a Dark Side run.
         /// </summary>

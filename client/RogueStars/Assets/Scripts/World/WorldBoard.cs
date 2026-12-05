@@ -243,7 +243,7 @@ namespace RogueStars.Client.World
             string key = run.RunId + "|" + run.LevelId + "|" + solved;
             if (key == _globeBoard) return;
             _globeBoard = key;
-            _globeWrap = 0; _globeShear = 0;
+            _globeWrap = 0; _globeShear = 0; LapFlat = Vector2.zero; LapGrid = Vector2.zero;
             if (run.Tiles.Count == 0) { _globeA0 = 0; GlobeRadius = Mathf.Max(MinGlobeRadius, solved); return; }
             double lo = double.MaxValue, hi = double.MinValue;
             foreach (var t in run.Tiles) { double a = t.PosX + t.PosY; lo = Math.Min(lo, a); hi = Math.Max(hi, a); }
@@ -255,6 +255,10 @@ namespace RogueStars.Client.World
                 _globeWrap = (float)content.RunTuning.LoopingLapClimb * GlobeH;
                 _globeShear = RunBoard.SeamShift(content.RunTuning.LoopingLapClimb, run.Tiles[0].Look == 0) / (float)content.RunTuning.LoopingLapClimb;
                 GlobeRadius = _globeWrap / (2 * Mathf.PI);
+                // one lap on the grid: the climb round the planet, the seam's lateral cell (GlobeST maps both onto the same spot)
+                float lap = (float)content.RunTuning.LoopingLapClimb, shift = RunBoard.SeamShift(content.RunTuning.LoopingLapClimb, run.Tiles[0].Look == 0);
+                LapGrid = new Vector2((lap + shift) / 2, (lap - shift) / 2);
+                LapFlat = Cell(LapGrid.x, LapGrid.y);
                 return;
             }
             float length = (float)(hi - lo + 2) * GlobeH;
@@ -263,6 +267,16 @@ namespace RogueStars.Client.World
 
         /// <summary>A Looping path's lap along the ground's s (0 otherwise): the ground closes its seam, the props stream.</summary>
         private float _globeWrap;
+
+        /// <summary>A Looping path's lap on the board's grid and flat plane (zero otherwise): a point and the same point one lap on
+        /// stand on the same spot of the planet.</summary>
+        public Vector2 LapGrid { get; private set; }
+        public Vector2 LapFlat { get; private set; }
+
+        /// <summary>Whole laps to add to <paramref name="flat"/> to bring it nearest <paramref name="near"/> (0 off a Looping ring):
+        /// the worm's hop over the ring's seam and the camera after it go the short way, not back round the planet.</summary>
+        public int LapsToward(Vector2 flat, Vector2 near) =>
+            LapFlat == Vector2.zero ? 0 : Mathf.RoundToInt(Vector2.Dot(near - flat, LapFlat) / LapFlat.sqrMagnitude);
 
         /// <summary>The camera's distance to the worm's spot at full zoom-out (GlobeCamera's solution scaled to the view width).</summary>
         private float _globeCamDistance = 24;
@@ -446,9 +460,14 @@ namespace RogueStars.Client.World
             var p = GlobeST(g);
             var tiles = TilesST(run);
             bool moved = false;
-            // never back behind the path's first tile (s runs along the equator: the path's start is its smallest s)
-            float sMin = float.MaxValue; foreach (var q in tiles) sMin = Mathf.Min(sMin, q.x);
-            if (p.x < sMin - BackRoam) { p.x = sMin - BackRoam; moved = true; }
+            // never back behind the path's first tile (s runs along the equator: the path's start is its smallest s); a Looping
+            // ring has no back: the view is measured on the lap nearest the tiles
+            if (_globeWrap > 0) p.x = Mathf.Repeat(p.x - tiles[0].x, _globeWrap) + tiles[0].x;
+            else
+            {
+                float sMin = float.MaxValue; foreach (var q in tiles) sMin = Mathf.Min(sMin, q.x);
+                if (p.x < sMin - BackRoam) { p.x = sMin - BackRoam; moved = true; }
+            }
             Vector2 best = p; float bd = float.MaxValue;
             foreach (var q in tiles) { float d = (q - p).sqrMagnitude; if (d < bd) { bd = d; best = q; } }
             float dist = Mathf.Sqrt(bd);
@@ -683,7 +702,10 @@ namespace RogueStars.Client.World
                 // the visible cap: seen when (camera - centre) · normal > radius; pieces fade out over the last band before it.
                 // More than half a lap away (an endless board's far end): hidden, it would land on tiles near the worm
                 float seen = Vector3.Dot(n, camPos - GlobeCentre) - (GlobeRadius - 0.9f);
-                bool front = seen > 0 && Mathf.Abs(GlobeLon(g) - focusLon) < Mathf.PI * 0.95f;
+                // (a Looping ring wraps: the far side of its seam is near, measured round the lap)
+                float dLon = GlobeLon(g) - focusLon;
+                if (_globeWrap > 0) dLon = Mathf.Repeat(dLon + Mathf.PI, 2 * Mathf.PI) - Mathf.PI;
+                bool front = seen > 0 && Mathf.Abs(dLon) < Mathf.PI * 0.95f;
                 float fade = Mathf.Clamp01(seen / HorizonFade);
                 FadeSprites(t, fade);
                 // a tile the worm stands on sinks a little, and everything on it with it (TilePress)
@@ -1040,6 +1062,9 @@ namespace RogueStars.Client.World
             SunState(SunTime ?? RunSunTime(), out _introFrom, out _, out _, out _, out _);
             _introStart = Time.time;
         }
+
+        /// <summary>The Loop's push: the next stretch's boss gets its own dawn (the board stays, its intro starts over).</summary>
+        public void ResetBossIntro() => _introStart = -1;
 
         public bool BossIntroDone => _introStart >= 0 && Time.time - _introStart >= IntroLength;
         public bool BossIntroRunning => _introStart >= 0;
