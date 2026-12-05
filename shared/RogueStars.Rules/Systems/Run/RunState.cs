@@ -207,6 +207,8 @@ namespace RogueStars.Rules.Systems
         public int BossColumn = -1;
         /// <summary>The board's shape (RunBoard.LevelShape): endless, a fixed path to the boss, or a loop.</summary>
         public BoardShape Shape;
+        /// <summary>An owner test run on The Loop's board (RunStart.TestLoop).</summary>
+        public bool TestLoop;
         /// <summary>Loop boards: laps completed (the worm passed the campsite) and where in <see cref="Trail"/> this lap began.</summary>
         public int Laps;
         public int LapStart;

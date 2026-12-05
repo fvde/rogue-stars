@@ -183,10 +183,28 @@ namespace RogueStars.Client.Screens
             var row = Ui.Row(dev, Theme.ButtonHeight, 10);
             Btn(row, "Reset progress…", ConfirmReset, Theme.Bad, -1, "DevReset");
             Btn(row, "Jump to day…", OpenJump, Theme.Accent, -1, "DevJump");
+            Btn(dev, "Test Loop run (current level)", StartTestLoop, Theme.Accent, -1, "DevTestLoop");
             if (local == null) return;
             Sec(dev, "Cheats (offline only)");
             bool all = State.Flags.Contains(Features.DevUnlockAllFlag);
             Btn(dev, all ? "Relock features (dev)" : "Unlock all features (dev)", () => { local.DevSetFlag(Features.DevUnlockAllFlag, !all); Rebuild(); }, Theme.Button, -1, "DevUnlockAll");
+        }
+
+        /// <summary>
+        /// Owner test (owner 2026-12-05): the next main level on The Loop's board at its own difficulty, no Loop Key (the server
+        /// allows it to dev-tools players only). A run in progress is shown instead.
+        /// </summary>
+        public void StartTestLoop()
+        {
+            if (State.Run.Active != null) { App.Router.Push(new RunScreen()); return; }
+            var next = RunSystem.NextMainLevel(State, Content);
+            if (next == null) return;
+            SignaturePick.StartRun(App, new RunStart { PortalId = next.PortalId, LevelId = next.Id, Mode = RunMode.Normal, TestLoop = true }, r =>
+            {
+                if (r.Ok) { App.Router.Push(new RunScreen()); return; }
+                App.DevStatus = "Test Loop run: " + Fmt.Humanize(r.Error);
+                Rebuild();
+            });
         }
 
         public void ConfirmReset() =>

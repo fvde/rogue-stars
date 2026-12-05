@@ -188,7 +188,7 @@ namespace RogueStars.Rules.Systems
             var run = new ActiveRun
             {
                 RunId = s.PlayerId + ":" + s.Run.RunsStarted,
-                PortalId = portal.Id, LevelId = level.Id, Mode = cmd.Mode, StartedMs = ctx.NowMs,
+                PortalId = portal.Id, LevelId = level.Id, Mode = cmd.Mode, StartedMs = ctx.NowMs, TestLoop = cmd.TestLoop,
                 Rng = ctx.Rng.Fork("run:" + s.Run.RunsStarted + ":" + level.Id),
                 Loadout = ctx.Engine.BuildLoadout(s, ctx.NowMs),
             };
@@ -246,7 +246,7 @@ namespace RogueStars.Rules.Systems
             }
             run.MinibossOrder = MinibossOrder(level, run.Rng); // a fork: the run's stream (and so its board) is untouched
             run.BoardRng = run.Rng.Fork("board:" + level.Id); // its own stream: the board is the same however early it grows
-            run.Shape = RunBoard.LevelShape(c, level);
+            run.Shape = run.TestLoop ? BoardShape.Looping : RunBoard.LevelShape(c, level);
             var board = run.Shape == BoardShape.Endless ? RunBoard.Generate(c, level, run.BoardRng, run)
                 : run.Shape == BoardShape.Looping ? RunBoard.GenerateLooping(c, level, run.BoardRng, run, c.RunTuning.LoopingStretches)
                 : RunBoard.GenerateShaped(c, level, run.BoardRng, run, run.Shape);
@@ -269,7 +269,7 @@ namespace RogueStars.Rules.Systems
             run.Rolls = 0;
             run.AccountLootOffers = 0;
             run.MaxRolls = RunBoard.IsPath(run.Shape) ? Math.Max(level.MaxRolls, c.RunTuning.FixedMaxRolls) : level.MaxRolls;
-            run.Dice = Math.Max(1, level.Dice);
+            run.Dice = Math.Max(run.Shape == BoardShape.Looping ? 2 : 1, level.Dice); // The Loop: two dice
             run.BossId = level.BossId;
             run.Awakening = 0;
             run.ActionsTriggered = 0;

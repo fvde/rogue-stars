@@ -65,6 +65,22 @@ public class ShapedBoardTests(ITestOutputHelper output)
         }
     }
 
+    [Fact]
+    public void TestLoopRun_PutsTheLevelOnTheLoopsBoard_WithTwoDice()
+    {
+        // owner 2026-12-05: Settings → Developer → Test Loop run: the current level on The Loop's board, no key
+        var e = RunTestKit.Engine(RunTestKit.Strong());
+        var s = TestHelpers.NewPlayer(e, 7);
+        var r = RunTestKit.Exec(e, ref s, new RunStart { LevelId = "main_1", Mode = RunMode.Normal, TestLoop = true });
+        Assert.True(r.Ok, r.Error);
+        var run = s.Run.Active!;
+        Assert.True(run.TestLoop);
+        Assert.Equal(BoardShape.Looping, run.Shape);
+        Assert.Equal(2, run.Dice);
+        Assert.Equal("boss_gate", run.Tiles[run.BossTile].TileId);
+        Assert.True(run.Tiles.Count > 250, "two boss paths round the planet");
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

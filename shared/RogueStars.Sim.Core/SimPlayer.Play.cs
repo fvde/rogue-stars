@@ -187,6 +187,44 @@ namespace RogueStars.Sim
             }
         }
 
+        /// <summary>
+        /// The bot's way at a split (owner 2026-12-05: "simulated play should pick randomly or intelligently. Skipping content is
+        /// a valid choice, which leads to being weaker and with less loot ... Longer route is the safe strategy"): a shortcut
+        /// (a way at least five tiles shorter to where the ways meet again) a third of the time, the longer way otherwise; ways
+        /// of about one length at random.
+        /// </summary>
+        private int PickBranch(ActiveRun a)
+        {
+            var routes = new List<List<int>>();
+            foreach (int first in a.BranchOptions)
+            {
+                var route = new List<int>();
+                int at = first;
+                for (int k = 0; k < 120 && at >= 0 && at < a.Tiles.Count; k++)
+                {
+                    route.Add(at);
+                    var next = a.Tiles[at].Next;
+                    if (next.Count == 0) break;
+                    at = next[0];
+                }
+                routes.Add(route);
+            }
+            // the length of each way to the first tile the other ways reach too
+            int Length(int i)
+            {
+                for (int k = 0; k < routes[i].Count; k++)
+                    for (int j = 0; j < routes.Count; j++)
+                        if (j != i && routes[j].Contains(routes[i][k])) return k;
+                return routes[i].Count;
+            }
+            var lens = new List<int>();
+            for (int i = 0; i < routes.Count; i++) lens.Add(Length(i));
+            int shortest = 0, longest = 0;
+            for (int i = 1; i < lens.Count; i++) { if (lens[i] < lens[shortest]) shortest = i; if (lens[i] > lens[longest]) longest = i; }
+            if (lens[longest] - lens[shortest] >= 5) return _bot.NextDouble() < 1 / 3.0 ? shortest : longest;
+            return _bot.Range(0, a.BranchOptions.Count);
+        }
+
         /// <summary>Plays a run with RunAutoStep (auto mode), with the bot's revive and Burrow choices. Returns null if it could not start.</summary>
         private RunSummary PlayRun(string levelId, RunMode mode, out double minutes)
         {
@@ -292,6 +330,7 @@ namespace RogueStars.Sim
                 }
                 else if (a.Phase == RunPhase.Defeated && !a.ReviveUsed && Spend.MonthlyBudgetCents > 0 && Spendable(C.RunTuning.ReviveDiamondCost))
                     step = Exec(new RunRevive { Method = ReviveMethod.Diamonds });
+                else if (a.Phase == RunPhase.ChooseBranch && a.BranchOptions.Count > 1) step = Exec(new RunChooseBranch { Index = PickBranch(a) });
                 else if (a.Phase == RunPhase.Minigame) step = PlayMinigame();
                 else if (a.Phase == RunPhase.Quest) step = PlayQuest();
                 else if (a.Phase == RunPhase.Shop && QuestCoinsToKeep(a) > 0 && ShopBuyWouldSpendReserve(a)) step = Exec(new RunShopLeave());

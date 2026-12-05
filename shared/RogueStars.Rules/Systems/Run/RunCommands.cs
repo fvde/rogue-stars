@@ -14,6 +14,11 @@ namespace RogueStars.Rules.Systems
         public string PortalId; public string LevelId; public RunMode Mode; public string SignatureId; public bool PickOnBoard;
         /// <summary>RunMode.Invasion: the invader (InvasionDef id; null = the running one) and the tier (ContentDb.InvasionRuns.Tiers).</summary>
         public string InvasionId; public int InvasionTier;
+        /// <summary>
+        /// Owner test (Settings → Developer, owner 2026-12-05): this level on The Loop's board (a Looping path, two dice) at
+        /// the level's own difficulty, no Loop Key. The server takes it from dev-tools players only.
+        /// </summary>
+        public bool TestLoop;
     }
 
     /// <summary>Phase Signature: pick the run's starting signature, one of ActiveRun.StartSignatures (empty = the first).</summary>

@@ -112,10 +112,12 @@ public static class PlayerEndpoints
             Results.Ok(new { ok = true, serverTimeMs = clock.NowMs, version = await players.VersionAsync(http.PlayerId(), ct) }));
 
         v1.MapPost("/command", async (HttpContext http, CommandRequest req, CommandCatalog catalog, CommandService commands,
-            Payments.AdCreditService adCredits, CancellationToken ct) =>
+            Payments.AdCreditService adCredits, DevTools.DevToolsService devTools, CancellationToken ct) =>
         {
             if (req.RequestId is { Length: > 128 }) throw ApiException.BadRequest("request_id_too_long");
             var command = catalog.FromClient(req.Type, req.Args);
+            // an owner test run (Settings → Developer → Test Loop run): dev-tools players only
+            if (command is RogueStars.Rules.Systems.RunStart { TestLoop: true } && !devTools.IsAllowed(http.PlayerId())) throw ApiException.Forbidden("dev_tools_only");
             // Ad-funded commands spend a verified AppLovin S2S event (see Payments/AdCredits.cs).
             string? adToken = adCredits.Enforced ? Payments.AdCreditService.TokenOf(command) : null;
             if (adToken != null)
