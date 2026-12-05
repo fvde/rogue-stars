@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 3395c237a32174bb28e6d00bd48b2c4a
+guid: 9543376344500423fa5cec2e1b62e0e4
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -7087389343418209142
-    second: prop_shards_1_0
+      213: -4219154956472526426
+    second: creature_jelly_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -50,7 +50,7 @@ TextureImporter:
   spriteExtrude: 1
   spriteMeshType: 0
   alignment: 9
-  spritePivot: {x: 0.36633664, y: 0.11324299}
+  spritePivot: {x: 0.4871795, y: 0.2835222}
   spritePixelsToUnits: 100
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
@@ -128,13 +128,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: prop_shards_1_0
+      name: creature_jelly_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 606
-        height: 564
+        width: 390
+        height: 353
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -143,8 +143,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: a8c2ba851f884ad90800000000000000
-      internalID: -7087389343418209142
+      spriteID: 6a9502fcbec8275c0800000000000000
+      internalID: -4219154956472526426
       vertices: []
       indices: 
       edges: []

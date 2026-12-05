@@ -77,6 +77,7 @@ namespace RogueStars.Client.World.Terrain
 #endif
             m = new Material(_shader) { name = "terrain_" + biome };
             if (_detail != null) m.mainTexture = _detail;
+            if (PlanetSurfaceSpec.For(biome).Floating) m.SetFloat("_FacetWalls", 1); // walls are cliffs, never smeared sea
             var set = PlanetSurfaceSpec.For(biome).Scenery;
             if (set != null)
             {

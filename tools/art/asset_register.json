@@ -220,8 +220,50 @@
   {
    "path": "GasGiant3D/*",
    "status": "hq-new",
-   "note": "gas giant 3D pack (7 sprites wait for a fragment cleanup OK)",
+   "note": "gas giant 3D pack (the remaining fragment-cleanup sprites wait for the owner's OK)",
    "date": "2026-12-04"
+  },
+  {
+   "path": "GasGiant3D/creature_beetle",
+   "status": "hq-new",
+   "note": "gas giant correction pack",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "GasGiant3D/creature_electric_slug",
+   "status": "hq-new",
+   "note": "gas giant correction pack",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "GasGiant3D/creature_jelly",
+   "status": "hq-new",
+   "note": "gas giant correction pack",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "GasGiant3D/creature_puffer",
+   "status": "hq-new",
+   "note": "gas giant correction pack",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "GasGiant3D/decal_fuel_pool",
+   "status": "hq-new",
+   "note": "gas giant correction pack (the first one was a creature sheet)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "GasGiant3D/prop_shards_1..3, prop_vent_1",
+   "status": "deleted",
+   "note": "loose pipes don't work as scattered props (owner 2026-12-05); floating mode has no use for them",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "GasGiant3D/decal_cloud_hole",
+   "status": "superseded",
+   "note": "unused since the floating mode (the sea is open gas); kept in the pack",
+   "date": "2026-12-05"
   },
   {
    "path": "Enemies/elite_stalker_prime",

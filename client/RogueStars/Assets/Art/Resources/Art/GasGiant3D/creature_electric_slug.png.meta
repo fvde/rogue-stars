@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 4cb6a2c5828e044f3b6e264bed9dc356
+guid: 116aeb8fd5ed049649747979d078dfd9
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -5954374562064003372
-    second: prop_vent_1_0
+      213: -297486679960322603
+    second: creature_electric_slug_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -50,7 +50,7 @@ TextureImporter:
   spriteExtrude: 1
   spriteMeshType: 0
   alignment: 9
-  spritePivot: {x: 0.62602293, y: 0.10167206}
+  spritePivot: {x: 0.3946281, y: 0.36325142}
   spritePixelsToUnits: 100
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
@@ -128,13 +128,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: prop_vent_1_0
+      name: creature_electric_slug_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 611
-        height: 618
+        width: 484
+        height: 343
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -143,8 +143,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 4de8d8822efcd5da0800000000000000
-      internalID: -5954374562064003372
+      spriteID: 5ddfd83d07d1fdbf0800000000000000
+      internalID: -297486679960322603
       vertices: []
       indices: 
       edges: []

@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: f1458465a66b14043b4032b54b3b3742
+guid: a10f6697e24c14f6dabf40e50482a335
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 1969185029747549746
-    second: prop_shards_3_0
+      213: -445607425733715419
+    second: decal_fuel_pool_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -49,8 +49,8 @@ TextureImporter:
   spriteMode: 1
   spriteExtrude: 1
   spriteMeshType: 0
-  alignment: 9
-  spritePivot: {x: 0.49508196, y: 0.4400101}
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
   spritePixelsToUnits: 100
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
@@ -128,13 +128,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: prop_shards_3_0
+      name: decal_fuel_pool_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 610
-        height: 613
+        width: 1265
+        height: 572
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -143,8 +143,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 236ae13f953f35b10800000000000000
-      internalID: 1969185029747549746
+      spriteID: 52a9ddf3862e0d9f0800000000000000
+      internalID: -445607425733715419
       vertices: []
       indices: 
       edges: []

@@ -12,7 +12,7 @@ Before requesting or placing any art, write the biome's **zone plan** — every 
 |---|---|---|---|
 | Defining | exactly 1 per level, in the path's **last third**, placed first | the level's identity, looming on the horizon | the great extraction rig on its hill |
 | Fluid | ≥ 1; never next to another fluid | the biome's liquid in a basin: bubbles, vapour, arcs, lamps on its shore | storm cloud sea |
-| Vegetation | ≥ 1 (a "vegetation-like" dense fill where the world has no plants) | a zone filled with one kind of growth | pipe thicket |
+| Vegetation | ≥ 1 (a "vegetation-like" dense fill where the world has no plants) | a zone filled with one kind of growth | jelly drift (gas the jellies roam) |
 | Clearing | ≥ 1, small | an open spot with a centre piece and a rim | landing pad |
 | Features | 3–5 | the biome's other characters | machinery yard, cargo deck, crane yard, vent stacks, cloud shelves |
 
@@ -43,7 +43,7 @@ The biome's content lives in `BIOME_3D[<biome>]` (the lava template, `req_biome_
 no zone stays bare — the defining piece TALL (it must clear the horizon ~130 units out: lava's volcano is 40–48 high, the
 gas giant's derrick 12–13 on a 28–32 hill), the fluid's own particles (a bubble, a vapour / mist, plates or arcs where it has
 them), a second "zone" ground texture for the feature zones, light sources for the lit zones, critters per zone. A pack may
-substitute by role (the gas giant's: pipe assemblies for shards, a derrick and a crane for trees, crates for boulders,
+substitute by role (the gas giant's first pack: pipe assemblies for shards, a derrick and a crane for trees, crates for boulders,
 extra machines): map them in the plan, never borrow another biome's art.
 
 Lessons from lava, already in the template: no body-part chains or frame pairs (code animates one pose), no horizon backdrop
@@ -65,7 +65,7 @@ Copy the PNGs to `client/RogueStars/Assets/Art/Resources/Art/<Biome>3D/` (lava: 
 Ground textures often come back not quite seamless: `uv run -q --with pillow --with numpy python -I tools/art/seamless.py <in.png> <out.png>`, once per `tex_*` (from the
 unpacked pack into the biome folder), cross-fades it
 over its own wrap and writes it at 1024 (check one tiled 3×3 before and after). A pack may miss groups (the swamp had no
-shards or columns; the gas giant no critters): leave the group out of the scene set, never borrow another biome's art.
+shards or columns; the gas giant's first pack no critters): leave the group out of the scene set, never borrow another biome's art.
 Check every sprite for stray fragments of its neighbours from the sheet cut (the gas giant had seven): cleaning them changes
 approved art, so it needs a before / after and the owner's OK; until then import as delivered. A mislabelled file (the gas
 giant's `decal_fuel_pool` was a creature sheet) is left out and reported. A pack may also substitute (the shipwreck's README: an energy orb for the glow
@@ -114,6 +114,8 @@ Add the biome to `PlanetSurfaceSpec.All` with its `SceneSet`, its terrain number
    zone's mass, Crest along a ridge, Foot round the landmark, Rim round a clearing, Centre once in its middle, Scatter N per zone;
    `.Lighted()` gives the anchors a lamp. **Less is more**: start sparse (Fill spacing 4–6 for props, 2–3 only for small
    flora) and look; the gas giant's first pipe thicket at 2.6 was a solid carpet.
+   **Loose pipes, cables and rails don't work as scattered props** (owner 2026-12-05): they read as attached things, so
+   they either run along the ground in long connected lines or stay out. Ask the pack for self-contained pieces instead.
 6. **Living spots** (`Spots()`): bubbles and vapour on the fluids, lamps on their shores (`GraphicsQuality.AreaLights` 12 / 6 / 0).
 7. **Critters per zone** (`CritterKind.Zones`, `Gathers` for ones that flock to a clearing); a pack without critters has none.
 
@@ -140,6 +142,12 @@ wedge: about ±5 units of the path near the worm, ±10 near the horizon, and the
 - **The path's bed**: flat under every tile and under the whole footprint of the big platforms (miniboss / boss tiles, a
   loop's boss platform: `WorldBoard.GroundPoints`), rising back into the landscape over `BedRamp`.
 - **Baked per vertex**: masks (R hazard liquid, G cliff, B crust), ambient occlusion and the hazard's glow, the bed.
+- **Floating mode** (`PlanetSurfaceSpec.Floating`, the gas giant; owner 2026-12-05: "almost everything should float in the
+  sea of gas"): no landscape. The path runs on a deck (`DeckHalfWidth` beside the tiles, sheer walls) over a heaving sea
+  at `SeaLevel`; outside the path is open sea. Each Feature or Clearing zone patch gets ONE square block (a building,
+  never organic: flat top on the bed or a terrace step up, vertical walls, `BlockMin..BlockMax` wide, clear of the path and
+  of each other), and the scenery's Fill clusters stand on the blocks; the landmark is a tall square tower block. The sea
+  is the hazard liquid by height (walls take the cliff look). Use it for any biome without ground (cloud islands may).
 - **Shader** (`Resources/Planet/PlanetTerrain.shader`): bends the strip onto the planet, paints the 6 textures by the masks
   (cliffs sampled from the side), flowing liquid, real lighting (step 5). Textures come from the `SceneSet` (`PlanetSurfaces`).
 

@@ -73,29 +73,28 @@ namespace RogueStars.Client.World.Terrain
             };
             set.Groups.Add(new SceneGroup { Name = "cargo", Ids = new[] { "prop_boulder_1", "prop_boulder_2", "prop_boulder_3", "prop_boulder_4", "prop_boulder_5", "prop_boulder_6" }, MinSize = 0.9f, MaxSize = 1.8f });
             set.Groups.Add(new SceneGroup { Name = "lamp", Ids = new[] { "prop_light_1", "prop_light_2", "prop_light_3", "prop_light_4", "prop_light_5", "prop_light_6" }, MinSize = 0.9f, MaxSize = 1.7f, Fx = SceneFx.Glow });
-            set.Groups.Add(new SceneGroup { Name = "pipes", Ids = new[] { "prop_shards_1", "prop_shards_2", "prop_shards_3" }, MinSize = 1.1f, MaxSize = 1.9f });
-            set.Groups.Add(new SceneGroup { Name = "vent", Ids = new[] { "prop_vent_1" }, MinSize = 1.0f, MaxSize = 1.6f, Fx = SceneFx.Smoke });
             set.Groups.Add(new SceneGroup { Name = "machine", Ids = new[] { "extra_compressor", "extra_pressure_pump", "extra_turbine", "extra_pressure_tank", "extra_valve" }, MinSize = 1.4f, MaxSize = 2.3f });
             set.Groups.Add(new SceneGroup { Name = "tower", Ids = new[] { "prop_columns_1", "prop_vent_2" }, MinSize = 2.4f, MaxSize = 3.4f, Fx = SceneFx.Smoke });
             set.Groups.Add(new SceneGroup { Name = "crane", Ids = new[] { "prop_tree_2" }, MinSize = 2.6f, MaxSize = 3.6f });
             set.Groups.Add(new SceneGroup { Name = "cabin", Ids = new[] { "extra_control_cabin" }, MinSize = 2.0f, MaxSize = 2.8f });
             set.Groups.Add(new SceneGroup { Name = "rig", Ids = new[] { "prop_tree_1" }, MinSize = 5f, MaxSize = 7f, Fx = SceneFx.Smoke });
-            set.Groups.Add(new SceneGroup { Name = "cloud_hole", Ids = new[] { "decal_cloud_hole" }, MinSize = 2.2f, MaxSize = 3.6f, Flat = true });
+            set.Groups.Add(new SceneGroup { Name = "fuel", Ids = new[] { "decal_fuel_pool" }, MinSize = 1.6f, MaxSize = 2.6f, Flat = true });
             set.Groups.Add(new SceneGroup { Name = "scar", Ids = new[] { "decal_lightning_scar" }, MinSize = 1.8f, MaxSize = 3.2f, Flat = true, Fx = SceneFx.Embers });
-            // logical groups per zone type (owner 2026-12-04: zones first, then what grows in each)
-            set.Clusters.Add(C("storm shore lamps", ClusterRole.Shore, 7, "storm", ("lamp", 1, 1, 0), ("cargo", 0, 1, 1.6f)).Lighted());
-            set.Clusters.Add(C("pipe thicket", ClusterRole.Fill, 4.5f, "pipe_thicket", ("pipes", 1, 2, 1.3f), ("vent", 0, 1, 1.8f))); // sparse: less is more (first render was a solid carpet)
-            set.Clusters.Add(C("landing beacon", ClusterRole.Centre, 1, "landing_pad", ("lamp", 1, 1, 0), ("cargo", 1, 2, 2.2f)).Lighted());
-            set.Clusters.Add(C("pad lights", ClusterRole.Rim, 6, "landing_pad", ("lamp", 1, 1, 0)).Lighted());
-            set.Clusters.Add(C("machinery", ClusterRole.Fill, 5.5f, "machine_yard", ("machine", 1, 1, 0), ("cargo", 0, 2, 1.8f)));
-            set.Clusters.Add(C("cargo stacks", ClusterRole.Fill, 6.5f, "cargo_deck", ("cargo", 1, 2, 1.3f)));
-            set.Clusters.Add(C("crane", ClusterRole.Fill, 9, "crane_yard", ("crane", 1, 1, 0), ("cabin", 0, 1, 2.6f), ("cargo", 1, 2, 2.0f)).Lighted());
-            set.Clusters.Add(C("vent stacks", ClusterRole.Fill, 7, "vent_stacks", ("tower", 1, 1, 0), ("vent", 1, 2, 1.8f)));
-            set.Clusters.Add(C("cloud holes", ClusterRole.Scatter, 2, "cloud_shelves", ("cloud_hole", 1, 1, 0)));
-            set.Clusters.Add(C("storm scars", ClusterRole.Crest, 5, "cloud_shelves", ("scar", 1, 1, 0), ("lamp", 0, 1, 1.6f)));
-            set.Clusters.Add(C("rig foot", ClusterRole.Foot, 6, "rig", ("machine", 1, 1, 0), ("cargo", 1, 2, 1.5f)));
-            set.Clusters.Add(new SceneCluster { Name = "edge cargo", Edge = true, Weight = 1.5f, Members = { ("cargo", 1, 1, 0) } });
-            set.Clusters.Add(new SceneCluster { Name = "edge scars", Edge = true, Weight = 1f, Members = { ("scar", 1, 1, 0) } });
+            // owner 2026-12-05: loose pipe pieces do not work as random scenery (pipes are expected to be attached): none are placed.
+            // Critters (the correction pack): jellies and puffers drift over the gas, the beetle buzzes round the buildings, the slug
+            // crawls on the decks.
+            set.Critters.Add(new CritterKind { Id = "creature_jelly", Size = 1.0f, Speed = 0.5f, Gait = CritterGait.Flap, StepHz = 1.5f, Bob = 0.3f, MinAlt = 0.8f, MaxAlt = 2.4f, Count = 4, Zones = new[] { "jelly_drift", "storm" } });
+            set.Critters.Add(new CritterKind { Id = "creature_puffer", View = CritterView.Side, Size = 1.0f, Speed = 0.6f, Gait = CritterGait.Flap, StepHz = 1.2f, Bob = 0.25f, MinAlt = 1.2f, MaxAlt = 3.2f, Count = 3, Zones = new[] { "storm", "jelly_drift" } });
+            set.Critters.Add(new CritterKind { Id = "creature_beetle", View = CritterView.Side, Size = 0.8f, Speed = 2.0f, Gait = CritterGait.Buzz, StepHz = 24, Bob = 0.12f, MinAlt = 1.0f, MaxAlt = 2.6f, Count = 3, Zones = new[] { "crane_yard", "landing_pad", "vent_stacks" } });
+            set.Critters.Add(new CritterKind { Id = "creature_electric_slug", View = CritterView.Side, Size = 0.85f, Speed = 0.3f, Gait = CritterGait.Scuttle, StepHz = 2, Bob = 0.01f, Count = 3, Zones = new[] { "machine_yard", "cargo_deck" } });
+            // logical groups per zone type, on the zone's building block (the gas around it takes nothing)
+            set.Clusters.Add(C("landing beacon", ClusterRole.Fill, 3.5f, "landing_pad", ("lamp", 1, 1, 0), ("cargo", 0, 1, 1.8f)).Lighted());
+            set.Clusters.Add(C("machinery", ClusterRole.Fill, 3.2f, "machine_yard", ("machine", 1, 1, 0), ("fuel", 0, 1, 1.6f), ("cargo", 0, 1, 1.6f)));
+            set.Clusters.Add(C("cargo stacks", ClusterRole.Fill, 3f, "cargo_deck", ("cargo", 1, 2, 1.2f), ("fuel", 0, 1, 1.4f)));
+            set.Clusters.Add(C("crane", ClusterRole.Fill, 5, "crane_yard", ("crane", 1, 1, 0), ("cabin", 0, 1, 2.4f), ("cargo", 0, 1, 1.8f)).Lighted());
+            set.Clusters.Add(C("vent stacks", ClusterRole.Fill, 4, "vent_stacks", ("tower", 1, 1, 0), ("lamp", 0, 1, 1.6f)));
+            set.Clusters.Add(C("storm scars", ClusterRole.Fill, 3.5f, "cloud_shelves", ("scar", 1, 1, 0), ("lamp", 0, 1, 1.6f)).Lighted());
+            set.Clusters.Add(C("rig foot", ClusterRole.Foot, 4, "rig", ("machine", 1, 1, 0), ("cargo", 1, 2, 1.5f)));
             return set;
         }
 

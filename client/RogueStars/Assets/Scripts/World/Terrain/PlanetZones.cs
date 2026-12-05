@@ -72,13 +72,15 @@ namespace RogueStars.Client.World.Terrain
                         Of("antennas", "antenna array", ZoneRole.Feature, 0.8f, new Color(0.85f, 0.55f, 0.3f)).With(ZoneLook.Of(relief: 0.3f, ash: 0.5f, tone: 0.65f)),
                     };
                 case "gas_giant":
-                    // refinery decks over the storm (owner 2026-12-04 pack): the great extraction rig defines the level; the storm sea is its
-                    // fluid; the pipe thicket stands in for vegetation (the pack has no plants), a landing pad is the clearing
+                    // refinery decks floating over the storm (owner 2026-12-04 pack, 2026-12-05 floating mode): the great extraction rig defines
+                    // the level; the storm sea is its fluid; a jelly drift stands in for vegetation (the pack has no plants), a landing pad is
+                    // the clearing; the building zones each stand on one square block (PlanetSurfaceSpec.Floating)
                     return new List<ZoneType>
                     {
                         Of("rig", "the great extraction rig", ZoneRole.Defining, 1, new Color(0.75f, 0.3f, 0.8f)).With(ZoneLook.Of(relief: 0.35f, crust: 0.4f, ash: 0.1f, tone: 0.4f, special: 0.6f)),
                         Of("storm", "storm cloud sea", ZoneRole.Fluid, 2, new Color(1f, 0.5f, 0.15f), 120).With(ZoneLook.Of(relief: 0.15f, lift: -0.7f, ash: 0.4f, tone: 0.45f, liquid: true)),
-                        Of("pipe_thicket", "pipe thicket", ZoneRole.Vegetation, 2, new Color(0.55f, 0.55f, 0.6f)).With(ZoneLook.Of(relief: 0.4f, crust: 0.3f, ash: 0.2f, tone: 0.45f, special: 0.7f)),
+                        // owner 2026-12-05: loose pipes do not work as random scenery; the vegetation stand-in is open gas where jellies drift
+                        Of("jelly_drift", "jelly drift", ZoneRole.Vegetation, 2, new Color(0.95f, 0.75f, 0.3f)).With(ZoneLook.Of(relief: 0.2f, ash: 0.4f, tone: 0.5f, liquid: true)),
                         Of("landing_pad", "landing pad", ZoneRole.Clearing, 1, new Color(0.95f, 0.85f, 0.4f), 0, 260).With(ZoneLook.Of(relief: 0.04f, lift: 0.3f, crust: 0.2f, ash: 0, tone: 0.65f, special: 1)),
                         Of("machine_yard", "machinery yard", ZoneRole.Feature, 2, new Color(0.45f, 0.5f, 0.6f)).With(ZoneLook.Of(relief: 0.2f, terraces: 0.5f, crust: 0.4f, ash: 0.1f, tone: 0.45f, special: 0.85f)),
                         Of("cargo_deck", "cargo deck", ZoneRole.Feature, 1.5f, new Color(0.8f, 0.55f, 0.3f)).With(ZoneLook.Of(relief: 0.15f, lift: 0.4f, terraces: 1, crust: 0.3f, ash: 0, tone: 0.55f, special: 0.9f)),

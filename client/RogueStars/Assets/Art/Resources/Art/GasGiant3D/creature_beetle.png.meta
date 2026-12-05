@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: d6aa19ae56ba94c5a81ad2e6d5530a6b
+guid: 61f6bf655df774790834e53e9de192fb
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 2014725623265259311
-    second: prop_shards_2_0
+      213: 7082801800202906335
+    second: creature_beetle_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -50,7 +50,7 @@ TextureImporter:
   spriteExtrude: 1
   spriteMeshType: 0
   alignment: 9
-  spritePivot: {x: 0.53907496, y: 0.32207152}
+  spritePivot: {x: 0.47916666, y: 0.20656545}
   spritePixelsToUnits: 100
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
@@ -128,13 +128,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: prop_shards_2_0
+      name: creature_beetle_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 627
-        height: 611
+        width: 432
+        height: 367
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -143,8 +143,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: f2f6a96a74eb5fb10800000000000000
-      internalID: 2014725623265259311
+      spriteID: fda679306ba2b4260800000000000000
+      internalID: 7082801800202906335
       vertices: []
       indices: 
       edges: []

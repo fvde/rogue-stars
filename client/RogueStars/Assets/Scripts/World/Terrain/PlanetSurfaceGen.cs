@@ -449,6 +449,8 @@ namespace RogueStars.Client.World.Terrain
             public readonly ZonePatches Zones;
             public readonly ZoneFields Fields;
             public readonly List<Landmark> Landmarks = new List<Landmark>();
+            /// <summary>Floating mode: the buildings' blocks (strip space: centre, half sizes along s / t, top height).</summary>
+            public readonly List<(Vector2 C, Vector2 Half, float Top)> Blocks = new List<(Vector2, Vector2, float)>();
 
             public Field(PlanetSurfaceSpec s, int seed, DistanceField dist, IList<Vector2> tiles, Rect view)
             {
@@ -484,7 +486,76 @@ namespace RogueStars.Client.World.Terrain
                         toPath = toPath.sqrMagnitude > 1e-6f ? toPath.normalized : Vector2.down;
                         Landmarks.Add(new Landmark { Kind = Id.Landmark, S = at.x, T = at.y, Radius = r, Height = Id.LandmarkHeight * Mathf.Lerp(0.9f, 1f, (float)rng.NextDouble()), Lean = toPath, Seed = (float)rng.NextDouble() * 100 });
                     }
+                    if (s.Floating) PlaceBlocks(s, dist, rng);
                 }
+            }
+
+            /// <summary>
+            /// Floating mode: one square building block per building zone (Feature, Clearing), at the zone's deepest spot 5–14 units
+            /// off the path (in the camera's wedge), its size as the zone allows, its top a deck level or a step above; never over
+            /// the path or another block.
+            /// </summary>
+            private void PlaceBlocks(PlanetSurfaceSpec s, DistanceField dist, System.Random rng)
+            {
+                foreach (var p in Zones.Patches)
+                {
+                    if (p.Size == 0 || p.Type == null || (p.Type.Role != ZoneRole.Feature && p.Type.Role != ZoneRole.Clearing)) continue;
+                    Vector2 at = p.Centroid; float best = float.MinValue, depth = 0;
+                    foreach (int c in Zones.Cells[p.Id])
+                    {
+                        var q = Zones.CellCentre(c); float pd = dist.At(q.x, q.y);
+                        if (pd < 5 || pd > 16) continue;
+                        float score = Mathf.Min(Zones.EdgeDist[c], 5) - Mathf.Max(0, pd - 12) * 0.5f;
+                        if (score > best) { best = score; at = q; depth = Zones.EdgeDist[c]; }
+                    }
+                    if (best == float.MinValue) continue;
+                    float hs = Mathf.Lerp(s.BlockMin, s.BlockMax, (float)rng.NextDouble()) / 2, ht = Mathf.Lerp(s.BlockMin, s.BlockMax, (float)rng.NextDouble()) / 2;
+                    float pd0 = dist.At(at.x, at.y), room = Mathf.Max(1.5f, pd0 - 2.8f); // its corner stays clear of the path
+                    float k = Mathf.Min(1, room / Mathf.Sqrt(hs * hs + ht * ht));
+                    hs *= k; ht *= k;
+                    bool clash = false;
+                    foreach (var b in Blocks)
+                        if (Mathf.Abs(b.C.x - at.x) < b.Half.x + hs + 1 && Mathf.Abs(b.C.y - at.y) < b.Half.y + ht + 1) { clash = true; break; }
+                    if (clash || hs < 1.2f || ht < 1.2f) continue;
+                    float top = s.BedHeight + (p.Type.Role == ZoneRole.Clearing ? 0 : (float)rng.Next(0, 3) * s.TerraceStep);
+                    Blocks.Add((at, new Vector2(hs, ht), top));
+                }
+            }
+
+            /// <summary>Floating mode's ground (<see cref="PlanetSurfaceSpec.Floating"/>): the gas sea, the path's deck, the blocks.</summary>
+            private void SampleFloating(float s, float t, out float h, out Color mask)
+            {
+                var p = new Vector3(s, t, 0) + _off;
+                float d = _dist.At(s, t);
+                // the sea: a gently heaving surface of the liquid
+                h = _s.SeaLevel + (Fbm(p / 5f, 3) - 0.5f) * 0.35f;
+                float liquid = 1, crust = 0, solid = 0;
+                // the path's deck: flat at the bed, sheer walls down to the sea
+                float deck = 1 - Smooth(_s.DeckHalfWidth, _s.DeckHalfWidth + 0.18f, d);
+                if (deck > 0) { h = Mathf.Lerp(h, _s.BedHeight, deck); solid = Mathf.Max(solid, deck); }
+                // the buildings: square blocks, flat tops, vertical walls (a soft edge of one vertex spacing)
+                foreach (var b in Blocks)
+                {
+                    float e = Mathf.Max(Mathf.Abs(s - b.C.x) - b.Half.x, Mathf.Abs(t - b.C.y) - b.Half.y);
+                    float inside = 1 - Smooth(-0.05f, 0.18f, e);
+                    if (inside <= 0) continue;
+                    h = Mathf.Max(h, Mathf.Lerp(h, b.Top, inside));
+                    solid = Mathf.Max(solid, inside); crust = Mathf.Max(crust, inside);
+                }
+                // the landmark: a tall square tower block the rig stands on
+                foreach (var v in Landmarks)
+                {
+                    var rel = new Vector2(s - v.S, t - v.T);
+                    float half = v.Radius * 0.45f, e = Mathf.Max(Mathf.Abs(rel.x), Mathf.Abs(rel.y)) - half;
+                    float inside = 1 - Smooth(-0.05f, 0.25f, e);
+                    if (inside <= 0) continue;
+                    h = Mathf.Max(h, Mathf.Lerp(h, v.Height * 0.55f, inside));
+                    solid = Mathf.Max(solid, inside); crust = Mathf.Max(crust, inside);
+                }
+                h = SoftMin(h, _s.Envelope(d), 0.4f); // the view's envelope still holds beside the path
+                // the liquid by height, not by footprint: walls take the cliff look instead of a stretched gas smear
+                liquid = 1 - Smooth(_s.SeaLevel + 0.25f, _s.SeaLevel + 0.6f, h);
+                mask = new Color(Mathf.Clamp01(liquid), 0, Mathf.Clamp01(crust), 0.2f);
             }
 
             public float Height(float s, float t) { Sample(s, t, out float h, out _); return h; }
@@ -500,6 +571,7 @@ namespace RogueStars.Client.World.Terrain
 
             public void Sample(float s, float t, out float h, out Color mask)
             {
+                if (_s.Floating) { SampleFloating(s, t, out h, out mask); return; }
                 var p = new Vector3(s, t, 0) + _off;
                 float d = _dist.At(s, t);
                 float lava = 0, crust = 0, ash = 0.3f;
@@ -705,6 +777,15 @@ namespace RogueStars.Client.World.Terrain
         /// <summary>How deep the ground may sink beside the path (below the bed): gently, a drop beside the tiles reads as the board hanging over a void.</summary>
         public float Floor(float d) => 0.4f - BedHeight + Mathf.Max(0, d - BedFlat - 1.2f) * ViewSlope + Mathf.Max(0, d - 8) * 1.5f;
         public int Craters = 3;
+        /// <summary>
+        /// Floating mode (owner 2026-12-05, the gas giant: "outside of the path should be free air"): the ground off the path is a sea
+        /// of the biome's liquid (gas) at <see cref="SeaLevel"/>; the path runs on a deck (<see cref="DeckHalfWidth"/>) with sheer
+        /// walls; the only other solid ground is blocky, square buildings — one per building zone (Feature, Clearing), sized
+        /// <see cref="BlockMin"/>..<see cref="BlockMax"/>, flat-topped with vertical walls — and the landmark's tall block.
+        /// Every other biome keeps the landscape generator.
+        /// </summary>
+        public bool Floating;
+        public float SeaLevel = -2.6f, DeckHalfWidth = 1.2f, BlockMin = 4f, BlockMax = 8f;
         /// <summary>The identities a map of this biome may have (owner 2026-12-04), one picked per map.</summary>
         public AreaIdentity[] Identities;
         /// <summary>The sun in the local frame, strip coordinates (x across, y up, z along): low, from the left and a little ahead: relief and shadows read from the camera.</summary>
@@ -744,7 +825,7 @@ namespace RogueStars.Client.World.Terrain
             // (the defining zone lies in the path's last third, ~130 units out: hill and derrick must be tall to clear the horizon)
             new PlanetSurfaceSpec
             {
-                Biome = "gas_giant", Scenery = SceneSet.GasGiant, PlateauHeight = 3.5f, TerraceStep = 1.0f, NearRelief = 0.4f, Rubble = 0.2f,
+                Biome = "gas_giant", Scenery = SceneSet.GasGiant, Floating = true, PlateauHeight = 3.5f, TerraceStep = 1.0f, NearRelief = 0.4f, Rubble = 0.2f,
                 ChannelScale = 50, ChannelWidth = 2f, ChannelDepth = 0.7f, Craters = 2, LakeLevel = -0.6f, Identities = new[]
                 {
                     new AreaIdentity { Name = "refinery decks", Relief = 0.5f, Terraces = 0.8f, Ridged = 0.1f, Scale = 1.3f, Rubble = 0.5f, Channels = 0,
