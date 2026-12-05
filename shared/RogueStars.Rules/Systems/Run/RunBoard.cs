@@ -304,22 +304,34 @@ namespace RogueStars.Rules.Systems
                         if (placed) break;
                     }
                 }
-            // a fixed path's shops: RunTuning.ShopsPerRun of them evenly along the whole trunk (not two per stretch)
+            // a fixed path's shops (owner 2026-12-05): one before the first miniboss, one between two minibosses, one between the
+            // last miniboss and the boss (each near the middle of its stretch); more shops (RunTuning.ShopsPerRun) evenly after that
             if (!loop && level.FixedTiles.Exists(f => f.TileId == "shop"))
-                for (int i = 1; i <= t.ShopsPerRun; i++)
+            {
+                bool Shop(int want, int lo, int hi)
                 {
-                    int want = (int)Math.Round(i / (double)(t.ShopsPerRun + 1) * (n - 1));
                     for (int dd = 0; dd < n; dd++)
                     {
                         int idx = (dd % 2 == 0 ? want + dd / 2 : want - (dd + 1) / 2);
-                        if (idx <= 0 || idx >= n - 1) continue;
+                        if (idx <= Math.Max(0, lo) || idx >= Math.Min(n - 1, hi)) continue;
                         var x = main[idx];
                         if (!onTrunk.Contains(x.Id) || x.TileId != null) continue;
                         x.TileId = "shop";
                         x.Fixed = true;
-                        break;
+                        return true;
                     }
+                    return false;
                 }
+                var marks = new List<int> { 0 };
+                for (int i = 0; i < n; i++) if (main[i].TileId == "miniboss") marks.Add(i);
+                marks.Add(n - 1);
+                int placed = 0;
+                if (marks.Count > 2)
+                    for (int k = 0; k + 1 < marks.Count; k++)
+                        if (Shop((marks[k] + marks[k + 1]) / 2, marks[k], marks[k + 1])) placed++;
+                for (int i = 1; i <= t.ShopsPerRun && placed < t.ShopsPerRun; i++)
+                    if (Shop((int)Math.Round(i / (double)(t.ShopsPerRun + 1) * (n - 1)), 0, n - 1)) placed++;
+            }
             for (int seg = 0; seg < segments; seg++)
             {
                 var path = new List<RunTile>();

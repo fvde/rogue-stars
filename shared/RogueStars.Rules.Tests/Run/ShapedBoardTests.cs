@@ -110,6 +110,13 @@ public class ShapedBoardTests(ITestOutputHelper output)
                 int end = mainPath.Count - 1;
                 spreads.Add(RunBoard.Spread(b));
                 Assert.True(at[^1] <= end * 0.85, $"{what}: the last lair at {at[^1]} of {end} (too near the arena)");
+                // owner 2026-12-05: a shop before the first miniboss, between two minibosses and between the last one and the boss
+                var marks = new List<int> { 0 };
+                marks.AddRange(at);
+                marks.Add(end);
+                for (int k = 0; k + 1 < marks.Count; k++)
+                    Assert.True(Enumerable.Range(marks[k] + 1, Math.Max(0, marks[k + 1] - marks[k] - 1)).Any(i => tiles[mainPath[i]].TileId == "shop"),
+                        $"{what}: no shop between {marks[k]} and {marks[k + 1]}");
             }
             int forks = tiles.Count(t => t.Next.Count > 1);
             forkCounts.Add(forks);
