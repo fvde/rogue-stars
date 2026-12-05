@@ -33,6 +33,27 @@ public class ShapedBoardTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void LoopingPath_ChainsFixedStretches_AndComesBackRoundToTheStart()
+    {
+        // owner 2026-12-05 (The Loop): Fixed paths chained round the whole planet until the last reaches the first start
+        var level = C.MainLevel(12)!;
+        for (ulong seed = 1; seed <= 10; seed++)
+        {
+            var b = RunBoard.GenerateLooping(C, level, new Rng(seed), null, C.RunTuning.LoopingStretches);
+            var tiles = b.Tiles;
+            Assert.Equal(tiles.Count, RunBoard.Reachable(tiles, 0).Count);
+            Assert.Equal(C.RunTuning.LoopingStretches, tiles.Count(t => t.TileId == "boss_gate"));
+            var back = tiles.Single(t => t.Next.Contains(0));
+            Assert.InRange(back.PosX - back.PosY, -1.5, -0.5); // the start's lane: one step (+X) onto the start
+            Assert.Equal(back.Id, b.MainPath[^1]);
+            Assert.All(tiles, t => Assert.NotNull(t.TileId));
+            // the chain climbs all the way: the last tile is the highest, the start the lowest
+            Assert.Equal(tiles.Max(t => t.PosX + t.PosY), back.PosX + back.PosY, 3);
+            Assert.Equal(0, tiles.Min(t => t.PosX + t.PosY), 3);
+        }
+    }
+
+    [Fact]
     public void ShapedLengthsFollowTheAverageRoll()
     {
         // owner 2026-12-05: fixed paths longer (were 75 / 145), loops larger (were 30 / 60): both 25–30 rolls a run

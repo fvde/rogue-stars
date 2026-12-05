@@ -134,6 +134,67 @@ namespace RogueStars.Rules.Systems
             return worst;
         }
 
+        /// <summary>A path to a boss's arena (Fixed, and each stretch of a Looping path): no awakening clock, the boss waits at the arena.</summary>
+        public static bool IsPath(BoardShape s) => s == BoardShape.Fixed || s == BoardShape.Looping;
+
+        /// <summary>
+        /// A Looping path (The Loop, docs/design/looping-path-and-dark-side.md): <paramref name="stretches"/> Fixed paths chained
+        /// end to end — each one starts right behind the previous boss's arena — and a short connector from the last arena back
+        /// into the first start's lane, whose last tile leads to the start: the client sizes the planet so the chain runs once
+        /// round it (its climb span is the circumference). Main path = the whole chain; EndTile = the first stretch's arena.
+        /// </summary>
+        public static Board GenerateLooping(ContentDb content, LevelDef level, Rng rng, ActiveRun run, int stretches)
+        {
+            var all = new Board();
+            int prevEnd = -1, segBase = 0, firstEnd = -1;
+            double ox = 0, oy = 0, colBase = 0;
+            for (int k = 0; k < Math.Max(1, stretches); k++)
+            {
+                var b = GenerateShaped(content, level, rng, k == 0 ? run : null, BoardShape.Fixed);
+                int idBase = all.Tiles.Count, segs = 0, maxCol = 0;
+                foreach (var t in b.Tiles)
+                {
+                    t.Id += idBase;
+                    for (int i = 0; i < t.Next.Count; i++) t.Next[i] += idBase;
+                    t.PosX += ox; t.PosY += oy;
+                    t.X += (int)colBase;
+                    if (t.Segment >= 0) { segs = Math.Max(segs, t.Segment + 1); t.Segment += segBase; }
+                    maxCol = Math.Max(maxCol, t.X);
+                    all.Tiles.Add(t);
+                }
+                foreach (int id in b.MainPath) all.MainPath.Add(id + idBase);
+                int start = idBase, end = b.EndTile + idBase;
+                if (prevEnd >= 0) { all.Tiles[prevEnd].Next.Add(start); all.Tiles[start].TileId = PickPoolTile(content, level.TilePoolId, rng, new HashSet<string>(), null, null); }
+                if (firstEnd < 0) firstEnd = end;
+                prevEnd = end;
+                segBase += Math.Max(1, segs);
+                // the next stretch starts one step on (+X on the ground: one climb step, one lane step)
+                var e = all.Tiles[end];
+                ox = e.PosX + 2; oy = e.PosY; colBase = maxCol + 2; // past the arena (a big tile takes the room of three)
+            }
+            // the connector: back into the start's lane (lateral X − Y ends at −1), then the last tile leads to the start
+            var last = all.Tiles[prevEnd];
+            double x = last.PosX, y = last.PosY;
+            int col = last.X, from = prevEnd;
+            void Step(double dx, double dy)
+            {
+                x += dx; y += dy; col++;
+                var t = new RunTile { Id = all.Tiles.Count, PosX = x, PosY = y, X = col, Y = 0, Look = last.Look, Segment = segBase,
+                    TileId = PickPoolTile(content, level.TilePoolId, rng, new HashSet<string>(), null, null), Dir = dx > 0 ? 45 : -45 };
+                all.Tiles.Add(t);
+                all.Tiles[from].Next.Add(t.Id);
+                all.MainPath.Add(t.Id);
+                from = t.Id;
+            }
+            Step(1, 0); Step(1, 0); // off the arena
+            while (x - y > -1 + 0.5) Step(0, 1);
+            while (x - y < -1 - 0.5) Step(1, 0);
+            all.Tiles[from].Next.Add(0); // round the planet: the start's tile follows (one climb step on, lane 0)
+            all.EndTile = firstEnd;
+            all.Segments = segBase + 1;
+            return all;
+        }
+
         public static Board GenerateShaped(ContentDb content, LevelDef level, Rng rng, ActiveRun run, BoardShape shape)
         {
             // every platform gets its exact room (HasRoom): a track without enough clear straights is laid again (a few tries,

@@ -80,7 +80,7 @@ namespace RogueStars.Rules.Systems
 
         private static bool InPool(ActiveRun run, SkillDef s) =>
             s != null && s.Draftable && !s.Signature
-            && !(run.Shape == BoardShape.Fixed && SlowsAwakening(s)) // a fixed path has no awakening clock to slow
+            && !(RunBoard.IsPath(run.Shape) && SlowsAwakening(s)) // a fixed path has no awakening clock to slow
             && (s.Source == SkillSource.Run ? FamilyUnlocked(run, s.Family) : run.Loadout.DraftPoolSkillIds.Contains(s.Id));
 
         /// <summary>A skill that works on the boss's awakening meter (left out of fixed-path levels).</summary>

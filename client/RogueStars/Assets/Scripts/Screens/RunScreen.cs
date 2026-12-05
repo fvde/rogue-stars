@@ -184,7 +184,7 @@ namespace RogueStars.Client.Screens
                 var run = State?.Run.Active;
                 if (run == null) return null;
                 string near = RunPresentation.ApproachText(run);
-                return RollText(Content, run) + " · " + (near != null ? near + " · " : "") + (run.Shape == BoardShape.Fixed ? "" : "Boss " + Fmt.Whole(run.Awakening * 100 / RunSystem.MeterFull(Content, run)) + "% awake · ") + "Threat " + run.Threat
+                return RollText(Content, run) + " · " + (near != null ? near + " · " : "") + (RunBoard.IsPath(run.Shape) ? "" : "Boss " + Fmt.Whole(run.Awakening * 100 / RunSystem.MeterFull(Content, run)) + "% awake · ") + "Threat " + run.Threat
                        + (run.Mode != RunMode.Normal ? " · " + run.Mode : "") + (run.Mode == RunMode.Burrow ? " floor " + run.Floor : "");
             }
         }

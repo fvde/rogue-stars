@@ -143,6 +143,38 @@ namespace RogueStars.Client.PlayTests
             RogueStars.Client.World.Terrain.PlanetSurfaceGen.ForceIdentity = null;
         }
 
+        /// <summary>
+        /// The Loop's prototype (owner 2026-12-05, docs/design/looping-path-and-dark-side.md): Fixed stretches chained round the
+        /// whole planet. Stills: the board as it opens, then the camera pulled back and the planet turned to see the chain go round.
+        /// </summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator PlanetLoopingPath()
+        {
+            yield return BiomeSurface(Environment.GetEnvironmentVariable("ROGUESTARS_BIOME") ?? "lava", "looping", false, true, BoardShape.Looping);
+            var screen = (RunScreen)_app.Router.Current;
+            var run = _svc.State.Run.Active;
+            Debug.Log("[Looping] tiles " + run.Tiles.Count + " radius " + screen.World.GlobeRadius.ToString("0.0") + " arenas " + run.Tiles.Count(t => t.TileId == "boss_gate"));
+            float t0 = Time.realtimeSinceStartup;
+            while (screen.Root.Find("PortalLoading") != null && Time.realtimeSinceStartup - t0 < 20) yield return null;
+            yield return Wait(0.5f);
+            yield return Shot("looping_open");
+            foreach (float k in new[] { 4f, 12f, 30f })
+            {
+                WorldBoard.ToolPullBack = k; // the camera pulled back along its look
+                yield return Wait(0.6f);
+                yield return Shot("looping_zoom_x" + k.ToString("0"));
+            }
+            foreach (float yaw in new[] { 90f, 180f })
+            {
+                screen.World.GlobeYaw = yaw;
+                yield return Wait(0.6f);
+                yield return Shot("looping_zoom_x30_yaw" + yaw.ToString("0"));
+            }
+            WorldBoard.ToolPullBack = 1;
+            screen.World.GlobeYaw = 0;
+            WorldBoard.GroundSync = false;
+        }
+
         /// <summary>The wait for a run's planet ground (owner 2026-12-04): the portal turning, the worm falling into it; three stills.</summary>
         [UnityTest, Timeout(300000)]
         public IEnumerator PortalWait()
@@ -232,7 +264,7 @@ namespace RogueStars.Client.PlayTests
             while (_app.Router.Current is RunScreen) { _app.Router.Pop(); yield return null; }
         }
 
-        private IEnumerator BiomeSurface(string biome, string prefix, bool quick = false, bool keep = false)
+        private IEnumerator BiomeSurface(string biome, string prefix, bool quick = false, bool keep = false, BoardShape? shape = null)
         {
             SceneManager.LoadScene("Main");
             yield return null;
@@ -252,6 +284,7 @@ namespace RogueStars.Client.PlayTests
             LevelDef level = null;
             for (int n = 2; n <= 400 && level == null; n++) { var l = c.MainLevel(n); if (l == null) break; if (l.Biome == biome) level = l; }
             Assert.That(level, Is.Not.Null, "a " + biome + " main level");
+            if (shape.HasValue) level.Shape = shape; // this service's content only
             for (int k = 1; k <= level.Number; k++)
                 _svc.State.Run.Levels[c.MainLevelId(k)] = new LevelProgress { Cleared = k < level.Number, Clears = 1 };
             _svc.State.Wallet.Add(Currencies.Stamina, 500);

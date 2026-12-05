@@ -247,6 +247,13 @@ namespace RogueStars.Client.World
             double lo = double.MaxValue, hi = double.MinValue;
             foreach (var t in run.Tiles) { double a = t.PosX + t.PosY; lo = Math.Min(lo, a); hi = Math.Max(hi, a); }
             _globeA0 = (float)((lo + hi) / 2);
+            if (run.Shape == BoardShape.Looping)
+            {
+                // The Loop (docs/design/looping-path-and-dark-side.md): the chain runs once round the planet, its last tile one
+                // climb step before the start, so the circumference is its climb span + that step
+                GlobeRadius = (float)(hi - lo + 1) * GlobeH / (2 * Mathf.PI);
+                return;
+            }
             float length = (float)(hi - lo + 2) * GlobeH;
             GlobeRadius = Mathf.Max(Mathf.Max(MinGlobeRadius, solved), length / (2 * Mathf.PI * GlobeRingShare));
         }
@@ -465,6 +472,8 @@ namespace RogueStars.Client.World
         public const float MinGlobeCloser = 0.4f;
         /// <summary>The camera's turn around the worm's spot (degrees; drag sideways).</summary>
         public float GlobeYaw;
+        /// <summary>Tools and showcases: pulls the camera back along its look (1 = the game's view), e.g. to see a whole Looping path's planet.</summary>
+        public static float ToolPullBack = 1;
         /// <summary>
         /// The player's gestures on the globe (owner, 2026-12-01): a drag orbits the camera around the worm's spot (sideways turns
         /// it), the spot itself stays; a pinch moves the camera closer (never further than the designed view).
@@ -558,7 +567,7 @@ namespace RogueStars.Client.World
             var ahead = Quaternion.AngleAxis(GlobeYaw, sn) * (sx + sy).normalized;
             _aheadGrid = new Vector2(Vector3.Dot(ahead, sx), Vector3.Dot(ahead, sy)).normalized; // the camera's look along the grid
             float elev = (90 - GlobeCamera.TopAngle) * Mathf.Deg2Rad, pitch = _globeSolution.Pitch * Mathf.Deg2Rad;
-            float dist = _globeCamDistance * Mathf.Min(GlobeCloser, Mathf.Lerp(1, IntroZoom, introW));
+            float dist = _globeCamDistance * Mathf.Min(GlobeCloser, Mathf.Lerp(1, IntroZoom, introW)) * ToolPullBack;
             var camPos = spot + (Mathf.Sin(elev) * sn - Mathf.Cos(elev) * ahead) * dist;
             if (roar > 0) // the ground shakes as the boss roars
                 camPos += (Mathf.PerlinNoise(Time.time * 23, 0.3f) - 0.5f) * 0.5f * roar * Vector3.Cross(sn, ahead).normalized

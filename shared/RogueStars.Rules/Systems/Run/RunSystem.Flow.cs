@@ -447,7 +447,7 @@ namespace RogueStars.Rules.Systems
         public static double AwakeningPerRoll(ContentDb c, ActiveRun run)
         {
             var boss = Boss(c, run);
-            return boss == null || run.Shape == BoardShape.Fixed ? 0 : AwakeningScaled(c, run, boss.AwakenPerRoll);
+            return boss == null || RunBoard.IsPath(run.Shape) ? 0 : AwakeningScaled(c, run, boss.AwakenPerRoll);
         }
 
         /// <summary>
@@ -470,7 +470,7 @@ namespace RogueStars.Rules.Systems
         public static int BossRollEstimate(ContentDb c, ActiveRun run)
         {
             if (run.BossFought || Boss(c, run) == null) return Math.Max(run.Rolls, Math.Min(run.MaxRolls, run.Rolls));
-            if (run.Shape == BoardShape.Fixed)
+            if (RunBoard.IsPath(run.Shape))
             {
                 // a fixed path: the rolls the steps left to the boss's arena take at the average roll
                 int steps = StepsToBoss(run);
@@ -487,7 +487,7 @@ namespace RogueStars.Rules.Systems
         {
             var c = ctx.Content;
             var boss = Boss(c, run);
-            if (boss == null || amount == 0 || run.Shape == BoardShape.Fixed) return; // a fixed path has no awakening clock
+            if (boss == null || amount == 0 || RunBoard.IsPath(run.Shape)) return; // a fixed path has no awakening clock
             if (amount > 0) amount = AwakeningScaled(c, run, amount);
             run.Awakening = CombatMath.Clamp(run.Awakening + amount, 0, MeterFull(c, run));
             while (run.ActionsTriggered < boss.Actions.Count && run.Awakening >= Mark(c, run, boss.Actions[run.ActionsTriggered].AtMeter))
@@ -1398,7 +1398,7 @@ namespace RogueStars.Rules.Systems
             {
                 string id = c.RandomRunEvents[i].Id;
                 w[i] = !lootLeft && IsAccountLootEvent(c, id) ? 0
-                    : run.Shape == BoardShape.Fixed && TouchesAwakening(c, id) ? 0
+                    : RunBoard.IsPath(run.Shape) && TouchesAwakening(c, id) ? 0
                     : !sigLeft && id == ResonanceEvent ? 0
                     : run.EventsSeen.Contains(id) ? 0 : c.RandomRunEvents[i].Weight;
             }
@@ -1428,7 +1428,7 @@ namespace RogueStars.Rules.Systems
             void Add(string id, double w)
             {
                 if (id == null || run.EventsSeen.Contains(id) || !lootLeft && IsAccountLootEvent(c, id)) return;
-                if (run.Shape == BoardShape.Fixed && TouchesAwakening(c, id)) return; // no awakening clock on a fixed path
+                if (RunBoard.IsPath(run.Shape) && TouchesAwakening(c, id)) return; // no awakening clock on a fixed path
                 ids.Add(id);
                 ws.Add(w);
             }

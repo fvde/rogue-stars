@@ -478,7 +478,8 @@ namespace RogueStars.Rules.Content
     /// Loop: a closed circuit with a campsite at its start; used tiles refill each lap; the boss rises in the middle when the
     /// meter is full.
     /// </summary>
-    public enum BoardShape { Endless, Fixed, Loop }
+    /// <summary>Endless (to be removed), Fixed, Loop (a circular lap; to be renamed Circular), Looping (Fixed paths chained round the whole planet: The Loop).</summary>
+    public enum BoardShape { Endless, Fixed, Loop, Looping }
 
     public enum BoardLayoutKind
     {
@@ -699,6 +700,8 @@ namespace RogueStars.Rules.Content
         public int FixedMaxRolls = 40;
         /// <summary>Loop boards: tiles per lap per die (owner 2026-12-05: larger, was 30; 1 die 40, 2 dice 80: a lap every ~11–12 rolls).</summary>
         public int LoopTilesPerDie = 40;
+        /// <summary>Looping paths (The Loop): Fixed stretches chained round the planet (design: as many as it takes; the planet is sized for them).</summary>
+        public int LoopingStretches = 4;
         /// <summary>Loop boards: the awakening the boss needs (fixed paths and the rest: 100; owner 2026-12-05: more on loops, runs of 25–30 rolls, ~2 laps).</summary>
         public double LoopBossMeter = 120;
         /// <summary>Shaped boards: one split per this many tiles (levels with forks only).</summary>

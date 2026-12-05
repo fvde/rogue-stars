@@ -106,12 +106,12 @@ namespace RogueStars.Client.Screens
         public static BossClockInfo BossClock(ContentDb c, ActiveRun run)
         {
             // a fixed path has no awakening: the bar shows how far along the path to the boss's arena the worm is
-            double fill = run.Shape == BoardShape.Fixed && run.BossTile >= 0 && run.BossTile < run.Tiles.Count && run.Tiles[run.BossTile].X > 0
+            double fill = RunBoard.IsPath(run.Shape) && run.BossTile >= 0 && run.BossTile < run.Tiles.Count && run.Tiles[run.BossTile].X > 0
                 ? (double)run.Tiles[run.Position].X / run.Tiles[run.BossTile].X
                 : run.Awakening / RunSystem.MeterFull(c, run); // a loop's bar is larger (RunTuning.LoopBossMeter)
             var info = new BossClockInfo { Fill = (float)Math.Max(0, Math.Min(1, fill)), RollText = RunScreen.RollText(c, run), ApproachText = ApproachText(run) };
             if (run.Mode == RunMode.Burrow) return info; // floors have no minibosses
-            if (run.Shape == BoardShape.Fixed && run.BossTile >= 0 && run.BossTile < run.Tiles.Count && run.Tiles[run.BossTile].X > 0)
+            if (RunBoard.IsPath(run.Shape) && run.BossTile >= 0 && run.BossTile < run.Tiles.Count && run.Tiles[run.BossTile].X > 0)
             {
                 // a fixed path: the bar is the way to the boss — its lairs where they stand on the path, the tiles still to go
                 float end = run.Tiles[run.BossTile].X;
@@ -137,7 +137,7 @@ namespace RogueStars.Client.Screens
         {
             int steps = RunSystem.StepsToBoss(run);
             // a fixed path just counts the tiles left to the arena (owner, 2026-12-01: "45 Tiles", not "Boss in 45 Tiles")
-            return steps < 0 ? null : steps == 0 ? "Boss here!" : run.Shape == BoardShape.Fixed ? steps + (steps == 1 ? " Tile" : " Tiles") : "Boss in " + steps;
+            return steps < 0 ? null : steps == 0 ? "Boss here!" : RunBoard.IsPath(run.Shape) ? steps + (steps == 1 ? " Tile" : " Tiles") : "Boss in " + steps;
         }
 
         // ---- skill tray ---------------------------------------------------------------------------
