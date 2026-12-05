@@ -159,7 +159,14 @@ namespace RogueStars.Client.World.Terrain
             return Rect.MinMaxRect(s0 - backRoam - behind, t0 - side, s1 + roam + horizon, t1 + side);
         }
 
-        public ZonePatches(Rect area, Func<float, float, float> pathDistance, List<ZoneType> types, Vector2 start, int seed)
+        /// <summary>Blocky zones (floating biomes): each patch's rectangle (indexed by patch id; zero for the path's zone).</summary>
+        public Rect[] Rects;
+        /// <summary>Blocky zones: the rectangle's patch id per cell, the path's buffer included (the path runs over its zone).</summary>
+        public int[] RectOf;
+        /// <summary>Blocky zones: rectangles of this many square units (owner 2026-12-05: "square in larger blocks").</summary>
+        public const float BlockAreaMin = 220, BlockAreaMax = 700, BlockSideMin = 8;
+
+        public ZonePatches(Rect area, Func<float, float, float> pathDistance, List<ZoneType> types, Vector2 start, int seed, bool blocky = false)
         {
             Area = area;
             W = Mathf.CeilToInt(area.width / Cell); H = Mathf.CeilToInt(area.height / Cell);
@@ -177,6 +184,7 @@ namespace RogueStars.Client.World.Terrain
                     Ids[i] = d <= PathBuffer ? 0 : -1;
                     if (Ids[i] == -1) open.Add(i);
                 }
+            if (blocky) { Blocky(rng); Measure(pathDistance); Edges(); Assign(types, start, rng); return; }
             // step 1: paint patches from unzoned spots, in random order
             for (int k = open.Count - 1; k > 0; k--) { int j = rng.Next(k + 1); (open[k], open[j]) = (open[j], open[k]); }
             var frontier = new SortedSet<(float cost, int cell)>();
@@ -217,6 +225,47 @@ namespace RogueStars.Client.World.Terrain
             Edges();
             Assign(types, start, rng);
         }
+
+        /// <summary>
+        /// Step 1 for floating biomes (owner 2026-12-05: "for this biome they shall not be organic, but square in larger blocks"):
+        /// the visible map split recursively into axis-aligned rectangles (cut across the longer side at 35–65 %, on the cell grid)
+        /// until each is under a random target size; each rectangle is one patch, the path's buffer still the path's zone.
+        /// </summary>
+        private void Blocky(System.Random rng)
+        {
+            RectOf = new int[Ids.Length];
+            var rects = new List<RectInt> { new RectInt(0, 0, W, H) };
+            var done = new List<RectInt>();
+            int minSide = Mathf.CeilToInt(BlockSideMin / Cell);
+            while (rects.Count > 0)
+            {
+                var r = rects[rects.Count - 1]; rects.RemoveAt(rects.Count - 1);
+                float target = Mathf.Lerp(BlockAreaMin, BlockAreaMax, (float)rng.NextDouble());
+                bool alongX = r.width >= r.height;
+                int len = alongX ? r.width : r.height;
+                if (r.width * r.height * Cell * Cell <= target || len < minSide * 2) { done.Add(r); continue; }
+                int cut = Mathf.Clamp(Mathf.RoundToInt(len * Mathf.Lerp(0.35f, 0.65f, (float)rng.NextDouble())), minSide, len - minSide);
+                if (alongX) { rects.Add(new RectInt(r.x, r.y, cut, r.height)); rects.Add(new RectInt(r.x + cut, r.y, r.width - cut, r.height)); }
+                else { rects.Add(new RectInt(r.x, r.y, r.width, cut)); rects.Add(new RectInt(r.x, r.y + cut, r.width, r.height - cut)); }
+            }
+            Rects = new Rect[done.Count + 1];
+            foreach (var r in done)
+            {
+                var patch = new Patch { Id = Patches.Count };
+                Patches.Add(patch);
+                Rects[patch.Id] = new Rect(Area.x + r.x * Cell, Area.y + r.y * Cell, r.width * Cell, r.height * Cell);
+                for (int y = r.y; y < r.yMax; y++)
+                    for (int x = r.x; x < r.xMax; x++)
+                    {
+                        int i = y * W + x;
+                        RectOf[i] = patch.Id;
+                        if (Ids[i] != 0) Ids[i] = patch.Id;
+                    }
+            }
+        }
+
+        /// <summary>Blocky zones: the patch whose rectangle holds the spot (under the path too), or null.</summary>
+        public Patch RectAt(float s, float t) { if (RectOf == null) return null; int id = RectOf[IndexAt(s, t)]; return id > 0 ? Patches[id] : null; }
 
         /// <summary>Each cell's distance to its patch's border (a two-pass chamfer from the cells that touch another zone).</summary>
         private void Edges()

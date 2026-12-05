@@ -465,7 +465,7 @@ namespace RogueStars.Client.World.Terrain
                 // the zones (owner 2026-12-04): organic patches over all the camera can show, each with its biome's zone type
                 if (tiles.Count > 0)
                 {
-                    Zones = new ZonePatches(view, dist.At, ZoneType.For(s.Biome), tiles[0], seed ^ 0x2A7E);
+                    Zones = new ZonePatches(view, dist.At, ZoneType.For(s.Biome), tiles[0], seed ^ 0x2A7E, s.Floating);
                     Fields = new ZoneFields(Zones, dist.At);
                     // the defining zone's landmark: at its deepest spot, as big as the zone allows
                     foreach (var p in Zones.Patches)
@@ -482,6 +482,13 @@ namespace RogueStars.Client.World.Terrain
                             if (score > bestScore) { bestScore = score; at = q; depth = Zones.EdgeDist[c]; }
                         }
                         float r = Mathf.Min(Mathf.Clamp(depth * 1.5f, Id.LandmarkRadius * 0.6f, Id.LandmarkRadius), dist.At(at.x, at.y) - 3);
+                        if (Zones.Rects != null)
+                        {
+                            // floating: the tower stands on its island, its walls set back from the island's edge
+                            var isl = Zones.Rects[p.Id];
+                            float room = Mathf.Min(Mathf.Min(at.x - isl.xMin, isl.xMax - at.x), Mathf.Min(at.y - isl.yMin, isl.yMax - at.y)) - IslandGap - 0.8f;
+                            r = Mathf.Min(r, room / 0.45f);
+                        }
                         // it faces the path: the volcano's notch and lava channel, the crater's furrow point down the distance field's slope
                         var toPath = -new Vector2(dist.At(at.x + 1, at.y) - dist.At(at.x - 1, at.y), dist.At(at.x, at.y + 1) - dist.At(at.x, at.y - 1));
                         toPath = toPath.sqrMagnitude > 1e-6f ? toPath.normalized : Vector2.down;
@@ -491,73 +498,47 @@ namespace RogueStars.Client.World.Terrain
                 }
             }
 
+            /// <summary>Floating mode: a zone that is an island (owner 2026-12-05: "the zones ARE the island"); the fluid and the
+            /// vegetation-like drift zones are open gas.</summary>
+            public static bool IsIsland(ZoneType t) => t != null && t.Role != ZoneRole.Fluid && t.Role != ZoneRole.Vegetation && t.Role != ZoneRole.Path;
+
+            /// <summary>Floating mode: the gas between two neighbouring islands is twice this (each keeps it from its rectangle's edge).</summary>
+            public const float IslandGap = 0.8f;
+
             /// <summary>
-            /// Floating mode: the islands. Every zone but the fluid, the path and the defining one gets 1–4 (the drift zone 1–2 low
-            /// pontoons), 4.5–22 units off the path, in five shapes (a block, tiered, twin blocks, a low pontoon, a small tower);
-            /// flat tops, vertical walls, a gap of free gas to the deck and to each other.
+            /// Floating mode: each island zone's whole rectangle is solid at the deck's height; on it 0–2 raised storeys (a step or
+            /// two up, or one stacked on another), axis-aligned like the island so every wall runs parallel ("intelligent
+            /// construction"), set back from its edge and clear of the path. The landing pad stays flat.
             /// </summary>
             private void PlaceBlocks(PlanetSurfaceSpec s, DistanceField dist, System.Random rng)
             {
-                // owner 2026-12-05 ("too empty: a few more varied floating islands with assets and critters"): every zone but the
-                // fluid one gets islands, the bigger patches several, in five shapes; the drift zone only low pontoons
-                var bases = new List<(Vector2 C, Vector2 Half)>();
-                bool Clear(Vector2 c, Vector2 half)
+                float R(float a, float b) => Mathf.Lerp(a, b, (float)rng.NextDouble());
+                bool ClearOfPath(Rect r)
                 {
-                    float need = s.DeckHalfWidth + 1.4f; // a gap of free gas between the deck and every island
-                    for (int i = -1; i <= 1; i++)
-                        for (int j = -1; j <= 1; j++)
-                            if (dist.At(c.x + i * half.x, c.y + j * half.y) < need) return false;
-                    foreach (var o in bases)
-                        if (Mathf.Abs(o.C.x - c.x) < o.Half.x + half.x + 1.2f && Mathf.Abs(o.C.y - c.y) < o.Half.y + half.y + 1.2f) return false;
+                    for (float x = r.xMin - 0.5f; x <= r.xMax + 0.5f; x += 1) for (float y = r.yMin - 0.5f; y <= r.yMax + 0.5f; y += 1)
+                        if (dist.At(x, y) < s.DeckHalfWidth + 1.5f) return false;
                     return true;
                 }
-                float R(float a, float b) => Mathf.Lerp(a, b, (float)rng.NextDouble());
                 foreach (var p in Zones.Patches)
                 {
-                    if (p.Size == 0 || p.Type == null || p.Type.Role == ZoneRole.Fluid || p.Type.Role == ZoneRole.Path || p.Type.Role == ZoneRole.Defining) continue;
-                    bool drift = p.Type.Role == ZoneRole.Vegetation;
-                    int want = Mathf.Clamp(Mathf.RoundToInt(p.Area / (drift ? 160f : 90f)), 1, drift ? 2 : 4);
-                    // candidate spots: the patch's cells 4.5..22 from the path, deep inside the patch first, a little shuffle
-                    var cand = new List<(Vector2 Q, float Score)>();
-                    foreach (int c in Zones.Cells[p.Id])
+                    if (p.Id == 0 || !IsIsland(p.Type) || p.Type.Role == ZoneRole.Clearing || p.Type.Role == ZoneRole.Defining) continue;
+                    var isl = Zones.Rects[p.Id];
+                    var inner = Rect.MinMaxRect(isl.xMin + IslandGap + 1, isl.yMin + IslandGap + 1, isl.xMax - IslandGap - 1, isl.yMax - IslandGap - 1);
+                    if (inner.width < 3 || inner.height < 3) continue;
+                    int want = rng.Next(1, 3);
+                    var mine = new List<Rect>();
+                    for (int attempt = 0; attempt < 24 && mine.Count < want; attempt++)
                     {
-                        var q = Zones.CellCentre(c); float pd = dist.At(q.x, q.y);
-                        if (pd < 4.5f || pd > 22) continue;
-                        cand.Add((q, Mathf.Min(Zones.EdgeDist[c], 4) - Mathf.Max(0, pd - 14) * 0.25f + (float)rng.NextDouble() * 1.5f));
-                    }
-                    cand.Sort((x, y) => y.Score.CompareTo(x.Score));
-                    int placed = 0;
-                    for (int ci = 0; ci < cand.Count && placed < want; ci += 3)
-                    {
-                        var at = cand[ci].Q;
-                        // the shape: 0 a block, 1 tiered, 2 twin blocks, 3 a low pontoon, 4 a small tall tower
-                        int kind = drift ? 3 : p.Type.Role == ZoneRole.Clearing && placed == 0 ? 0 : rng.Next(0, 5);
-                        Vector2 half = kind == 3 ? new Vector2(R(1.3f, 2.2f), R(1.3f, 2.2f))
-                            : kind == 4 ? new Vector2(R(1.2f, 1.7f), R(1.2f, 1.7f))
-                            : new Vector2(R(s.BlockMin, s.BlockMax) / 2, R(s.BlockMin, s.BlockMax) / 2);
-                        for (int tries = 0; tries < 4 && !Clear(at, half); tries++) half *= 0.8f;
-                        if (half.x < 1.2f || half.y < 1.2f || !Clear(at, half)) continue;
-                        float top = kind == 3 ? s.BedHeight - s.TerraceStep * R(0.5f, 1f)
-                            : kind == 4 ? s.BedHeight + s.TerraceStep * rng.Next(2, 4)
-                            : s.BedHeight + (p.Type.Role == ZoneRole.Clearing ? 0 : rng.Next(0, 2) * s.TerraceStep);
-                        Blocks.Add((at, half, top)); bases.Add((at, half)); placed++;
-                        if (kind == 1)
-                        {
-                            // a smaller upper storey set into one corner
-                            var up = half * R(0.45f, 0.6f);
-                            var c2 = at + new Vector2((rng.Next(2) * 2 - 1) * (half.x - up.x), (rng.Next(2) * 2 - 1) * (half.y - up.y));
-                            Blocks.Add((c2, up, top + s.TerraceStep));
-                        }
-                        else if (kind == 2)
-                        {
-                            // a second block beside it, a storey higher or lower, sharing one wall
-                            bool alongS = rng.Next(2) == 0;
-                            var h2 = new Vector2(R(1.4f, 2.4f), R(1.4f, 2.4f));
-                            var c2 = at + (alongS ? new Vector2((rng.Next(2) * 2 - 1) * (half.x + h2.x - 0.3f), 0) : new Vector2(0, (rng.Next(2) * 2 - 1) * (half.y + h2.y - 0.3f)));
-                            var first = bases[bases.Count - 1]; bases.RemoveAt(bases.Count - 1); // it may touch its partner
-                            bool ok = Clear(c2, h2); bases.Add(first);
-                            if (ok) { Blocks.Add((c2, h2, top + (rng.Next(2) * 2 - 1) * s.TerraceStep)); bases.Add((c2, h2)); }
-                        }
+                        bool stack = mine.Count == 1 && rng.Next(2) == 0;
+                        var host = stack ? Rect.MinMaxRect(mine[0].xMin + 1, mine[0].yMin + 1, mine[0].xMax - 1, mine[0].yMax - 1) : inner;
+                        if (host.width < 2.5f || host.height < 2.5f) continue;
+                        float w = host.width * R(0.35f, 0.7f), hgt = host.height * R(0.35f, 0.7f);
+                        var r = new Rect(R(host.xMin, host.xMax - w), R(host.yMin, host.yMax - hgt), w, hgt);
+                        if (r.width < 2.5f || r.height < 2.5f || !ClearOfPath(r)) continue;
+                        if (!stack && mine.Exists(o => Rect.MinMaxRect(o.xMin - 1, o.yMin - 1, o.xMax + 1, o.yMax + 1).Overlaps(r))) continue;
+                        float top = stack ? Blocks[Blocks.Count - 1].Top + s.TerraceStep : s.BedHeight + s.TerraceStep * rng.Next(1, 3);
+                        mine.Add(r);
+                        Blocks.Add((r.center, r.size / 2, top));
                     }
                 }
             }
@@ -569,11 +550,25 @@ namespace RogueStars.Client.World.Terrain
                 float d = _dist.At(s, t);
                 // the sea: a gently heaving surface of the liquid
                 h = _s.SeaLevel + (Fbm(p / 5f, 3) - 0.5f) * 0.35f;
-                float liquid = 1, crust = 0, solid = 0;
+                float liquid = 1, crust = 0, solid = 0, ash = 0.2f;
                 // the path's deck: flat at the bed, sheer walls down to the sea
                 float deck = 1 - Smooth(_s.DeckHalfWidth, _s.DeckHalfWidth + 0.18f, d);
                 if (deck > 0) { h = Mathf.Lerp(h, _s.BedHeight, deck); solid = Mathf.Max(solid, deck); }
-                // the buildings: square blocks, flat tops, vertical walls (a soft edge of one vertex spacing)
+                // the island: its zone's whole rectangle at the deck's height, a gap of gas to the next (owner 2026-12-05)
+                var zp = Zones.RectAt(s, t);
+                if (zp != null && IsIsland(zp.Type))
+                {
+                    var r = Zones.Rects[zp.Id];
+                    float e = Mathf.Min(Mathf.Min(s - r.xMin, r.xMax - s), Mathf.Min(t - r.yMin, r.yMax - t)); // how far inside
+                    float inside = Smooth(IslandGap - 0.05f, IslandGap + 0.18f, e);
+                    if (inside > 0)
+                    {
+                        // plated all over (the pack's ground textures are clouds); the zones differ by their tone, storeys and props
+                        h = Mathf.Max(h, Mathf.Lerp(h, _s.BedHeight, inside)); solid = Mathf.Max(solid, inside);
+                        crust = Mathf.Max(crust, inside);
+                    }
+                }
+                // its raised storeys: flat tops, vertical walls (a soft edge of one vertex spacing)
                 foreach (var b in Blocks)
                 {
                     float e = Mathf.Max(Mathf.Abs(s - b.C.x) - b.Half.x, Mathf.Abs(t - b.C.y) - b.Half.y);
@@ -595,7 +590,7 @@ namespace RogueStars.Client.World.Terrain
                 h = SoftMin(h, _s.Envelope(d), 0.4f); // the view's envelope still holds beside the path
                 // the liquid by height, not by footprint: walls take the cliff look instead of a stretched gas smear
                 liquid = 1 - Smooth(_s.SeaLevel + 0.25f, _s.SeaLevel + 0.6f, h);
-                mask = new Color(Mathf.Clamp01(liquid), 0, Mathf.Clamp01(crust), 0.2f);
+                mask = new Color(Mathf.Clamp01(liquid), 0, Mathf.Clamp01(crust), ash);
             }
 
             public float Height(float s, float t) { Sample(s, t, out float h, out _); return h; }

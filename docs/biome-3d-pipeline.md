@@ -143,12 +143,14 @@ wedge: about ±5 units of the path near the worm, ±10 near the horizon, and the
   loop's boss platform: `WorldBoard.GroundPoints`), rising back into the landscape over `BedRamp`.
 - **Baked per vertex**: masks (R hazard liquid, G cliff, B crust), ambient occlusion and the hazard's glow, the bed.
 - **Floating mode** (`PlanetSurfaceSpec.Floating`, the gas giant; owner 2026-12-05: "almost everything should float in the
-  sea of gas"): no landscape. The path runs on a deck (`DeckHalfWidth` beside the tiles, sheer walls) over a heaving sea
-  at `SeaLevel`; outside the path is open sea with islands (owner: "a few more varied floating islands with assets and
-  critters"): every zone but the fluid, path and defining one gets 1–4 building-shaped islands 4.5–22 units out (a block,
-  tiered, twin blocks, a low pontoon, a small tower; flat tops, vertical walls, free gas to the deck and each other), the
-  vegetation-like drift zone 1–2 low pontoons; the scenery's Fill clusters stand on the island tops; the landmark is a tall square tower block. The sea
-  is the hazard liquid by height (walls take the cliff look). Use it for any biome without ground (cloud islands may).
+  sea of gas", then "the zones shall not be organic, but square in larger blocks … the zones ARE the island … keep walls
+  parallel to sell the idea of an intelligent construction"): no landscape. The zones are axis-aligned rectangles
+  (`ZonePatches` blocky: the view split recursively, `BlockAreaMin..Max` square units, sides ≥ `BlockSideMin`). Every zone
+  that is not gas (fluid and vegetation-like roles are open gas) is ONE island over its whole rectangle, plated, at the deck's
+  height, `IslandGap` of gas on each side to the next; on it 0–2 raised rectangular storeys (side by side or stacked), clear
+  of the path, all walls parallel. The landing pad stays flat; the defining zone's landmark is a tall square tower on its
+  island. The path runs over islands at their height and crosses the gas zones on its deck (`DeckHalfWidth`, sheer walls).
+  The sea is the hazard liquid by height; steep facets paint as cliffs (`_FacetWalls`). Fill clusters stand on island tops.
 - **Shader** (`Resources/Planet/PlanetTerrain.shader`): bends the strip onto the planet, paints the 6 textures by the masks
   (cliffs sampled from the side), flowing liquid, real lighting (step 5). Textures come from the `SceneSet` (`PlanetSurfaces`).
 

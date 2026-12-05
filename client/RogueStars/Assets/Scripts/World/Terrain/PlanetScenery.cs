@@ -87,14 +87,13 @@ namespace RogueStars.Client.World.Terrain
             set.Critters.Add(new CritterKind { Id = "creature_puffer", View = CritterView.Side, Size = 1.0f, Speed = 0.6f, Gait = CritterGait.Flap, StepHz = 1.2f, Bob = 0.25f, MinAlt = 1.2f, MaxAlt = 3.2f, Count = 4, Zones = new[] { "storm", "jelly_drift" } });
             set.Critters.Add(new CritterKind { Id = "creature_beetle", View = CritterView.Side, Size = 0.8f, Speed = 2.0f, Gait = CritterGait.Buzz, StepHz = 24, Bob = 0.12f, MinAlt = 1.0f, MaxAlt = 2.6f, Count = 5, Zones = new[] { "crane_yard", "landing_pad", "vent_stacks", "cloud_shelves" } });
             set.Critters.Add(new CritterKind { Id = "creature_electric_slug", View = CritterView.Side, Size = 0.85f, Speed = 0.3f, Gait = CritterGait.Scuttle, StepHz = 2, Bob = 0.01f, Count = 5, Zones = new[] { "machine_yard", "cargo_deck", "landing_pad" } });
-            // logical groups per zone type, on the zone's building block (the gas around it takes nothing)
-            set.Clusters.Add(C("landing beacon", ClusterRole.Fill, 3.5f, "landing_pad", ("lamp", 1, 1, 0), ("cargo", 0, 1, 1.8f)).Lighted());
-            set.Clusters.Add(C("machinery", ClusterRole.Fill, 3.2f, "machine_yard", ("machine", 1, 1, 0), ("fuel", 0, 1, 1.6f), ("cargo", 0, 1, 1.6f)));
-            set.Clusters.Add(C("cargo stacks", ClusterRole.Fill, 3f, "cargo_deck", ("cargo", 1, 2, 1.2f), ("fuel", 0, 1, 1.4f)));
-            set.Clusters.Add(C("crane", ClusterRole.Fill, 5, "crane_yard", ("crane", 1, 1, 0), ("cabin", 0, 1, 2.4f), ("cargo", 0, 1, 1.8f)).Lighted());
-            set.Clusters.Add(C("vent stacks", ClusterRole.Fill, 4, "vent_stacks", ("tower", 1, 1, 0), ("lamp", 0, 1, 1.6f)));
-            set.Clusters.Add(C("storm scars", ClusterRole.Fill, 3.5f, "cloud_shelves", ("scar", 1, 1, 0), ("lamp", 0, 1, 1.6f)).Lighted());
-            set.Clusters.Add(C("buoy", ClusterRole.Fill, 3, "jelly_drift", ("lamp", 1, 1, 0), ("cargo", 0, 1, 1.2f)).Lighted()); // the drift's low pontoons
+            // logical groups per zone type, spread over the zone's island (the gas zones take nothing); spaced wide, the islands are big
+            set.Clusters.Add(C("landing beacon", ClusterRole.Fill, 5, "landing_pad", ("lamp", 1, 1, 0), ("cargo", 0, 1, 1.8f)).Lighted());
+            set.Clusters.Add(C("machinery", ClusterRole.Fill, 4.5f, "machine_yard", ("machine", 1, 1, 0), ("fuel", 0, 1, 1.6f), ("cargo", 0, 1, 1.6f)));
+            set.Clusters.Add(C("cargo stacks", ClusterRole.Fill, 4.5f, "cargo_deck", ("cargo", 1, 2, 1.2f), ("fuel", 0, 1, 1.4f)));
+            set.Clusters.Add(C("crane", ClusterRole.Fill, 6, "crane_yard", ("crane", 1, 1, 0), ("cabin", 0, 1, 2.4f), ("cargo", 0, 1, 1.8f)).Lighted());
+            set.Clusters.Add(C("vent stacks", ClusterRole.Fill, 5, "vent_stacks", ("tower", 1, 1, 0), ("lamp", 0, 1, 1.6f)));
+            set.Clusters.Add(C("storm scars", ClusterRole.Fill, 5, "cloud_shelves", ("scar", 1, 1, 0), ("lamp", 0, 1, 1.6f)).Lighted());
             set.Clusters.Add(C("rig foot", ClusterRole.Foot, 4, "rig", ("machine", 1, 1, 0), ("cargo", 1, 2, 1.5f)));
             return set;
         }
