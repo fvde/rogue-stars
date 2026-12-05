@@ -120,7 +120,7 @@ namespace RogueStars.Client.Screens
         /// <summary>The background id of a biome's battle ("battle_lava_side" / "battle_lava_boss"), or null without a biome.</summary>
         public static string BackgroundId(string biome, bool boss) => "battle_" + (string.IsNullOrEmpty(biome) ? DeepSpace : biome) + (boss ? "_boss" : "_side");
 
-        /// <summary>The arena of fights outside the regular levels (Arena, invasions, Burrow, Dark Side …; owner 2026-12-02).</summary>
+        /// <summary>The arena of fights outside the regular levels (Arena, invasions, the Loop, Dark Side …; owner 2026-12-02).</summary>
         public const string DeepSpace = "deep_space";
 
         public static Layout For(string backgroundId) => backgroundId != null && All.TryGetValue(backgroundId, out var l) ? l : null;

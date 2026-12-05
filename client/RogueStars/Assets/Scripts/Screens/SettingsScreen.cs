@@ -183,7 +183,7 @@ namespace RogueStars.Client.Screens
             var row = Ui.Row(dev, Theme.ButtonHeight, 10);
             Btn(row, "Reset progress…", ConfirmReset, Theme.Bad, -1, "DevReset");
             Btn(row, "Jump to day…", OpenJump, Theme.Accent, -1, "DevJump");
-            Btn(dev, "Test Loop run (current level)", StartTestLoop, Theme.Accent, -1, "DevTestLoop");
+            Btn(dev, "Test Loop run (no key)", StartTestLoop, Theme.Accent, -1, "DevTestLoop");
             if (local == null) return;
             Sec(dev, "Cheats (offline only)");
             bool all = State.Flags.Contains(Features.DevUnlockAllFlag);
@@ -191,15 +191,16 @@ namespace RogueStars.Client.Screens
         }
 
         /// <summary>
-        /// Owner test (owner 2026-12-05): the next main level on The Loop's board at its own difficulty, no Loop Key (the server
-        /// allows it to dev-tools players only). A run in progress is shown instead.
+        /// Owner test (owner 2026-12-05): a real Loop run — the highest level beaten, push deeper or go home, no main-level
+        /// progress — without a Loop Key and before the Loop unlocks (the server allows it to dev-tools players only). A run in
+        /// progress is shown instead.
         /// </summary>
         public void StartTestLoop()
         {
             if (State.Run.Active != null) { App.Router.Push(new RunScreen()); return; }
-            var next = RunSystem.NextMainLevel(State, Content);
-            if (next == null) return;
-            SignaturePick.StartRun(App, new RunStart { PortalId = next.PortalId, LevelId = next.Id, Mode = RunMode.Normal, TestLoop = true }, r =>
+            var level = Content.RunLevel(RunSystem.LoopLevelId(State, Content));
+            if (level == null) return;
+            SignaturePick.StartRun(App, new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Loop, TestLoop = true }, r =>
             {
                 if (r.Ok) { App.Router.Push(new RunScreen()); return; }
                 App.DevStatus = "Test Loop run: " + Fmt.Humanize(r.Error);

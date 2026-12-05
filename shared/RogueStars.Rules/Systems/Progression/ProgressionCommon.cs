@@ -7,7 +7,7 @@ namespace RogueStars.Rules.Systems
     /// <summary>Currency ids introduced by the Progression workstream (in addition to Core.Currencies).</summary>
     public static class ProgressionCurrencies
     {
-        /// <summary>Awaken Cores: extremely rare endgame material for part awakening (PvP shop, invasions, deep Burrow).</summary>
+        /// <summary>Awaken Cores: extremely rare endgame material for part awakening (PvP shop, invasions, the Loop).</summary>
         public const string PartAwakenCores = "part_awaken_cores";
     }
 

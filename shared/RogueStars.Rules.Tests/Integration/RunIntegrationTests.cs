@@ -93,7 +93,7 @@ public class RunIntegrationTests
         Assert.False(Features.IsUnlocked(s, e.Content, Features.Parts));
         Assert.Equal(1, RunSystem.MainLevelNumber(e.Content, "main_1"));
         Assert.Equal(11, RunSystem.MainLevelNumber(e.Content, "main_11"));
-        Assert.Equal(0, RunSystem.MainLevelNumber(e.Content, "the_burrow_1"));
+        Assert.Equal(0, RunSystem.MainLevelNumber(e.Content, "dark_side_1"));
         s.Worm.Level = 30; // strong enough to win
         var sum = AutoRun(e, ref s, "main_1", T0);
         Assert.True(sum.Won);

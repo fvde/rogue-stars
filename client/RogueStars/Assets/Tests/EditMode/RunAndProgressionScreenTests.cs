@@ -304,7 +304,7 @@ namespace RogueStars.Client.Tests
         {
             // T01-T04 animations, banners, silent ones (T05, T11, T13-T15, T18, T19, T21, T22, T25, T32-T34, T36, T38, T39, T43)
             foreach (var t in new[] { "reward", "city_collected", "stamina_refilled", "purchase", "blueprint_star_up", "alien_star_up", "hero_star",
-                "mount_star", "part_equipped", "part_merged", "worm_talent_tier", "lab_collected", "run_burrow_descend", "run_cache_empty", "boss_awaken",
+                "mount_star", "part_equipped", "part_merged", "worm_talent_tier", "lab_collected", "loop_push", "run_cache_empty", "boss_awaken",
                 "building_built", "building_upgraded", "building_demolished" })
                 Assert.That(GameFeedback.KindOf(t), Is.EqualTo(FeedbackKind.Animation), t);
             foreach (var t in new[] { "area_unlocked", "breed_born", "part_awakened", "part_replicated", "worm_level", "returning_player", "arena_week_end",

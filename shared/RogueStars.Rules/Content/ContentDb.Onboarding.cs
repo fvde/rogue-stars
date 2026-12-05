@@ -126,7 +126,7 @@ namespace RogueStars.Rules.Content
         /// </summary>
         public List<Reward> StarterKit = new List<Reward>();
         /// <summary>Onboarding content version of new saves (see FeatureDef.Since, OnboardingState.Version).</summary>
-        public int Version = 3; // 3: Portal Patrol (2026-11-30)
+        public int Version = 4; // 3: Portal Patrol (2026-11-30); 4: The Loop (2026-12-05, replaces the Burrow)
     }
 
     /// <summary>Daily/weekly reset anchors shared by quests, shop limits, ads, arena and guild.</summary>
@@ -256,7 +256,7 @@ namespace RogueStars.Rules.Content
             F(Features.Overcharged, "Overcharged Levels", 40, 50, null, "Replay cleared levels with harder modifiers for bigger rewards.");
             F(Features.Guilds, "Guilds", 42, 50, null, "Join a guild: chat, a guild shop and invasions together.");
             F(Features.Invasions, "Invasions", 44, 50, null, "Invaders attack the planet: deal damage with your guild for rewards.");
-            F(Features.Burrow, "Burrow", 48, 50, null, "Dig ever deeper with Burrow keys: cash out or risk it all.");
+            F(Features.Loop, "The Loop", 46, 50, null, "Round the whole planet with a Loop Key: beat a boss, then push deeper or go home with it all.", since: 4);
             F(Features.DarkSide, "Dark Side of the Planet", 53, 100, null, "An endless dark campaign that pays in laboratory Data.");
             S(SkillFamily.AlienSynergy);
             S(SkillFamily.Time);
@@ -276,7 +276,7 @@ namespace RogueStars.Rules.Content
                 [Features.Laboratory] = "Unlocked the Laboratory", [Features.GrainFarm] = "Unlocked the Grain Farm",
                 [Features.OreMine] = "Unlocked the Ore Mine", [Features.Breeding] = "Unlocked breeding",
                 [Features.Arena] = "Unlocked the Arena", [Features.SeasonPass] = "Unlocked the Season Pass",
-                [Features.Overcharged] = "Unlocked Overcharged levels", [Features.Burrow] = "Unlocked the Burrow",
+                [Features.Overcharged] = "Unlocked Overcharged levels", [Features.Loop] = "Unlocked The Loop",
                 [Features.Forge] = "Unlocked the Forge", [Features.DarkSide] = "Unlocked the Dark Side",
                 [Features.BiomassFarm] = "Unlocked the City", [Features.AlienSquad] = "Unlocked the Launch Pod",
             };

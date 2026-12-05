@@ -78,7 +78,7 @@ public class RunQuestDocsGenerator
         sb.AppendLine();
         sb.AppendLine("## How it plays");
         sb.AppendLine();
-        sb.AppendLine($"- Part of the game from the start: no level gate, no unlock entry. Not on the tutorial run (main level 1), not in the Burrow.");
+        sb.AppendLine($"- Part of the game from the start: no level gate, no unlock entry. Not on the tutorial run (main level 1), not in the Loop.");
         sb.AppendLine($"- About one run in five meets {q.Character}: a plain {t.ChancePct:0}% chance per run, decided at run start (no pity, no streak rules: two meetings in a row or a long drought can happen; mean 5 runs).");
         sb.AppendLine($"- At most one meeting per run: a visitor tile on the main path of the second board segment (every path passes it, it stops the worm).");
         sb.AppendLine($"- {q.Chapters} chapters per playthrough (the player only ever sees \"Chapter N\", never the total). Story choices always move on; battles and prices can be declined or not affordable, then the story waits on the same node until the next meeting.");

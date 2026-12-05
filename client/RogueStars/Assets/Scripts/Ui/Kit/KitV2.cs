@@ -305,7 +305,7 @@ namespace RogueStars.Client.UiKit
             { Currencies.BlueprintTokens, "icon_schematics" }, { Currencies.PartTokens, "icon_crates" }, { Currencies.HeroTickets, "icon_crests" },
             { Currencies.MountTickets, "icon_saddles" }, { Currencies.HeroSigils, "icon_star_sigils" }, { Currencies.MountBolts, "icon_hangar_bolts" },
             { RogueStars.Rules.Systems.ProgressionCurrencies.PartAwakenCores, "icon_awaken_cores" }, { Currencies.Fuel, "icon_fuel" },
-            { Currencies.ArenaTickets, "icon_arena_tickets" }, { Currencies.BurrowKeys, "icon_burrow_keys" }, { Currencies.InvasionAttempts, "icon_invasion_attempts" },
+            { Currencies.ArenaTickets, "icon_arena_tickets" }, { Currencies.LoopKeys, "icon_burrow_keys" }, { Currencies.InvasionAttempts, "icon_invasion_attempts" },
         };
 
         /// <summary>

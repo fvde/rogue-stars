@@ -385,7 +385,8 @@ namespace RogueStars.Client.PlayTests
                     // a miniboss / the boss arena waits for the player's FIGHT! tap on the dice (auto only rolls)
                     foreach (var b in _app.Router.Current.Root.GetComponentsInChildren<HoldButton>(true)) if (b.name == "RollButton") { b.OnTap(); return; }
                     break;
-                case RunPhase.BurrowChoice: pick = ModalButton(b => b.name == "Button:Cash out"); break;
+                case RunPhase.InvasionChoice: pick = ModalButton(b => b.name == "Button:Flee"); break;
+                case RunPhase.LoopChoice: pick = ModalButton(b => b.name == "Button:Return home" || b.name == "Button:Well done!"); break;
                 case RunPhase.Event:
                 {
                     var ev = _svc.Content.RunEvents[a.EventId];

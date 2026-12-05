@@ -17,14 +17,14 @@ namespace RogueStars.Sim
     public sealed class RunTimeTally
     {
         public int Rolls, Steps, Battles, BattleLogEntries, Drafts, MythicDrafts, Events, ChanceOutcomes, Outcomes;
-        public int ShopVisits, ShopBuys, ShopRerolls, Branches, Revives, BurrowChoices;
+        public int ShopVisits, ShopBuys, ShopRerolls, Branches, Revives, ModeChoices;
 
         public void Add(RunTimeTally o)
         {
             Rolls += o.Rolls; Steps += o.Steps; Battles += o.Battles; BattleLogEntries += o.BattleLogEntries; Drafts += o.Drafts;
             MythicDrafts += o.MythicDrafts; Events += o.Events; ChanceOutcomes += o.ChanceOutcomes; Outcomes += o.Outcomes;
             ShopVisits += o.ShopVisits; ShopBuys += o.ShopBuys; ShopRerolls += o.ShopRerolls; Branches += o.Branches;
-            Revives += o.Revives; BurrowChoices += o.BurrowChoices;
+            Revives += o.Revives; ModeChoices += o.ModeChoices;
         }
     }
 
@@ -44,7 +44,7 @@ namespace RogueStars.Sim
         // player (seconds)
         public const double RunIntroSec = 5, ResultScreenSec = 10, TapRollSec = 0.9, BattleContinueSec = 1.5;
         public const double DraftSec = 6, MythicDraftSec = 8, EventSec = 6, OutcomeReadSec = 2.5, ShopBrowseSec = 5, ShopBuySec = 2, ShopRerollSec = 1.5;
-        public const double BranchSec = 2.5, ReviveSec = 4, BurrowChoiceSec = 4;
+        public const double BranchSec = 2.5, ReviveSec = 4, ModeChoiceSec = 4;
 
         /// <summary>Seconds a run takes at the given style and battle speed (1, 2 or 3).</summary>
         public static double Seconds(RunTimeTally t, RunPlayStyle style, int battleSpeed)
@@ -59,7 +59,7 @@ namespace RogueStars.Sim
             // decisions: auto pauses and the player decides; farming takes the default after a short look
             double d(double playerSec) => farming ? AutoStepGapSec : playerSec;
             sec += t.Drafts * d(DraftSec) + t.MythicDrafts * d(MythicDraftSec) + t.Events * d(EventSec) + t.Branches * d(BranchSec);
-            sec += t.Revives * ReviveSec + t.BurrowChoices * d(BurrowChoiceSec);
+            sec += t.Revives * ReviveSec + t.ModeChoices * d(ModeChoiceSec);
             // shops: browse, each purchase, rerolls (farming buys step by step)
             sec += t.ShopVisits * d(ShopBrowseSec) + t.ShopBuys * d(ShopBuySec) + t.ShopRerolls * d(ShopRerollSec);
             // outcome result screens (events, chests, campfires, shop visits with a purchase): chance roll, then the result

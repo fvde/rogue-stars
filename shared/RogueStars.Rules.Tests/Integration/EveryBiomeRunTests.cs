@@ -52,9 +52,9 @@ public class EveryBiomeRunTests(ITestOutputHelper output)
         foreach (var b in c.Campaign.Biomes.Where(b => b.Ready)) Assert.Contains(b.Id, biomes); // the playable biomes
     }
 
-    /// <summary>The portals without a biome of their own (the Burrow, the Dark Side): a run starts and ends.</summary>
+    /// <summary>The modes without a biome of their own (the Loop, the Dark Side): a run starts and ends.</summary>
     [Theory]
-    [InlineData("the_burrow")]
+    [InlineData("the_loop")]
     [InlineData("dark_side")]
     public void OtherPortals_RunToTheEnd(string portal)
     {
@@ -62,12 +62,12 @@ public class EveryBiomeRunTests(ITestOutputHelper output)
         var e = StrongEngine(c);
         var s = TestHelpers.NewPlayer(e, 7);
         for (int k = 1; k <= 60; k++) s.Run.Levels[c.MainLevelId(k)] = new LevelProgress { Cleared = true, Clears = 1 };
-        s.Counters[Requirements.MainLevelCounter] = 60; // the Burrow and the Dark Side unlocked
+        s.Counters[Requirements.MainLevelCounter] = 60; // the Loop and the Dark Side unlocked
         s.Wallet.Add(Currencies.Stamina, 500);
-        s.Wallet.Add(Currencies.BurrowKeys, 5);
-        bool burrow = portal == "the_burrow";
-        var level = burrow ? c.RunLevel("the_burrow_1") : c.DarkSideLevel(1);
-        var start = e.Execute(ref s, new RunStart { LevelId = level.Id, Mode = burrow ? RunMode.Burrow : RunMode.DarkSide }, TestHelpers.T0);
+        s.Wallet.Add(Currencies.LoopKeys, 5);
+        bool loop = portal == "the_loop";
+        var level = loop ? c.RunLevel(RunSystem.LoopLevelId(s, c))! : c.DarkSideLevel(1);
+        var start = e.Execute(ref s, new RunStart { LevelId = level.Id, Mode = loop ? RunMode.Loop : RunMode.DarkSide }, TestHelpers.T0);
         Assert.True(start.Ok, portal + ": " + start.Error);
         int steps = RunTestKit.AutoToEnd(e, ref s, 3000);
         output.WriteLine($"{portal} {level.Id}: {steps} steps, won {s.Run.LastSummary.Won}");

@@ -14,7 +14,7 @@ Comment on any node by its id (for example `m05a`).
 
 ## How it plays
 
-- Part of the game from the start: no level gate, no unlock entry. Not on the tutorial run (main level 1), not in the Burrow.
+- Part of the game from the start: no level gate, no unlock entry. Not on the tutorial run (main level 1), not in the Loop.
 - About one run in five meets Mothwick: a plain 20% chance per run, decided at run start (no pity, no streak rules: two meetings in a row or a long drought can happen; mean 5 runs).
 - At most one meeting per run: a visitor tile on the main path of the second board segment (every path passes it, it stops the worm).
 - 30 chapters per playthrough (the player only ever sees "Chapter N", never the total). Story choices always move on; battles and prices can be declined or not affordable, then the story waits on the same node until the next meeting.

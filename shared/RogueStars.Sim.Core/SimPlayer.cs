@@ -64,7 +64,7 @@ namespace RogueStars.Sim
 
         /// <summary>Currencies whose income is also split by source (runs by mode, city, quests, arena, invasions, shop, other).</summary>
         public static readonly string[] SourceTracked = { Currencies.Biomass, Currencies.Ore, ProgressionCurrencies.PartAwakenCores, Currencies.Data, Currencies.ArenaMedals, Currencies.Grain };
-        public static readonly string[] Sources = { "run_main", "run_burrow", "run_dark", "city", "quests", "arena", "invasion", "shop", "other" };
+        public static readonly string[] Sources = { "run_main", "run_loop", "run_dark", "city", "quests", "arena", "invasion", "shop", "other" };
         /// <summary>Cumulative income per SourceTracked currency (row) and Sources entry (column).</summary>
         public readonly double[,] EarnedBySource = new double[SourceTracked.Length, Sources.Length];
         public readonly double[] Earned = new double[Tracked.Length];
@@ -126,12 +126,12 @@ namespace RogueStars.Sim
         /// <summary>Income source of a command (index into <see cref="Sources"/>).</summary>
         private int SourceOf(GameCommand cmd)
         {
-            static int Mode(RunMode m) => m == RunMode.Burrow ? 1 : m == RunMode.DarkSide ? 2 : 0;
+            static int Mode(RunMode m) => m == RunMode.Loop ? 1 : m == RunMode.DarkSide ? 2 : 0;
             switch (cmd)
             {
                 case RunStart rs: return Mode(rs.Mode);
                 case RunDoubleRewards: return S.Run.LastSummary != null ? Mode(S.Run.LastSummary.Mode) : 0;
-                case RunAutoStep or RunBurrowDescend or RunBurrowCashOut or RunRevive or RunAbandon:
+                case RunAutoStep or RunInvasionFightOn or RunInvasionFlee or RunLoopPush or RunLoopReturn or RunRevive or RunAbandon:
                     return S.Run.Active != null ? Mode(S.Run.Active.Mode) : 0;
                 case CityCollect: return 3;
                 case LoginClaim or QuestClaimAll or QuestClaimChest or SeasonPassClaimAll or MailClaimAll
@@ -237,7 +237,7 @@ namespace RogueStars.Sim
             // Daily-quest minimums first (arena 2 fights, invasion attempts during events), then runs.
             Arena(Math.Min(2, Time.ArenaFightsPerDay));
             Invasions();
-            Burrow();
+            Loop();
             Runs();
             QuickPatrolForQuest();
             Arena(Time.ArenaFightsPerDay);
@@ -366,6 +366,9 @@ namespace RogueStars.Sim
         public string Hero, Mount;
         public long MountDamage;
         public bool Won, BossReached;
+        /// <summary>The Loop: bosses beaten. Pushes = bosses beaten, less one when the worm went home (it pushed after every boss but the last).</summary>
+        public int LoopBosses;
+        public int LoopPushes => Mode != RunMode.Loop ? 0 : Won ? Math.Max(0, LoopBosses - 1) : LoopBosses;
         public long PeakCoins;
         public double Minutes;
         public List<Reward> Granted = new List<Reward>();

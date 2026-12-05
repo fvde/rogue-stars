@@ -132,13 +132,13 @@ namespace RogueStars.Client.Screens
             var tt = SliceKit.Chunky(frame, tag, (int)(44 * s), Gold, TextAnchor.MiddleCenter, "LevelTag");
             RunScenes.At(tt.rectTransform, s, 540, 960, 560, 56);
             tt.enableAutoSizing = true; tt.fontSizeMax = tt.fontSize; tt.fontSizeMin = (int)(24 * s);
-            var rolls = SliceKit.Chunky(frame, sum.Rolls + " Rolls", (int)(108 * s), Color.white, TextAnchor.MiddleCenter, "Rolls");
+            var rolls = SliceKit.Chunky(frame, sum.Mode == RunMode.Loop ? sum.LoopBosses + (sum.LoopBosses == 1 ? " Boss" : " Bosses") : sum.Rolls + " Rolls", (int)(108 * s), Color.white, TextAnchor.MiddleCenter, "Rolls");
             RunScenes.At(rolls.rectTransform, s, 540, 1036, 600, 120);
             int longest = System.Math.Max(sum.LongestRolls, sum.Rolls);
-            var journey = SliceKit.Chunky(frame, "Longest journey: " + longest + " Rolls", (int)(40 * s), Gold, TextAnchor.MiddleCenter, "Longest");
+            var journey = SliceKit.Chunky(frame, sum.Mode == RunMode.Loop ? "The Loop · deepest " + State.Counter("loop_depth_max") + " bosses" : "Longest journey: " + longest + " Rolls", (int)(40 * s), Gold, TextAnchor.MiddleCenter, "Longest");
             RunScenes.At(journey.rectTransform, s, 540, 1112, 660, 54);
             journey.enableAutoSizing = true; journey.fontSizeMax = journey.fontSize; journey.fontSizeMin = (int)(26 * s);
-            if (level != null && sum.Mode != RunMode.Burrow)
+            if (level != null && sum.Mode != RunMode.Loop)
             {
                 var prog = RunSystem.Progress(State, Content, sum.LevelId);
                 var medal = Kit3Art.Get(Kit3Art.Banners + "medal_gold");

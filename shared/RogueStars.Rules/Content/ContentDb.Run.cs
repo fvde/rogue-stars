@@ -26,7 +26,7 @@ namespace RogueStars.Rules.Content
 
         /// <summary>
         /// Long threat curve for enemy HP/ATK/DEF: Growth^t · (1 + Linear·t).
-        /// Main levels use t = ThreatAt(level number) (level − 1 up to level 30), Overcharged +8, Burrow 4..22, Dark Side 30..48,
+        /// Main levels use t = ThreatAt(level number) (level − 1 up to level 30), Overcharged +8, Dark Side 30..48,
         /// leaving room for many more levels (t=60 ≈ 260×, t=100 ≈ 8000×) as worm/parts/buildings scale for years.
         /// </summary>
         public double ThreatMultiplier(int threat)
@@ -78,7 +78,6 @@ namespace RogueStars.Rules.Content
             RunBuildShopsAndLoot();
             RunBuildPortals();
             // Stamina's regen rule (cap 60, 1 per 6 min) is owned by Progression (ContentDb.Economy).
-            RegenRules.Add(new RegenRule { Currency = Currencies.BurrowKeys, BaseCap = 2, AmountPerTick = 1, TickMs = 12 * 60 * 60 * 1000L });
         }
 
         // ---- battle ---------------------------------------------------------------------------
@@ -413,7 +412,6 @@ namespace RogueStars.Rules.Content
             TilePools["pool_standard"] = RunStandardPool(1.0, 1.0);
             // every main level: one pool (no biome is harder or easier; the old family pools averaged 1.14 enemy / 1.08 negative weight)
             TilePools[Campaign.MainPool] = RunStandardPool(1.1, 1.05);
-            TilePools["pool_burrow"] = RunStandardPool(1.3, 1.4);
             TilePools["pool_dark"] = RunStandardPool(1.5, 1.5);
             // The tutorial run (main level 1, GDD §16): roll, fight, level up, pick skills, beat the boss. Nothing else on
             // the board: no events, elites, hazards, debuffs, treasure or campfires.
@@ -609,13 +607,6 @@ namespace RogueStars.Rules.Content
                 var t = CampaignChapterLoot(p);
                 RunLootTables[t.Id] = t;
             }
-            var burrow = new LootTableDef { Id = "loot_burrow" };
-            burrow.Entries.AddRange(RunLootTables["loot_p2"].Entries);
-            // Advancement Plates are gone (parts v2: fixed level caps); their Burrow share pays Crates at 75 plates = 1 Crate
-            // (a plate ≈ 2 Diamonds: the Plate Foundry made 0.5/h where the Diamond Mine makes 1/h; a Crate = 1 pull = 150
-            // Diamonds). The old entry (weight 2, 1–2 plates) becomes 1 Crate at weight 0.04 (same expected value).
-            burrow.Entries.Add(new LootEntry(0.04, RewardKinds.Currency, Currencies.PartTokens, 1, 1));
-            RunLootTables[burrow.Id] = burrow;
             var darkLoot = new LootTableDef { Id = "loot_dark" };
             darkLoot.Entries.AddRange(RunLootTables["loot_p3"].Entries);
             darkLoot.Entries.Add(new LootEntry(5, RewardKinds.Currency, Currencies.Diamonds, 10, 30));
@@ -636,27 +627,6 @@ namespace RogueStars.Rules.Content
                 Portals[portal.Id] = portal;
                 RunLevels[l.Id] = l;
             }
-
-            // Burrow: multi-floor dive (floors = levels), entry costs a Burrow Key, cash out between floors.
-            var burrow = new PortalDef { Id = "the_burrow", Name = "The Burrow", Kind = PortalKind.Burrow, Order = Campaign.SidePortalOrder, EntryCurrency = Currencies.BurrowKeys, EntryCost = 1 };
-            for (int f = 1; f <= 10; f++)
-            {
-                var l = RunStoreLevel("the_burrow_" + f, "Burrow Floor " + f, burrow.Id, f, 4 + (f - 1) * 2, "pool_burrow", "boss_void_maw", "loot_burrow",
-                    new[] { "burrow_grub", "tunnel_stalker", "void_spawn" }, new[] { "elite_burrow_horror", "elite_grub_mother", "elite_stalker_prime" });
-                l.FixedTiles.RemoveAll(ft => ft.TileId == "shop" && ft.At > 0.8); // short floors: one shop each
-                l.BoardLength = 18; l.MaxRolls = 6; // short floors: the boss comes at the roll limit l.StaminaCost = 0; l.CompletionLootRolls = 1;
-                // rewards (owner 2026-12-02: "reward more"): per floor, +30% a floor deeper
-                // (RunSystem.BurrowRewardScale; Diamonds and pull currencies unscaled)
-                l.CompletionLootRolls = 2;
-                l.CompletionRewards.Add(Reward.Cur(Currencies.GearCores, 5 * f));
-                l.CompletionRewards.Add(Reward.Cur(Currencies.Fuel, 100 * f));
-                l.CompletionRewards.Add(Reward.Cur(Currencies.Diamonds, 5 * f));
-                // rare drops: a Crate 2% a floor (20% on floor 10), an Awaken Core from floor 7 (1% … 4%)
-                l.RareDrops.Add(new RareDrop(Reward.Cur(Currencies.PartTokens, 1), 2.0 * f));
-                if (f >= 7) l.RareDrops.Add(new RareDrop(Reward.Cur(ProgressionCurrencies.PartAwakenCores, 1), f - 6));
-                burrow.LevelIds.Add(l.Id);
-            }
-            Portals[burrow.Id] = burrow;
 
             // Dark Side: procedural levels along the campaign curve, extreme modifiers, own rewards. The long-term Data source
             // for the Laboratory (Data grows with the level).

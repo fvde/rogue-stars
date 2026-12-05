@@ -10,7 +10,7 @@ public static class Report
     /// <summary>Metrics shown in the per-checkpoint tables (name, label).</summary>
     public static readonly (string m, string label)[] KeyMetrics =
     {
-        ("power", "Power"), ("main_level", "Main level"), ("overcharged_cleared", "OC cleared"), ("burrow_floors", "Burrow floors"),
+        ("power", "Power"), ("main_level", "Main level"), ("overcharged_cleared", "OC cleared"), ("loop_depth", "Loop depth"),
         ("darkside_cleared", "Dark Side"), ("worm_level", "Worm lv"), ("talent_tier", "Talent tier"), ("part_rarity_avg", "Part rarity avg"),
         ("part_level_avg", "Part lv avg"), ("rune_slots", "Rune slots"), ("rune_rarity_avg", "Rune rarity"), ("forge_unlocks", "Forge"),
         ("parts_awakened", "Awakened parts"), ("hero_stars_best", "Hero ★ best"), ("hero_stars_avg", "Hero ★ avg"), ("heroes_owned", "Heroes"),

@@ -7,7 +7,7 @@ namespace RogueStars.Sim;
 
 /// <summary>
 /// Run Quests (docs/design/run-quests/recipe.md): how long a quest chain takes per profile. Bots play from a new account (Run
-/// Quests have no level gate); the report counts runs (not the Burrow), encounters, battles (a lost one ends the run) and
+/// Quests have no level gate); the report counts runs (not the Loop), encounters, battles (a lost one ends the run) and
 /// prices until the first chain is complete (median / min / max of seeds; "–" = not finished within the simulated days).
 /// </summary>
 public static class RunQuestReport
@@ -29,7 +29,7 @@ public static class RunQuestReport
         var p = new SimPlayer(time, spend, seed) { QuestPolicy = policy };
         var row = new Row { Profile = time.Name + " " + spend.Name, Policy = policy.ToString(), Seed = seed };
         var q = p.C.RunQuestOrder[0];
-        long Eligible() => p.S.Counter("runs_started") - p.S.Counter("runs_started_burrow");
+        long Eligible() => p.S.Counter("runs_started") - p.S.Counter("runs_started_loop");
         for (int d = 0; d < days; d++)
         {
             p.PlayDay(d);
@@ -62,7 +62,7 @@ public static class RunQuestReport
         var q = c.RunQuestOrder[0];
         sb.AppendLine($"## Run Quests: {q.Character} ({q.Chapters} chapters), {days} days max, {seeds} seeds per profile and policy");
         sb.AppendLine();
-        sb.AppendLine($"No level gate: runs = every run but the Burrow from the first day (the tutorial run included). Chance {c.QuestTuning.ChancePct:0}% per run, no pity. Median [min–max] of seeds.");
+        sb.AppendLine($"No level gate: runs = every run but the Loop from the first day (the tutorial run included). Chance {c.QuestTuning.ChancePct:0}% per run, no pity. Median [min–max] of seeds.");
         sb.AppendLine();
         sb.AppendLine("| Profile | Policy | First meeting (day) | Runs to finish | Days to finish | Runs/day | Encounters | Battles won/fought (lost = run over) | Waits story/battle/price | Unaffordable | Done |");
         sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|");

@@ -53,7 +53,7 @@ public static class Redesign
 
         sb.AppendLine("## Awaken Cores per week by source (median of seeds)");
         sb.AppendLine();
-        sb.AppendLine("| Profile | " + string.Join(" | ", windows.Select(w => "d" + w.Item1 + "–" + w.Item2 + " total")) + " | arena (PvP shop) d365–730 | invasions d365–730 | Burrow d365–730 | other d365–730 |");
+        sb.AppendLine("| Profile | " + string.Join(" | ", windows.Select(w => "d" + w.Item1 + "–" + w.Item2 + " total")) + " | arena (PvP shop) d365–730 | invasions d365–730 | Loop d365–730 | other d365–730 |");
         sb.AppendLine("|---|" + string.Concat(windows.Select(_ => "---|")) + "---|---|---|---|");
         string core = RogueStars.Rules.Systems.ProgressionCurrencies.PartAwakenCores;
         foreach (var g in groups)
@@ -63,7 +63,7 @@ public static class Redesign
             int f = days >= 730 ? 365 : 0, t = days >= 730 ? 730 : days;
             sb.Append(' ').Append(Rate(g.Key, core, new[] { "shop", "arena" }, f, t, 7)).Append(" |");
             sb.Append(' ').Append(Rate(g.Key, core, new[] { "invasion" }, f, t, 7)).Append(" |");
-            sb.Append(' ').Append(Rate(g.Key, core, new[] { "run_burrow" }, f, t, 7)).Append(" |");
+            sb.Append(' ').Append(Rate(g.Key, core, new[] { "run_loop" }, f, t, 7)).Append(" |");
             sb.Append(' ').Append(Rate(g.Key, core, new[] { "run_main", "run_dark", "city", "quests", "other" }, f, t, 7)).Append(" |");
             sb.AppendLine();
         }

@@ -142,7 +142,7 @@ namespace RogueStars.Client.Tests
         public void BiomeMapping_EveryFamilyHasDistinctImportedArt()
         {
             ArtCatalog.Loader = null;
-            var families = new[] { "burrow", "dark", "standard" };
+            var families = new[] { "dark", "standard" };
             var biomes = new HashSet<string>();
             foreach (var fam in families)
             {
@@ -151,7 +151,6 @@ namespace RogueStars.Client.Tests
                 biomes.Add(b.Id);
             }
             Assert.That(biomes.Count, Is.EqualTo(families.Length), "every family its own biome");
-            Assert.That(ArtCatalog.BiomeFor("burrow").Id, Is.EqualTo("prehistoric"));
             Assert.That(ArtCatalog.BiomeFor("dark").Id, Is.EqualTo("ash_wastes"));
             // every level's tile pool is a mapped family
             foreach (var l in C.RunLevels.Values)

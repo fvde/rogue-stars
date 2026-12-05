@@ -13,7 +13,7 @@ namespace RogueStars.Rules.Tests.Run;
 public class GridLayoutTests(ITestOutputHelper output)
 {
     public static IEnumerable<object[]> Levels() =>
-        new[] { "main_1", "main_8", "main_15", "main_29", "the_burrow_3", "dark_side_7" }.Select(l => new object[] { l });
+        new[] { "main_1", "main_8", "main_15", "main_29", "dark_side_3", "dark_side_7" }.Select(l => new object[] { l });
 
     private static (int x, int y) Cell(RunTile t) => (RunBoard.CellX(t), RunBoard.CellY(t));
 
@@ -112,7 +112,7 @@ public class GridLayoutTests(ITestOutputHelper output)
         for (ulong seed = 1; seed <= 10; seed++)
             Assert.All(Grow(c, level, seed, 4).Tiles.Where(x => x.Segment > 0), x => Assert.Equal(look, x.Look));
         if (look == 1) Assert.True(natural > 50, "natural-trail segments");
-        if (levelId != "the_burrow_3") Assert.True(loops > 10, "fork loops wrap set-piece slots");
+        if (levelId != "dark_side_3") Assert.True(loops > 10, "fork loops wrap set-piece slots");
     }
 
     [Fact]

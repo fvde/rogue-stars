@@ -26,7 +26,7 @@ public class OnboardingTests
         (Features.RunMinigames, 14), (Features.BiomassFarm, 15),
         (Features.Heroes, 18), (Features.SignatureLightning, 19), (Features.Mounts, 26), (Features.Runes, 28),
         (Features.Arena, 32), (Features.SignatureCounter, 34), (Features.SeasonPass, 36), (Features.Overcharged, 40),
-        (Features.Guilds, 42), (Features.Invasions, 44), (Features.Burrow, 48),
+        (Features.Guilds, 42), (Features.Invasions, 44), (Features.Loop, 46),
         (Features.DarkSide, 53), (Features.SignatureAlien, 59), (Features.SignatureTime, 89),
     };
 
@@ -107,7 +107,9 @@ public class OnboardingTests
             // signatures at 10 / 20 / 35 / 60 / 90 with their biomes, no Laboratory packages at 24 / 38 / 48 / 56 / 60), which leaves
             // gaps of 7 (Lightning 19 → Mounts 26) and 6 (Dark Side 53 → Alien 59), and Time alone at 89 (the endgame cadence of
             // the biome path; later unlocks are biomes).
-            int max = levels[i] <= 26 ? 7 : levels[i] <= 60 ? 6 : 30;
+            // The Loop at 46 (owner review 2026-12-05) leaves 7 to the Dark Side at 53 until the Dark Side moves to the mid 20s
+            // (design §4.1, the next build step).
+            int max = levels[i] <= 26 ? 7 : levels[i] <= 53 ? 7 : levels[i] <= 60 ? 6 : 30;
             Assert.True(gap <= max, "gap of " + gap + " levels before level " + levels[i]);
         }
     }

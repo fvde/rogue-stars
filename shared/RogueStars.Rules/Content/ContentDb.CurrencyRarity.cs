@@ -22,7 +22,7 @@ namespace RogueStars.Rules.Content
             { Currencies.HeroSigils, Rarity.Epic }, { Currencies.MountBolts, Rarity.Epic },
             // Rare: progression and access
             { Currencies.Metal, Rarity.Rare }, { Currencies.HeroXp, Rarity.Rare }, { Currencies.Data, Rarity.Rare },
-            { Currencies.ArenaTickets, Rarity.Rare }, { Currencies.BurrowKeys, Rarity.Rare }, { Currencies.InvasionAttempts, Rarity.Rare },
+            { Currencies.ArenaTickets, Rarity.Rare }, { Currencies.LoopKeys, Rarity.Epic }, { Currencies.InvasionAttempts, Rarity.Rare },
             { Currencies.GuildMarks, Rarity.Rare },
             // Common: the base resources
             { Currencies.Biomass, Rarity.Common }, { Currencies.Grain, Rarity.Common }, { Currencies.Ore, Rarity.Common },

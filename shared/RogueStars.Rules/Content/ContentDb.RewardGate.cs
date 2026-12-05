@@ -109,7 +109,7 @@ namespace RogueStars.Rules.Content
             Cur(Currencies.MountBolts, "Mount summon exchange shop", -1, F(Features.Mounts));
             Cur(Currencies.ArenaTickets, "Arena fights", RegenCap(Currencies.ArenaTickets, Arena.StartTickets), F(Features.Arena));
             Cur(Currencies.ArenaMedals, "Arena shop", -1, F(Features.Arena));
-            Cur(Currencies.BurrowKeys, "Burrow runs", RegenCap(Currencies.BurrowKeys, 2), F(Features.Burrow));
+            Cur(Currencies.LoopKeys, "Loop runs", -1, F(Features.Loop));
             Cur(Currencies.InvasionAttempts, "Invasion battles", LiveOps.InvasionAttemptsPerDay, F(Features.Invasions));
             Cur(Currencies.GuildMarks, "Guild shop", -1, F(Features.Guilds));
             Cur(Currencies.HeroShards("*"), "Hero unlock and stars", -1, F(Features.Heroes));

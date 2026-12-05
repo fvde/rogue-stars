@@ -19,7 +19,7 @@ namespace RogueStars.Rules.Systems
 
     /// <summary>
     /// Invasions v2 (docs/design/invasions.md): an attempt is a run in RunMode.Invasion on a fixed path of steps instead of the dice
-    /// board: picks, a battle, loot, Flee (RunBurrowCashOut) or Fight on (RunBurrowDescend), a choice event, … up to the boss. Enemies
+    /// board: picks, a battle, loot, Flee (RunInvasionFlee) or Fight on (RunInvasionFightOn), a choice event, … up to the boss. Enemies
     /// scale like the highest main level beaten (the run's level) × the tier's strength. A loss ends it with nothing; no revive.
     /// </summary>
     public static partial class RunSystem
@@ -77,7 +77,7 @@ namespace RogueStars.Rules.Systems
                         continue;
                     default: // 3: flee or fight on
                         run.InvasionStep = (battle + 1) * 10;
-                        run.Phase = RunPhase.BurrowChoice;
+                        run.Phase = RunPhase.InvasionChoice;
                         ctx.Emit("invasion_choice", (battle + 1).ToString(), run.InvasionScore.ToString());
                         return;
                 }

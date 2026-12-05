@@ -71,7 +71,7 @@ public static class MaxProbe
                 for (int i = 0; i < 3000 && s.Run.Active != null; i++)
                 {
                     var a = s.Run.Active;
-                    var step = a.Phase == RunPhase.BurrowChoice ? e.Execute(ref s, new RunBurrowCashOut(), now) : e.Execute(ref s, new RunAutoStep { Farming = true }, now);
+                    var step = a.Phase == RunPhase.LoopChoice ? e.Execute(ref s, new RunLoopReturn(), now) : a.Phase == RunPhase.InvasionChoice ? e.Execute(ref s, new RunInvasionFlee(), now) : e.Execute(ref s, new RunAutoStep { Farming = true }, now);
                     if (!step.Ok) { e.Execute(ref s, new RunAbandon(), now); break; }
                     if (step.Events.Exists(ev => ev.Type == "run_boss_fight")) boss++;
                 }

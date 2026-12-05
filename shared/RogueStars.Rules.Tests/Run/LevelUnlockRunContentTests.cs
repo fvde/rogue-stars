@@ -41,8 +41,8 @@ public class LevelUnlockRunContentTests
             if (n <= C.Campaign.ChapterLevels) Assert.Equal(n >= First(Features.RunTwoDice) ? 2 : 1, l.Dice); // portal 1's two dice
             Assert.Equal(n == 1, l.TilePoolId == C.Campaign.TutorialPool);
         }
-        // the Dark Side, the Burrow and later portals keep every element
-        foreach (var l in new[] { C.DarkSideLevel(1), C.RunLevel("the_burrow_1")!, C.MainLevel(41)! })
+        // the Dark Side and later portals keep every element
+        foreach (var l in new[] { C.DarkSideLevel(1), C.MainLevel(41)! })
         {
             Assert.True(l.ClockMinibosses);
             Assert.True(l.SignatureChoice);

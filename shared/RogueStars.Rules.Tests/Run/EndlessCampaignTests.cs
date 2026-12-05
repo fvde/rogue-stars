@@ -288,7 +288,6 @@ public class EndlessCampaignTests
             s.Run.Levels[c.MainLevelId(n)] = p;
         }
         for (int i = 1; i <= 400; i++) s.Run.Levels["dark_side_" + i] = new LevelProgress { Cleared = true, Feats = new List<bool> { true, false, i % 2 == 0 } };
-        s.Run.Levels["the_burrow_1"] = new LevelProgress { BestFloor = 7 };
         s.Counters[Requirements.MainLevelCounter] = top;
         s.Counters[RunSystem.DarkSideMaxCounter] = 400;
 
@@ -297,8 +296,7 @@ public class EndlessCampaignTests
         RunSystem.CompactProgress(s, c);
 
         int window = c.Campaign.ProgressWindowLevels;
-        Assert.InRange(s.Run.Levels.Count, 2 * window, 2 * window + 1);
-        Assert.Equal(7, RunSystem.Progress(s, c, "the_burrow_1").BestFloor);
+        Assert.InRange(s.Run.Levels.Count, 2 * window - 1, 2 * window);
         Assert.Equal(300, s.Run.MainArchive.Full); // the fully done prefix costs nothing
         Assert.Equal(top - window - 300, s.Run.MainArchive.Flags.Length);
         for (int n = 1; n <= top; n++)

@@ -26,7 +26,7 @@ public class MinigameSimTests
         var p = Play(MinigameTier.Silver);
         // the Alien Arcade is level-unlocked run content (GDD §16): count the runs on levels that have it
         int from = p.C.MinigameTuning.MinMainLevel;
-        var runs = p.RunLog.Where(r => r.Mode != RunMode.Burrow && (r.Mode != RunMode.Normal || r.Level >= from)).ToList();
+        var runs = p.RunLog.Where(r => r.Mode != RunMode.Loop && (r.Mode != RunMode.Normal || r.Level >= from)).ToList();
         Assert.True(runs.Count >= 10, "runs played: " + runs.Count);
         double perRun = runs.Average(r => r.Minigames);
         Assert.True(perRun >= 0.8 && perRun <= 2.0, "mini-games per run " + perRun);
@@ -35,7 +35,7 @@ public class MinigameSimTests
         Assert.All(p.RunLog.Where(r => r.Mode == RunMode.Normal && r.Level > 0 && r.Level < from), r => Assert.Equal(0, r.Minigames));
         // the median player is Silver: most games end Silver, the rest one tier off
         int total = p.MinigameTiers.Sum();
-        Assert.Equal(runs.Sum(r => r.Minigames) + p.RunLog.Where(r => r.Mode == RunMode.Burrow).Sum(r => r.Minigames), total);
+        Assert.Equal(runs.Sum(r => r.Minigames) + p.RunLog.Where(r => r.Mode == RunMode.Loop).Sum(r => r.Minigames), total);
         Assert.True(p.MinigameTiers[(int)MinigameTier.Silver] > total / 2, string.Join(",", p.MinigameTiers));
         Assert.True(p.MinigameCoins > 0, $"coins {p.MinigameCoins}");
     }

@@ -182,6 +182,91 @@ namespace RogueStars.Client.PlayTests
             WorldBoard.GroundSync = false;
         }
 
+        /// <summary>
+        /// A round of The Loop (owner 2026-12-05: "the point was to play a proper round"), as Settings → Developer → Test Loop run
+        /// starts it: the ring, boss 1 at the far side, the choice, a push (stretch 2), boss 2 on the start tile, home. Stills of
+        /// each step (ROGUESTARS_SHOTS_DIR); the round must reach the second choice or end with a summary.
+        /// </summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator LoopRound()
+        {
+            SceneManager.LoadScene("Main");
+            yield return null;
+            yield return null;
+            _app = AppBootstrap.Current;
+            _dir = Path.Combine(Application.temporaryCachePath, "planet_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_dir);
+            _svc = new LocalGameService(_dir, "local_planet", "Wiggles", new ManualClock(T0), 11) { AdsDisabled = true };
+            _app.Start(_svc);
+            _shots = Environment.GetEnvironmentVariable("ROGUESTARS_SHOTS_DIR") ?? Path.Combine(_dir, "shots");
+            Directory.CreateDirectory(_shots);
+            SetupCapture();
+            yield return Wait(0.3f);
+            _svc.DevSetFlag(Features.DevUnlockAllFlag, true);
+            var c = _svc.Content;
+            RunScreen.Planet = true;
+            // an account like a real one: the dev tools' jump (an active player's days simulated), then its highest level beaten
+            int day = int.TryParse(Environment.GetEnvironmentVariable("ROGUESTARS_LOOP_DAY"), out int d) ? d : 20;
+            bool jumped = false;
+            _svc.DevTools.Jump(day, "active", r => { jumped = r.Ok; if (!r.Ok) Debug.LogError("[Loop] jump: " + r.Error); });
+            Assert.That(jumped, Is.True);
+            _svc.State.Run.Active = null;
+            yield return Wait(0.3f);
+            Debug.Log("[Loop] day " + day + " account: main level " + _svc.State.Counter(Requirements.MainLevelCounter));
+            var level = c.RunLevel(RunSystem.LoopLevelId(_svc.State, c));
+            // a test Loop is free: rounds that fall before boss 1 (about 3 in 5 at the frontier, LoopDepthTests) are played again
+            for (int attempt = 1; attempt <= 6; attempt++)
+            {
+                var start = _svc.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Loop, TestLoop = true });
+                Assert.That(start.Ok, Is.True, start.Error);
+                var r0 = _svc.State.Run.Active;
+                if (r0.Phase == RunPhase.Signature && r0.StartSignatures.Count > 0) _svc.ExecuteNow(new RunPickSignature { SignatureId = r0.StartSignatures[0] });
+                if (attempt == 6) break;
+                var probe = _svc.Engine.Cloner(_svc.State); // a look ahead: the same rules, a copy of the state
+                bool reaches = false;
+                for (int i = 0; i < 2500 && probe.Run.Active != null; i++)
+                {
+                    if (probe.Run.Active.Phase == RunPhase.LoopChoice) { reaches = true; break; }
+                    if (!_svc.Engine.Execute(ref probe, new RunAutoStep { Farming = true, FarmShops = true }, _svc.NowMs).Ok) break;
+                }
+                Debug.Log("[Loop] attempt " + attempt + (reaches ? " reaches boss 1" : " falls before boss 1"));
+                if (reaches) break;
+                _svc.ExecuteNow(new RunAbandon());
+            }
+            WorldBoard.GroundSync = true;
+            _app.Router.Push(new RunScreen());
+            float t0 = Time.realtimeSinceStartup;
+            while (_app.Router.Current.Root.Find("PortalLoading") != null && Time.realtimeSinceStartup - t0 < 20) yield return null;
+            yield return Wait(0.8f);
+            yield return Shot("loop_1_start");
+            for (int boss = 1; boss <= 2; boss++)
+            {
+                // farm the stretch (the run screen follows the state) up to its boss's choice
+                for (int i = 0; i < 2500 && _svc.State.Run.Active != null && _svc.State.Run.Active.Phase != RunPhase.LoopChoice; i++)
+                    if (!_svc.ExecuteNow(new RunAutoStep { Farming = true, FarmShops = true }).Ok) break;
+                var a = _svc.State.Run.Active;
+                Debug.Log("[Loop] boss " + boss + ": " + (a == null ? "run over, won " + _svc.State.Run.LastSummary?.Won : "phase " + a.Phase + " position " + a.Position + " boss tile " + a.BossTile + " pending " + a.PendingLoot.Count + " hp " + a.WormHp.ToString("0") + "/" + a.WormMaxHp.ToString("0")));
+                if (a == null) break;
+                _app.Router.Replace(new RunScreen());
+                yield return Wait(1.5f);
+                yield return Shot("loop_" + (boss + 1) + "_boss" + boss + "_choice");
+                if (boss == 1)
+                {
+                    Assert.That(_svc.ExecuteNow(new RunLoopPush()).Ok, Is.True);
+                    _app.Router.Replace(new RunScreen());
+                    yield return Wait(1.5f);
+                    yield return Shot("loop_3_stretch2");
+                }
+                else Assert.That(_svc.ExecuteNow(new RunLoopReturn()).Ok, Is.True);
+            }
+            yield return Wait(1.0f);
+            var sum = _svc.State.Run.LastSummary;
+            Debug.Log("[Loop] summary: won " + sum?.Won + " bosses " + sum?.LoopBosses + " lines " + sum?.Rewards.Count);
+            yield return Shot("loop_5_home");
+            Assert.That(sum, Is.Not.Null);
+            WorldBoard.GroundSync = false;
+        }
+
         /// <summary>The wait for a run's planet ground (owner 2026-12-04): the portal turning, the worm falling into it; three stills.</summary>
         [UnityTest, Timeout(300000)]
         public IEnumerator PortalWait()
@@ -374,7 +459,7 @@ namespace RogueStars.Client.PlayTests
 
         /// <summary>
         /// Every kind of board on the planet (owner, 2026-12-01: 0.1.706 was flat on the phone): fixed and loop main levels,
-        /// one level per biome, the owner's level 4, Overcharged, the Burrow, the Dark Side (endless). Each one: a still after
+        /// one level per biome, the owner's level 4, Overcharged, the Dark Side (endless). Each one: a still after
         /// it opens, two rolls, a still; fails on any exception and when the globe's ground camera or sphere is missing.
         /// </summary>
         [UnityTest, Timeout(1200000)]
@@ -410,7 +495,6 @@ namespace RogueStars.Client.PlayTests
                 if (l.Biome != biome && biomes < 8) { biome = l.Biome; biomes++; cases.Add(("main" + n + "_" + l.Biome, l.Id, RunMode.Normal)); }
             }
             cases.Add(("overcharged2", c.MainLevelId(2), RunMode.Overcharged));
-            cases.Add(("burrow", c.PortalLevel(c.Portal("the_burrow"), 1)?.Id, RunMode.Burrow));
             cases.Add(("darkside1", c.DarkSideLevel(1)?.Id, RunMode.DarkSide));
 
             var failures = new System.Collections.Generic.List<string>();
@@ -423,7 +507,6 @@ namespace RogueStars.Client.PlayTests
                     for (int k = 1; k <= level.Number; k++)
                         _svc.State.Run.Levels[c.MainLevelId(k)] = new LevelProgress { Cleared = k < level.Number || mode == RunMode.Overcharged, OverchargedCleared = k < level.Number, Clears = 1 };
                 _svc.State.Wallet.Add(Currencies.Stamina, 500);
-                _svc.State.Wallet.Add(Currencies.BurrowKeys, 5);
                 _svc.State.Run.Active = null;
                 var start = _svc.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = mode });
                 if (!start.Ok) { failures.Add(name + ": start refused " + start.Error); continue; }

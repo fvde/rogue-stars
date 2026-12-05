@@ -85,7 +85,7 @@ namespace RogueStars.Rules.Systems
         /// <summary>
         /// The board shape of a level: main levels with a boss are a loop for about <see cref="RunTuning.LoopLevelShare"/> of them
         /// (an independent part of the same hash as the look: strict / natural × fixed / loop, a quarter each), else a fixed
-        /// path; every other level (other portals, Burrow floors) is endless.
+        /// path; every other level (other portals) is endless.
         /// </summary>
         public static BoardShape LevelShape(ContentDb c, LevelDef level)
         {

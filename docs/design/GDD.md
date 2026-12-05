@@ -57,12 +57,12 @@ Aliens, Laboratory → stronger runs, harder portals.
   the **clear, choice-free** steps: rolling, moving, tiles without options (loot, stat buff/debuff, hazards, pickups, boss
   tiles) and **starting the fights it meets** (the boss: no Fight Boss! tap while auto is
   on; manual play keeps the tap). The battle playback and every result sheet wait for the player's tap (playtest 0.1.200). At every **real decision** — shop (forced stop: the player can buy skills), skill draft, event,
-  treasure (open or leave), campfire, branch, revive prompt, Burrow descend/cash-out, mini-game (§3.6) — auto **pauses**, shows the
+  treasure (open or leave), campfire, branch, revive prompt, invasion flee / fight on, the Loop's push / return, mini-game (§3.6) — auto **pauses**, shows the
   decision and hands control back; after the player decides it resumes by itself while auto is still on. The result screen of an event / chest / campfire / shop (§3.3) is shown for a moment and passed by
   auto. Giving up
   when no revive is left is not a choice and is automatic.
 - **Auto-pick (farming)**, a player setting, off by default: for easy re-runs auto also takes the default choice (best
-  draft and mythic pick, the event's default option, first branch, give up when defeated, cash out in the Burrow) and
+  draft and mythic pick, the event's default option, first branch, give up when defeated, flee an invasion, return home from the Loop) and
   **buys sensibly in shops** (`RunSystem.FarmShopPick`: the heal below half HP, then the skills and stat perks the draft
   logic wants most, one purchase per step, never a reroll; leaves when nothing affordable is worth it). Rules:
   `RunSystem.Decision` / `RequiresPlayer`; `RunAutoStep` refuses a player decision unless `Farming` is set. Every event,
@@ -90,7 +90,7 @@ Aliens, Laboratory → stronger runs, harder portals.
 **Account loot is rare and always risky.** (Once a run's opportunities are used up, the chests ahead turn into supply
 caches, so no chest does nothing.) Rewards that outlive the run (currencies, parts, tokens: "account loot") are
 paid mainly by the level's completion rewards (+ 3 loot-table rolls) and first-clear milestones. During a run they come
-only from **at most 3 opportunities per run** (`RunTuning.MaxAccountLootOffersPerRun`; per floor in the Burrow): guarded
+only from **at most 3 opportunities per run** (`RunTuning.MaxAccountLootOffersPerRun`): guarded
 Treasure Pods and a few events, each with a clear price — a fight (elite / guardian / echo), a heavy loss (HP, max HP)
 or a lasting effect for the rest of the run (e.g. "the boss awakens 15% faster", "−8% max HP"). Later caches are
 empty / replaced by other events. Ordinary tiles pay in-run resources (coins, XP, HP, temporary buffs). The option text
@@ -157,7 +157,7 @@ with danger), events and boss tiles can speed it up. The HUD shows **"Roll n/N"*
 expected at the current pace (`RunSystem.BossRollEstimate`), and the boss banner shows "x rolls left". Board fights are
 a little softer than the threat curve (`RunTuning.BoardEnemyPct` −15%) and every won fight heals 15%, since a run has
 ~3× the fights of the old short runs. The meter thresholds stay in meter points (boss acts at 25/50/75, fully awake at
-100; boss tiles ±10, event choices such as "wakes the boss 8% sooner"), so they keep their share of the shorter run. Burrow floors are short (6 rolls, the boss comes at the roll limit).
+100; boss tiles ±10, event choices such as "wakes the boss 8% sooner"), so they keep their share of the shorter run.
 
 **Build depth** (playtest: a run should end with ~20–40 skills and perks; progression report "Run depth"):
 - **Minibosses:** **two per run** (playtest 0.1.308, `RunTuning.MinibossesPerRun`), both **on the path**: the level's
@@ -218,7 +218,7 @@ shows the result screen with icons and numbers; auto mode passes it after a shor
 ### 3.4 Run rewards and failure
 - Run loot is **pending** until the boss is beaten. Fail → all pending loot is lost (no banking).
 - **Double rewards** (result-screen ad, once per won run): pays **every reward the result screen lists** again (playtest
-  0.1.359) — run loot (event chests and Burrow floor rewards included), the level's completion rewards and completion loot
+  0.1.359) — run loot (event chests and the Loop's stretch rewards included), the level's completion rewards and completion loot
   rolls, as granted (Biomass surge and run-reward modifiers included), first-clear milestone chests / bonus chests, feat
   Diamonds and rare drops. Not doubled: rewards stashed for lack of a use (neither shown nor doubled) and run-only
   resources (run coins, run XP, skills: they end with the run). `RunSummary.Rewards` lists each reward with its source and
@@ -252,7 +252,7 @@ shows the result screen with icons and numbers; auto mode passes it after a shor
 - **Difficulty** comes only from the level scaling (threat curve, early ramp, chapter scale): no biome is harder or easier,
   every main level uses the same tile pool (`CampaignDef.MainPool`); the old family offsets (Void −25%, Glacier −20% from
   level 401) are gone and the old Void roster sits on the standard role budget.
-- **Synergy weather** (main campaign Normal / Overcharged from level 3, with the signature pick; not Dark Side, Burrow,
+- **Synergy weather** (main campaign Normal / Overcharged from level 3, with the signature pick; not Dark Side, the Loop,
   invasions or the Arena; `ContentDb.Weather`, `BattleSetup.Weather`): a separate final multiplier on the damage of one
   synergy (Heat burst / Fire skills, Ice, Shock, Radiation ticks, Bleed ticks, combo hits, counter hits, alien abilities,
   Time skills, General = skills without a synergy tag), after every additive bonus. The boost (+25%) helps the player and
@@ -280,8 +280,9 @@ shows the result screen with icons and numbers; auto mode passes it after a shor
   level i ≈ main level 40 + 3·(i−1)) with extreme modifiers (+45…90% enemy HP/ATK, −50% healing, faster awakening and
   danger), own rewards and leaderboard. The long-term source of **Data** for the Laboratory (Data per clear grows with
   the level).
-- **Burrow** (limited daily attempts): multi-floor dive with cash-out between floors; worthy rewards (Gear Cores every floor,
-  Fuel from floor 6, a 1.5% Crate chance per floor from floor 5, an Awaken Core chance on floors 9–10).
+- **The Loop** (one Loop Key a Loop; keys from the last daily and weekly quest chests, never regenerating): the ring round the
+  whole planet from the highest level beaten; after each boss push deeper (enemies ×1.5, compounding; rewards ×1.5, ×2,
+  ×2.5 …) or go home with everything; a loss loses it all; 20 pushes at most. See docs/design/looping-path-and-dark-side.md §2.
 - **Invasion fights** (limited attempts): see §9.
 - **Arena**: async PvP, see §10.
 - **Threat curve:** enemy strength scales per level along a long curve (designed for years of content).
@@ -322,7 +323,7 @@ shows the result screen with icons and numbers; auto mode passes it after a shor
 ### 3.7 Run Quests (rare story characters)
 A rare character waits on the board about **one run in five** (a plain, independent 20% chance per run decided at run
 start; no pity, no streak rules; at most one per run). Part of the game from the start: no level gate and no unlock entry;
-never on the tutorial run (main level 1) or in the Burrow. The meeting is a visitor tile on the main path of the second
+never on the tutorial run (main level 1) or in the Loop. The meeting is a visitor tile on the main path of the second
 segment (forced stop). Over ~30 meetings the character tells a story (the player only sees "Chapter N", never the total);
 each meeting is a node of a branching, re-merging story graph: ~50% **story** choices (always move on), ~20% **hard battles**
 (the level's miniboss +40% and more, with elites; declined = the story waits; **lost = the run ends** through the normal
@@ -430,7 +431,7 @@ are cosmetic, there are no attack styles (parts v2, `docs/design/parts.md`).
   rarities and merge 3→1 upward.
 - **Awakening:** a Mythic can be awakened **once** for **50 Awaken Cores**: a new name, ×1.4 stats, each skill becomes its
   awakened version. **Awaken Cores** are an extremely rare endgame resource: the arena shop (Arena Medals, weekly limit), top
-  contributors of repelled high-tier invasions (chance) and a rare drop on the deepest Burrow floors — about 1–2 per week for an
+  contributors of repelled high-tier invasions (chance) and a chance at each of the Loop's bosses — about 1–2 per week for an
   active player.
 - Feeding, ladder materials and level-down refund 100% of level materials and return runes.
 
@@ -572,7 +573,7 @@ converted step by step (docs/design/pull-system.md).
 | Ore | Parts level, Mythic ladder steps, the Replicator, buildings |
 | Metal | Mythic ladder steps (spare standard parts fed: Common 1, Rare 2, Epic 6, Legendary 20) |
 | Data | Laboratory research (Dark Side clears, arena shop) |
-| Awaken Cores | Part awakening (arena shop, high-tier invasions, deep Burrow floors; extremely rare) |
+| Awaken Cores | Part awakening (arena shop, high-tier invasions, the Loop's bosses; extremely rare) |
 | Arena Medals | Arena shop (arena fights and weekly rank) |
 | Gear Cores | Part levels above 10, the Forge |
 | Fuel | Mount levels |
@@ -583,7 +584,7 @@ converted step by step (docs/design/pull-system.md).
 | Star Sigils / Hangar Bolts | Summon event exchange shops (per pull) |
 | Shards (per hero/alien/mount/blueprint) | Unlock (50) and stars (the shared table, §12.2); spare alien / blueprint shards feed the Shard Reactor |
 | Stamina | Runs (regenerating) |
-| Arena Tickets, Burrow Keys, Invasion Attempts | Mode entry (regenerating / daily) |
+| Arena Tickets, Loop Keys, Invasion Attempts | Mode entry (regenerating / daily; Loop Keys from quest chests) |
 | Run Coins | In-run only |
 | Guild Marks | Guild shop |
 All currencies live in one string-keyed wallet with a generic regen engine (cap, per-tick amount, tick
@@ -629,7 +630,7 @@ moment the use unlocks. The unlock moment shows what it released ("3 Parts", "+5
 | Crests / Saddles | summon event pulls | Heroes / Mounts | 30 each |
 | Star Sigils / Hangar Bolts | summon exchange shops | Heroes / Mounts | none |
 | Arena Tickets / Arena Medals | arena fights / arena shop | Arena (D15) | 5 / none |
-| Burrow Keys | Burrow runs | Burrow (D19) | 2 |
+| Loop Keys | Loop runs | The Loop (L46) | none (never regenerate) |
 | Invasion Attempts | invasion battles | Invasions (D18) | 3 |
 | Guild Marks | guild shop | Guilds (D17) | none |
 | Hero / Alien / Blueprint / Mount shards | unlock and stars | Heroes / Aliens / City / Mounts | none |
@@ -708,7 +709,7 @@ The simulator's `--unlocks` table (`docs/balance/onboarding-unlocks.md`) shows t
 | 40 | Overcharged levels (`overcharged`) | Play overcharged |
 | 42 | Guilds (`guilds`) | Find a guild |
 | 44 | Invasions (`invasions`; also opens the hub's live-event column and the Observatory) | Defend the planet |
-| 46 | Burrow (`burrow`) | Dig in |
+| 46 | The Loop (`the_loop`) | Enter the Loop |
 | 50 | Forge (`forge`) | Open the forge |
 | 53 | Dark Side of the Planet (`dark_side`) | Cross over |
 | 59 | Alien signature + Alien Jungle from level 60 (`signature_alien`) | Play |
@@ -720,7 +721,7 @@ unlock moment announces both). There are no Laboratory packages any more; the sy
 Overload, Knockout, Bulwark, Pack Tactics) hang off the neighbouring stat nodes and need their synergy's unlock
 (`LabResearchDef.RequiresFeature`). Biome-only slots past 90 get a `biome_<id>` unlock moment once that biome's art is in. The first boards
 (main levels 1–14, numbers in `CampaignDef`: `SignatureChoiceFromLevel` (`LevelDef.SignatureChoice`), `MinibossesFromLevel`,
-`ForksFromLevel`, `CampfiresFromLevel`, `MinigameTuning.MinMainLevel`) leave out what is not introduced yet; later levels, the Burrow
+`ForksFromLevel`, `CampfiresFromLevel`, `MinigameTuning.MinMainLevel`) leave out what is not introduced yet; later levels, the Loop
 and the Dark Side have everything. The run-content features read their levels from those numbers, so they never drift.
 
 **Old saves** keep every unlock they have (unlocks never re-lock). A save from before the level unlocks

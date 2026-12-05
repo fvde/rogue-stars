@@ -7,7 +7,7 @@ namespace RogueStars.Rules.Content
     // Content definition classes for the Run workstream (board, battle tuning, enemies, bosses, events,
     // shops, loot, laboratory). Data only; filled in ContentDb.Run.cs / ContentDb.Skills.cs.
 
-    public enum PortalKind { Main, Burrow, DarkSide }
+    public enum PortalKind { Main, DarkSide }
 
     /// <summary>Tile category: decides how a tile resolves when landed on / passed.</summary>
     public enum TileCategory
@@ -303,8 +303,8 @@ namespace RogueStars.Rules.Content
         /// </summary>
         public int CompletionLootRolls = 3;
         /// <summary>
-        /// Rare drops rolled once when the level (Burrow: floor) is beaten (run RNG); pending like loot, paid unscaled on a
-        /// won run (no run-reward modifiers; the double-rewards ad doubles them like every listed reward). E.g. Awaken Cores on deep Burrow floors.
+        /// Rare drops rolled once when the level is beaten (run RNG; The Loop: at each boss, chance ×the stretch's multiplier); pending like loot, paid unscaled on a
+        /// won run (no run-reward modifiers; the double-rewards ad doubles them like every listed reward).
         /// </summary>
         public List<RareDrop> RareDrops = new List<RareDrop>();
         /// <summary>Parts v2: the first Normal clear (the boss beaten for the first time) gives one random Rare or Epic part.</summary>
@@ -352,8 +352,6 @@ namespace RogueStars.Rules.Content
         public int OverchargedThreatBonus = 8;
         public double OverchargedRewardMultiplier = 1.8;
         public double OverchargedStaminaMultiplier = 2;
-        /// <summary>Burrow: entry cost per attempt (in EntryCurrency).</summary>
-        public long EntryCost;
         /// <summary>
         /// Endless portal (Dark Side): LevelIds holds only the materialized first levels; level i beyond them is generated on
         /// demand (ContentDb.PortalLevel). Main portals are endless as a sequence (ContentDb.MainPortal), each holds one level.
@@ -474,7 +472,7 @@ namespace RogueStars.Rules.Content
     /// <summary>How a board segment is laid out in 2D (RunBoard layout pass): the path's heading program and the shape of its forks.</summary>
     /// <summary>
     /// The shape of a level's board (owner, 2026-11-30). Endless: grows ahead of the worm, the boss comes when the awakening
-    /// meter is full (other portals, Burrow floors). Fixed: one path of a set length with the boss at its end, no awakening.
+    /// meter is full (other portals). Fixed: one path of a set length with the boss at its end, no awakening.
     /// Loop: a closed circuit with a campsite at its start; used tiles refill each lap; the boss rises in the middle when the
     /// meter is full.
     /// </summary>
@@ -594,7 +592,7 @@ namespace RogueStars.Rules.Content
         public long StartCoinsMargin = 30;
         /// <summary>
         /// At most this many account-loot opportunities (events / guarded caches whose options pay meta loot) are offered per run
-        /// (per floor in the Burrow); later ones are replaced by other events. Ordinary tiles never pay account loot.
+        /// ; later ones are replaced by other events. Ordinary tiles never pay account loot.
         /// </summary>
         public int MaxAccountLootOffersPerRun = 3;
         /// <summary>
@@ -766,15 +764,16 @@ namespace RogueStars.Rules.Content
         /// <summary>Run coins for a beaten miniboss on top of its enemy coins (it pays no XP: its reward is the mythic choice).</summary>
         public long MinibossCoins = 30;
         /// <summary>
-        /// The Burrow (owner 2026-12-02): floor 1 matches the main level <see cref="BurrowBaseBelowFrontier"/> below the player's
-        /// frontier; each floor deeper ×<see cref="BurrowFloorGrowth"/> enemy strength; its currency rewards ×<see cref="BurrowRewardPerFloor"/>
-        /// more per floor on top of that level's reward scale.
+        /// The Loop (docs/design/looping-path-and-dark-side.md §2.3): enemies, bosses included, ×LoopEnemyGrowth per push,
+        /// compounding (1.5^k); stretch s pays ×(1 + LoopRewardStep · s) on the original values (×1.5, ×2, ×2.5, …); after
+        /// LoopMaxPushes pushes the Loop dissolves (only the way home).
         /// </summary>
-        public int BurrowBaseBelowFrontier = 2;
-        public double BurrowFloorGrowth = 1.3;
-        /// <summary>Floor 1's enemy strength as a share of its base main level's (a floor is 6 rolls: the worm arrives without a run's build).</summary>
-        public double BurrowStartShare = 0.5;
-        public double BurrowRewardPerFloor = 0.3;
+        public double LoopEnemyGrowth = 1.5, LoopRewardStep = 0.5;
+        public int LoopMaxPushes = 20;
+        /// <summary>Awaken Core chance (%) at each Loop boss: twice the Mythic drop rate (1 % of run item drops), ×the stretch's reward multiplier.</summary>
+        public double LoopAwakenCorePct = 2;
+        /// <summary>Loop Keys in the last daily point chest and the last weekly one (once the Loop is unlocked; keys never regenerate).</summary>
+        public int LoopKeysDaily = 1, LoopKeysWeekly = 3;
         /// <summary>Boss HP/ATK % for the bigger end-of-run build (20–40 skills and perks instead of ~9 drafts).</summary>
         public double BossBuildPct = 60;
         /// <summary>Extra HP/ATK % of each later miniboss of the run (per miniboss already beaten).</summary>
@@ -943,7 +942,7 @@ namespace RogueStars.Rules.Content
         public int DarkSideThreatOffset = 5;
         /// <summary>Data per Dark Side clear (before the level's ×2.5 reward multiplier): DataBase × DataGrowth^(i − 1) up to the anchor.</summary>
         public double DarkSideDataBase = 24, DarkSideDataGrowth = 1.025;
-        /// <summary>Burrow / Dark Side portal order (after every main portal).</summary>
+        /// <summary>Dark Side portal order (after every main portal).</summary>
         public int SidePortalOrder = 1000;
         /// <summary>Main board lap length: 24 + chapter step + 2 per chapter (the chapter part capped here), ×1.5 with two dice.</summary>
         public int BoardGrowthChapters = 6;

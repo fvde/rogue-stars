@@ -8,7 +8,7 @@ namespace RogueStars.Rules.Systems
     /// <summary>
     /// Dice-board runs (GDD §3). State: GameState.Run (ActiveRun while a run is in progress).
     /// Commands: RunStart, RunRoll, RunChooseBranch, RunChooseEventOption, RunDraftPick, RunDraftReroll,
-    /// RunShopBuy/Reroll/Leave, RunRevive, RunAbandon, RunAutoStep, RunBurrowDescend, RunBurrowCashOut, RunQuestChoose.
+    /// RunShopBuy/Reroll/Leave, RunRevive, RunAbandon, RunAutoStep, RunInvasionFightOn / Flee, RunLoopPush / Return, RunQuestChoose.
     /// Battles are resolved inside the handlers with BattleSimulator; the last log is in ActiveRun.LastBattle.
     /// Rewards are pending and granted only on completion (ctx.Grant), failure loses everything.
     /// </summary>
@@ -30,35 +30,29 @@ namespace RogueStars.Rules.Systems
             e.Register<RunRevive>((c, ctx) => { var r = Need(ctx); Revive(ctx, r, c.Method, c.AdToken); return Ok(ctx); });
             e.Register<RunAbandon>((c, ctx) => { var r = Need(ctx); Finish(ctx, r, false); return Ok(ctx); });
             e.Register<RunAutoStep>((c, ctx) => { var r = Need(ctx); AutoStep(ctx, r, c); return Ok(ctx); });
-            e.Register<RunBurrowDescend>((c, ctx) => { var r = Need(ctx); BurrowDescend(ctx, r); return Ok(ctx); });
+            e.Register<RunInvasionFightOn>((c, ctx) => { var r = Need(ctx); Require(r.Phase == RunPhase.InvasionChoice, "not between invasion battles"); r.Phase = RunPhase.AwaitRoll; Continue(ctx, r); return Ok(ctx); });
+            e.Register<RunInvasionFlee>((c, ctx) => { var r = Need(ctx); Require(r.Phase == RunPhase.InvasionChoice, "not between invasion battles"); Finish(ctx, r, true); return Ok(ctx); });
+            e.Register<RunLoopPush>((c, ctx) => { var r = Need(ctx); LoopPush(ctx, r); return Ok(ctx); });
+            e.Register<RunLoopReturn>((c, ctx) => { var r = Need(ctx); Require(r.Phase == RunPhase.LoopChoice, "not at a Loop boss"); Finish(ctx, r, true); return Ok(ctx); });
             e.Register<RunDoubleRewards>(HandleDoubleRewards);
             RegisterMinigames(e);
             RegisterQuests(e);
-            e.Register<RunBurrowCashOut>((c, ctx) => { var r = Need(ctx); Require(r.Phase == RunPhase.BurrowChoice, "not at a burrow cash-out"); Finish(ctx, r, true); return Ok(ctx); });
 
             e.RegisterNewPlayer(ctx =>
             {
                 ctx.State.Run.SignatureSeed = ctx.Rng.Fork("signature").NextULong(); // a fork: the player stream is not consumed
-                foreach (var cur in new[] { Currencies.BurrowKeys }) // stamina: Progression's starting wallet
-                {
-                    var rule = ctx.Content.Regen(cur);
-                    if (rule == null) continue;
-                    long have = ctx.State.Wallet.Get(cur);
-                    if (have < rule.BaseCap) ctx.Grant(Reward.Cur(cur, rule.BaseCap - have)); // stashed until the Burrow unlocks
-                    ctx.State.Wallet.SettleRegen(rule, ctx.NowMs);
-                }
             });
         }
 
         // ---- public queries (client/server) ----------------------------------------------------
 
-        /// <summary>Entry cost of a level in a mode (Stamina; Burrow Keys for the Burrow; Overcharged ×2).</summary>
+        /// <summary>Entry cost of a level in a mode (Stamina; one Loop Key for The Loop, no stamina; Overcharged ×2).</summary>
         public static Cost EntryCost(ContentDb content, string levelId, RunMode mode)
         {
             var level = content.RunLevel(levelId);
             var portal = level != null ? content.Portal(level.PortalId) : null;
             if (level == null || portal == null) return new Cost(Currencies.Stamina, 0);
-            if (mode == RunMode.Burrow) return new Cost(portal.EntryCurrency, portal.EntryCost);
+            if (mode == RunMode.Loop) return new Cost(Currencies.LoopKeys, 1);
             if (mode == RunMode.Invasion) return new Cost(Currencies.InvasionAttempts, 1);
             double mult = mode == RunMode.Overcharged ? portal.OverchargedStaminaMultiplier : 1;
             return new Cost(portal.EntryCurrency, (long)Math.Round(level.StaminaCost * mult));
@@ -72,8 +66,8 @@ namespace RogueStars.Rules.Systems
             if (level == null || portal == null) return false;
             switch (mode)
             {
-                case RunMode.Burrow:
-                    return portal.Kind == PortalKind.Burrow && level.Index == 1 && Features.IsUnlocked(state, content, Features.Burrow);
+                case RunMode.Loop: // the highest main level beaten: stretch 1's scaling (design §2.3)
+                    return Features.IsUnlocked(state, content, Features.Loop) && level.Id == LoopLevelId(state, content);
                 case RunMode.Invasion: // the highest main level beaten: the scaling of an invasion attempt
                     return Features.IsUnlocked(state, content, Features.Invasions) && level.Id == InvasionLevelId(state, content);
                 case RunMode.DarkSide:
@@ -167,7 +161,8 @@ namespace RogueStars.Rules.Systems
             var portal = c.Portal(level.PortalId);
             Require(portal != null, "unknown portal");
             if (cmd.Mode == RunMode.Overcharged) Require(Features.IsUnlocked(s, c, Features.Overcharged), "overcharged locked");
-            if (cmd.Mode == RunMode.Burrow) Require(Features.IsUnlocked(s, c, Features.Burrow), "burrow locked");
+            if (cmd.Mode == RunMode.Loop && !cmd.TestLoop) Require(Features.IsUnlocked(s, c, Features.Loop), "the Loop is locked");
+            Require(!cmd.TestLoop || cmd.Mode == RunMode.Loop, "a test Loop run is a Loop run");
             if (cmd.Mode == RunMode.DarkSide) Require(Features.IsUnlocked(s, c, Features.DarkSide), "dark side locked");
             ActiveLiveEvent invasion = null;
             if (cmd.Mode == RunMode.Invasion)
@@ -177,11 +172,12 @@ namespace RogueStars.Rules.Systems
                 Require(invasion != null, "no invasion running");
                 Require(InvasionTierUnlocked(s, c, cmd.InvasionTier), "invasion tier locked");
             }
-            Require(IsLevelUnlocked(s, c, level.Id, cmd.Mode), "level locked");
+            // an owner test Loop: the Loop's level, before the unlock and without a key
+            Require(cmd.TestLoop ? level.Id == LoopLevelId(s, c) : IsLevelUnlocked(s, c, level.Id, cmd.Mode), "level locked");
 
-            var cost = EntryCost(c, level.Id, cmd.Mode);
+            var cost = cmd.TestLoop ? new Cost(Currencies.LoopKeys, 0) : EntryCost(c, level.Id, cmd.Mode);
             // Regenerating entry currencies were settled by EconomySystem's settler before this handler.
-            Require(s.Wallet.CanAfford(cost.Currency, cost.Amount), "not enough " + cost.Currency);
+            Require(s.Wallet.CanAfford(cost.Currency, cost.Amount), cost.Currency == Currencies.LoopKeys ? "no Loop Key" : "not enough " + cost.Currency);
             s.Wallet.TrySpend(cost.Currency, cost.Amount);
             if (cost.Currency == Currencies.Stamina) s.Count("stamina_spent", cost.Amount);
 
@@ -193,9 +189,6 @@ namespace RogueStars.Rules.Systems
                 Loadout = ctx.Engine.BuildLoadout(s, ctx.NowMs),
             };
             if (invasion != null) { run.InvasionId = invasion.RefId; run.InvasionOccurrence = invasion.OccurrenceId; run.InvasionTier = cmd.InvasionTier; }
-            // the Burrow follows the player (owner 2026-12-02): floor 1 = the main level just below the frontier
-            if (portal.Kind == PortalKind.Burrow)
-                run.BurrowBase = (int)Math.Max(1, s.Counter(Requirements.MainLevelCounter) + 1 - c.RunTuning.BurrowBaseBelowFrontier);
             // before RunsStarted moves on: the offer the client showed; none before the signature unlock (LevelDef.SignatureChoice)
             var signatures = level.SignatureChoice ? SignatureOffer(s, c, run.Loadout) : new List<string>();
             s.Run.RunsStarted++;
@@ -225,28 +218,16 @@ namespace RogueStars.Rules.Systems
             return Ok(ctx);
         }
 
-        /// <summary>Builds the board for a level (also used per Burrow floor).</summary>
+        /// <summary>Builds the board for a level.</summary>
         private static void SetupLevel(ContentDb c, ActiveRun run, LevelDef level)
         {
             var portal = c.Portal(level.PortalId);
             run.LevelId = level.Id;
             run.Threat = level.Threat + (run.Mode == RunMode.Overcharged ? portal.OverchargedThreatBonus : 0);
             run.ThreatScale = 0;
-            if (portal?.Kind == PortalKind.Burrow && run.BurrowBase > 0)
-            {
-                // floor 1 = the base main level's enemies (its threat and its fine HP / ATK scale), ×BurrowFloorGrowth per floor deeper
-                var main = c.RunLevel(c.MainLevelId(run.BurrowBase));
-                if (main != null)
-                {
-                    var m = main.Modifiers;
-                    double fine = m != null ? 1 + (m.EnemyHpPct + m.EnemyAtkPct) / 200.0 : 1;
-                    run.Threat = main.Threat;
-                    run.ThreatScale = fine * c.RunTuning.BurrowStartShare * CombatMath.PowInt(c.RunTuning.BurrowFloorGrowth, Math.Max(0, level.Index - 1));
-                }
-            }
             run.MinibossOrder = MinibossOrder(level, run.Rng); // a fork: the run's stream (and so its board) is untouched
             run.BoardRng = run.Rng.Fork("board:" + level.Id); // its own stream: the board is the same however early it grows
-            run.Shape = run.TestLoop ? BoardShape.Looping : RunBoard.LevelShape(c, level);
+            run.Shape = run.Mode == RunMode.Loop ? BoardShape.Looping : RunBoard.LevelShape(c, level); // The Loop: the ring round the planet
             var board = run.Shape == BoardShape.Endless ? RunBoard.Generate(c, level, run.BoardRng, run)
                 : run.Shape == BoardShape.Looping ? RunBoard.GenerateLooping(c, level, run.BoardRng, run, c.RunTuning.LoopingStretches)
                 : RunBoard.GenerateShaped(c, level, run.BoardRng, run, run.Shape);
@@ -526,18 +507,6 @@ namespace RogueStars.Rules.Systems
             Continue(ctx, run);
         }
 
-        private static void BurrowDescend(CommandContext ctx, ActiveRun run)
-        {
-            Require(run.Phase == RunPhase.BurrowChoice, "not at a burrow cash-out");
-            if (run.Mode == RunMode.Invasion) { run.Phase = RunPhase.AwaitRoll; Continue(ctx, run); return; } // fight on
-            var portal = ctx.Content.Portal(run.PortalId);
-            int idx = portal.LevelIds.IndexOf(run.LevelId);
-            Require(idx >= 0 && idx + 1 < portal.LevelIds.Count, "no deeper floor");
-            run.Floor++;
-            SetupLevel(ctx.Content, run, ctx.Content.RunLevel(portal.LevelIds[idx + 1]));
-            ctx.Emit("run_burrow_descend", run.Floor.ToString());
-            Continue(ctx, run);
-        }
 
         /// <summary>The decision the run waits for (finer than <see cref="RunPhase"/>: events by tile kind, revive vs give up).</summary>
         public static RunDecision Decision(ContentDb content, ActiveRun run)
@@ -550,7 +519,8 @@ namespace RogueStars.Rules.Systems
                 case RunPhase.Draft: return RunDecision.Draft;
                 case RunPhase.Shop: return RunDecision.Shop;
                 case RunPhase.Defeated: return run.ReviveUsed || run.Mode == RunMode.Invasion ? RunDecision.GiveUp : RunDecision.Revive;
-                case RunPhase.BurrowChoice: return RunDecision.BurrowChoice;
+                case RunPhase.InvasionChoice: return RunDecision.InvasionChoice;
+                case RunPhase.LoopChoice: return RunDecision.LoopChoice;
                 case RunPhase.Encounter: return RunDecision.Encounter;
                 case RunPhase.Minigame: return RunDecision.Minigame;
                 case RunPhase.Quest: return RunDecision.Quest;
@@ -591,7 +561,7 @@ namespace RogueStars.Rules.Systems
         /// Auto mode: the next clear step, or — with Farming — the default action of the current decision. Refused at
         /// a player decision without Farming. Farming defaults: first branch, the event's default option (first
         /// affordable one otherwise), best draft / mythic pick, shops buy what <see cref="FarmShopPick"/> wants one offer
-        /// per step and are left when nothing more is worth it, defeat → give up (no hidden spending), Burrow → cash out.
+        /// per step and are left when nothing more is worth it, defeat → give up (no hidden spending), invasion → flee, Loop → return home.
         /// </summary>
         private static void AutoStep(CommandContext ctx, ActiveRun run, RunAutoStep cmd)
         {
@@ -622,7 +592,8 @@ namespace RogueStars.Rules.Systems
                     break;
                 }
                 case RunPhase.Defeated: Finish(ctx, run, false); break;
-                case RunPhase.BurrowChoice: Finish(ctx, run, true); break;
+                case RunPhase.InvasionChoice: Finish(ctx, run, true); break; // flee
+                case RunPhase.LoopChoice: Finish(ctx, run, true); break; // return home
                 case RunPhase.Minigame: MinigameAuto(ctx, run); break;
                 case RunPhase.Quest: QuestChoose(ctx, run, QuestFarmPick(ctx.Content, ctx.State, run)); break;
                 case RunPhase.Signature: PickStartSignature(ctx, run, null); break;

@@ -169,7 +169,7 @@ public class BiomeEventTests
     public void OtherModes_KeepTheSharedPool()
     {
         var run = FreshRun();
-        run.LevelId = "the_burrow_1";
+        run.LevelId = "dark_side_1";
         Assert.Null(C.RunLevel(run.LevelId).Biome);
         var biomeIds = C.BiomeEvents.Values.SelectMany(l => l).Concat(C.BiomeRites.Values).ToHashSet();
         for (int i = 0; i < 500; i++)

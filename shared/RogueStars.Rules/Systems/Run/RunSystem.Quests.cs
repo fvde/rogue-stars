@@ -55,11 +55,11 @@ namespace RogueStars.Rules.Systems
         }
 
         /// <summary>
-        /// The run may meet a quest character: a chain exists, not the Burrow and not the tutorial run (main level 1, its own
+        /// The run may meet a quest character: a chain exists, not the Loop and not the tutorial run (main level 1, its own
         /// small tile pool). No level gate: from the second run of the game on.
         /// </summary>
         public static bool QuestEligible(ContentDb c, RunMode mode, LevelDef level) =>
-            mode != RunMode.Burrow && mode != RunMode.Invasion && c.RunQuestOrder.Count > 0 && level != null && level.TilePoolId != c.Campaign.TutorialPool;
+            mode != RunMode.Loop && mode != RunMode.Invasion && c.RunQuestOrder.Count > 0 && level != null && level.TilePoolId != c.Campaign.TutorialPool;
 
         /// <summary>The chain the next encounter belongs to: the first unfinished one, else (epilogues) the one seen least.</summary>
         public static RunQuestDef QuestNext(ContentDb c, GameState s)

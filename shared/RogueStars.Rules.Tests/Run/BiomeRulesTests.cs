@@ -58,7 +58,7 @@ public class BiomeRulesTests
     }
 
     [Fact]
-    public void Weather_IsOnMainLevelsFromTheSignaturePick_NotOnDarkSideOrBurrow()
+    public void Weather_IsOnMainLevelsFromTheSignaturePick_NotOnDarkSide()
     {
         var c = ContentDb.Default;
         Assert.Null(c.Weather(c.MainLevel(1)));
@@ -67,7 +67,6 @@ public class BiomeRulesTests
         var biome = c.CampaignBiome(3);
         Assert.Equal((biome.Boost, 25.0, biome.Weak, biome.WeakPct), (w.Boost, w.BoostPct, w.Weak, w.WeakPct));
         Assert.Null(c.Weather(c.DarkSideLevel(1)));
-        Assert.Null(c.Weather(c.RunLevel("the_burrow_1")));
         // the doc's weather table: every synergy boosted somewhere; no biome boosts what it weakens
         var lava = c.CampaignBiomeById("lava")!;
         Assert.Equal((SkillFamily.Fire, SkillFamily.Ice, 50.0), (lava.Boost, lava.Weak, lava.WeakPct));

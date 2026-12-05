@@ -101,7 +101,7 @@ namespace RogueStars.Client.Screens
         /// <summary>
         /// The boss clock under the top strip: "Roll n/N" (N = RunSystem.BossRollEstimate), the boss's awakening as the bar's
         /// fill and one skull pip per miniboss of the run (playtest 0.1.308: RunTuning.MinibossesPerRun lairs on the path,
-        /// spread evenly along the rail), bright once beaten; none on levels without lairs or in the Burrow (pure).
+        /// spread evenly along the rail), bright once beaten; none on levels without lairs.
         /// </summary>
         public static BossClockInfo BossClock(ContentDb c, ActiveRun run)
         {
@@ -110,7 +110,6 @@ namespace RogueStars.Client.Screens
                 ? (double)run.Tiles[run.Position].X / run.Tiles[run.BossTile].X
                 : run.Awakening / RunSystem.MeterFull(c, run); // a loop's bar is larger (RunTuning.LoopBossMeter)
             var info = new BossClockInfo { Fill = (float)Math.Max(0, Math.Min(1, fill)), RollText = RunScreen.RollText(c, run), ApproachText = ApproachText(run) };
-            if (run.Mode == RunMode.Burrow) return info; // floors have no minibosses
             if (RunBoard.IsPath(run.Shape) && run.BossTile >= 0 && run.BossTile < run.Tiles.Count && run.Tiles[run.BossTile].X > 0)
             {
                 // a fixed path: the bar is the way to the boss — its lairs where they stand on the path, the tiles still to go

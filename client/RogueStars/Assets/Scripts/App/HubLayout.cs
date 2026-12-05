@@ -244,7 +244,7 @@ namespace RogueStars.Client.App
         {
             Currencies.Stamina, Currencies.Diamonds, Currencies.Biomass, Currencies.Data, Currencies.Grain, Currencies.Ore,
             Currencies.Fuel, Currencies.ArenaTickets, Currencies.ArenaMedals, Currencies.GearCores, Currencies.Metal, Currencies.HeroXp,
-            Currencies.PartTokens, Currencies.AlienTokens, Currencies.BlueprintTokens, Currencies.BurrowKeys, Currencies.InvasionAttempts,
+            Currencies.PartTokens, Currencies.AlienTokens, Currencies.BlueprintTokens, Currencies.LoopKeys, Currencies.InvasionAttempts,
             Currencies.GuildMarks, ProgressionCurrencies.PartAwakenCores,
             Currencies.HeroTickets, Currencies.MountTickets, Currencies.HeroSigils, Currencies.MountBolts,
         };
@@ -283,7 +283,7 @@ namespace RogueStars.Client.App
                 case Features.Overcharged: return new Entry(featureId, "PLAY OVERCHARGED", null, "portals");
                 case Features.Guilds: return new Entry(featureId, "FIND A GUILD", null, "guild");
                 case Features.Invasions: return new Entry(featureId, "DEFEND THE PLANET", null, "observatory");
-                case Features.Burrow: return new Entry(featureId, "DIG IN", null, "portals");
+                case Features.Loop: return new Entry(featureId, "THE LOOP", null, "portals");
                 case Features.Forge: return new Entry(featureId, "OPEN THE FORGE", null, "forge");
                 case Features.DarkSide: return new Entry(featureId, "CROSS OVER", null, "portals");
                 case Features.RunMiniboss: case Features.RunTwoDice: case Features.RunCampfire:

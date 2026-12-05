@@ -282,14 +282,14 @@ namespace RogueStars.Client.Tests
             Assert.That(ArtCatalog.RunIcon("curse"), Is.Not.Null);
             foreach (var (cur, id) in new[] { (Currencies.GearCores, "gear_cores"), (Currencies.ArenaMedals, "arena_medals"), (Currencies.GuildMarks, "guild_marks"),
                          (Currencies.PartTokens, "crate"), (Currencies.BlueprintTokens, "schematic"), (Currencies.Fuel, "fuel"), ("shards_x", "shards"),
-                         (Currencies.HeroXp, "hero_xp"), (Currencies.BurrowKeys, "burrow_keys"), (Currencies.Ore, "ore") })
+                         (Currencies.HeroXp, "hero_xp"), (Currencies.LoopKeys, "burrow_keys"), (Currencies.Ore, "ore") })
             {
                 Assert.That(SummonArt.IconOfCurrency(cur), Is.EqualTo(id), cur);
                 Assert.That(SummonArt.LegacyCurrencyIcon(cur), Is.SameAs(ArtCatalog.Load(SummonArt.IconFolder + "/" + id)).And.Not.Null, cur);
             }
             Assert.That(SummonArt.Icon("metal"), Is.Not.SameAs(SummonArt.Icon("gear_cores")), "metal has its own icon (2026-11-30 currency set)");
             // the kit's currency icons (top bar, biome chips): the normalised bar icon when imported, else this imported art, never the drawn stand-in
-            foreach (var cur in new[] { Currencies.HeroXp, Currencies.GearCores, Currencies.ArenaMedals, Currencies.GuildMarks, Currencies.BurrowKeys, Currencies.PartTokens, Currencies.BlueprintTokens, Currencies.Fuel })
+            foreach (var cur in new[] { Currencies.HeroXp, Currencies.GearCores, Currencies.ArenaMedals, Currencies.GuildMarks, Currencies.LoopKeys, Currencies.PartTokens, Currencies.BlueprintTokens, Currencies.Fuel })
             {
                 var bar = KitV2.CurrencyIconIds.TryGetValue(cur, out var kit) ? KitArt.Get(kit) : null;
                 Assert.That(KitV2.CurrencyIcon(cur), Is.SameAs(bar ?? ArtCatalog.Load(SummonArt.IconFolder + "/" + SummonArt.IconOfCurrency(cur))).And.Not.Null, cur);

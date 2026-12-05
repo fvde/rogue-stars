@@ -13,7 +13,7 @@ namespace RogueStars.Rules.Tests.Run;
 public class RunRulesTests(ITestOutputHelper output)
 {
     public static IEnumerable<object[]> Levels() =>
-        new[] { "main_1", "main_8", "main_15", "main_29", "the_burrow_3", "dark_side_7" }.Select(l => new object[] { l });
+        new[] { "main_1", "main_8", "main_15", "main_29", "dark_side_3", "dark_side_7" }.Select(l => new object[] { l });
 
     private static Dictionary<int, int> Incoming(List<RunTile> tiles)
     {

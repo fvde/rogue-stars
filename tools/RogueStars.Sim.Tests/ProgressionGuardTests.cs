@@ -15,8 +15,8 @@ namespace RogueStars.Sim.Tests;
 public class ProgressionGuardTests
 {
     private const int Days = 60;
-    private static readonly Lazy<SimResult> F2p = new(() => Simulation.Run(TimeProfile.Active, SpendProfile.F2P, 1, Days, null, null, true));
-    private static readonly Lazy<SimResult> Whale = new(() => Simulation.Run(TimeProfile.Active, SpendProfile.Whale, 1, Days, null, null, true));
+    internal static readonly Lazy<SimResult> F2p = new(() => Simulation.Run(TimeProfile.Active, SpendProfile.F2P, 1, Days, null, null, true));
+    internal static readonly Lazy<SimResult> Whale = new(() => Simulation.Run(TimeProfile.Active, SpendProfile.Whale, 1, Days, null, null, true));
     private static readonly Lazy<Analysis.Result> Both = new(() => Analysis.Run(new List<SimResult> { F2p.Value, Whale.Value }, Days));
     private static readonly Lazy<bool> LabOnOtherSeeds = new(() => new long[] { 2, 3 }.AsParallel().All(seed =>
     {
@@ -127,7 +127,7 @@ public class ProgressionGuardTests
     [ReportFact]
     public void AwakeningAndCores_AreEndgame()
     {
-        // Awaken Cores are extremely rare (~1–2 per week from the arena shop, invasions, deep Burrow): nobody can awaken
+        // Awaken Cores are extremely rare (~1–2 per week from the arena shop, invasions, the Loop): nobody can awaken
         // (50 cores) in the first two months, not even a whale.
         Assert.Equal(0, At(F2p.Value, 60, "parts_awakened"));
         Assert.Equal(0, At(Whale.Value, 60, "parts_awakened"));
@@ -145,14 +145,14 @@ public class ProgressionGuardTests
         // build (~8–12 drafts) and at most 3 risky account-loot opportunities (docs/balance/progression-report.md, "Run length").
         foreach (var r in new[] { F2p.Value, Whale.Value })
         {
-            var boss = r.RunLog.Where(x => x.BossReached && x.Mode != RunMode.Burrow).ToList();
+            var boss = r.RunLog.Where(x => x.BossReached && x.Mode != RunMode.Loop).ToList();
             Assert.True(boss.Count > 100, r.Profile + ": runs logged");
             // was 27–35 at 3.6 meter points per roll (×0.8). Lower bound 21.5 → 21 (plates removed, 2026-11-27): seed 1 Active F2P
             // 21.59 → 21.41 by RNG shift alone; seeds 1–6 average 21.7 before and after (seed 2 was 21.35 before).
             Assert.InRange(boss.Average(x => x.Rolls), 21, 28);
             Assert.InRange(boss.Average(x => x.Drafts), 2.5, 6); // run XP redesign (owner 2026-12-03): ~3.7 drafts a run (was ~10)
             Assert.True(r.RunLog.Max(x => x.LootOffers) <= 3, r.Profile + ": more than 3 account-loot opportunities in a run");
-            Assert.InRange(r.RunLog.Where(x => x.Mode != RunMode.Burrow).Average(x => x.LootOffers), 0.5, 2);
+            Assert.InRange(r.RunLog.Where(x => x.Mode != RunMode.Loop).Average(x => x.LootOffers), 0.5, 2);
         }
     }
 
@@ -162,10 +162,10 @@ public class ProgressionGuardTests
         // Run depth (docs/balance/progression-report.md, "Run depth"): a run that reaches the boss ends with 20–40 skills and
         // perks (8–10 level-up drafts + a mythic choice per miniboss, two per run + shop buys + events), the shops sell 10–20 perks on
         // average (in-run coins only), and a run takes 3–8 minutes on average in the wall-clock model (RunClock: auto mode,
-        // the player decides at every pause, battles at ×2). Burrow dives (10 floors in one run) are excluded.
+        // the player decides at every pause, battles at ×2). Loop runs (several stretches in one run) are excluded.
         foreach (var r in new[] { F2p.Value, Whale.Value })
         {
-            var runs = r.RunLog.Where(x => x.Mode != RunMode.Burrow).ToList();
+            var runs = r.RunLog.Where(x => x.Mode != RunMode.Loop).ToList();
             var boss = runs.Where(x => x.BossReached).ToList();
             Assert.InRange(boss.Average(x => x.BuildGains), 14, 40); // same redesign: ~18 gains, most from shops and Mythic choices
             Assert.InRange(boss.Average(x => x.ShopSkills + x.ShopPerks + x.ShopHeals), 10, 20);

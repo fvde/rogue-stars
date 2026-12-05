@@ -57,7 +57,7 @@ namespace RogueStars.Client.App
             { Currencies.GearCores, "Gear Cores" }, { Currencies.Metal, "Metal" }, { Currencies.Fuel, "Fuel" },
             { Currencies.HeroXp, "Hero XP" }, { Currencies.Diamonds, "Diamonds" }, { Currencies.BlueprintTokens, "Schematics" },
             { Currencies.PartTokens, "Crates" }, { Currencies.AlienTokens, "Signals" }, { Currencies.Stamina, "Stamina" },
-            { Currencies.ArenaTickets, "Arena Tickets" }, { Currencies.BurrowKeys, "Burrow Keys" }, { Currencies.InvasionAttempts, "Invasion Attempts" },
+            { Currencies.ArenaTickets, "Arena Tickets" }, { Currencies.LoopKeys, "Loop Keys" }, { Currencies.InvasionAttempts, "Invasion Attempts" },
             { Currencies.GuildMarks, "Guild Marks" }, { RogueStars.Rules.Systems.ProgressionCurrencies.PartAwakenCores, "Awaken Cores" },
             { Currencies.Data, "Data" }, { Currencies.ArenaMedals, "Arena Medals" },
             { Currencies.HeroTickets, "Crests" }, { Currencies.MountTickets, "Saddles" },

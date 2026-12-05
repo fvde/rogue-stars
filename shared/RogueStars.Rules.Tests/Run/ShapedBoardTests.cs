@@ -29,7 +29,7 @@ public class ShapedBoardTests(ITestOutputHelper output)
         foreach (var kv in counts) output.WriteLine($"{kv.Key}: {kv.Value}");
         Assert.Equal(4, counts.Count);
         Assert.All(counts.Values, v => Assert.InRange(v, 30, 70));
-        Assert.Equal(BoardShape.Endless, RunBoard.LevelShape(C, C.RunLevel("the_burrow_3")));
+        Assert.Equal(BoardShape.Endless, RunBoard.LevelShape(C, C.RunLevel("dark_side_3")));
     }
 
     [Theory]
@@ -71,7 +71,7 @@ public class ShapedBoardTests(ITestOutputHelper output)
         // owner 2026-12-05: Settings → Developer → Test Loop run: the current level on The Loop's board, no key
         var e = RunTestKit.Engine(RunTestKit.Strong());
         var s = TestHelpers.NewPlayer(e, 7);
-        var r = RunTestKit.Exec(e, ref s, new RunStart { LevelId = "main_1", Mode = RunMode.Normal, TestLoop = true });
+        var r = RunTestKit.Exec(e, ref s, new RunStart { LevelId = RunSystem.LoopLevelId(s, e.Content), Mode = RunMode.Loop, TestLoop = true });
         Assert.True(r.Ok, r.Error);
         var run = s.Run.Active!;
         Assert.True(run.TestLoop);

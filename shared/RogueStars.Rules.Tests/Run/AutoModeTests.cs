@@ -193,14 +193,15 @@ public class AutoModeTests
     }
 
     [Fact]
-    public void Auto_StopsAtBurrowChoice_FarmingCashesOut()
+    public void Auto_StopsAtTheLoopsChoice_FarmingReturnsHome()
     {
         var e = RunTestKit.Engine(RunTestKit.Strong());
-        var s = RunTestKit.StartRun(e, "the_burrow_1", mode: RunMode.Burrow);
-        for (int i = 0; i < 400 && s.Run.Active != null && s.Run.Active.Phase != RunPhase.BurrowChoice; i++)
+        var s = TestHelpers.NewPlayer(e, 42);
+        Assert.True(RunTestKit.Exec(e, ref s, new RunStart { LevelId = RunSystem.LoopLevelId(s, e.Content), Mode = RunMode.Loop, TestLoop = true }).Ok);
+        for (int i = 0; i < 800 && s.Run.Active != null && s.Run.Active.Phase != RunPhase.LoopChoice; i++)
             Assert.True(RunTestKit.Exec(e, ref s, Farm).Ok);
-        Assert.Equal(RunPhase.BurrowChoice, s.Run.Active!.Phase);
-        AssertStops(e, ref s, RunDecision.BurrowChoice);
+        Assert.Equal(RunPhase.LoopChoice, s.Run.Active!.Phase);
+        AssertStops(e, ref s, RunDecision.LoopChoice);
         Assert.True(RunTestKit.Exec(e, ref s, Farm).Ok);
         Assert.Null(s.Run.Active);
         Assert.True(s.Run.LastSummary.Won);

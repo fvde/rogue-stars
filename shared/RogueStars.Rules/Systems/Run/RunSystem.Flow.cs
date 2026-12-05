@@ -502,7 +502,7 @@ namespace RogueStars.Rules.Systems
             var at = run.Shape == BoardShape.Loop ? c.RunTuning.LoopMinibossAtMeter : c.RunTuning.MinibossAtMeter;
             var levelDef = c.RunLevel(run.LevelId);
             bool clock = levelDef == null || levelDef.ClockMinibosses; // the first main levels have none yet (GDD §16)
-            while (clock && run.Mode != RunMode.Burrow && run.MinibossesSpawned < at.Count && run.Awakening >= Mark(c, run, at[run.MinibossesSpawned]) - 1e-9)
+            while (clock && run.MinibossesSpawned < at.Count && run.Awakening >= Mark(c, run, at[run.MinibossesSpawned]) - 1e-9)
             {
                 run.MinibossesSpawned++;
                 // a loop: the miniboss appears on the next slot ahead (the worm meets it there); else (or no free slot) it attacks after the move
@@ -631,7 +631,7 @@ namespace RogueStars.Rules.Systems
             return order[run.MinibossesDefeated % order.Count];
         }
 
-        /// <summary>The run's enemy multiplier: the threat curve at its threat × its extra scale (the Burrow's depth).</summary>
+        /// <summary>The run's enemy multiplier: the threat curve at its threat × its extra scale (The Loop's pushes).</summary>
         /// <summary>
         /// Board fights' HP/ATK % from the run's progress (owner 2026-12-04): RunStartEnemyPct at the first roll, doubled
         /// (+RunEnemyGrowthPct %) at the last, in a straight line over the run's rolls (pure).
@@ -644,18 +644,6 @@ namespace RogueStars.Rules.Systems
         }
 
         public static double EnemyScale(ContentDb c, ActiveRun run) => c.ThreatMultiplier(run.Threat) * (run.ThreatScale > 0 ? run.ThreatScale : 1);
-
-        /// <summary>
-        /// A Burrow floor's currency reward multiplier (owner 2026-12-02: "reward more"): 1 + BurrowRewardPerFloor per floor deeper.
-        /// 1 for the classic floors.
-        /// </summary>
-        public static double BurrowRewardScale(ContentDb c, ActiveRun run)
-        {
-            if (run == null || run.BurrowBase <= 0) return 1;
-            // +30% a floor deeper (a level-wide reward scale on top doubled the whole economy's pace in the simulator: main level 67 by
-            // day 30 instead of 32–55)
-            return 1 + c.RunTuning.BurrowRewardPerFloor * Math.Max(0, run.Floor - 1);
-        }
 
         /// <summary>Enemy specs for a fight: kind = enemy | elite | miniboss | boss | an enemy id.</summary>
         private static List<CombatantSpec> EnemiesFor(ContentDb c, ActiveRun run, string kind, string enemyId, int tileLevel, double bonusPct)
@@ -753,7 +741,7 @@ namespace RogueStars.Rules.Systems
         {
             var c = ctx.Content;
             var setup = new BattleSetup { RoundCap = kind == "boss" ? c.Combat.BossRoundCap : c.Combat.RoundCap, AddsFirst = kind == "boss" || kind == "miniboss" || kind == "ambush" };
-            // synergy weather: main campaign levels only (Normal and Overcharged; not Dark Side, Burrow, invasions or the Arena)
+            // synergy weather: main campaign levels only (Normal and Overcharged; not Dark Side, the Loop, invasions or the Arena)
             if (run.Mode == RunMode.Normal || run.Mode == RunMode.Overcharged) setup.Weather = c.Weather(Level(c, run));
             setup.Player.AddRange(BattleSimulator.BuildPlayerSide(run.Loadout, c, run.Skills, WormExtraStats(c, run), run.SkillLevels));
             setup.Player[setup.Player.Count - 1].StartHp = run.WormHp;
@@ -850,8 +838,7 @@ namespace RogueStars.Rules.Systems
             var mods = level.Modifiers;
             double scale = EnemyScale(c, run);
             double common = DangerPct(c, run);
-            // a Burrow floor is 6 rolls, not a whole run: its boss does not expect the full build (BossBuildPct)
-            double bossPct = common + run.BossStatPct + (run.BurrowBase > 0 ? 0 : c.RunTuning.BossBuildPct);
+            double bossPct = common + run.BossStatPct + c.RunTuning.BossBuildPct;
             var enemies = new List<CombatantSpec>
             {
                 BattleSimulator.BuildEnemy(c, boss.EnemyId, scale, bossPct + run.BossAtkPct + mods.EnemyAtkPct, bossPct + run.BossHpPct + mods.EnemyHpPct, mods.EnemyDefPct),
@@ -867,33 +854,11 @@ namespace RogueStars.Rules.Systems
         {
             var c = ctx.Content;
             ctx.State.Count("run_bosses_killed");
+            if (run.Mode == RunMode.Loop) { LoopBossBeaten(ctx, run); return; } // the run goes on (or home): drafts stay
             run.PendingDrafts = 0; // the run ends; no more drafts
             run.PendingMythicDrafts = 0;
             run.PendingRarityDrafts.Clear();
             run.PendingAmbushes = 0;
-            if (run.Mode == RunMode.Burrow)
-            {
-                var level = Level(c, run);
-                int from = run.PendingLoot.Count;
-                foreach (var r in level.CompletionRewards) run.PendingLoot.Add(new Reward(r.Kind, r.Id, r.Amount, r.Rarity));
-                for (int i = 0; i < level.CompletionLootRolls; i++) RollLoot(c, run, false);
-                // this floor's currencies grow with the dive's base level and the depth (Diamonds and the pull currencies stay)
-                double rs = BurrowRewardScale(c, run);
-                for (int i = from; i < run.PendingLoot.Count; i++)
-                {
-                    var r = run.PendingLoot[i];
-                    if (r.Kind == RewardKinds.Currency && BurrowScales(r.Id)) r.Amount = NiceAmount(r.Amount * rs);
-                }
-                RollRareDrops(level, run);
-                ctx.State.Count("burrow_floors_cleared");
-                var p = GetProgress(c, ctx.State, run.LevelId);
-                p.Cleared = true;
-                var portal = c.Portal(run.PortalId);
-                var first = GetProgress(c, ctx.State, portal.LevelIds[0]);
-                first.BestFloor = Math.Max(first.BestFloor, run.Floor);
-                int idx = portal.LevelIds.IndexOf(run.LevelId);
-                if (idx + 1 < portal.LevelIds.Count) { run.Phase = RunPhase.BurrowChoice; return; }
-            }
             Finish(ctx, run, true);
         }
 
@@ -968,7 +933,7 @@ namespace RogueStars.Rules.Systems
             return s.Run.BiomassBonusDay == GameClock.DayIndex(c, nowMs) ? Math.Max(0, c.RunTuning.DailyBiomassBonusRuns - s.Run.BiomassBonusRuns) : c.RunTuning.DailyBiomassBonusRuns;
         }
 
-        /// <summary>Rolls the level's rare drops once (when the level / Burrow floor is beaten) into PendingRare.</summary>
+        /// <summary>Rolls the level's rare drops once (when the level is beaten) into PendingRare.</summary>
         private static void RollRareDrops(LevelDef level, ActiveRun run)
         {
             foreach (var d in level.RareDrops)
@@ -1115,11 +1080,6 @@ namespace RogueStars.Rules.Systems
             var e = pool[pi];
             return new Reward(e.Kind, e.Id, e.Amount, e.Rarity);
         }
-
-        /// <summary>Currencies a Burrow floor scales (bulk resources; not Diamonds, pull currencies or Awaken Cores).</summary>
-        public static bool BurrowScales(string currency) =>
-            currency == Currencies.Biomass || currency == Currencies.Ore || currency == Currencies.Grain || currency == Currencies.Fuel
-            || currency == Currencies.GearCores || currency == Currencies.HeroXp || currency == Currencies.Data || currency == Currencies.Metal;
 
         /// <summary>Round numbers for shown amounts: whole below 10, steps of 5 below 100, 10 below 1 000, 50 below 10 000, then 500.</summary>
         public static long NiceAmount(double x)
@@ -1979,7 +1939,7 @@ namespace RogueStars.Rules.Systems
             var c = ctx.Content; var s = ctx.State;
             var level = Level(c, run);
             var portal = c.Portal(run.PortalId);
-            var summary = new RunSummary { RunId = run.RunId, LevelId = run.LevelId, Mode = run.Mode, Won = won, Rolls = run.Rolls, Level = run.Level, Floors = run.Floor, LastBattle = run.LastBattle, LastBattleLog = run.LastBattleLog,
+            var summary = new RunSummary { RunId = run.RunId, LevelId = run.LevelId, Mode = run.Mode, Won = won, Rolls = run.Rolls, Level = run.Level, LoopBosses = run.LoopBossesBeaten, LastBattle = run.LastBattle, LastBattleLog = run.LastBattleLog,
                 AccountLootOffers = run.AccountLootOffers, AccountLootDrops = run.PendingLoot.Count, XpTotal = run.XpTotal,
                 Gains = new List<RunGain>(run.Gains), Minibosses = run.MinibossesDefeated, ShopBuys = run.ShopBuys };
             if (won)
@@ -1996,7 +1956,7 @@ namespace RogueStars.Rules.Systems
                 void Add(Reward r, string source, bool chest = false) { rewards.Add(Scaled(r, Mult(r, chest))); sources.Add(source); biomeLines.Add(IsBiome(r)); }
                 // event biome chests already roll the doubled amount (RunTuning.BiomeChestRange): never doubled twice
                 for (int i = 0; i < run.PendingLoot.Count; i++) Add(run.PendingLoot[i], RunRewardLine.RunLoot, run.BiomeChestLoot.Contains(i));
-                if (run.Mode != RunMode.Burrow && run.Mode != RunMode.Invasion)
+                if (run.Mode != RunMode.Loop && run.Mode != RunMode.Invasion) // The Loop banked each stretch at its boss
                 {
                     RollRareDrops(level, run);
                     foreach (var r in level.CompletionRewards) Add(r, RunRewardLine.Completion);
@@ -2012,7 +1972,7 @@ namespace RogueStars.Rules.Systems
                 }
 
                 if (run.Mode == RunMode.Invasion) InvasionScored(ctx, run); // fled or the boss beaten: no level progress
-                if (run.Mode != RunMode.Burrow && run.Mode != RunMode.Invasion)
+                if (run.Mode != RunMode.Loop && run.Mode != RunMode.Invasion) // no level progress from the Loop
                 {
                     var p = GetProgress(c, s, run.LevelId);
                     bool firstClear = run.Mode == RunMode.Overcharged ? !p.OverchargedCleared : !p.Cleared;

@@ -22,7 +22,8 @@ public class RunSystemTests
         Assert.Equal(1, s.Counter("runs_started"));
 
         Assert.Equal(new Cost(Currencies.Stamina, 10).Amount, RunSystem.EntryCost(e.Content, "main_1", RunMode.Overcharged).Amount);
-        Assert.Equal(Currencies.BurrowKeys, RunSystem.EntryCost(e.Content, "the_burrow_1", RunMode.Burrow).Currency);
+        Assert.Equal(new Cost(Currencies.LoopKeys, 1).Currency, RunSystem.EntryCost(e.Content, "main_1", RunMode.Loop).Currency);
+        Assert.Equal(1, RunSystem.EntryCost(e.Content, "main_1", RunMode.Loop).Amount); // one key, no stamina
 
         var poor = TestHelpers.NewPlayer(e, 3);
         poor.Wallet.TrySpend(Currencies.Stamina, poor.Wallet.Get(Currencies.Stamina));
@@ -432,25 +433,6 @@ public class RunSystemTests
     public void OtherModes_Run()
     {
         var e = RunTestKit.Engine(RunTestKit.Strong());
-        var s = TestHelpers.NewPlayer(e);
-        Assert.True(RunTestKit.Exec(e, ref s, new RunStart { LevelId = "the_burrow_1", Mode = RunMode.Burrow }).Ok);
-        Assert.Equal(1, s.Wallet.Get(Currencies.BurrowKeys));
-        // play floor 1, descend once, then cash out
-        for (int i = 0; i < 400 && s.Run.Active != null && s.Run.Active.Phase != RunPhase.BurrowChoice; i++)
-            Assert.True(RunTestKit.Exec(e, ref s, new RunAutoStep { Farming = true, FarmShops = true }).Ok);
-        Assert.Equal(RunPhase.BurrowChoice, s.Run.Active!.Phase);
-        Assert.NotEmpty(s.Run.Active.PendingLoot);
-        Assert.True(RunTestKit.Exec(e, ref s, new RunBurrowDescend()).Ok);
-        Assert.Equal(2, s.Run.Active!.Floor);
-        Assert.Equal("the_burrow_2", s.Run.Active.LevelId);
-        long gear = s.Wallet.Get(Currencies.GearCores);
-        for (int i = 0; i < 400 && s.Run.Active != null && s.Run.Active.Phase != RunPhase.BurrowChoice; i++)
-            Assert.True(RunTestKit.Exec(e, ref s, new RunAutoStep { Farming = true, FarmShops = true }).Ok);
-        Assert.True(RunTestKit.Exec(e, ref s, new RunBurrowCashOut()).Ok);
-        Assert.True(s.Run.LastSummary.Won);
-        Assert.True(s.Wallet.Get(Currencies.GearCores) > gear);
-        Assert.Equal(2, RunSystem.Progress(s, "the_burrow_1").BestFloor);
-
         var s2 = TestHelpers.NewPlayer(e, 9);
         s2.Wallet.Add(Currencies.Stamina, 100);
         Assert.True(RunTestKit.Exec(e, ref s2, new RunStart { LevelId = "dark_side_1", Mode = RunMode.DarkSide }).Ok);
@@ -463,7 +445,7 @@ public class RunSystemTests
 public class AwakenCoreSourceTests
 {
     [Fact]
-    public void Content_CoresOnlyAsRareDropsOnDeepBurrowFloors_NeverRoutineRewards()
+    public void Content_CoresNeverRoutineRewards_OnlyTheLoopsBossChance()
     {
         var c = ContentDb.Default;
         string core = ProgressionCurrencies.PartAwakenCores;
@@ -471,21 +453,11 @@ public class AwakenCoreSourceTests
         {
             Assert.DoesNotContain(l.CompletionRewards, r => r.Id == core);
             // parts v2: Dark Side clears carry their 5% Legendary part, nothing else
-            if (l.PortalId != "the_burrow") Assert.All(l.RareDrops, d => Assert.Equal(RewardKinds.Part, d.Reward.Kind));
+            Assert.All(l.RareDrops, d => Assert.Equal(RewardKinds.Part, d.Reward.Kind));
         }
         foreach (var t in c.RunLootTables.Values) Assert.DoesNotContain(t.Entries, x => x.Id == core);
-        var burrow = c.Portal("the_burrow")!;
-        for (int i = 0; i < burrow.LevelIds.Count; i++)
-        {
-            var drops = c.RunLevel(burrow.LevelIds[i])!.RareDrops;
-            var cores = drops.FindAll(d => d.Reward.Id == core);
-            // owner 2026-12-02 (Burrow redesign): an Awaken Core from floor 7 (1% … 4%), a Crate on every floor (2% a floor)
-            if (i < 6) Assert.Empty(cores);
-            else Assert.All(cores, d => Assert.InRange(d.ChancePct, 0.1, 5));
-            var crates = drops.FindAll(d => d.Reward.Id == Currencies.PartTokens);
-            Assert.Equal(2.0 * (i + 1), Assert.Single(crates).ChancePct);
-            Assert.Equal(drops.Count, cores.Count + crates.Count);
-        }
+        // The Loop (design §2.5): an Awaken Core at each boss, twice the Mythic drop rate, ×the stretch's reward multiplier
+        Assert.InRange(c.RunTuning.LoopAwakenCorePct, 1, 5);
     }
 
     [Fact]

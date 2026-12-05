@@ -90,11 +90,11 @@ public class RewardGateTests
         Assert.Equal(new[] { Currencies.Diamonds, Currencies.Stamina }, s.Wallet.Balances.Where(kv => kv.Value > 0).Select(kv => kv.Key).OrderBy(k => k, StringComparer.Ordinal));
         Assert.Empty(s.Parts.Items);
         Assert.Empty(s.City.Blueprints);
-        // The starter parts / farm blueprint, arena tickets and burrow keys wait in the stash for their features.
+        // The starter parts / farm blueprint and arena tickets wait in the stash for their features.
         Assert.Equal(6, s.Stash.Items.Count(r => r.Kind == RewardKinds.Part)); // parts v2: one Common per slot
         Assert.Contains(s.Stash.Items, r => r.Kind == RewardKinds.Blueprint && r.Id == "bp_biomass_farm");
         Assert.Equal(e.Content.Arena.StartTickets, RewardGate.Stashed(s, Currencies.ArenaTickets));
-        Assert.Equal(e.Content.Regen(Currencies.BurrowKeys)!.BaseCap, RewardGate.Stashed(s, Currencies.BurrowKeys));
+        Assert.Equal(0, RewardGate.Stashed(s, Currencies.LoopKeys)); // Loop Keys come only from the quest chests
     }
 
     // ---- per source -----------------------------------------------------------------------------------------------
@@ -265,12 +265,11 @@ public class RewardGateTests
         var e = Engine(); var s = Player(e); long t = TestHelpers.T0;
         e.Settle(s, t + 30 * D);
         Assert.Equal(0, Bal(s, Currencies.ArenaTickets));
-        Assert.Equal(0, Bal(s, Currencies.BurrowKeys));
         Assert.Equal(0, Bal(s, Currencies.InvasionAttempts));
-        Unlock(s, Features.Arena, Features.Burrow, Features.Invasions);
+        Unlock(s, Features.Arena, Features.Loop, Features.Invasions);
         e.Settle(s, t + 30 * D + 1);
         Assert.Equal(e.Content.Arena.StartTickets, Bal(s, Currencies.ArenaTickets)); // no 30-day backlog
-        Assert.Equal(e.Content.Regen(Currencies.BurrowKeys)!.BaseCap, Bal(s, Currencies.BurrowKeys));
+        Assert.Equal(0, Bal(s, Currencies.LoopKeys)); // never regenerate
         Assert.Equal(e.Content.LiveOps.InvasionAttemptsPerDay, Bal(s, Currencies.InvasionAttempts));
     }
 

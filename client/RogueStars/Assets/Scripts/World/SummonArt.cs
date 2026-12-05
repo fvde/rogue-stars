@@ -46,7 +46,7 @@ namespace RogueStars.Client.World
             if (id == "gear_cores") return Icon("core");
             if (id == "arena_medals" || id == "guild_marks") return Icon("medal");
             if (id == "crate" || id == "schematic") return Icon("token");
-            if (id == "burrow_keys") return Icon("key");
+            if (id == "burrow_keys") return Icon("key"); // the key icon's art name (Loop Keys)
             if (id == "stamina") return KitV2.StaminaIcon(); // no currency art: the bar bolt (else the code bolt)
             if (Cache.TryGetValue("icon:" + id, out var s) && s != null) return s;
             s = Draw(id);
@@ -78,7 +78,7 @@ namespace RogueStars.Client.World
             if (currency == Currencies.GuildMarks) return "guild_marks";
             if (currency == Currencies.PartTokens) return "crate";
             if (currency == Currencies.BlueprintTokens) return "schematic";
-            if (currency == Currencies.BurrowKeys) return "burrow_keys";
+            if (currency == Currencies.LoopKeys) return "burrow_keys"; // the key icon art
             if (currency.StartsWith("shards_") || currency.StartsWith("copies_")) return "shards";
             return "token";
         }

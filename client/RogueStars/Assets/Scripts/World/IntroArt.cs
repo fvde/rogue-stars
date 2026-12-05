@@ -57,7 +57,7 @@ namespace RogueStars.Client.World
             { "overcharged", () => ScreenArt.HubIcon("challenges") }, { "overcharged_reward", () => ScreenArt.Prop("chest_mythic") },
             { "guilds", () => ScreenArt.Result("banner") }, { "guild", () => ScreenArt.Result("banner") }, { "guild_shop", () => ScreenArt.HubIcon("shop") },
             { "invasions", () => ScreenArt.HubIcon("invasion") }, { "invasion", () => ScreenArt.HubIcon("invasion") }, { "observatory", () => ScreenArt.HubIcon("observatory") },
-            { "invasion_reward", () => ScreenArt.Prop("chest_common") }, { "burrow", () => ScreenArt.HubIcon("map") }, { "burrow_cash", () => ScreenArt.Icon("coins_big") },
+            { "invasion_reward", () => ScreenArt.Prop("chest_common") }, { "the_loop", () => ScreenArt.HubIcon("map") },
             { "forge", () => ScreenArt.Icon("upgrade") }, { "forge_slot", () => HudArt.Icon("cog") },
             { "dark_side", () => ScreenArt.HubIcon("challenges") }, { "patrol", () => ScreenArt.HubIcon("patrol") }, { "portal", () => ScreenArt.HubIcon("map") }, { "dark_rules", () => ScreenArt.Icon("curse") },
             // signature unlocks by level, each with its new biome (biome design): the signature chest, the map, the weather

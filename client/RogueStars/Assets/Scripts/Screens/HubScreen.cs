@@ -760,7 +760,7 @@ namespace RogueStars.Client.Screens
 
         // ---- START row: Guild, START, Modes --------------------------------------------------------------------------------
 
-        private bool ModesUnlocked() => Session.IsUnlocked(Features.Overcharged) || Session.IsUnlocked(Features.Burrow) || Session.IsUnlocked(Features.DarkSide);
+        private bool ModesUnlocked() => Session.IsUnlocked(Features.Overcharged) || Session.IsUnlocked(Features.Loop) || Session.IsUnlocked(Features.DarkSide);
 
         /// <summary>
         /// The big yellow START (CONTINUE during a run) with the stamina cost of the next level, the Guild edge tab (once guilds

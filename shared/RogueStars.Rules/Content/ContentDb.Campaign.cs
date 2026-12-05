@@ -246,7 +246,7 @@ namespace RogueStars.Rules.Content
         }
 
         /// <summary>
-        /// Synergy weather of a level (main campaign levels: Normal and Overcharged; Dark Side, Burrow, invasions and the Arena have
+        /// Synergy weather of a level (main campaign levels: Normal and Overcharged; Dark Side, the Loop, invasions and the Arena have
         /// none): its biome boosts one synergy (+WeatherBoostPct %) and weakens another (−WeakPct %, the player only).
         /// </summary>
         public BattleWeather Weather(LevelDef level)

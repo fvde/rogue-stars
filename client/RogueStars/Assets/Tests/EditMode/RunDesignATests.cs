@@ -212,8 +212,6 @@ namespace RogueStars.Client.Tests
             Assert.That(((RectTransform)FindNamed(c, "MinibossMarker:1")).anchoredPosition.y, Is.GreaterThan(((RectTransform)FindNamed(c, "MinibossMarker:0")).anchoredPosition.y), "the rail climbs to the boss");
             Assert.That(FindNamed(c, "ClockFill"), Is.Not.Null);
 
-            run.Mode = RunMode.Burrow;
-            Assert.That(RunPresentation.BossClock(C, run).Markers, Is.Empty, "Burrow floors have no clock minibosses");
         }
 
         // ---- skill tray ----

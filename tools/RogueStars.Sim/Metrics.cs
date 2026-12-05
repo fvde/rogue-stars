@@ -123,7 +123,7 @@ public static class Metrics
         A("main_level", main);
         A("portal", main == 0 ? 0 : (main - 1) / 10 + 1);
         A("overcharged_cleared", Enumerable.Range(1, main).Count(n => RunSystem.Progress(s, c, c.MainLevelId(n)).OverchargedCleared));
-        A("burrow_floors", s.Counter("burrow_floors_cleared"));
+        A("loop_depth", s.Counter("loop_depth_max"));
         int darkMax = (int)s.Counter(RunSystem.DarkSideMaxCounter);
         A("darkside_cleared", Enumerable.Range(1, darkMax).Count(i => RunSystem.Progress(s, c, c.DarkSideLevel(i).Id).Cleared));
         A("milestone_chests", s.Counter("milestone_chests"));

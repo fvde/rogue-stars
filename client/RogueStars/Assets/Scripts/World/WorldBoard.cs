@@ -236,7 +236,7 @@ namespace RogueStars.Client.World
         /// <summary>World units per unit of climb / side coordinate (a grid step moves one of each: <see cref="GlobeCell"/> long).</summary>
         private static float GlobeH => GlobeCell / 1.41421356f;
 
-        /// <summary>Sizes and centres the planet for a new board (once per run and level; Burrow floors get their own).</summary>
+        /// <summary>Sizes and centres the planet for a new board (once per run and level).</summary>
         private void PlaceBoard(ActiveRun run, ContentDb content)
         {
             float solved = SolveGlobeCamera();

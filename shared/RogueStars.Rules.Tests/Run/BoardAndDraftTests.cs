@@ -14,7 +14,7 @@ namespace RogueStars.Rules.Tests.Run;
 public class BoardTests
 {
     public static IEnumerable<object[]> Levels() =>
-        new[] { "main_1", "main_10", "main_15", "main_29", "the_burrow_3", "dark_side_7" }.Select(l => new object[] { l });
+        new[] { "main_1", "main_10", "main_15", "main_29", "dark_side_3", "dark_side_7" }.Select(l => new object[] { l });
 
     [Theory]
     [MemberData(nameof(Levels))]
@@ -347,7 +347,6 @@ public class ContentTests
         Assert.Equal(c.Campaign.MaterializedLevels, c.Portals.Values.Count(p => p.Kind == PortalKind.Main));
         Assert.All(c.Portals.Values.Where(p => p.Kind == PortalKind.Main), p => Assert.Single(p.LevelIds)); // one portal per level
         Assert.Equal(c.Campaign.Biomes.Count(b => b.Ready), c.Portals.Values.Where(p => p.Kind == PortalKind.Main).Select(p => p.Name).Distinct().Count());
-        Assert.Single(c.Portals.Values, p => p.Kind == PortalKind.Burrow);
         Assert.Single(c.Portals.Values, p => p.Kind == PortalKind.DarkSide);
         Assert.True(c.Enemies.Values.Count(e => !e.Boss) >= 18);
         Assert.True(c.Enemies.Values.Count(e => e.Elite) >= 5);
@@ -355,7 +354,7 @@ public class ContentTests
         Assert.Equal(bosses * (1 + c.Campaign.BossVariants), c.RunBosses.Count); // every campaign boss + its variants of the endless levels
         Assert.True(c.RandomRunEvents.Count >= 12);
         Assert.NotNull(c.Regen(Currencies.Stamina));
-        Assert.NotNull(c.Regen(Currencies.BurrowKeys));
+        Assert.Null(c.Regen(Currencies.LoopKeys)); // Loop Keys never regenerate (design §2.1)
         foreach (var e in c.Enemies.Values) foreach (var sk in e.SkillIds) Assert.NotNull(c.Skill(sk));
         foreach (var b in c.RunBosses.Values)
         {

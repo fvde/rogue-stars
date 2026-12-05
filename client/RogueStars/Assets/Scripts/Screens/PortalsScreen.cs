@@ -13,7 +13,7 @@ namespace RogueStars.Client.Screens
     /// <summary>
     /// The level selection: the campaign as a chain of portals, one per level ("portal after portal"), each a round window
     /// with its biome peeking through (the biome's board art, ArtCatalog.BiomeFor), running upwards along a zig-zag road:
-    /// cleared portals show their stars, the next level glows, locked ones are dimmed. Main / Overcharged / Burrow / Dark Side
+    /// cleared portals show their stars, the next level glows, locked ones are dimmed. Main / Overcharged / The Loop / Dark Side
     /// tabs, a header with the next level and the stamina, and a fixed bottom level card (star goals, START RUN with the entry
     /// cost, details). Tapping a portal selects it for the card. There are no boss levels: every level ends with its biome's
     /// boss. The campaign and the Dark Side are endless: both are shown as a bounded window around the frontier
@@ -22,7 +22,7 @@ namespace RogueStars.Client.Screens
     /// </summary>
     public sealed class PortalsScreen : UiScreen
     {
-        private static readonly string[] Tabs = { "Main", "Overcharged", "Burrow", "Dark Side" };
+        private static readonly string[] Tabs = { "Main", "Overcharged", "The Loop", "Dark Side" };
         private int _tab;
         /// <summary>Dark Side page (-1 = the page with the next level to clear).</summary>
         private int _page = -1;
@@ -131,7 +131,7 @@ namespace RogueStars.Client.Screens
         /// <summary>Level numbers in full (no K/M abbreviation: "level 12345").</summary>
         public static string LevelNum(long n) => n.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-        /// <summary>A level's title: main levels "55. Gas Giant" (number and biome), Dark Side "Dark Side 7", Burrow its name.</summary>
+        /// <summary>A level's title: main levels "55. Gas Giant" (number and biome), Dark Side "Dark Side 7".</summary>
         public static string LevelTitle(LevelDef level)
         {
             if (level == null) return "";
@@ -139,7 +139,7 @@ namespace RogueStars.Client.Screens
             return level.Name;
         }
 
-        private RunMode Mode => _tab == 1 ? RunMode.Overcharged : _tab == 2 ? RunMode.Burrow : _tab == 3 ? RunMode.DarkSide : RunMode.Normal;
+        private RunMode Mode => _tab == 1 ? RunMode.Overcharged : _tab == 2 ? RunMode.Loop : _tab == 3 ? RunMode.DarkSide : RunMode.Normal;
 
         /// <summary>The level of the bottom card (selected node, else the next one to play on this tab).</summary>
         public LevelDef SelectedLevel
@@ -157,10 +157,7 @@ namespace RogueStars.Client.Screens
             switch (Mode)
             {
                 case RunMode.DarkSide: return Content.DarkSideLevel(DarkSideFrontier(State));
-                case RunMode.Burrow:
-                    foreach (var p in Content.Portals.Values)
-                        if (p.Kind == PortalKind.Burrow && p.LevelIds.Count > 0) return Content.RunLevel(p.LevelIds[0]);
-                    return null;
+                case RunMode.Loop: return Content.RunLevel(RunSystem.LoopLevelId(State, Content)); // the highest level beaten
                 default:
                     var next = RunSystem.NextMainLevel(State, Content);
                     if (Mode == RunMode.Overcharged)
@@ -193,7 +190,7 @@ namespace RogueStars.Client.Screens
             {
                 if (State == null) return "Portals";
                 if (Mode == RunMode.DarkSide) return Content.Portal(ContentDb.DarkSidePortalId)?.Name ?? "Dark Side";
-                if (Mode == RunMode.Burrow) return "The Burrow";
+                if (Mode == RunMode.Loop) return "The Loop";
                 return "Portals";
             }
         }
@@ -208,7 +205,7 @@ namespace RogueStars.Client.Screens
                     int next = DarkSideFrontier(State);
                     return "Endless · cleared " + LevelNum(next - 1) + " · next level " + LevelNum(next);
                 }
-                if (Mode == RunMode.Burrow) return "Dive floor after floor · cash out any time";
+                if (Mode == RunMode.Loop) return "Round the whole planet · push deeper or go home";
                 var lv = RunSystem.NextMainLevel(State, Content);
                 long cleared = State.Counter(Requirements.MainLevelCounter);
                 return (Mode == RunMode.Overcharged ? "Overcharged · " : "") + "Next: " + LevelTitle(lv) + " · " + LevelNum(cleared) + " cleared";
@@ -250,19 +247,19 @@ namespace RogueStars.Client.Screens
                     Ui.Button(card, "Continue run", () => App.Router.Push(new RunScreen()), Theme.Accent);
                 });
             bool surgeOn = RunSystem.BiomassSurgeActive(State, Content, Now);
-            Part(body, "top", K(surgeOn, surgeOn ? RunSystem.BiomassBonusRunsLeft(State, Content, Now) : 0, State.Wallet.Get(Currencies.BurrowKeys)), b =>
+            Part(body, "top", K(surgeOn, surgeOn ? RunSystem.BiomassBonusRunsLeft(State, Content, Now) : 0, State.Wallet.Get(Currencies.LoopKeys)), b =>
             {
                 var top = Ui.Row(b, 64, 12);
                 var surge = SurgeLabel(top, State, Content, Now);
                 if (surge != null) surge.fontSize = 24;
                 else Ui.Label(top, "", 24, Theme.TextDim).name = "SurgeSpacer";
-                Ui.Chip(top, "Burrow Keys " + State.Wallet.Get(Currencies.BurrowKeys), Theme.Panel, Theme.TextDim, 22, 52);
+                Ui.Chip(top, "Loop Keys " + State.Wallet.Get(Currencies.LoopKeys), Theme.Panel, Theme.TextDim, 22, 52);
                 Ui.Button(top, "Refill", () => StaminaModal.Show(this, App), Theme.Good, 170, 64, true, 26);
             });
             Part(body, "tabs", K(_tab), b => Ui.TabBar(b, Tabs, _tab, i => { _tab = i; _page = -1; _mainStart = -1; _selected = null; _focus = true; Refresh(); }));
 
             var mode = Mode;
-            string gate = mode == RunMode.Overcharged ? Features.Overcharged : mode == RunMode.Burrow ? Features.Burrow : mode == RunMode.DarkSide ? Features.DarkSide : null;
+            string gate = mode == RunMode.Overcharged ? Features.Overcharged : mode == RunMode.Loop ? Features.Loop : mode == RunMode.DarkSide ? Features.DarkSide : null;
             if (gate != null && !Session.IsUnlocked(gate))
             {
                 var f = Content.Feature(gate);
@@ -277,17 +274,7 @@ namespace RogueStars.Client.Screens
                 var dark = Content.Portal(ContentDb.DarkSidePortalId);
                 if (dark != null) DarkSide(body, dark, map);
             }
-            else if (mode == RunMode.Burrow)
-            {
-                // The Burrow is a single small portal: one dive node.
-                foreach (var p in Content.Portals.Values)
-                    if (p.Kind == PortalKind.Burrow)
-                    {
-                        var lv = p.LevelIds.Count > 0 ? Content.RunLevel(p.LevelIds[0]) : null;
-                        if (lv != null) map.Add(lv);
-                    }
-                map.Draw(body);
-            }
+            else if (mode == RunMode.Loop) LoopPanel(body);
             else MainPortals(body, map);
             if (mode == RunMode.Normal) ChapterRewards();
             LevelCard(SelectedLevel, mode);
@@ -480,7 +467,7 @@ namespace RogueStars.Client.Screens
                 var prog = RunSystem.Progress(_s.State, _s.Content, n.Level.Id);
                 var feats = new System.Text.StringBuilder();
                 foreach (var f in prog.Feats) feats.Append(f ? '1' : '0');
-                return K(n.State, n.X, n.Y, selected, prog.Cleared, prog.BestFloor, feats.ToString(), RunSystem.IsLevelUnlocked(_s.State, _s.Content, n.Level.Id, _mode),
+                return K(n.State, n.X, n.Y, selected, prog.Cleared, feats.ToString(), RunSystem.IsLevelUnlocked(_s.State, _s.Content, n.Level.Id, _mode),
                     RunSystem.LongestRolls(_s.State, n.Level.Id));
             }
 
@@ -556,7 +543,6 @@ namespace RogueStars.Client.Screens
                 var content = _s.Content;
                 var lv = n.Level;
                 var prog = RunSystem.Progress(_s.State, content, lv.Id);
-                bool burrow = _mode == RunMode.Burrow;
                 bool dark = _mode == RunMode.DarkSide;
                 bool locked = n.State == MapNode.Locked;
                 float d = n.State == MapNode.Next ? NextSize : locked ? LockedSize : NodeSize;
@@ -622,7 +608,7 @@ namespace RogueStars.Client.Screens
 
                 // the level number on a badge at the portal's foot; the NEXT node: in its window, under the ring art, and
                 // "NEXT" on the ring's ribbon
-                string number = burrow ? "Dive" : LevelNum(lv.Number > 0 ? lv.Number : lv.Index);
+                string number = LevelNum(lv.Number > 0 ? lv.Number : lv.Index);
                 if (ring != null) NextRing(root, ring, d, number);
                 else
                 {
@@ -656,7 +642,7 @@ namespace RogueStars.Client.Screens
                     y += h + 4;
                     return t;
                 }
-                string biomeName = burrow ? lv.Name : dark ? "Dark Side" : lv.Name;
+                string biomeName = dark ? "Dark Side" : lv.Name;
                 SideText(biomeName, 30, locked ? Theme.TextFaint : Theme.Cream, "BiomeName", 38);
                 // a row of biome chips under the side's lines (BiomeView.Row), aligned towards the portal like the text
                 void SideChips(IEnumerable<BiomeChipSpec> specs, string name)
@@ -669,7 +655,7 @@ namespace RogueStars.Client.Screens
                 }
                 // biome identity on the portal: NEW BIOME on its first visit, then the chips "2× [Ore]" and "+25% [Heat] Dmg"
                 // "−50% [Chill] Dmg" (main levels; dimmed while locked)
-                if (!burrow && !dark && _mode == RunMode.Normal && !string.IsNullOrEmpty(lv.Biome))
+                if (!dark && _mode == RunMode.Normal && !string.IsNullOrEmpty(lv.Biome))
                 {
                     if (lv.BiomeDebut) SideText("NEW BIOME", 24, locked ? Theme.TextFaint : BiomeView.NewColor, "NewBiome", 30);
                     var reward = BiomeView.Reward(content, lv);
@@ -679,18 +665,17 @@ namespace RogueStars.Client.Screens
                 }
                 if (n.State == MapNode.Next)
                 {
-                    if (burrow || ring == null) SideText(burrow ? "best floor " + prog.BestFloor : "NEXT", 26, Theme.AccentLight, "Tag", 32); // the ring's ribbon says NEXT
+                    if (ring == null) SideText("NEXT", 26, Theme.AccentLight, "Tag", 32); // the ring's ribbon says NEXT
                     int longest = RunSystem.LongestRolls(_s.State, lv.Id);
-                    if (!burrow && longest > 0) SideText("best " + longest + " rolls", 22, Theme.TextDim, "Best", 28);
+                    if (longest > 0) SideText("best " + longest + " rolls", 22, Theme.TextDim, "Best", 28);
                 }
-                else if (burrow) SideText("best floor " + prog.BestFloor, 22, Theme.TextDim, "Tag", 28);
                 if (dark)
                 {
                     long data = 0;
                     foreach (var r in lv.CompletionRewards) if (r.Id == Currencies.Data) data += (long)System.Math.Round(r.Amount * lv.RewardMultiplier);
                     SideText(prog.Cleared ? "cleared" : "+" + Fmt.Num(data) + " Data", 22, locked ? Theme.TextFaint : Theme.Premium, "Data", 28);
                 }
-                if (!burrow && !locked && (n.State == MapNode.Cleared || prog.Feats.Exists(f => f)))
+                if (!locked && (n.State == MapNode.Cleared || prog.Feats.Exists(f => f)))
                 {
                     string stars = "";
                     for (int i = 0; i < 3; i++) stars += i < prog.Feats.Count && prog.Feats[i] ? "★" : "☆";
@@ -757,6 +742,30 @@ namespace RogueStars.Client.Screens
             }
         }
 
+        // ---- The Loop (docs/design/looping-path-and-dark-side.md §2) ------------------------------------------------
+
+        /// <summary>The Loop's tab: what it is, the keys, the stretch-by-stretch scaling (the card below enters it).</summary>
+        private void LoopPanel(RectTransform body)
+        {
+            var t = Content.RunTuning;
+            long keys = State.Wallet.Get(Currencies.LoopKeys);
+            Part(body, "loop", K(keys, State.Counter(Requirements.MainLevelCounter), State.Counter("loop_depth_max")), b =>
+            {
+                var card = Ui.Card(b, Theme.Tint(Theme.Accent, 0.12f), Theme.Accent, Theme.RadiusCard, 24, 10);
+                Ui.Display(card, "The Loop", Theme.FontTitle, Theme.Cream);
+                Ui.Label(card, "One Loop Key takes the worm round the whole planet, starting at the strength of your highest level beaten. "
+                    + "A boss waits at the far side and another back on the start. After each boss: push deeper — the worm keeps its HP, skills "
+                    + "and coins, enemies grow ×" + t.LoopEnemyGrowth.ToString("0.#") + " — or return home with everything collected. A loss loses it all.",
+                    Theme.FontSmall, Theme.Text);
+                var rows = Ui.Column(card, 2, 0, null, "Stretches");
+                for (int s = 1; s <= 5; s++)
+                    KeyValue(rows, "Stretch " + s, "enemies ×" + RunSystem.LoopEnemyMult(Content, s - 1).ToString("0.##") + " · rewards ×" + RunSystem.LoopRewardMult(Content, s).ToString("0.#"));
+                Ui.Label(card, "After " + t.LoopMaxPushes + " pushes the Loop dissolves. Keys: " + t.LoopKeysDaily + " in the last daily chest, "
+                    + t.LoopKeysWeekly + " in the last weekly chest.", Theme.FontSmall, Theme.TextDim);
+                KeyValue(card, "Loop Keys", keys.ToString(), keys > 0 ? Theme.Good : Theme.Bad);
+            });
+        }
+
         // ---- bottom level card ---------------------------------------------------------------------------------
 
         private void LevelCard(LevelDef level, RunMode mode)
@@ -767,8 +776,8 @@ namespace RogueStars.Client.Screens
             var feats = new System.Text.StringBuilder();
             foreach (var f in prog.Feats) feats.Append(f ? '1' : '0');
             var cost = RunSystem.EntryCost(Content, level.Id, mode);
-            string key = K(level.Id, mode, State.Run.Active != null, prog.BestFloor, feats.ToString(), RunSystem.IsLevelUnlocked(State, Content, level.Id, mode),
-                mode == RunMode.Normal || Session.IsUnlocked(mode == RunMode.Overcharged ? Features.Overcharged : mode == RunMode.Burrow ? Features.Burrow : Features.DarkSide),
+            string key = K(level.Id, mode, State.Run.Active != null, State.Counter("loop_depth_max"), State.Wallet.Get(Currencies.LoopKeys), feats.ToString(), RunSystem.IsLevelUnlocked(State, Content, level.Id, mode),
+                mode == RunMode.Normal || Session.IsUnlocked(mode == RunMode.Overcharged ? Features.Overcharged : mode == RunMode.Loop ? Features.Loop : Features.DarkSide),
                 cost.Amount, cost.Currency, State.Wallet.CanAfford(cost.Currency, cost.Amount));
             Part(Footer, "card", key, f => LevelCardBody(f, level, mode));
         }
@@ -790,11 +799,12 @@ namespace RogueStars.Client.Screens
 
             var goals = Ui.Column(Footer, 4, 0, null, "Goals");
             Ui.Size(goals, -1, 3 * GoalH + 8);
-            if (mode == RunMode.Burrow)
+            if (mode == RunMode.Loop)
             {
-                Goal(goals, "Best floor " + prog.BestFloor, prog.BestFloor > 0);
-                Goal(goals, "Each floor raises the loot — and the danger", false);
-                Goal(goals, "Cash out between floors to keep your haul", false);
+                long deepest = State.Counter("loop_depth_max");
+                Goal(goals, "Deepest Loop: " + deepest + (deepest == 1 ? " boss" : " bosses"), deepest > 0);
+                Goal(goals, "Each push: enemies ×" + Content.RunTuning.LoopEnemyGrowth.ToString("0.#") + ", rewards up a step", false);
+                Goal(goals, "A loss loses it all: go home in time", false);
             }
             else
             {
@@ -811,8 +821,8 @@ namespace RogueStars.Client.Screens
             }
             var cost = RunSystem.EntryCost(Content, level.Id, mode);
             bool unlocked = RunSystem.IsLevelUnlocked(State, Content, level.Id, mode);
-            bool gateOpen = mode == RunMode.Normal || Session.IsUnlocked(mode == RunMode.Overcharged ? Features.Overcharged : mode == RunMode.Burrow ? Features.Burrow : Features.DarkSide);
-            var start = Ui.Button(row, unlocked ? (mode == RunMode.Burrow ? "DIVE" : "START RUN") : "LOCKED", () => Start(portal, level, mode, cost),
+            bool gateOpen = mode == RunMode.Normal || Session.IsUnlocked(mode == RunMode.Overcharged ? Features.Overcharged : mode == RunMode.Loop ? Features.Loop : Features.DarkSide);
+            var start = Ui.Button(row, unlocked ? (mode == RunMode.Loop ? "ENTER THE LOOP" : "START RUN") : "LOCKED", () => Start(portal, level, mode, cost),
                 unlocked ? Theme.Accent : Theme.Button, -1, StartH, unlocked && gateOpen && portal != null, 52);
             start.name = "StartRun";
             var label = start.GetComponentInChildren<TMP_Text>();
@@ -858,7 +868,7 @@ namespace RogueStars.Client.Screens
                 KeyValue(b, "Dice", DiceText(level));
                 KeyValue(b, "Entry", Fmt.Pay(cost.Amount, cost.Currency), State.Wallet.CanAfford(cost.Currency, cost.Amount) ? Theme.Text : Theme.Bad);
                 if (!string.IsNullOrEmpty(level.Modifiers?.Text)) Ui.Label(b, level.Modifiers.Text, Theme.FontSmall, Theme.Warn);
-                if (mode != RunMode.Burrow)
+                if (mode != RunMode.Loop)
                 {
                     string[] feats = { "Clear the level", "Finish with ≥ " + level.FeatHpPct + "% HP", "Beat the boss within " + level.FeatBossRounds + " rounds" };
                     for (int i = 0; i < 3; i++)

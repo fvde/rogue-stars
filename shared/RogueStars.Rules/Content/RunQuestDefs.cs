@@ -167,7 +167,7 @@ namespace RogueStars.Rules.Content
     {
         /// <summary>
         /// Chance (%) that an eligible run meets a quest character: a plain independent roll at run start (no pity, no
-        /// streak rules), so about one run in five. Eligible: every run but the Burrow and the tutorial run (main level 1).
+        /// streak rules), so about one run in five. Eligible: every run but the Loop and the tutorial run (main level 1).
         /// </summary>
         public double ChancePct = 20;
         /// <summary>The encounter tile stands on a trunk tile of this board segment (0-based), at this fraction of it.</summary>

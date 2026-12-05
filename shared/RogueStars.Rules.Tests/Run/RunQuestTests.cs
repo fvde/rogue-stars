@@ -8,7 +8,7 @@ namespace RogueStars.Rules.Tests.Run;
 
 /// <summary>
 /// Run Quests (docs/design/run-quests/recipe.md): the plain encounter chance (no pity), at most one encounter per run, no level
-/// gate (only the tutorial run and the Burrow are left out), the blocking semantics of sacrifices and declined battles, a lost
+/// gate (only the tutorial run and the Loop are left out), the blocking semantics of sacrifices and declined battles, a lost
 /// battle as the normal defeat (revive), every sacrifice type (skill prices random within the tier), the account coin bonus on
 /// every coin gain, chain completion and the epilogue scenes.
 /// </summary>
@@ -116,7 +116,7 @@ public class RunQuestTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void NoLevelGate_EveryRunButTheTutorialRunAndTheBurrow()
+    public void NoLevelGate_EveryRunButTheTutorialRunAndTheLoop()
     {
         var c = ContentDb.Default;
         Assert.Null(c.Feature("run_quests")); // no feature unlock entry
@@ -126,7 +126,7 @@ public class RunQuestTests(ITestOutputHelper output)
         Assert.True(RunSystem.QuestEligible(c, RunMode.Normal, c.MainLevel(2)));
         Assert.True(RunSystem.QuestEligible(c, RunMode.Overcharged, c.MainLevel(30)));
         Assert.True(RunSystem.QuestEligible(c, RunMode.DarkSide, c.MainLevel(60)));
-        Assert.False(RunSystem.QuestEligible(c, RunMode.Burrow, c.MainLevel(30)));
+        Assert.False(RunSystem.QuestEligible(c, RunMode.Loop, c.MainLevel(30)));
 
         // a brand-new player (no dev unlock), second level: the encounter can be scheduled
         var e = new GameEngine(c) { Cloner = TestHelpers.Clone };

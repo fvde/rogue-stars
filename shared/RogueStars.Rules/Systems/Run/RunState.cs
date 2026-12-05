@@ -17,17 +17,17 @@ namespace RogueStars.Rules.Core
 
 namespace RogueStars.Rules.Systems
 {
-    public enum RunMode { Normal, Overcharged, Burrow, DarkSide, Invasion }
+    public enum RunMode { Normal, Overcharged, Loop, DarkSide, Invasion }
 
     /// <summary>What the run is waiting for. The client shows the matching UI (RunSystem.Decision names the decision).</summary>
     /// <summary>Signature: the run-start signature pick on the run board, before the first roll (RunPickSignature).</summary>
-    public enum RunPhase { AwaitRoll, ChooseBranch, Event, Draft, Shop, Defeated, BurrowChoice, Completed, Failed, Encounter, Minigame, Quest, Signature }
+    public enum RunPhase { AwaitRoll, ChooseBranch, Event, Draft, Shop, Defeated, InvasionChoice, LoopChoice, Completed, Failed, Encounter, Minigame, Quest, Signature }
 
     /// <summary>
     /// The decision the run waits for (RunSystem.Decision). Roll and GiveUp (defeated with the revive used: no other
     /// option) are clear steps that auto mode performs; every other kind needs the player unless farming.
     /// </summary>
-    public enum RunDecision { None, Roll, Branch, Event, Treasure, Campfire, Draft, Shop, Revive, GiveUp, BurrowChoice, Encounter, Minigame, Quest, Signature }
+    public enum RunDecision { None, Roll, Branch, Event, Treasure, Campfire, Draft, Shop, Revive, GiveUp, InvasionChoice, LoopChoice, Encounter, Minigame, Quest, Signature }
 
     public enum ReviveMethod { Ad, Diamonds }
 
@@ -92,8 +92,6 @@ namespace RogueStars.Rules.Systems
         public int Clears;
         /// <summary>The 3 feats: [0] clear, [1] HP left ≥ x%, [2] boss beaten within N rounds.</summary>
         public List<bool> Feats = new List<bool> { false, false, false };
-        /// <summary>Burrow: deepest floor cleared.</summary>
-        public int BestFloor;
     }
 
     /// <summary>
@@ -369,15 +367,16 @@ namespace RogueStars.Rules.Systems
         public List<string> MinibossOrder = new List<string>();
         public int ShopBuys;
 
-        // burrow
-        public int Floor = 1;
-        /// <summary>
-        /// Burrow (owner 2026-12-02): the main level whose enemies floor 1 matches (two below the player's frontier when the dive
-        /// started); 0 = the classic fixed floors. Every floor deeper is <see cref="Content.RunTuning.BurrowFloorGrowth"/> stronger.
-        /// </summary>
-        public int BurrowBase;
-        /// <summary>Extra enemy multiplier on top of the threat curve (the Burrow's depth and its base level's fine scale); 0 = 1.</summary>
+        /// <summary>Extra enemy multiplier on top of the threat curve (The Loop's pushes: ×RunTuning.LoopEnemyGrowth each); 0 = 1.</summary>
         public double ThreatScale;
+
+        // The Loop (docs/design/looping-path-and-dark-side.md §2)
+        /// <summary>Bosses beaten and pushed past in this Loop (k: enemies ×1.5^k). The stretch being walked is LoopPushes + 1.</summary>
+        public int LoopPushes;
+        /// <summary>Bosses beaten in this Loop (the stretches whose rewards are banked, still pending: a loss loses them all).</summary>
+        public int LoopBossesBeaten;
+        /// <summary>PendingLoot index where the stretch being walked began (its loot takes that stretch's multiplier).</summary>
+        public int LoopStretchLoot;
     }
 
     /// <summary>Kind of one line of a <see cref="RunOutcome"/>.</summary>
@@ -469,7 +468,7 @@ namespace RogueStars.Rules.Systems
 
     /// <summary>
     /// One granted run reward with its source. The result-screen ad doubles every line the result screen lists (playtest
-    /// 0.1.359: "double rewards" left some out): run loot (pending loot found in the run, event chests and Burrow floor rewards
+    /// 0.1.359: "double rewards" left some out): run loot (pending loot found in the run, event chests and Loop stretch rewards
     /// included), the level's completion rewards and completion loot rolls (Biomass surge and run-reward modifiers included),
     /// first-clear milestone chests / portal bonuses, feat Diamonds and rare drops. Rewards stashed by RewardGate (no use yet)
     /// are neither listed nor doubled; run-only resources (run coins, run XP, skills) are not account rewards.
@@ -522,11 +521,12 @@ namespace RogueStars.Rules.Systems
         public List<int> NewFeats = new List<int>();
         public int Rolls;
         public int Level;
-        public int Floors;
+        /// <summary>The Loop: bosses beaten (stretches banked).</summary>
+        public int LoopBosses;
         public int XpTotal;
-        /// <summary>Account-loot opportunities offered in the run (Burrow: of its last floor).</summary>
+        /// <summary>Account-loot opportunities offered in the run (The Loop: all its stretches).</summary>
         public int AccountLootOffers;
-        /// <summary>Account-loot items found during the run (before completion rolls; Burrow: floor rewards included).</summary>
+        /// <summary>Account-loot items found during the run (before completion rolls; The Loop: its stretches banked).</summary>
         public int AccountLootDrops;
         /// <summary>The run's build gains (skills, skill levels, stat perks) with their sources (result screen).</summary>
         public List<RunGain> Gains = new List<RunGain>();

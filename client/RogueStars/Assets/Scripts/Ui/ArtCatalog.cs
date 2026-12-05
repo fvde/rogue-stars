@@ -86,13 +86,12 @@ namespace RogueStars.Client.UiKit
         };
 
         /// <summary>
-        /// Tile pool family of a level without a campaign biome (the pool without "pool_": burrow, dark, standard) → biome id:
-        /// burrow → the prehistoric clearing, the Dark Side → the ash wastes, the standard pool → the alien jungle. Main levels
+        /// Tile pool family of a level without a campaign biome (the pool without "pool_": dark, standard) → biome id:
+        /// the Dark Side → the ash wastes, the standard pool → the alien jungle. Main levels
         /// name their biome (LevelDef.Biome; there are no enemy families any more, docs/design/biomes).
         /// </summary>
         public static readonly Dictionary<string, string> FamilyBiome = new Dictionary<string, string>
         {
-            { "burrow", "prehistoric" },
             { "dark", "ash_wastes" },
             { "standard", "alien_jungle" },
         };

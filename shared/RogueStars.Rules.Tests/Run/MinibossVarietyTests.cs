@@ -15,14 +15,14 @@ public class MinibossVarietyTests
     private static IEnumerable<LevelDef> LairLevels()
     {
         for (int n = C.Campaign.MinibossesFromLevel; n <= 60; n++) yield return C.MainLevel(n)!;
-        foreach (var l in C.RunLevels.Values.Where(l => l.PortalId == ContentDb.DarkSidePortalId || C.Portal(l.PortalId)?.Kind == PortalKind.Burrow))
+        foreach (var l in C.RunLevels.Values.Where(l => l.PortalId == ContentDb.DarkSidePortalId))
             yield return l;
     }
 
     [Fact]
     public void EveryLevelWithLairs_HasAtLeastTwoElitesOfItsBiome()
     {
-        // biome design (2026-11-28): every biome fields at least two elites (the run's two lairs must differ); Burrow / Dark Side three
+        // biome design (2026-11-28): every biome fields at least two elites (the run's two lairs must differ); Dark Side three
         foreach (var l in LairLevels())
         {
             Assert.True(l.ElitePool.Distinct().Count() >= 2, l.Id);

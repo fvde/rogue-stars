@@ -48,13 +48,13 @@ public class InvasionRunTests
         Assert.Equal("main_50", s.Run.Active!.LevelId);
         var picks = new List<int>();
         PickAll(e, ref s, picks);
-        Assert.Equal(RunPhase.BurrowChoice, s.Run.Active!.Phase); // battle 1 won: flee or fight on
+        Assert.Equal(RunPhase.InvasionChoice, s.Run.Active!.Phase); // battle 1 won: flee or fight on
         Assert.Equal(10, s.Run.Active!.InvasionScore);
-        Assert.True(RunTestKit.Exec(e, ref s, new RunBurrowDescend()).Ok);
+        Assert.True(RunTestKit.Exec(e, ref s, new RunInvasionFightOn()).Ok);
         for (int k = 0; k < 4 && s.Run.Active is { Phase: RunPhase.Event or RunPhase.Draft }; k++) { Events(e, ref s); PickAll(e, ref s, picks); }
-        Assert.Equal(RunPhase.BurrowChoice, s.Run.Active!.Phase); // the miniboss won
+        Assert.Equal(RunPhase.InvasionChoice, s.Run.Active!.Phase); // the miniboss won
         Assert.Equal(40, s.Run.Active!.InvasionScore);
-        Assert.True(RunTestKit.Exec(e, ref s, new RunBurrowDescend()).Ok);
+        Assert.True(RunTestKit.Exec(e, ref s, new RunInvasionFightOn()).Ok);
         for (int k = 0; k < 4 && s.Run.Active is { Phase: RunPhase.Event or RunPhase.Draft }; k++) { Events(e, ref s); PickAll(e, ref s, picks); }
         Assert.Null(s.Run.Active); // the boss beaten: the attempt is over
         Assert.Equal(new[] { 0, 0, 0, 3, 3, 4 }, picks.ToArray()); // 3 Common, 2 Legendary, 1 Mythic
@@ -70,7 +70,7 @@ public class InvasionRunTests
         var s = Ready(e);
         Assert.True(RunTestKit.Exec(e, ref s, new RunStart { LevelId = RunSystem.InvasionLevelId(s, e.Content), Mode = RunMode.Invasion, InvasionTier = 0 }).Ok);
         PickAll(e, ref s, new List<int>());
-        Assert.True(RunTestKit.Exec(e, ref s, new RunBurrowCashOut()).Ok); // flee
+        Assert.True(RunTestKit.Exec(e, ref s, new RunInvasionFlee()).Ok); // flee
         Assert.Null(s.Run.Active);
         Assert.Equal(10, s.Counter(RunSystem.InvasionScoreCounter));
 

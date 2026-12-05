@@ -19,7 +19,7 @@ namespace RogueStars.Client.Screens
     /// loops, scatter, the worm) rendered under the uGUI HUD (<see cref="SliceHud"/>: the battle's top strip — level / XP, HP,
     /// ATK / DEF, settings, coins — and the boss rail) and the bottom controls (the big dice button on its pedestal — tap to roll, hold for auto —,
     /// the speed chip, the skills book). Decision popups (branch on the board, event cards, skill draft, shop,
-    /// revive, Burrow), battle playback and auto mode as before.
+    /// revive, invasion and Loop choices), battle playback and auto mode as before.
     /// Auto mode (hold the dice; a level unlock, Features.AutoRoll) rolls the dice and starts the fights it meets (a clock
     /// miniboss, the boss arena: RunEncounter): while it is on and nothing is open, it sends RunRoll / RunEncounter; a tap
     /// anywhere stops it. Everything else — every decision, result, chest, battle playback — waits for the player's tap
@@ -127,7 +127,7 @@ namespace RogueStars.Client.Screens
         public const float ReturnSeconds = 0.4f;
 
         /// <summary>
-        /// G1 board feedback: a floor title card sweeps across the board (T44), a looted cache puffs and shows an empty chest
+        /// G1 board feedback: a stretch title card sweeps across the board (The Loop's push), a looted cache puffs and shows an empty chest
         /// (T47), the boss icon on the track shakes and glows (T48).
         /// </summary>
         public override bool OnFeedback(GameEvent e)
@@ -135,10 +135,10 @@ namespace RogueStars.Client.Screens
             if (_holder == null) return false;
             switch (e.Type)
             {
-                case "run_burrow_descend":
+                case "loop_push":
                 {
-                    var banner = RevealBanner.Show(_holder, "FLOOR " + (e.Args.Count > 0 ? e.Args[0] : ""), new Color32(0x6A, 0x4A, 0x2A, 255), null, 0.6f, 170);
-                    banner.name = "FloorCard";
+                    var banner = RevealBanner.Show(_holder, "STRETCH " + (e.Args.Count > 0 ? e.Args[0] : ""), new Color32(0x4A, 0x2A, 0x6A, 255), null, 0.6f, 170);
+                    banner.name = "StretchCard";
                     var go = banner.gameObject;
                     UiTweens.Play(go, "life", 1.6f, null, () => Ui.DestroyGo(go));
                     LastBoardFeedback = e.Type;
@@ -185,7 +185,7 @@ namespace RogueStars.Client.Screens
                 if (run == null) return null;
                 string near = RunPresentation.ApproachText(run);
                 return RollText(Content, run) + " · " + (near != null ? near + " · " : "") + (RunBoard.IsPath(run.Shape) ? "" : "Boss " + Fmt.Whole(run.Awakening * 100 / RunSystem.MeterFull(Content, run)) + "% awake · ") + "Threat " + run.Threat
-                       + (run.Mode != RunMode.Normal ? " · " + run.Mode : "") + (run.Mode == RunMode.Burrow ? " floor " + run.Floor : "");
+                       + (run.Mode == RunMode.Loop ? " · " + LoopLine(run) : run.Mode != RunMode.Normal ? " · " + run.Mode : "");
             }
         }
 
@@ -1776,7 +1776,8 @@ namespace RogueStars.Client.Screens
                     if (!CanRevive(run)) { _decision = null; Run(new RunAbandon()); }
                     else _decision = ReviveModal(run);
                     break;
-                case RunPhase.BurrowChoice: _decision = BurrowModal(run); break;
+                case RunPhase.InvasionChoice: _decision = InvasionChoiceModal(run); break;
+                case RunPhase.LoopChoice: _decision = LoopModal(run); break;
                 case RunPhase.Minigame: _decision = Minigames.MinigameHost.Open(App.ModalLayer, Session); break;
                 case RunPhase.Quest: _decision = QuestModal(run); break;
                 case RunPhase.Signature: _decision = SignatureBoardPick(run); break;
@@ -2208,14 +2209,36 @@ namespace RogueStars.Client.Screens
         /// <summary>The revive's centrepiece: <c>Art/Run/Icons/tombstone</c> (art import 5; the art package run-icons-tombstone), or null.</summary>
         public static Sprite TombstoneSprite() => ArtCatalog.RunIcon("tombstone");
 
-        private UiModal BurrowModal(ActiveRun run) => run.Mode == RunMode.Invasion ? InvasionChoiceModal(run) :
-            Modal("Floor " + run.Floor + " cleared", b =>
+        /// <summary>The Loop's HUD line: the stretch, its enemy and reward multipliers.</summary>
+        private string LoopLine(ActiveRun run) =>
+            "The Loop · stretch " + RunSystem.LoopStretch(run) + " · enemies ×" + RunSystem.LoopEnemyMult(Content, run.LoopPushes).ToString("0.##")
+            + " · rewards ×" + RunSystem.LoopRewardMult(Content, RunSystem.LoopStretch(run)).ToString("0.#");
+
+        /// <summary>
+        /// The Loop, after a boss (design §2.3): push deeper (the next stretch, enemies ×1.5 more, rewards a step more; everything
+        /// still at stake) or return home with it all. After the last push only "The Loop Dissolves — Well done!".
+        /// </summary>
+        private UiModal LoopModal(ActiveRun run)
+        {
+            int next = RunSystem.LoopStretch(run) + 1;
+            bool canPush = RunSystem.LoopCanPush(Content, run);
+            string pending = Fmt.Rewards(run.PendingLoot, Content, State, Now);
+            if (!canPush)
+                return Modal("The Loop Dissolves", b =>
+                {
+                    Ui.Label(b, run.LoopBossesBeaten + " bosses beaten. The ring closes behind the worm.", Theme.FontNormal);
+                    Note(b, "Yours: " + pending);
+                }, new ModalButton("Well done!", () => Run(new RunLoopReturn()), Theme.Good));
+            return Modal("Boss " + run.LoopBossesBeaten + " beaten", b =>
             {
-                Ui.Label(b, "Dive deeper for better loot, or cash out now.", Theme.FontNormal);
-                Note(b, "Pending: " + Fmt.Rewards(run.PendingLoot, Content, State, Now));
+                Ui.Label(b, "Push deeper into stretch " + next + ": enemies ×" + RunSystem.LoopEnemyMult(Content, run.LoopPushes + 1).ToString("0.##")
+                    + ", its loot ×" + RunSystem.LoopRewardMult(Content, next).ToString("0.#") + ". The worm keeps its HP ("
+                    + Fmt.Whole(run.WormHp) + " / " + Fmt.Whole(run.WormMaxHp) + "), skills and coins.", Theme.FontNormal);
+                Note(b, "Collected so far: " + pending + ". Lose and you keep nothing.");
             },
-            new ModalButton("Cash out", () => Run(new RunBurrowCashOut()), Theme.Good),
-            new ModalButton("Descend", () => Run(new RunBurrowDescend()), Theme.Bad));
+            new ModalButton("Return home", () => Run(new RunLoopReturn()), Theme.Good),
+            new ModalButton("Push deeper", () => Run(new RunLoopPush()), Theme.Bad));
+        }
 
         /// <summary>Invasions v2: after battle 1 and 2, flee with the loot and score so far, or fight on (a loss pays nothing).</summary>
         private UiModal InvasionChoiceModal(ActiveRun run) =>
@@ -2224,8 +2247,8 @@ namespace RogueStars.Client.Screens
                 Ui.Label(b, run.InvasionBattlesWon == 1 ? "Next: a choice, 2 Legendary picks, then the miniboss." : "Next: a choice, a Mythic pick, then the boss.", Theme.FontNormal);
                 Note(b, "Score so far: " + Fmt.Num(run.InvasionScore) + ". Loot: " + Fmt.Rewards(run.PendingLoot, Content, State, Now) + ". Lose a battle and you keep nothing.");
             },
-            new ModalButton("Flee", () => Run(new RunBurrowCashOut()), Theme.Good),
-            new ModalButton("Fight on", () => Run(new RunBurrowDescend()), Theme.Bad));
+            new ModalButton("Flee", () => Run(new RunInvasionFlee()), Theme.Good),
+            new ModalButton("Fight on", () => Run(new RunInvasionFightOn()), Theme.Bad));
 
         private void LootModal(ActiveRun run) =>
             Modal("Pending loot", b =>

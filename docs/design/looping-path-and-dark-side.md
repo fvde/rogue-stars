@@ -83,6 +83,18 @@ The game has three board shapes, no others:
 - **The hard end:** after **20 pushes** no further push is offered; the only button is "**The Loop Dissolves — Well done!**"
   and the run returns home with its rewards.
 
+- **Built (2026-12-05):** `RunMode.Loop` (`RunSystem.Loop.cs`): a Loop Key (`loop_keys`, no regeneration) starts the
+  highest main level beaten on the Looping ring with two dice; the boss of stretch s waits at the far side (odd s) or on the
+  start tile (even s). At each boss the stretch's loot and the level's completion rewards and rolls are banked ×(1 + 0.5 s)
+  (currencies but Diamonds), rare drops and an Awaken Core (2 %) at chances ×the same; the choice is `RunLoopPush` /
+  `RunLoopReturn` (`RunPhase.LoopChoice`). A push: enemies `RunTuning.LoopEnemyGrowth`^k, the ring's resolved tiles fresh
+  again (lairs, shops and arenas reopen, the rest re-drawn), the stretch's rolls start over; HP, skills, level, coins carry.
+  After `LoopMaxPushes` = 20 only the way home. A loss (or giving up) pays nothing. No main-level progress. Keys: the last daily
+  chest 1, the last weekly 3 (`QuestSystem.ChestRewards`). Client: Portals → "The Loop" tab (rules, scaling table, keys,
+  ENTER THE LOOP), the run HUD's stretch line, the choice modal ("The Loop Dissolves — Well done!" at the end), the result
+  screen's bosses. Settings → Developer → "Test Loop run (no key)": the same run without key or unlock (dev-tools players).
+- **Not built yet:** one random biome per Loop (it uses the level's own), Mythic drop chances ×the stretch multiplier.
+
 ### 2.4 What we want to learn (simulations)
 - The question the Loop asks: how far does the worm's build scale, and does the player dare to go deeper?
 - New sim scenario **LoopDepth**: the sim players (casual, active, whale) at their progression, a push policy each (e.g. push
@@ -92,6 +104,10 @@ The game has three board shapes, no others:
   - no sim player ever continues a Loop **more than 10 times** (more would mean a game-breaking, infinitely scaling build);
   - the rules never offer a push after the 20th.
 - Like every balance guard, a failing Loop depth test is **reported, never tuned to green** (docs/agent-workflow.md).
+
+- **LoopDepth (2026-12-05, `LoopDepthTests`, 60-day Active F2P / Whale, push while ≥ 50 % HP):** F2P 58 Loops from day 18,
+  40 % past boss 1 (its normal runs at the frontier win 34 %), deepest 7 bosses, 7 continues; Whale 68 Loops from day 13, 40 %
+  past boss 1 (normal runs 46 %), deepest 8 bosses, 8 continues. The guard (≤ 10 continues) holds.
 
 ### 2.5 Decisions (owner review)
 - Revive: **once per Loop**.
@@ -104,7 +120,7 @@ The game has three board shapes, no others:
 
 ---
 
-## 3. Removing the Burrow
+## 3. Removing the Burrow (done 2026-12-05)
 - Delete: Burrow floors, cash-out between floors (`RunPhase.BurrowChoice`), Burrow Keys and attempts, the Burrow portal and
   its levels (`the_burrow_1..10`), Burrow tuning and its client screens. The Loop reuses the "choice after a win" moment.
 - Pre-release: no save migration (owner rule).

@@ -225,7 +225,7 @@ namespace RogueStars.Sim
             return _bot.Range(0, a.BranchOptions.Count);
         }
 
-        /// <summary>Plays a run with RunAutoStep (auto mode), with the bot's revive and Burrow choices. Returns null if it could not start.</summary>
+        /// <summary>Plays a run with RunAutoStep (auto mode), with the bot's revive, invasion and Loop choices. Returns null if it could not start.</summary>
         private RunSummary PlayRun(string levelId, RunMode mode, out double minutes)
         {
             minutes = 0;
@@ -315,13 +315,17 @@ namespace RogueStars.Sim
                 var a = S.Run.Active;
                 CommandResult step;
                 if (a.Phase == RunPhase.ChooseBranch) tally.Branches++;
-                if (a.Phase == RunPhase.BurrowChoice)
+                if (a.Phase == RunPhase.InvasionChoice)
                 {
-                    tally.BurrowChoices++;
-                    var portal = C.Portal(a.PortalId);
-                    bool deeper = portal.LevelIds.IndexOf(a.LevelId) + 1 < portal.LevelIds.Count;
-                    bool healthy = a.WormMaxHp > 0 && a.WormHp / a.WormMaxHp >= 0.55;
-                    step = Exec(deeper && healthy ? new RunBurrowDescend() : new RunBurrowCashOut());
+                    tally.ModeChoices++;
+                    step = Exec(new RunInvasionFlee()); // the bot keeps its score
+                }
+                else if (a.Phase == RunPhase.LoopChoice)
+                {
+                    tally.ModeChoices++;
+                    // the Loop's push policy (design §2.4): push while the worm won the last boss with LoopPushHpPct HP left
+                    bool healthy = a.WormMaxHp > 0 && a.WormHp / a.WormMaxHp * 100 >= LoopPushHpPct;
+                    step = Exec(healthy && RunSystem.LoopCanPush(C, a) ? new RunLoopPush() : new RunLoopReturn());
                 }
                 else if (a.Phase == RunPhase.Defeated && !a.ReviveUsed && a.PendingLoot.Count > 0 && WillWatchAd(RunSystem.ReviveAdPlacement))
                 {
@@ -350,7 +354,7 @@ namespace RogueStars.Sim
                 {
                     Day = DayIndex + 1, Level = level?.Number ?? 0, Mode = mode, Dice = dice, Rolls = rolls, Drafts = drafts, LevelUps = levelUps,
                     Battles = battles, Minigames = minigames, Won = S.Run.LastSummary.Won, BossReached = bossReached, TileLoot = lootSeen, PeakCoins = coinsSeen,
-                    LootOffers = S.Run.LastSummary.AccountLootOffers, XpTotal = S.Run.LastSummary.XpTotal,
+                    LootOffers = S.Run.LastSummary.AccountLootOffers, XpTotal = S.Run.LastSummary.XpTotal, LoopBosses = S.Run.LastSummary.LoopBosses,
                     Minutes = minutes, Granted = new List<Reward>(S.Run.LastSummary.Granted), Tally = tally,
                     CoinsEarned = coinsEarned, CoinsSpent = coinsSpent, SkillsGained = skillsGained, SkillLevels = skillLevels, DraftPicks = draftPicks,
                     MythicPicks = mythicPicks, MythicOffered = mythicOffered, MythicTaken = mythicTaken, ShopSkills = shopSkills, ShopPerks = shopPerks, ShopHeals = shopHeals, Minibosses = minibosses,
@@ -360,14 +364,16 @@ namespace RogueStars.Sim
             return S.Run.LastSummary;
         }
 
-        private void Burrow()
+        /// <summary>The Loop's push policy: push deeper while the worm has at least this much HP left after the boss (design §2.4).</summary>
+        public double LoopPushHpPct = 50;
+
+        /// <summary>The Loop: one run per Loop Key while there is time (keys come from the last daily and weekly chests).</summary>
+        private void Loop()
         {
-            if (!Unlocked(Features.Burrow)) return;
-            var portal = C.Portals.Values.FirstOrDefault(p => p.Kind == PortalKind.Burrow);
-            if (portal == null) return;
-            while (Bal(portal.EntryCurrency) >= portal.EntryCost && _minutesLeft >= 4)
+            if (!Unlocked(Features.Loop)) return;
+            while (Bal(Currencies.LoopKeys) >= 1 && _minutesLeft >= 10)
             {
-                var sum = PlayRun(portal.LevelIds[0], RunMode.Burrow, out double minutes);
+                var sum = PlayRun(RunSystem.LoopLevelId(S, C), RunMode.Loop, out double minutes);
                 if (sum == null) break;
                 UseTime(minutes);
                 MinutesInRuns += minutes;

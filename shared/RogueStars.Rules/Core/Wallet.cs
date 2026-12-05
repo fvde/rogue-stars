@@ -20,7 +20,8 @@ namespace RogueStars.Rules.Core
         public const string AlienTokens = "alien_tokens";
         public const string Stamina = "stamina";
         public const string ArenaTickets = "arena_tickets";
-        public const string BurrowKeys = "burrow_keys";
+        /// <summary>The Loop (design §2.1): one key enters the Loop once; never regenerates (daily / weekly final chests).</summary>
+        public const string LoopKeys = "loop_keys";
         public const string InvasionAttempts = "invasion_attempts";
         public const string GuildMarks = "guild_marks";
         /// <summary>PvP currency: arena fights and weekly league rank; spent in the arena shop (Awaken Cores, weekly limit).</summary>

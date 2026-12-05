@@ -212,7 +212,20 @@ namespace RogueStars.Rules.Systems
                 long amount = ContentDb.PrettyAmount(c.RewardValue(level, sc.Currency, sc.Size));
                 if (amount > 0) list.Add(Reward.Cur(sc.Currency, amount));
             }
+            // Loop Keys (design §2.1): the last daily chest 1, the last weekly one 3, once the Loop is unlocked (never regenerate)
+            if (Features.IsUnlocked(s, c, Features.Loop) && IsLastChest(c, chest))
+            {
+                int keys = chest.Track == PointTrack.Daily ? c.RunTuning.LoopKeysDaily : chest.Track == PointTrack.Weekly ? c.RunTuning.LoopKeysWeekly : 0;
+                if (keys > 0) list.Add(Reward.Cur(Currencies.LoopKeys, keys));
+            }
             return list;
+        }
+
+        /// <summary>Whether <paramref name="chest"/> is its track's last (most points) point chest.</summary>
+        public static bool IsLastChest(ContentDb c, PointChestDef chest)
+        {
+            foreach (var o in c.PointChests) if (o.Track == chest.Track && o.Points > chest.Points) return false;
+            return true;
         }
 
         /// <summary>

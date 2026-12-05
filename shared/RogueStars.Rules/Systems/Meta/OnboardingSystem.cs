@@ -211,7 +211,7 @@ namespace RogueStars.Rules.Systems
         public const string Guilds = "guilds";
         public const string Invasions = "invasions";
         public const string Overcharged = "overcharged";
-        public const string Burrow = "burrow";
+        public const string Loop = "the_loop";
         public const string DarkSide = "dark_side";
         public const string Patrol = "patrol";
         /// <summary>The Part Signal comes with the Parts unlock (owner, 2026-11-25): the same feature id.</summary>

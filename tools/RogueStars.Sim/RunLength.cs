@@ -21,7 +21,7 @@ public static class RunLength
     private static string BandOf(RunRecord r)
     {
         if (r.Mode == RunMode.DarkSide) return "dark side";
-        if (r.Mode == RunMode.Burrow) return "burrow (per run)";
+        if (r.Mode == RunMode.Loop) return "the Loop (per run)";
         if (r.Mode == RunMode.Overcharged) return "overcharged";
         foreach (var b in Bands) if (r.Level >= b.min && r.Level <= b.max) return b.name;
         return "other";
@@ -33,7 +33,7 @@ public static class RunLength
         var sb = new StringBuilder();
         sb.AppendLine("| Band | dice | runs | steps (boss reached) | steps/roll | rolls (all) | rolls (boss reached) | p10-p90 (boss) | boss reached | won | drafts | battles | games | loot offers | loot found | peak coins | min | Biomass / won | Ore / won |");
         sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
-        var order = Bands.Select(b => b.name).Concat(new[] { "overcharged", "dark side", "burrow (per run)" }).ToList();
+        var order = Bands.Select(b => b.name).Concat(new[] { "overcharged", "dark side", "the Loop (per run)" }).ToList();
         foreach (var g in runs.GroupBy(r => (band: BandOf(r), dice: r.Dice)).OrderBy(g => order.IndexOf(g.Key.band)).ThenBy(g => g.Key.dice))
         {
             var l = g.ToList();
@@ -64,12 +64,12 @@ public static class RunLength
                 + $"{A(r => r.CoinsEarned):0} | {A(r => r.CoinsSpent):0} | {A(r => r.Minibosses):0.0} | {A(r => r.Battles):0.0} | {A(r => r.Tally.BattleLogEntries / Math.Max(1.0, r.Tally.Battles)):0} | "
                 + $"{M(RunPlayStyle.Manual, 1):0.0} | {M(RunPlayStyle.Auto, 1):0.0} | {M(RunPlayStyle.Auto, 2):0.0} | {M(RunPlayStyle.Farming, 2):0.0} |");
         }
-        var main = runs.Where(r => r.Mode != RunMode.Burrow).ToList();
+        var main = runs.Where(r => r.Mode != RunMode.Loop).ToList();
         var mainBoss = main.Where(r => r.BossReached).ToList();
         if (mainBoss.Count > 0)
         {
             sb.AppendLine();
-            sb.AppendLine($"All non-Burrow runs ({main.Count}; {mainBoss.Count} reached the boss): skills {mainBoss.Average(r => r.BuildGains):0.0} (boss reached), "
+            sb.AppendLine($"All runs but the Loop ({main.Count}; {mainBoss.Count} reached the boss): skills {mainBoss.Average(r => r.BuildGains):0.0} (boss reached), "
                 + $"shop buys {mainBoss.Average(r => r.ShopSkills + r.ShopPerks + r.ShopHeals):0.0}, mythic picks {mainBoss.Average(r => r.MythicPicks):0.0}, "
                 + $"coins earned {mainBoss.Average(r => r.CoinsEarned):0} / spent {mainBoss.Average(r => r.CoinsSpent):0}; minutes per run: manual ×1 "
                 + $"{main.Average(r => RunClock.Minutes(r.Tally, RunPlayStyle.Manual, 1)):0.0}, auto ×1 {main.Average(r => RunClock.Minutes(r.Tally, RunPlayStyle.Auto, 1)):0.0}, "
@@ -88,12 +88,12 @@ public static class RunLength
 
     /// <summary>
     /// Mythic choices (miniboss rewards): per Mythic how often a choice offered it, how often the bot picked it when offered,
-    /// and the win rate of the runs that picked it (all non-Burrow runs; the bot picks by RunDraft.PickScore).
+    /// and the win rate of the runs that picked it (all runs but the Loop; the bot picks by RunDraft.PickScore).
     /// </summary>
     public static string MythicBreakdown(List<RunRecord> runs)
     {
         var sb = new StringBuilder();
-        var l = runs.Where(r => r.Mode != RunMode.Burrow).ToList();
+        var l = runs.Where(r => r.Mode != RunMode.Loop).ToList();
         int choices = l.Sum(r => r.Tally.MythicDrafts);
         sb.AppendLine($"Mythic choices ({choices} choices in {l.Count} runs; picked % = picks / offers; won = runs that picked it):");
         sb.AppendLine();
@@ -118,7 +118,7 @@ public static class RunLength
     public static string KitBreakdown(List<RunRecord> runs)
     {
         var sb = new StringBuilder();
-        var l = runs.Where(r => r.Mode != RunMode.Burrow && r.BattleRounds > 0).ToList();
+        var l = runs.Where(r => r.Mode != RunMode.Loop && r.BattleRounds > 0).ToList();
         var band = l.GroupBy(BandOf).ToDictionary(g => g.Key, g => g.Average(r => (double)r.DamageDealt / r.BattleRounds));
         bool Hard(RunRecord r) => r.Mode != RunMode.Normal || r.Level >= 11;
         string Id(string tag) => tag == null ? "(none)" : tag.Split(' ')[0];
@@ -155,7 +155,7 @@ public static class RunLength
         sb.AppendLine();
         sb.AppendLine("| Sidekick | runs | share of worm dmg | share (main 11+, OC, dark) |");
         sb.AppendLine("|---|---|---|---|");
-        bool Hard(RunRecord r) => r.Mode != RunMode.Burrow && (r.Mode != RunMode.Normal || r.Level >= 11);
+        bool Hard(RunRecord r) => r.Mode != RunMode.Loop && (r.Mode != RunMode.Normal || r.Level >= 11);
         foreach (var id in l.SelectMany(r => r.AlienDamage.Keys).Distinct().OrderBy(x => x, StringComparer.Ordinal))
         {
             var with = l.Where(r => r.AlienDamage.ContainsKey(id)).ToList();
@@ -178,11 +178,11 @@ public static class RunLength
         sb.AppendLine();
         sb.AppendLine("| Signature | runs | won | won (main 11+, OC, dark) | dmg / round (rel.) | taken / round (rel.) | Supernovas / run | skills | min |");
         sb.AppendLine("|---|---|---|---|---|---|---|---|---|");
-        var withRounds = runs.Where(r => r.BattleRounds > 0 && r.Mode != RunMode.Burrow).ToList();
+        var withRounds = runs.Where(r => r.BattleRounds > 0 && r.Mode != RunMode.Loop).ToList();
         var bandDealt = withRounds.GroupBy(BandOf).ToDictionary(g => g.Key, g => g.Average(r => (double)r.DamageDealt / r.BattleRounds));
         var bandTaken = withRounds.GroupBy(BandOf).ToDictionary(g => g.Key, g => g.Average(r => (double)r.DamageTaken / r.BattleRounds));
-        bool Losable(RunRecord r) => r.Mode != RunMode.Burrow && (r.Mode != RunMode.Normal || r.Level >= 11);
-        foreach (var g in runs.Where(r => r.Mode != RunMode.Burrow).GroupBy(r => r.Signature ?? "(none)").OrderBy(g => g.Key, StringComparer.Ordinal))
+        bool Losable(RunRecord r) => r.Mode != RunMode.Loop && (r.Mode != RunMode.Normal || r.Level >= 11);
+        foreach (var g in runs.Where(r => r.Mode != RunMode.Loop).GroupBy(r => r.Signature ?? "(none)").OrderBy(g => g.Key, StringComparer.Ordinal))
         {
             var l = g.ToList();
             var lr = l.Where(r => r.BattleRounds > 0).ToList();

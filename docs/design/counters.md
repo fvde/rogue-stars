@@ -118,7 +118,8 @@ Meta content now reads the keys the owning workstreams actually write:
 - `run_events_resolved` — event / campfire / treasure choices resolved — Run
 - `run_revives` — revives used — Run
 - `run_feats_earned` — level feats earned (first time each) — Run
-- `burrow_floors_cleared` — Burrow floors cleared — Run
+- `loop_bosses_beaten` / `loop_pushes` — The Loop's bosses beaten / pushes — Run
+- `loop_depth_max` / `loop_pushes_max` — deepest Loop (bosses) / most pushes in one Loop — Run
 - `lab_research_started` — laboratory research started — Run
 - `lab_research_completed` — laboratory research collected — Run
 - (after Run merge) Meta quests read Run's real keys: `battles_won` → `run_battles_won`, `bosses_defeated` →
