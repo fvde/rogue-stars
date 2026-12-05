@@ -17,7 +17,7 @@ namespace RogueStars.Client.Screens
     /// the Forever products (No Ads, Daily Diamonds Forever) and gift packs while they run. A pass card shows its title with
     /// one highlighted word, an "ACTIVE" tag when owned, the one-time bonus on purchase, the perks (real numbers from
     /// ShopConfig), the ticket illustration (sprite slot <see cref="ArtCatalog.PassTicket"/>), today's claim (Claim /
-    /// Claimed / Buy) and, for timed passes, the time left. Below: the season pass and the funds. The bottom bar's
+    /// Claimed / Buy) and, for timed passes, the time left (the season pass: its own Shop tab, SeasonScreen). The bottom bar's
     /// "Claim all" runs <see cref="PassesClaimAll"/> (everything claimable on this page).
     /// </summary>
     public sealed class PassesScreen : UiScreen
@@ -33,6 +33,7 @@ namespace RogueStars.Client.Screens
         private void Select(string section)
         {
             if (section == ShopRail.Passes) return;
+            if (section == ShopRail.Season) { App.Router.Replace(new SeasonScreen()); return; }
             App.Router.Replace(ShopScreen.Of(section));
         }
         public override float FooterHeight => 140;
@@ -127,9 +128,6 @@ namespace RogueStars.Client.Screens
                 var product = p;
                 Part(body, "pass:" + p.Id, PassKey(p), b => PassCard(b, product));
             }
-            bool premium = Session.IsUnlocked(Features.SeasonPass) && ShopSystem.HasPremiumSeason(State, Content, Now);
-            var spp = Content.Product(Content.SeasonPass.PremiumProductId);
-            Part(body, "season", VersionKey(Session.IsUnlocked(Features.SeasonPass), premium, spp == null ? "" : PaymentKey(spp.Id)), SeasonPass);
         }
 
         /// <summary>Store state of a product the page sells (offered, payment pending).</summary>
@@ -356,50 +354,6 @@ namespace RogueStars.Client.Screens
             var icon = Ui.Panel(prt, Color.white, "Icon");
             icon.sprite = SummonArt.Icon(TicketIcon(Content, p)); icon.preserveAspect = true; icon.raycastTarget = false;
             Ui.Stretch(icon.rectTransform, width * 0.27f, width * 0.1f, width * 0.27f, width * 0.1f);
-        }
-
-        // ---- season pass and funds (moved from the Shop's former Passes tab) -------------------------------
-
-        private void SeasonPass(RectTransform body)
-        {
-            Kit.Ribbon(body, "Season pass", new Color32(0x5A, 0x4A, 0x9C, 255));
-            if (!Session.IsUnlocked(Features.SeasonPass)) { Note(body, "Locked: " + Requirements.Describe(Content, Content.Feature(Features.SeasonPass)?.Requires ?? new RequirementSet())); return; }
-            var sp = Content.SeasonPass;
-            int level = ShopSystem.SeasonLevel(State, Content);
-            bool premium = ShopSystem.HasPremiumSeason(State, Content, Now);
-            var card = Card(body, Theme.Header);
-            long xp = ShopSystem.SeasonXp(State, Content);
-            Kit.ProgressPill(card, sp.XpPerLevel > 0 ? (xp % sp.XpPerLevel) / (float)sp.XpPerLevel : 0, Theme.Premium, "Level " + level + " — " + xp + " XP");
-            Live(Note(card, ""), () => "Season ends in " + Fmt.Duration(ShopSystem.SeasonEndMs(Content, Now) - Now));
-            var row = Ui.Row(card, 84);
-            if (!premium) { var pp = Content.Product(sp.PremiumProductId); if (pp != null) Ui.Button(row, !Session.IsOffered(pp.Id) ? "Premium: soon" : Session.PendingPayments.Contains(pp.Id) ? "Premium: PENDING" : "Premium " + Fmt.Price(pp.PriceUsdCents), () => Session.Purchase(pp.Id), Theme.Accent, -1, 84, Session.IsOffered(pp.Id) && !Session.PendingPayments.Contains(pp.Id)); }
-            else Ui.Label(row, "Premium owned", Theme.FontSmall, Theme.Good);
-            Ui.Button(row, "Claim all", () => Run(new SeasonPassClaimAll(), r => RewardSheet.Show(App, "Season pass", r)), Theme.Good, -1, 84);
-            foreach (var l in sp.Levels)
-            {
-                var lv = l;
-                if (lv.Level > level + 3) break;
-                var r = Ui.Row(body, 96, 8, Theme.Panel, 10);
-                r.name = "SeasonLevel:" + lv.Level;
-                r.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
-                var lab = Kit.LevelBadge(r, "Lv " + lv.Level, lv.Level <= level ? Theme.Gold : Theme.TextDim, 40);
-                Ui.Size(lab, 120, 40, 0, 0);
-                // the level's crate (kit v3 04): the tier climbs along the season, open once the free reward is taken
-                bool taken = State.Shop.SeasonClaims.Contains("f:" + lv.Level);
-                var crate = KitMeta.Piece(r, KitMeta.CrateOfTier(KitMeta.LadderTier(lv.Level - 1, sp.Levels.Count), taken), 84, 84, "Crate");
-                if (crate.sprite == null) Ui.DestroyGo(crate.gameObject);
-                else if (lv.Level > level) crate.color = new Color(0.7f, 0.7f, 0.78f, 1);
-                LevelButton(r, lv.Level, false, Fmt.Rewards(lv.Free, Content, State, Now), level);
-                LevelButton(r, lv.Level, true, Fmt.Rewards(lv.Premium, Content, State, Now), level, premium);
-            }
-        }
-
-        private void LevelButton(Transform row, int level, bool premiumTrack, string rewards, int reached, bool premiumOwned = true)
-        {
-            bool claimed = State.Shop.SeasonClaims.Contains((premiumTrack ? "p:" : "f:") + level);
-            bool can = !claimed && level <= reached && premiumOwned;
-            Kit.Button(row, (claimed ? "done: " : "") + rewards, () => Run(new SeasonPassClaim { Level = level, Premium = premiumTrack }, r => RewardSheet.Show(App, "Level " + level, r)),
-                premiumTrack ? KitButtonColor.Premium : can ? KitButtonColor.Positive : KitButtonColor.Secondary, -1, 72, can, Theme.FontSmall);
         }
     }
 }

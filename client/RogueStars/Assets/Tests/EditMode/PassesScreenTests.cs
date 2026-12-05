@@ -58,7 +58,7 @@ namespace RogueStars.Client.Tests
             Assert.That(names, Does.Contain("PassCard:" + C.Shop.DailyGiftItemId));
             foreach (var id in new[] { "monthly_pass", "perm_no_ads", "perm_daily_diamonds" }) Assert.That(names, Does.Contain("PassCard:" + id), id);
             Assert.That(names, Does.Not.Contain("PassCard:gift_diamond_week"), "gift packs show only while they run");
-            Assert.That(names, Does.Contain("Ribbon:Season pass").And.Not.Contain("Ribbon:Funds")); // funds removed (owner 2026-12-02)
+            Assert.That(names, Does.Not.Contain("Ribbon:Season pass").And.Not.Contain("Ribbon:Funds")); // the season: its own tab (2026-12-05); funds removed (2026-12-02)
             Assert.That(names.Count(n => n == "Ticket"), Is.EqualTo(3));
             Assert.That(names, Does.Not.Contain("ActiveTag"), "nothing owned yet");
             // order: gift, Monthly Pass, then the Forever products by price
@@ -163,13 +163,37 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void Hub_PassIcon_And_UnlockActions_OpenThePassesPage()
+        public void Hub_PassIcon_And_UnlockActions_OpenTheSeasonPage()
         {
             Unlock(Features.Parts, Features.SeasonPass);
             var right = HubLayout.LeftRail(S, C, _f.Service.NowMs); // the pass sits on the left rail (board "New · home")
-            Assert.That(right.First(e => e.Id == "pass").ScreenId, Is.EqualTo("passes"));
-            Assert.That(HubLayout.UnlockAction(Features.SeasonPass).ScreenId, Is.EqualTo("passes"));
-            Assert.That(HubLayout.Reachable(S, C, _f.Service.NowMs), Does.Contain("passes"));
+            Assert.That(right.First(e => e.Id == "pass").ScreenId, Is.EqualTo("season"));
+            Assert.That(HubLayout.UnlockAction(Features.SeasonPass).ScreenId, Is.EqualTo("season"));
+            Assert.That(HubLayout.Reachable(S, C, _f.Service.NowMs), Does.Contain("passes").And.Contain("season"));
+        }
+
+        /// <summary>
+        /// Owner 2026-12-05: "redesign the season pass into its own tab in the store and make it two snakes next to each other, for
+        /// free season and premium season".
+        /// </summary>
+        [Test]
+        public void SeasonTab_TwoSnakes_FreeAndPremium_SideBySide()
+        {
+            Unlock(Features.Parts, Features.SeasonPass);
+            _f.App.Open("season");
+            var page = _f.App.Router.Current;
+            Assert.That(page, Is.InstanceOf<SeasonScreen>());
+            var rts = page.Root.GetComponentsInChildren<RectTransform>(true);
+            var free = rts.First(r => r.name == "FreeSnake");
+            var prem = rts.First(r => r.name == "PremiumSnake");
+            Canvas.ForceUpdateCanvases();
+            Assert.That(free.position.x, Is.LessThan(prem.position.x), "free on the left, premium on the right");
+            Assert.That(Mathf.Abs(free.position.y - prem.position.y), Is.LessThan(1f), "side by side");
+            int levels = C.SeasonPass.Levels.Count;
+            Assert.That(free.GetComponentsInChildren<RectTransform>(true).Count(r => r.name.StartsWith("Milestone:")), Is.EqualTo(C.SeasonPass.Levels.Count(l => l.Free.Count > 0)));
+            Assert.That(prem.GetComponentsInChildren<RectTransform>(true).Count(r => r.name.StartsWith("Milestone:")), Is.EqualTo(C.SeasonPass.Levels.Count(l => l.Premium.Count > 0)));
+            // the rail: Season is its own section, between Passes and Offers
+            Assert.That(ShopRail.Sections, Is.EqualTo(new[] { ShopRail.Portal, ShopRail.Passes, ShopRail.Season, ShopRail.Offers, ShopRail.Diamonds, ShopRail.Items }));
         }
     }
 }

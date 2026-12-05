@@ -53,6 +53,7 @@ namespace RogueStars.Client.App
             // The Passes page: Shop → "Passes" and the hub's Pass icon (daily gift, Monthly Pass, Forever products, season pass, funds).
             // No unlock, like the Shop's offers.
             new ScreenEntry { Id = "passes", Title = "Passes", Workstream = "Meta", Create = () => new PassesScreen() },
+            new ScreenEntry { Id = "season", Title = "Season pass", Workstream = "Meta", Create = () => new SeasonScreen() },
             new ScreenEntry { Id = "mail", Title = "Mail", Workstream = "Meta", Create = () => new MailScreen() },
             new ScreenEntry { Id = "observatory", Title = "Observatory", FeatureId = Features.Invasions, Workstream = "Meta", Create = () => new ObservatoryScreen() },
             new ScreenEntry { Id = "arena", Title = "Arena", FeatureId = Features.Arena, Workstream = "Meta", Create = () => new ArenaScreen() },

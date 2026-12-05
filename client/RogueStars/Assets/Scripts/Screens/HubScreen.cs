@@ -238,7 +238,7 @@ namespace RogueStars.Client.Screens
             var badge = Kit3Art.Get(Kit3Art.Banners + SeasonRank(tier, Content.SeasonPass.Levels.Count));
             var bar = KitV2.SeasonBar(_design, SeasonBarX(badge), SeasonBarY, done ? 1 : (xp % per) / (float)per, tier.ToString(), done ? "Completed!" : (xp % per) + " / " + per,
                 KitArt.Get("icon_season_chest") ?? ScreenArt.Prop("chest_mythic"), "SeasonBar", badge);
-            KitV2.Tap(bar, () => App.Open("passes"));
+            KitV2.Tap(bar, () => App.Open("season"));
         }
 
         /// <summary>The season tier badges, lowest first (<c>01 rank_*</c>).</summary>

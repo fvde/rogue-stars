@@ -71,6 +71,7 @@ namespace RogueStars.Client.Screens
         public void Select(string section)
         {
             if (section == ShopRail.Passes) { App.Router.Replace(new PassesScreen()); return; }
+            if (section == ShopRail.Season) { App.Router.Replace(new SeasonScreen()); return; }
             _section = section;
             Refresh();
         }

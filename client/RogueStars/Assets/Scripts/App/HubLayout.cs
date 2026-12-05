@@ -170,7 +170,7 @@ namespace RogueStars.Client.App
         {
             var list = new List<Entry>();
             // no Offer entry (owner, 2026-12-01): the offers are the Shop's Offers tab
-            if (Features.IsUnlocked(s, c, Features.SeasonPass)) list.Add(new Entry("pass", "Pass", "P", "passes") { Icon = "pass" });
+            if (Features.IsUnlocked(s, c, Features.SeasonPass)) list.Add(new Entry("pass", "Pass", "P", "season") { Icon = "pass" });
             return list;
         }
 
@@ -235,7 +235,8 @@ namespace RogueStars.Client.App
                 if (Features.IsUnlocked(s, c, Features.Mounts)) set.Add("mounts");
                 if (Features.IsUnlocked(s, c, Features.Laboratory)) set.Add("laboratory");
             }
-            set.Add("passes"); // Shop → "Passes" (and the Pass icon once the season pass is unlocked)
+            set.Add("passes"); // Shop → "Passes"
+            set.Add("season"); // Shop → "Season" (and the Pass icon once the season pass is unlocked)
             return set;
         }
 
@@ -278,7 +279,7 @@ namespace RogueStars.Client.App
                 case Features.Runes: return new Entry(featureId, "SEE YOUR PARTS", null, "parts");
                 case Features.Mounts: return new Entry(featureId, "SADDLE UP", null, "mounts");
                 case Features.Breeding: return new Entry(featureId, "BUILD THE PEN", null, "city");
-                case Features.SeasonPass: return new Entry(featureId, "SEE THE PASS", null, "passes");
+                case Features.SeasonPass: return new Entry(featureId, "SEE THE PASS", null, "season");
                 case Features.Arena: return new Entry(featureId, "ENTER THE ARENA", null, "arena");
                 case Features.Overcharged: return new Entry(featureId, "PLAY OVERCHARGED", null, "portals");
                 case Features.Guilds: return new Entry(featureId, "FIND A GUILD", null, "guild");

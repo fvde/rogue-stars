@@ -19,8 +19,8 @@ namespace RogueStars.Client.Screens
     /// </summary>
     public sealed class ShopRail
     {
-        public const string Portal = "portal", Passes = "passes", Offers = "offers", Diamonds = "diamonds", Items = "items";
-        public static readonly string[] Sections = { Portal, Passes, Offers, Diamonds, Items };
+        public const string Portal = "portal", Passes = "passes", Season = "season", Offers = "offers", Diamonds = "diamonds", Items = "items";
+        public static readonly string[] Sections = { Portal, Passes, Season, Offers, Diamonds, Items };
 
         /// <summary>Content inset from the left so nothing sits under the rail.</summary>
         public const float Inset = KitV2.RailWidth + 24;
@@ -29,7 +29,7 @@ namespace RogueStars.Client.Screens
         private string _key;
 
         public static string Label(string section) =>
-            section == Portal ? "Portal" : section == Passes ? "Passes" : section == Offers ? "Offers" : section == Diamonds ? "Diamonds" : "Items";
+            section == Portal ? "Portal" : section == Passes ? "Passes" : section == Season ? "Season" : section == Offers ? "Offers" : section == Diamonds ? "Diamonds" : "Items";
 
         private static Sprite Icon(string section)
         {
@@ -37,6 +37,7 @@ namespace RogueStars.Client.Screens
             {
                 case Portal: return KitArt.Get("icon_shop_portal") ?? Kit3Art.Get(Kit3Art.Shop + "portal_gate");
                 case Passes: return KitArt.Get("icon_pass") ?? Kit3Art.Get(Kit3Art.Icons + "ticket");
+                case Season: return KitArt.Get("icon_season") ?? Kit3Art.Get(Kit3Art.Icons + "crown") ?? Kit3Art.Get(Kit3Art.Icons + "ticket");
                 case Offers: return KitArt.Get("icon_offers") ?? Kit3Art.Get(Kit3Art.Icons + "gift");
                 case Diamonds: return KitArt.Get("icon_diamond_shop") ?? Kit3Art.Get(Kit3Art.Shop + "diamond_small_pile") ?? KitArt.Get("icon_diamond");
                 default: return KitArt.Get("icon_items") ?? KitArt.Get("icon_crates") ?? Kit3Art.Get(Kit3Art.Icons + "inventory");
@@ -53,7 +54,8 @@ namespace RogueStars.Client.Screens
                     foreach (var t in ShopScreen.PullSections(s, c))
                         if (s.Gacha.FreePulls(t) > 0 || AdPullLeft(s, c, t, now)) return true;
                     return false;
-                case Passes: return ShopSystem.PassClaimables(s, c, now).Count > 0;
+                case Passes: return ShopSystem.PassClaimables(s, c, now).Exists(p => p.Kind != PassClaimKind.SeasonLevel);
+                case Season: return ShopSystem.PassClaimables(s, c, now).Exists(p => p.Kind == PassClaimKind.SeasonLevel);
                 case Diamonds: case Items:
                     foreach (var ad in ShopScreen.AdsFor(s, c, now, section)) if (ShopSystem.AdViewsLeft(s, c, ad.Id, now) > 0) return true;
                     return false;
@@ -68,7 +70,7 @@ namespace RogueStars.Client.Screens
         /// <summary>Anything free anywhere in the Shop (the nav's Shop tab shows the red "!").</summary>
         public static bool AnyFree(GameState s, ContentDb c, long now)
         {
-            foreach (var sec in Sections) if (sec != Passes && Badge(s, c, now, sec)) return true;
+            foreach (var sec in Sections) if (sec != Passes && sec != Season && Badge(s, c, now, sec)) return true;
             return false;
         }
 

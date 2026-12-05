@@ -64,6 +64,16 @@ namespace RogueStars.Client.PlayTests
             _svc.State.Flags.Add(Features.DevUnlockAllFlag);
             _svc.Refresh(_ => { });
 
+            if (Want("season"))
+            {
+                // the season pass's own Shop tab: the free and premium snakes side by side (owner 2026-12-05)
+                _app.Open("season");
+                yield return Wait(0.8f);
+                yield return Shot("sc_season");
+                _app.Router.Pop();
+                if (_only == "season") yield break;
+            }
+
             var level = c.MainLevel(3);
             var start = _svc.ExecuteNow(new RunStart { PortalId = level.PortalId, LevelId = level.Id, Mode = RunMode.Normal });
             Assert.That(start.Ok, Is.True, start.Error);

@@ -31,16 +31,16 @@ namespace RogueStars.Client.Screens
             public string Label;
         }
 
-        public static RectTransform Build(RectTransform parent, float w, ContentDb content, IList<Step> steps, long progress, Action<int> onReady, string name = "Track")
+        public static RectTransform Build(RectTransform parent, float w, ContentDb content, IList<Step> steps, long progress, Action<int> onReady, string name = "Track", int columns = Columns)
         {
-            int n = steps.Count, rows = (n + Columns - 1) / Columns;
-            float cellW = w / Columns;
+            int n = steps.Count, rows = (n + columns - 1) / columns;
+            float cellW = w / columns;
             var area = Ui.Rect(parent, name);
             Ui.Size(area, w, rows * Row + 10, 0, 0);
             Vector2 Center(int i)
             {
-                int r = i / Columns, c = i % Columns;
-                if (r % 2 == 1) c = Columns - 1 - c;
+                int r = i / columns, c = i % columns;
+                if (r % 2 == 1) c = columns - 1 - c;
                 return new Vector2((c + 0.5f) * cellW, -(r * Row + Tile / 2 + 16));
             }
             var lines = Ui.Rect(area, "Line");

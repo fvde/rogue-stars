@@ -126,13 +126,13 @@ namespace RogueStars.Client.Tests
             var bar = _f.App.Bar;
             Assert.That(_f.Canvas.GetComponentsInChildren<Button>(true).Any(b => b.name == "ProfileChip"), Is.True);
             Assert.That(bar, Is.Not.Null);
-            Assert.That(HubLayout.Reachable(S, C, _f.Service.NowMs), Is.EquivalentTo(new[] { "portals", "settings", "shop", "signals", "passes" }));
+            Assert.That(HubLayout.Reachable(S, C, _f.Service.NowMs), Is.EquivalentTo(new[] { "portals", "settings", "shop", "signals", "passes", "season" }));
 
             // the Shop opens on the Portal (owner, 2026-12-01: the rail's tabs are always the same); no pull row before Parts
             hub.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Tab:shop").onClick.Invoke();
             var shop = (ShopScreen)_f.App.Router.Current;
             Assert.That(shop.Section, Is.EqualTo("Portal"));
-            Assert.That(SectionTabs(shop), Is.EqualTo(new[] { "Shop:portal", "Shop:passes", "Shop:offers", "Shop:diamonds", "Shop:items" }));
+            Assert.That(SectionTabs(shop), Is.EqualTo(new[] { "Shop:portal", "Shop:passes", "Shop:season", "Shop:offers", "Shop:diamonds", "Shop:items" }));
             Assert.That(shop.Root.GetComponentsInChildren<RectTransform>(true).Any(t => t.name == "PortalLocked"), Is.True, "no pull rows yet");
             Assert.That(C.Feature("shop"), Is.Null, "no unlock record, intro or teaser entry for the offers");
         }
@@ -243,7 +243,7 @@ namespace RogueStars.Client.Tests
             Assert.That(shop.Title, Is.EqualTo("Shop"));
             Assert.That(shop.Section, Is.EqualTo("Portal"));
             var chips = SectionTabs(shop);
-            Assert.That(chips, Is.EqualTo(new[] { "Shop:portal", "Shop:passes", "Shop:offers", "Shop:diamonds", "Shop:items" }), "the rail: always the same tabs");
+            Assert.That(chips, Is.EqualTo(new[] { "Shop:portal", "Shop:passes", "Shop:season", "Shop:offers", "Shop:diamonds", "Shop:items" }), "the rail: always the same tabs");
             Assert.That(Rows(shop), Is.EqualTo(new[] { "Row:Part" }), "only the unlocked pull row");
             var portal = shop.Root.GetComponentsInChildren<Button>(true).First(b => b.name == "Shop:portal");
             Assert.That(portal.GetComponentsInChildren<RectTransform>(true).Any(t => t.name == "Badge"), Is.EqualTo(ShopRail.Badge(S, C, _f.Service.NowMs, ShopRail.Portal)), "a dot while something free waits");
