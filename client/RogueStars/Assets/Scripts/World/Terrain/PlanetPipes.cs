@@ -14,7 +14,7 @@ namespace RogueStars.Client.World.Terrain
     /// </summary>
     public static class PlanetPipes
     {
-        private const int Sides = 8;
+        private const int Sides = 12;
         private const float Steel = 1, Band = 2;
 
         private sealed class Builder
@@ -75,56 +75,146 @@ namespace RogueStars.Client.World.Terrain
             // grid frame (u, h, v) → strip (t, h, s)
             private static Vector3 Strip(Vector3 g) { var st = PlanetSurfaceGen.FromGridUV(g.x, g.z); return new Vector3(st.y, g.y, st.x); }
 
-            /// <summary>A straight tube from a to b (grid frame: x = u, y = height, z = v).</summary>
-            public void Tube(Vector3 a, Vector3 b, float r, float paint)
+            /// <summary>
+            /// A triangle facing <paramref name="outward"/> (strip frame): the winding is chosen from the vertices, so every face
+            /// shows its front from outside (owner 2026-12-05: the pipes looked open — inward-facing walls are culled).
+            /// </summary>
+            private void Tri(int a, int b, int c, Vector3 outward)
             {
-                var d = b - a; float len = d.magnitude;
-                if (len < 1e-4f) return;
-                if (len > 1.5f) // short pieces follow the planet's curve when bent
-                {
-                    int m = Mathf.CeilToInt(len / 1.5f);
-                    for (int i = 0; i < m; i++) Tube(Vector3.Lerp(a, b, i / (float)m), Vector3.Lerp(a, b, (i + 1) / (float)m), r, paint);
-                    return;
-                }
-                d /= len;
-                var p1 = Vector3.Cross(d, Mathf.Abs(d.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
-                var p2 = Vector3.Cross(d, p1);
+                var n = Vector3.Cross(V[b] - V[a], V[c] - V[a]);
+                if (Vector3.Dot(n, outward) >= 0) { T.Add(a); T.Add(b); T.Add(c); }
+                else { T.Add(a); T.Add(c); T.Add(b); }
+            }
+
+            private Vector3 StripDir(Vector3 g) => Strip(g) - Strip(Vector3.zero);
+
+            /// <summary>A ring of <see cref="Sides"/> + 1 vertices round <paramref name="c"/> across <paramref name="d"/> (frame p1, p2).</summary>
+            private int Ring(Vector3 c, Vector3 p1, Vector3 p2, float r, float paint)
+            {
                 int b0 = V.Count;
                 for (int i = 0; i <= Sides; i++)
                 {
                     float ang = i * Mathf.PI * 2 / Sides;
                     var n = p1 * Mathf.Cos(ang) + p2 * Mathf.Sin(ang);
-                    foreach (var c in new[] { a, b })
-                    {
-                        Vert(c + n * r, n, paint, new Color(0, 0, 0, 0), new Vector2(0, 0.5f));
-                    }
+                    Vert(c + n * r, n, paint, new Color(0, 0, 0, 0), new Vector2(0, 0.5f));
                 }
+                return b0;
+            }
+
+            /// <summary>The side wall between two rings (each Sides + 1 vertices), facing out from the axis through c0 / c1.</summary>
+            private void Skin(int r0, int r1)
+            {
                 for (int i = 0; i < Sides; i++)
                 {
-                    int k = b0 + i * 2;
-                    T.Add(k); T.Add(k + 2); T.Add(k + 1); // outward (Unity's clockwise front faces)
-                    T.Add(k + 1); T.Add(k + 2); T.Add(k + 3);
+                    var outward = N[r0 + i] + N[r0 + i + 1] + N[r1 + i] + N[r1 + i + 1];
+                    Tri(r0 + i, r0 + i + 1, r1 + i, outward);
+                    Tri(r0 + i + 1, r1 + i + 1, r1 + i, outward);
                 }
             }
 
-            /// <summary>A painted flange round the pipe at p, along its direction d.</summary>
-            public void Flange(Vector3 p, Vector3 d, float r)
+            /// <summary>A flat cap closing a ring: a fan round its centre, facing <paramref name="d"/> (grid frame).</summary>
+            private void Cap(Vector3 c, Vector3 d, Vector3 p1, Vector3 p2, float r, float paint)
             {
-                d = d.normalized;
-                Tube(p - d * r * 0.45f, p + d * r * 0.45f, r * 1.45f, Band);
+                var nd = StripDir(d).normalized;
+                int b0 = V.Count;
+                Vert(c, d, paint, new Color(0, 0, 0, 0), new Vector2(0, 0.5f));
+                for (int i = 0; i <= Sides; i++)
+                {
+                    float ang = i * Mathf.PI * 2 / Sides;
+                    Vert(c + (p1 * Mathf.Cos(ang) + p2 * Mathf.Sin(ang)) * r, d, paint, new Color(0, 0, 0, 0), new Vector2(0, 0.5f));
+                }
+                for (int i = 0; i < Sides; i++) Tri(b0, b0 + 1 + i, b0 + 2 + i, nd);
             }
 
-            /// <summary>A pipe along the points (each step square with the grid): tubes, a flange at every joint, the ends and every ~2.4 units.</summary>
+            /// <summary>The frame across direction d (grid frame); <paramref name="hint"/> keeps neighbouring pieces' rings in line.</summary>
+            private static void Frame(Vector3 d, Vector3 hint, out Vector3 p1, out Vector3 p2)
+            {
+                p1 = Vector3.Cross(d, hint);
+                if (p1.sqrMagnitude < 1e-6f) p1 = Vector3.Cross(d, Mathf.Abs(d.y) < 0.9f ? Vector3.up : Vector3.right);
+                p1.Normalize();
+                p2 = Vector3.Cross(d, p1).normalized;
+            }
+
+            /// <summary>A closed straight tube from a to b (grid frame: x = u, y = height, z = v), capped where asked.</summary>
+            public void Tube(Vector3 a, Vector3 b, float r, float paint, bool capA = true, bool capB = true, Vector3 hint = default)
+            {
+                var d = b - a; float len = d.magnitude;
+                if (len < 1e-4f) return;
+                d /= len;
+                Frame(d, hint == default ? Vector3.up : hint, out var p1, out var p2);
+                // short pieces follow the planet's curve when bent: rings every ≤ 1.5 units
+                int m = Mathf.Max(1, Mathf.CeilToInt(len / 1.5f));
+                int prev = Ring(a, p1, p2, r, paint);
+                for (int i = 1; i <= m; i++)
+                {
+                    int ring = Ring(Vector3.Lerp(a, b, i / (float)m), p1, p2, r, paint);
+                    Skin(prev, ring);
+                    prev = ring;
+                }
+                if (capA) Cap(a, -d, p1, p2, r, paint);
+                if (capB) Cap(b, d, p1, p2, r, paint);
+            }
+
+            /// <summary>
+            /// A quarter bend from direction d1 into d2 round the corner <paramref name="corner"/> (bend radius <paramref name="bend"/>):
+            /// rings swept along the arc, in line with the straight tubes on both sides (owner 2026-12-05: "curves don't look correct").
+            /// </summary>
+            private void Elbow(Vector3 corner, Vector3 d1, Vector3 d2, float bend, float r, float paint)
+            {
+                var centre = corner - d1 * bend + d2 * bend;
+                var axis = Vector3.Cross(d1, d2).normalized;
+                const int steps = 6;
+                int prev = -1;
+                for (int k = 0; k <= steps; k++)
+                {
+                    float phi = k * Mathf.PI / 2 / steps;
+                    var pos = centre - d2 * bend * Mathf.Cos(phi) + d1 * bend * Mathf.Sin(phi);
+                    var tangent = (d1 * Mathf.Cos(phi) + d2 * Mathf.Sin(phi)).normalized;
+                    Frame(tangent, axis, out var p1, out var p2);
+                    int ring = Ring(pos, p1, p2, r, paint);
+                    if (prev >= 0) Skin(prev, ring);
+                    prev = ring;
+                }
+            }
+
+            /// <summary>A painted flange round the pipe at p, along its direction d: a short closed collar.</summary>
+            public void Flange(Vector3 p, Vector3 d, float r, Vector3 hint = default)
+            {
+                d = d.normalized;
+                Tube(p - d * r * 0.45f, p + d * r * 0.45f, r * 1.45f, Band, true, true, hint);
+            }
+
+            /// <summary>
+            /// A pipe along the points (each step square with the grid): straight tubes shortened at every turn by its bend, an
+            /// elbow round each turn, caps at both open ends, a flange at each bend's ends, the ends and every ~2.4 units.
+            /// </summary>
             public void Run(IList<Vector3> pts, float r)
             {
-                for (int i = 0; i + 1 < pts.Count; i++)
+                int n = pts.Count;
+                if (n < 2) return;
+                // each joint's bend radius (0 where the pipe runs straight on)
+                var bend = new float[n];
+                for (int i = 1; i + 1 < n; i++)
                 {
-                    var a = pts[i]; var b = pts[i + 1]; var d = b - a;
-                    Tube(a, b, r, Steel);
-                    Flange(a, d, r);
-                    int n = Mathf.FloorToInt(d.magnitude / 2.4f);
-                    for (int k = 1; k <= n; k++) Flange(Vector3.Lerp(a, b, k / (n + 1f)), d, r);
-                    if (i + 2 == pts.Count) Flange(b, d, r);
+                    var d1 = (pts[i] - pts[i - 1]); var d2 = (pts[i + 1] - pts[i]);
+                    if (d1.sqrMagnitude < 1e-6f || d2.sqrMagnitude < 1e-6f || Vector3.Cross(d1.normalized, d2.normalized).sqrMagnitude < 1e-4f) continue;
+                    bend[i] = Mathf.Min(r * 2.2f, d1.magnitude * 0.45f, d2.magnitude * 0.45f);
+                }
+                for (int i = 0; i + 1 < n; i++)
+                {
+                    var a = pts[i]; var b = pts[i + 1]; var d = b - a; float len = d.magnitude;
+                    if (len < 1e-4f) continue;
+                    d /= len;
+                    var a1 = a + d * bend[i]; var b1 = b - d * bend[i + 1];
+                    // the rings in line with the bend at its end (else the one at its start): no twist where tube meets elbow
+                    var hint = i + 2 < n && bend[i + 1] > 0 ? Vector3.Cross(d, pts[i + 2] - b).normalized
+                        : i > 0 && bend[i] > 0 ? Vector3.Cross(pts[i] - pts[i - 1], d).normalized : Vector3.up;
+                    Tube(a1, b1, r, Steel, i == 0, i + 2 == n, hint);
+                    Flange(a1, d, r, hint);
+                    if (i + 2 == n || bend[i + 1] > 0) Flange(b1, d, r, hint);
+                    int k = Mathf.FloorToInt((b1 - a1).magnitude / 2.4f);
+                    for (int j = 1; j <= k; j++) Flange(Vector3.Lerp(a1, b1, j / (k + 1f)), d, r, hint);
+                    if (i + 2 < n && bend[i + 1] > 0) Elbow(b, d, (pts[i + 2] - b).normalized, bend[i + 1], r, Steel);
                 }
             }
 
@@ -187,12 +277,12 @@ namespace RogueStars.Client.World.Terrain
                 }
             }
 
+            // each island's solid pieces (cut back from the walkway, PlanetSurfaceGen.Field.Solids)
             var islands = new List<(int Id, Rect Solid)>();
             foreach (var p in z.Patches)
             {
-                if (p.Id == 0 || !PlanetSurfaceGen.Field.IsIsland(p.Type)) continue;
-                var r = z.Rects[p.Id];
-                islands.Add((p.Id, Rect.MinMaxRect(r.xMin + gap, r.yMin + gap, r.xMax - gap, r.yMax - gap)));
+                if (p.Id == 0 || !PlanetSurfaceGen.Field.IsIsland(p.Type) || f.Solids?[p.Id] == null) continue;
+                foreach (var r in f.Solids[p.Id]) islands.Add((p.Id, r));
             }
 
             // the structures as crisp boxes: each island, the path's deck square round every tile (a hair above the islands it

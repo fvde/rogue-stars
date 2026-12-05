@@ -25,7 +25,8 @@ namespace RogueStars.Client.PlayTests
     [Explicit("renders the planet board frames; run with -testFilter PlanetBoardShowcaseTests")]
     public sealed class PlanetBoardShowcaseTests
     {
-        private const int W = 540, H = 1200;
+        private static readonly int Scale = int.TryParse(Environment.GetEnvironmentVariable("ROGUESTARS_SHOT_SCALE"), out int sc) ? sc : 1;
+        private static readonly int W = 540 * Scale, H = 1200 * Scale;
         private const long T0 = 1_772_452_800_000L;
         private ClientApp _app;
         private LocalGameService _svc;
@@ -522,6 +523,14 @@ namespace RogueStars.Client.PlayTests
             while (_app.Router.Current is RunScreen) { _app.Router.Pop(); yield return null; }
         }
 
+        /// <summary>Until the run screen's portal loading (a new ground being made) is gone.</summary>
+        private IEnumerator UntilLoaded()
+        {
+            yield return null;
+            float t0 = Time.realtimeSinceStartup;
+            while (_app.Router.Current.Root.Find("PortalLoading") != null && Time.realtimeSinceStartup - t0 < 20) yield return null;
+        }
+
         private IEnumerator BiomeSurface(string biome, string prefix, bool quick = false, bool keep = false, BoardShape? shape = null, RunMode mode = RunMode.Normal)
         {
             SceneManager.LoadScene("Main");
@@ -552,6 +561,8 @@ namespace RogueStars.Client.PlayTests
             if (run.Phase == RunPhase.Signature && run.StartSignatures.Count > 0) _app.Session.Run(new RunPickSignature { SignatureId = run.StartSignatures[0] });
             WorldBoard.GroundSync = true;
             _app.Router.Push(new RunScreen());
+            float l0 = Time.realtimeSinceStartup;
+            while (_app.Router.Current.Root.Find("PortalLoading") != null && Time.realtimeSinceStartup - l0 < 20) yield return null; // the run-start portal
             yield return Wait(1.2f);
             var screen = (RunScreen)_app.Router.Current;
             var globe = screen.World.Root.transform.Find("Globe");
@@ -561,6 +572,9 @@ namespace RogueStars.Client.PlayTests
             Debug.Log("[Planet] lava level " + level.Number + " radius " + screen.World.GlobeRadius.ToString("0.0") + " ground chunks " + chunks);
             Assert.That(chunks, Is.GreaterThan(0), "the lava ground is laid");
             yield return Shot(prefix + "_default");
+            // the biome's weather (PlanetWeather): its layers' particles round the camera's spot
+            foreach (var ps in UnityEngine.Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None))
+                if (ps.name.StartsWith("Weather:")) Debug.Log("[Weather] " + prefix + " " + ps.name + " particles " + ps.particleCount + " velocity " + new Vector3(ps.velocityOverLifetime.x.constant, ps.velocityOverLifetime.y.constant, ps.velocityOverLifetime.z.constant).ToString("0.0"));
             if (keep) yield break; // the caller goes on with the open board
             if (quick)
             {
@@ -589,11 +603,13 @@ namespace RogueStars.Client.PlayTests
             {
                 GlobeCamera.EdgeAngle = edge; GlobeCamera.Fill = fill; GlobeCamera.VerticalFov = fov;
                 screen.Rebuild();
+                yield return UntilLoaded();
                 yield return Wait(0.5f);
                 yield return Shot(prefix + "_e" + edge + "_f" + (fill * 100) + "_v" + fov);
             }
             GlobeCamera.EdgeAngle = 20; GlobeCamera.Fill = 0.8f; GlobeCamera.VerticalFov = 40;
             screen.Rebuild();
+            yield return UntilLoaded();
             yield return Wait(0.5f);
             screen.World.GlobeYaw = 70;
             yield return Wait(0.3f);

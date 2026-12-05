@@ -28,6 +28,8 @@ namespace RogueStars.Client.World.Terrain
         /// <summary>The biome's logical groups (owner 2026-12-04: "less is more … more deliberate placement in logical groups").</summary>
         public List<SceneCluster> Clusters = new List<SceneCluster>();
         public string Sky, Smoke, Ember, Glow, Splash, Ash, Flame;
+        /// <summary>The biome's weather (PlanetWeather; owner 2026-12-05); null: the plain ash drift.</summary>
+        public WeatherPreset Weather;
         /// <summary>The boss's dramatic sunrise (WorldBoard.StartBossIntro): blood red on lava.</summary>
         public Color Dawn = new Color(1f, 0.2f, 0.08f);
         /// <summary>
@@ -65,7 +67,7 @@ namespace RogueStars.Client.World.Terrain
             var amber = new Color(1f, 0.68f, 0.25f);
             var set = new SceneSet
             {
-                Folder = "Art/GasGiant3D/", Sky = "sky_gas_giant", Smoke = "fx_smoke", Ember = "fx_spark", Splash = "fx_drift", Ash = "fx_drift", Flame = "fx_spark",
+                Folder = "Art/GasGiant3D/", Weather = WeatherPreset.For("gas_giant"), Sky = "sky_gas_giant", Smoke = "fx_smoke", Ember = "fx_spark", Splash = "fx_drift", Ash = "fx_drift", Flame = "fx_spark",
                 Basalt = "tex_ground", AshTex = "tex_ground2", Cliff = "tex_cliff", Crust = "tex_crust", LavaTex = "tex_liquid", PathTex = "tex_path", ZoneTex = "tex_crust",
                 Vapour = "fx_drift", Arc = "fx_spark",
                 Dawn = new Color(1f, 0.45f, 0.15f), LightColor = amber, GlowColor = new Color(1f, 0.5f, 0.15f, 1), Bloom = new Color(1f, 0.6f, 0.2f, 1),
@@ -88,12 +90,13 @@ namespace RogueStars.Client.World.Terrain
             set.Critters.Add(new CritterKind { Id = "creature_beetle", View = CritterView.Side, Size = 0.8f, Speed = 2.0f, Gait = CritterGait.Buzz, StepHz = 24, Bob = 0.12f, MinAlt = 1.0f, MaxAlt = 2.6f, Count = 5, Zones = new[] { "crane_yard", "landing_pad", "vent_stacks", "cloud_shelves" } });
             set.Critters.Add(new CritterKind { Id = "creature_electric_slug", View = CritterView.Side, Size = 0.85f, Speed = 0.3f, Gait = CritterGait.Scuttle, StepHz = 2, Bob = 0.01f, Count = 5, Zones = new[] { "machine_yard", "cargo_deck", "landing_pad" } });
             // logical groups per zone type, spread over the zone's island (the gas zones take nothing); spaced wide, the islands are big
-            set.Clusters.Add(C("landing beacon", ClusterRole.Fill, 5, "landing_pad", ("lamp", 1, 1, 0), ("cargo", 0, 1, 1.8f)).Lighted());
-            set.Clusters.Add(C("machinery", ClusterRole.Fill, 4.5f, "machine_yard", ("machine", 1, 1, 0), ("fuel", 0, 1, 1.6f), ("cargo", 0, 1, 1.6f)));
-            set.Clusters.Add(C("cargo stacks", ClusterRole.Fill, 4.5f, "cargo_deck", ("cargo", 1, 2, 1.2f), ("fuel", 0, 1, 1.4f)));
-            set.Clusters.Add(C("crane", ClusterRole.Fill, 6, "crane_yard", ("crane", 1, 1, 0), ("cabin", 0, 1, 2.4f), ("cargo", 0, 1, 1.8f)).Lighted());
-            set.Clusters.Add(C("vent stacks", ClusterRole.Fill, 5, "vent_stacks", ("tower", 1, 1, 0), ("lamp", 0, 1, 1.6f)));
-            set.Clusters.Add(C("storm scars", ClusterRole.Fill, 5, "cloud_shelves", ("scar", 1, 1, 0), ("lamp", 0, 1, 1.6f)).Lighted());
+            // owner 2026-12-05: "other platforms seemed mostly empty": groups close together, each with more pieces
+            set.Clusters.Add(C("landing beacon", ClusterRole.Fill, 3.2f, "landing_pad", ("lamp", 1, 1, 0), ("cargo", 1, 2, 1.5f), ("machine", 0, 1, 1.8f)).Lighted());
+            set.Clusters.Add(C("machinery", ClusterRole.Fill, 3f, "machine_yard", ("machine", 1, 2, 1.6f), ("fuel", 0, 1, 1.5f), ("cargo", 1, 2, 1.3f), ("lamp", 0, 1, 1.8f)).Lighted());
+            set.Clusters.Add(C("cargo stacks", ClusterRole.Fill, 2.8f, "cargo_deck", ("cargo", 2, 3, 1.0f), ("fuel", 0, 1, 1.4f), ("machine", 0, 1, 1.7f)));
+            set.Clusters.Add(C("crane", ClusterRole.Fill, 4.2f, "crane_yard", ("crane", 1, 1, 0), ("cabin", 0, 1, 2.2f), ("cargo", 1, 2, 1.5f), ("lamp", 0, 1, 2f)).Lighted());
+            set.Clusters.Add(C("vent stacks", ClusterRole.Fill, 3.2f, "vent_stacks", ("tower", 1, 1, 0), ("machine", 0, 1, 1.7f), ("lamp", 0, 1, 1.6f)));
+            set.Clusters.Add(C("storm scars", ClusterRole.Fill, 3.4f, "cloud_shelves", ("scar", 1, 1, 0), ("cargo", 0, 2, 1.4f), ("lamp", 0, 1, 1.6f)).Lighted());
             set.Clusters.Add(C("rig foot", ClusterRole.Foot, 4, "rig", ("machine", 1, 1, 0), ("cargo", 1, 2, 1.5f)));
             return set;
         }
@@ -108,7 +111,7 @@ namespace RogueStars.Client.World.Terrain
             var plasma = new Color(0.78f, 0.35f, 1f);
             var set = new SceneSet
             {
-                Folder = "Art/Shipwreck3D/", Sky = "sky_shipwreck", Smoke = "fx_smoke", Ember = "fx_spark", Glow = "fx_energy_orb", Splash = "fx_metal_chip", Ash = "fx_dust", Flame = "fx_lightning",
+                Folder = "Art/Shipwreck3D/", Weather = WeatherPreset.For("shipwreck"), Sky = "sky_shipwreck", Smoke = "fx_smoke", Ember = "fx_spark", Glow = "fx_energy_orb", Splash = "fx_metal_chip", Ash = "fx_dust", Flame = "fx_lightning",
                 Basalt = "tex_ground", AshTex = "tex_ground2", Cliff = "tex_cliff", Crust = "tex_crust", LavaTex = "tex_liquid", PathTex = "tex_path", ZoneTex = "tex_crust",
                 Bubble = "fx_plasma_bubble", Vapour = "fx_smoke", Arc = "fx_arc",
                 Dawn = new Color(1f, 0.55f, 0.2f), LightColor = plasma, GlowColor = new Color(0.72f, 0.3f, 1f, 1), Bloom = new Color(0.75f, 0.35f, 1f, 1),
@@ -158,7 +161,7 @@ namespace RogueStars.Client.World.Terrain
             var green = new Color(0.55f, 1f, 0.22f);
             var set = new SceneSet
             {
-                Folder = "Art/ToxicSwamp3D/", Sky = "sky_toxic_swamp", Smoke = "fx_smoke", Ember = "fx_spark", Glow = "fx_glow", Splash = "fx_splash", Ash = "fx_drift", Flame = "fx_flame",
+                Folder = "Art/ToxicSwamp3D/", Weather = WeatherPreset.For("toxic_swamp"), Sky = "sky_toxic_swamp", Smoke = "fx_smoke", Ember = "fx_spark", Glow = "fx_glow", Splash = "fx_splash", Ash = "fx_drift", Flame = "fx_flame",
                 Basalt = "tex_ground", AshTex = "tex_ground2", Cliff = "tex_cliff", Crust = "tex_crust", LavaTex = "tex_liquid", PathTex = "tex_path", ZoneTex = "tex_wet_mud",
                 Bubble = "fx_slime_bubble", Vapour = "fx_mist",
                 Dawn = new Color(0.55f, 1f, 0.2f), LightColor = green, GlowColor = new Color(0.45f, 1f, 0.2f, 1), Bloom = new Color(0.5f, 1f, 0.3f, 1),
@@ -201,7 +204,7 @@ namespace RogueStars.Client.World.Terrain
         {
             var set = new SceneSet
             {
-                Folder = "Art/Lava3D/", Sky = "sky_lava", Smoke = "fx_smoke", Ember = "fx_ember", Glow = "fx_glow", Splash = "fx_lava_splash", Ash = "fx_ash", Flame = "fx_flame",
+                Folder = "Art/Lava3D/", Weather = WeatherPreset.For("lava"), Sky = "sky_lava", Smoke = "fx_smoke", Ember = "fx_ember", Glow = "fx_glow", Splash = "fx_lava_splash", Ash = "fx_ash", Flame = "fx_flame",
                 Basalt = "tex_basalt", AshTex = "tex_ash", Cliff = "tex_cliff", Crust = "tex_crust", LavaTex = "tex_lava", PathTex = "tex_path", ZoneTex = "tex_obsidian",
                 Bubble = "fx_lava_bubble", Vapour = "fx_heat", Plate = "fx_crust_plate",
             };

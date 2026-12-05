@@ -533,7 +533,8 @@ namespace RogueStars.Client.World.Terrain
                 if (cr.Fx != null) fx++;
             }
             ActiveFx = fx;
-            if (GraphicsQuality.Ash) AshAround(spotS, spotT); else if (_ash != null) { Kill(_ash.gameObject); _ash = null; }
+            if (_set.Weather != null) WeatherAround(dt, spotS, spotT); // the biome's weather carries its own drift
+            else if (GraphicsQuality.Ash) AshAround(spotS, spotT); else if (_ash != null) { Kill(_ash.gameObject); _ash = null; }
             foreach (var b in _beasts) Roam(b, dt, camPos, fwd, right, spotS, spotT);
         }
 
@@ -814,6 +815,57 @@ namespace RogueStars.Client.World.Terrain
             pc.Fx = null;
         }
 
+        private PlanetWeather _weather;
+
+        /// <summary>The biome's weather round the camera's spot (PlanetWeather): off on the low setting, fewer particles on medium.</summary>
+        private void WeatherAround(float dt, float spotS, float spotT)
+        {
+            if (GraphicsQuality.Level == GraphicsLevel.Low) { _weather?.Destroy(); _weather = null; return; }
+            Point(spotS, spotT, _r.GroundAt(spotS, spotT), out var pos, out var n, out var es);
+            if (_weather == null) _weather = new PlanetWeather(_set.Weather, Mathf.RoundToInt(spotS * 7 + spotT * 13), WeatherLayerPs);
+            _weather.Tick(dt, pos, n, es, _root, GraphicsQuality.Level == GraphicsLevel.High ? 1f : 0.55f);
+        }
+
+        /// <summary>One weather layer's particles: born in a flat box round the spot, carried by the wind (velocity set each frame).</summary>
+        private ParticleSystem WeatherLayerPs(WeatherLayer l)
+        {
+            var ps = Ps(_root, "Weather:" + l.Name, l.Tex ?? _set.Ash, l.Additive, Vector3.zero, Vector3.up, Mathf.CeilToInt(l.Rate * l.MaxLife * 1.3f) + 10);
+            var r = ps.GetComponent<ParticleSystemRenderer>();
+            if (l.Tex == null) r.sharedMaterial = GlowMat(); // a soft round mote
+            if (l.Tex == null && !l.Additive)
+            {
+                // the soft mote blended (not added) for dust and rain
+                var key = "weather_mote";
+                if (!Mats.TryGetValue(key, out var mm) || mm == null)
+                {
+                    mm = new Material(GlowMat()) { name = "fx_weather_mote" };
+                    mm.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+                    Mats[key] = mm;
+                }
+                r.sharedMaterial = mm;
+            }
+            if (l.Streak)
+            {
+                r.renderMode = ParticleSystemRenderMode.Stretch;
+                r.velocityScale = 0.12f * l.StreakLength;
+                r.lengthScale = 1.5f;
+            }
+            var m = ps.main;
+            m.startLifetime = new ParticleSystem.MinMaxCurve(l.MinLife, l.MaxLife);
+            m.startSpeed = 0;
+            m.startSize = new ParticleSystem.MinMaxCurve(l.MinSize, l.MaxSize);
+            m.startRotation = new ParticleSystem.MinMaxCurve(0, 6.28f);
+            var c = l.Color; m.startColor = c;
+            var shape = ps.shape; shape.shapeType = ParticleSystemShapeType.Box; shape.scale = new Vector3(l.Spread, l.Spread, l.Depth);
+            var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
+            var col = ps.colorOverLifetime; col.enabled = true; col.color = Fade(Color.white, l.Alpha);
+            if (l.Turbulence > 0) { var noise = ps.noise; noise.enabled = true; noise.strength = l.Turbulence; noise.frequency = 0.4f; }
+            if (l.Tumble) { var rot = ps.rotationOverLifetime; rot.enabled = true; rot.z = new ParticleSystem.MinMaxCurve(-1.5f, 1.5f); }
+            var e = ps.emission; e.rateOverTime = l.Rate;
+            ps.Play();
+            return ps;
+        }
+
         /// <summary>Ash drifting down through the air round the worm's spot.</summary>
         private void AshAround(float spotS, float spotT)
         {
@@ -840,6 +892,7 @@ namespace RogueStars.Client.World.Terrain
 
         public void Destroy()
         {
+            _weather?.Destroy(); _weather = null;
             if (_root != null) Kill(_root.gameObject);
         }
 

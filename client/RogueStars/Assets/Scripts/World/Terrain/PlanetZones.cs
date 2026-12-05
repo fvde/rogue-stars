@@ -78,9 +78,10 @@ namespace RogueStars.Client.World.Terrain
                     return new List<ZoneType>
                     {
                         Of("rig", "the great extraction rig", ZoneRole.Defining, 1, new Color(0.75f, 0.3f, 0.8f)).With(ZoneLook.Of(relief: 0.35f, crust: 0.4f, ash: 0.1f, tone: 0.4f, special: 0.6f)),
-                        Of("storm", "storm cloud sea", ZoneRole.Fluid, 2, new Color(1f, 0.5f, 0.15f), 120).With(ZoneLook.Of(relief: 0.15f, lift: -0.7f, ash: 0.4f, tone: 0.45f, liquid: true)),
+                        // owner 2026-12-05: "80 % of ground was covered … should be more clouds on such a world": the gas zones weigh most
+                        Of("storm", "storm cloud sea", ZoneRole.Fluid, 4, new Color(1f, 0.5f, 0.15f), 120).With(ZoneLook.Of(relief: 0.15f, lift: -0.7f, ash: 0.4f, tone: 0.45f, liquid: true)),
                         // owner 2026-12-05: loose pipes do not work as random scenery; the vegetation stand-in is open gas where jellies drift
-                        Of("jelly_drift", "jelly drift", ZoneRole.Vegetation, 2, new Color(0.95f, 0.75f, 0.3f)).With(ZoneLook.Of(relief: 0.2f, ash: 0.4f, tone: 0.5f, liquid: true)),
+                        Of("jelly_drift", "jelly drift", ZoneRole.Vegetation, 3.5f, new Color(0.95f, 0.75f, 0.3f)).With(ZoneLook.Of(relief: 0.2f, ash: 0.4f, tone: 0.5f, liquid: true)),
                         Of("landing_pad", "landing pad", ZoneRole.Clearing, 1, new Color(0.95f, 0.85f, 0.4f), 0, 260).With(ZoneLook.Of(relief: 0.04f, lift: 0.3f, crust: 0.2f, ash: 0, tone: 0.65f, special: 1)),
                         Of("machine_yard", "machinery yard", ZoneRole.Feature, 2, new Color(0.45f, 0.5f, 0.6f)).With(ZoneLook.Of(relief: 0.2f, terraces: 0.5f, crust: 0.4f, ash: 0.1f, tone: 0.45f, special: 0.85f)),
                         Of("cargo_deck", "cargo deck", ZoneRole.Feature, 1.5f, new Color(0.8f, 0.55f, 0.3f)).With(ZoneLook.Of(relief: 0.15f, lift: 0.4f, terraces: 1, crust: 0.3f, ash: 0, tone: 0.55f, special: 0.9f)),
@@ -271,6 +272,31 @@ namespace RogueStars.Client.World.Terrain
                     RectOf[i] = id;
                     if (Ids[i] != 0) Ids[i] = id;
                 }
+        }
+
+        /// <summary>
+        /// Per cell: walled in by the path (the inside of a fork's loop or a hairpin): not reachable from the map's edge without
+        /// crossing the path's zone. Floating biomes leave it open gas (owner 2026-12-05: "if enclosed middle zone in path, it must
+        /// be a cloud / fluid zone").
+        /// </summary>
+        public bool[] Enclosed()
+        {
+            var reached = new bool[Ids.Length];
+            var q = new Queue<int>();
+            for (int x = 0; x < W; x++) { Seed(x, 0); Seed(x, H - 1); }
+            for (int y = 0; y < H; y++) { Seed(0, y); Seed(W - 1, y); }
+            void Seed(int x, int y) { int i = y * W + x; if (Ids[i] != 0 && !reached[i]) { reached[i] = true; q.Enqueue(i); } }
+            while (q.Count > 0)
+            {
+                int i = q.Dequeue(), x = i % W, y = i / W;
+                if (x > 0) Seed(x - 1, y);
+                if (x < W - 1) Seed(x + 1, y);
+                if (y > 0) Seed(x, y - 1);
+                if (y < H - 1) Seed(x, y + 1);
+            }
+            var enclosed = new bool[Ids.Length];
+            for (int i = 0; i < Ids.Length; i++) enclosed[i] = Ids[i] != 0 && !reached[i];
+            return enclosed;
         }
 
         /// <summary>Blocky zones: the patch whose rectangle holds the spot (under the path too), or null.</summary>
@@ -489,10 +515,12 @@ namespace RogueStars.Client.World.Terrain
         private bool Fits(ZoneType t, Patch p)
         {
             if (t.Role == ZoneRole.Defining || t.Role == ZoneRole.Path || p.Area < t.MinSize || p.Area > t.MaxSize) return false;
+            // floating biomes (blocky): open gas may run on into more open gas (it is all one sky)
+            bool gas = Rects != null && (t.Role == ZoneRole.Fluid || t.Role == ZoneRole.Vegetation);
             foreach (int n in p.Neighbours)
             {
                 var o = Patches[n].Type;
-                if (o == null) continue;
+                if (o == null || gas) continue;
                 if (o == t || (t.Role == ZoneRole.Fluid && o.Role == ZoneRole.Fluid)) return false;
             }
             return true;

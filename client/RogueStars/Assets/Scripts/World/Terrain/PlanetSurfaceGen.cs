@@ -548,6 +548,7 @@ namespace RogueStars.Client.World.Terrain
                 {
                     Zones = new ZonePatches(view, dist.At, ZoneType.For(s.Biome), tiles[0], seed ^ 0x2A7E, s.Floating);
                     Fields = new ZoneFields(Zones, dist.At);
+                    if (s.Floating) CutIslands(s);
                     // the defining zone's landmark: at its deepest spot, as big as the zone allows
                     foreach (var p in Zones.Patches)
                     {
@@ -566,7 +567,9 @@ namespace RogueStars.Client.World.Terrain
                         if (Zones.Rects != null)
                         {
                             // floating: the tower stands on its island, its walls set back from the island's edge
-                            var isl = Zones.Rects[p.Id]; var au = GridUV(at.x, at.y);
+                            var au = GridUV(at.x, at.y);
+                            var isl = Solids[p.Id].Find(r0 => r0.Contains(au));
+                            if (isl.width <= 0) isl = Largest(p.Id);
                             float room = Mathf.Min(Mathf.Min(au.x - isl.xMin, isl.xMax - au.x), Mathf.Min(au.y - isl.yMin, isl.yMax - au.y)) - IslandGap - 0.8f;
                             r = Mathf.Min(r, room / 0.45f);
                         }
@@ -576,6 +579,73 @@ namespace RogueStars.Client.World.Terrain
                         Landmarks.Add(new Landmark { Kind = Id.Landmark, S = at.x, T = at.y, Radius = r, Height = Id.LandmarkHeight * Mathf.Lerp(0.9f, 1f, (float)rng.NextDouble()), Lean = toPath, Seed = (float)rng.NextDouble() * 100 });
                     }
                     if (s.Floating) PlaceBlocks(s, dist, rng);
+                }
+            }
+
+            /// <summary>
+            /// Floating mode: each island zone's solid pieces (the tiles' grid frame): its rectangle, set back <see cref="IslandGap"/>
+            /// from its neighbours, less the gas round the path's walkway (<see cref="WalkwayGap"/>) and whatever the path walls in
+            /// (owner 2026-12-05: "path should not be on a big platform, but on a thin walkway; if enclosed middle zone in path, it
+            /// must be a cloud / fluid zone"), cut into at most four clean rectangles. Empty for the gas zones.
+            /// </summary>
+            public List<Rect>[] Solids;
+
+            /// <summary>Floating mode: open gas between the walkway's edge and an island.</summary>
+            public const float WalkwayGap = 1.2f;
+
+            /// <summary>Floating mode: an island piece's shortest side (narrower slivers stay gas).</summary>
+            public const float MinPiece = 3f;
+
+            public Rect Largest(int patch)
+            {
+                var best = new Rect();
+                if (Solids?[patch] != null) foreach (var r in Solids[patch]) if (r.width * r.height > best.width * best.height) best = r;
+                return best;
+            }
+
+            private void CutIslands(PlanetSurfaceSpec s)
+            {
+                Solids = new List<Rect>[Zones.Patches.Count];
+                var enclosed = Zones.Enclosed();
+                const float q = 0.5f;
+                foreach (var p in Zones.Patches)
+                {
+                    Solids[p.Id] = new List<Rect>();
+                    if (p.Id == 0 || !IsIsland(p.Type) || Zones.Rects[p.Id].width <= 0) continue;
+                    var r = Zones.Rects[p.Id];
+                    r = Rect.MinMaxRect(r.xMin + IslandGap, r.yMin + IslandGap, r.xMax - IslandGap, r.yMax - IslandGap);
+                    int nx = Mathf.FloorToInt(r.width / q), ny = Mathf.FloorToInt(r.height / q);
+                    if (nx <= 0 || ny <= 0) continue;
+                    var free = new bool[nx, ny];
+                    for (int i = 0; i < nx; i++)
+                        for (int j = 0; j < ny; j++)
+                        {
+                            var st = FromGridUV(r.xMin + (i + 0.5f) * q, r.yMin + (j + 0.5f) * q);
+                            free[i, j] = _deck.At(st.x, st.y) > s.DeckHalfWidth + WalkwayGap && !enclosed[Zones.IndexAt(st.x, st.y)];
+                        }
+                    // the largest free rectangle, again and again (a histogram sweep per row), while pieces are big enough
+                    for (int piece = 0; piece < 4; piece++)
+                    {
+                        var hist = new int[nx]; int bi = 0, bj = 0, bw = 0, bh = 0;
+                        for (int j = 0; j < ny; j++)
+                        {
+                            for (int i = 0; i < nx; i++) hist[i] = free[i, j] ? hist[i] + 1 : 0;
+                            for (int i = 0; i < nx; i++)
+                            {
+                                int h = int.MaxValue;
+                                for (int k = i; k < nx && hist[k] > 0; k++)
+                                {
+                                    h = Mathf.Min(h, hist[k]);
+                                    int w = k - i + 1;
+                                    if (w * q < MinPiece || h * q < MinPiece) continue;
+                                    if (w * h > bw * bh) { bi = i; bj = j - h + 1; bw = w; bh = h; }
+                                }
+                            }
+                        }
+                        if (bw == 0) break;
+                        Solids[p.Id].Add(new Rect(r.xMin + bi * q, r.yMin + bj * q, bw * q, bh * q));
+                        for (int i = bi; i < bi + bw; i++) for (int j = bj; j < bj + bh; j++) free[i, j] = false;
+                    }
                 }
             }
 
@@ -612,8 +682,8 @@ namespace RogueStars.Client.World.Terrain
                 foreach (var p in Zones.Patches)
                 {
                     if (p.Id == 0 || !IsIsland(p.Type) || p.Type.Role == ZoneRole.Clearing || p.Type.Role == ZoneRole.Defining) continue;
-                    var isl = Zones.Rects[p.Id];
-                    var inner = Rect.MinMaxRect(isl.xMin + IslandGap + 1, isl.yMin + IslandGap + 1, isl.xMax - IslandGap - 1, isl.yMax - IslandGap - 1);
+                    var isl = Largest(p.Id);
+                    var inner = Rect.MinMaxRect(isl.xMin + 1, isl.yMin + 1, isl.xMax - 1, isl.yMax - 1);
                     if (inner.width < 3 || inner.height < 3) continue;
                     // multi-layered (owner 2026-12-05: "easily 2-3 floors where there's place"): 1–2 buildings side by side,
                     // each stacked a second floor where its roof has room and a third on top of that
@@ -663,9 +733,9 @@ namespace RogueStars.Client.World.Terrain
                 var zp = Zones.RectAt(s, t);
                 if (zp != null && IsIsland(zp.Type))
                 {
-                    var r = Zones.Rects[zp.Id];
-                    float e = Mathf.Min(Mathf.Min(g.x - r.xMin, r.xMax - g.x), Mathf.Min(g.y - r.yMin, r.yMax - g.y)); // how far inside
-                    float inside = Smooth(IslandGap - 0.05f, IslandGap + 0.18f, e);
+                    float e = -1; // how far inside its solid pieces
+                    foreach (var r in Solids[zp.Id]) e = Mathf.Max(e, Mathf.Min(Mathf.Min(g.x - r.xMin, r.xMax - g.x), Mathf.Min(g.y - r.yMin, r.yMax - g.y)));
+                    float inside = Smooth(-0.05f, 0.18f, e);
                     if (inside > 0)
                     {
                         // plated all over (the pack's ground textures are clouds); the zones differ by their tone, storeys and props
@@ -977,7 +1047,8 @@ namespace RogueStars.Client.World.Terrain
             // (the defining zone lies in the path's last third, ~130 units out: hill and derrick must be tall to clear the horizon)
             new PlanetSurfaceSpec
             {
-                Biome = "gas_giant", Scenery = SceneSet.GasGiant, Floating = true, PlateauHeight = 3.5f, TerraceStep = 1.0f, NearRelief = 0.4f, Rubble = 0.2f,
+                // the path on a thin walkway (owner 2026-12-05: "not on a big platform"): just wider than a tile (GlobeCell 1.35)
+                Biome = "gas_giant", Scenery = SceneSet.GasGiant, Floating = true, DeckHalfWidth = 0.75f, PlateauHeight = 3.5f, TerraceStep = 1.0f, NearRelief = 0.4f, Rubble = 0.2f,
                 ChannelScale = 50, ChannelWidth = 2f, ChannelDepth = 0.7f, Craters = 2, LakeLevel = -0.6f, Identities = new[]
                 {
                     new AreaIdentity { Name = "refinery decks", Relief = 0.5f, Terraces = 0.8f, Ridged = 0.1f, Scale = 1.3f, Rubble = 0.5f, Channels = 0,
