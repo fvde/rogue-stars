@@ -340,6 +340,64 @@ namespace RogueStars.Client.Tests
             Assert.That(sim2.PairWait(e, g), Is.EqualTo(0));
         }
 
+        /// <summary>A city where every alien works: commuters passing near the plaza join a gathering, then walk their route on.</summary>
+        [Test]
+        public void Gathering_CommutersNearThePlazaJoin_ThenTakeTheirRouteAgain()
+        {
+            var sim = new WalkerSim(6) { GatherEvery = 1, GatherSpot = k => new Vector2(2, 2) };
+            var ws = new List<Walker>();
+            for (int i = 0; i < 3; i++)
+            {
+                var path = new List<Vector2> { new Vector2(i, 6), new Vector2(i, 2.5f) };
+                ws.Add(sim.Add(new Walker { Mode = WalkerMode.Commute, State = WalkerState.Walking, Path = path, S = 2, Pos = WalkerSim.At(path, 2) }));
+            }
+            List<Walker> met = null;
+            sim.Gathered += (w, c, k) => met = w;
+            for (int i = 0; i < 200 && met == null; i++) sim.Step(0.1f);
+            Assert.That(met, Is.Not.Null, "commuters gathered");
+            Assert.That(met.Count, Is.GreaterThanOrEqualTo(2));
+            sim.GatherEvery = 0;
+            for (int i = 0; i < 70; i++) sim.Step(0.1f);
+            foreach (var w in ws)
+            {
+                Assert.That(w.Mode, Is.EqualTo(WalkerMode.Commute), "back on its route");
+                Assert.That(w.CommuteAfter, Is.False);
+                Assert.That(w.S, Is.InRange(0f, WalkerSim.Length(w.Path)));
+            }
+        }
+
+        /// <summary>
+        /// Owner 2026-12-05 ("social events between aliens"): a planned gathering — idle wanderers walk to places round its spot,
+        /// and once all are there they face it and spend a while together; then they wander on.
+        /// </summary>
+        [Test]
+        public void Gathering_IdleAliensWalkTogether_FaceTheSpot_ThenWanderOn()
+        {
+            var sim = new WalkerSim(5) { GatherEvery = 1, GatherSpot = k => new Vector2(2, 2) };
+            var area = new Rect(0, 0, 4, 4);
+            var ws = new List<Walker>();
+            for (int i = 0; i < 4; i++)
+                ws.Add(sim.Add(new Walker { Mode = WalkerMode.Wander, State = WalkerState.Walking, Area = area, Pos = new Vector2(i, 0), Target = new Vector2(i, 0.2f) }));
+            List<Walker> met = null; Vector2 at = default; int kind = -1;
+            sim.Gathered += (w, c, k) => { met = w; at = c; kind = k; };
+            for (int i = 0; i < 200 && met == null; i++) sim.Step(0.1f);
+            Assert.That(met, Is.Not.Null, "a gathering happened");
+            Assert.That(met.Count, Is.InRange(2, 4));
+            Assert.That(at, Is.EqualTo(new Vector2(2, 2)));
+            foreach (var w in met)
+            {
+                Assert.That(w.State, Is.EqualTo(WalkerState.Social));
+                Assert.That(w.Activity, Is.EqualTo(WalkerSim.GatherKinds[kind]));
+                Assert.That(Vector2.Distance(w.Pos, at), Is.LessThan(1.1f), "at the spot");
+                Assert.That(w.FacingLeft, Is.EqualTo(at.x < w.Pos.x), "facing it");
+                Assert.That(w.Meet, Is.EqualTo(0));
+            }
+            Assert.That(sim.GatheringsPlayed, Is.EqualTo(1));
+            sim.GatherEvery = 0; // no next one
+            for (int i = 0; i < 70; i++) sim.Step(0.1f);
+            foreach (var w in met) { Assert.That(w.State, Is.Not.EqualTo(WalkerState.Social), "they wander on"); Assert.That(w.Activity, Is.Null); }
+        }
+
         [Test]
         public void Walkers_CommuteToTheFireAndBack()
         {

@@ -149,10 +149,13 @@ namespace RogueStars.Client.World
             t.localScale = st.Base; // the bottom edge at the intended scale
             var a = BottomOf(t, st.Main);
             Ground(PlaneOf(st.Flat + a), 0, out var pos, out var n, out var east, out var north);
-            // owner 2026-12-04: the camera always looks from the same direction: a card simply faces it (the camera's own turn), never
-            // turned or tipped on its own. Only a ground piece (the plaza) follows the ground's foreshortening in height so its floor
-            // lies on the ground; buildings and everything else keep the art's size.
-            var rot = Cam != null ? Cam.transform.localRotation : Quaternion.LookRotation(ViewAt(n, north), n);
+            // owner 2026-12-05: a card's turn is fixed to its spot on the planet ("we now see the planet turn under them; their own
+            // rotation needs to be fixed relative to the planet surface"): it stands on the ground's up there and faces the view the
+            // art is drawn for over that spot — it turns with the planet, never with the camera. Only a ground piece (the plaza)
+            // follows the ground's foreshortening in height so its floor lies on the ground; buildings keep the art's size.
+            // (a ground piece — the plaza's floor — keeps facing the camera: with its stretch that keeps the floor on the ground from
+            // wherever it is seen)
+            var rot = st.Ground && Cam != null ? Cam.transform.localRotation : Quaternion.LookRotation(ViewAt(n, north), n);
             float k = 1;
             if (st.Ground)
             {

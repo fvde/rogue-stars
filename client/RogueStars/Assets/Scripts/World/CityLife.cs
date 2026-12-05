@@ -44,6 +44,13 @@ namespace RogueStars.Client.World
         public float Phase;
         /// <summary>Lane offset (so walkers on one street don't stack).</summary>
         public float Lane;
+        /// <summary>A gathering it walks to (0 none; WalkerSim.Gather) and whether it has arrived at its place there.</summary>
+        public int Meet;
+        public bool MeetArrived;
+        /// <summary>The gathering's kind it is in (WalkerSim.GatherKinds; null: none): how it moves meanwhile.</summary>
+        public string Activity;
+        /// <summary>A commuter on its way to a gathering: it walks there like a wanderer and picks its route up again after.</summary>
+        public bool CommuteAfter;
         public bool Visible => State != WalkerState.Inside;
     }
 
@@ -65,6 +72,24 @@ namespace RogueStars.Client.World
         /// <summary>A failed roll waits this long before the same pair rolls again (one roll per meeting).</summary>
         public float RetryAfterMiss = 4f;
         public float InsideTime = 2.2f, FireTime = 0.7f;
+
+        // ---- gatherings (owner 2026-12-05: "social events between aliens") ----
+        /// <summary>Seconds between planned gatherings (0: none; the City turns them on): 2–4 idle aliens walk to a spot, face each
+        /// other and spend <see cref="GatherTime"/> s together (a chat, a dance, high fives, a story at the fire).</summary>
+        public float GatherEvery;
+        public float GatherTime = 5.5f, GatherWait = 10f;
+        /// <summary>Commuters this close to a gathering's spot (grid cells) may join it.</summary>
+        public float GatherReach = 4f;
+        public static readonly string[] GatherKinds = { "chat", "dance", "highfive", "story" };
+        /// <summary>Where a gathering of a kind meets (the City: the fire for a story, a plaza spot otherwise); null: none happen.</summary>
+        public Func<int, Vector2> GatherSpot;
+        /// <summary>A gathering starts (its walkers, its centre, its kind index into <see cref="GatherKinds"/>).</summary>
+        public event Action<List<Walker>, Vector2, int> Gathered;
+        public int GatheringsPlayed { get; private set; }
+        private float _nextGather = 8;
+        private int _meetSeq;
+        private sealed class Meeting { public int Id, Kind; public Vector2 Centre; public List<Walker> Walkers; public float Deadline; }
+        private readonly List<Meeting> _meetings = new List<Meeting>();
 
         public readonly List<Walker> Walkers = new List<Walker>();
         public float Clock { get; private set; }
@@ -113,6 +138,7 @@ namespace RogueStars.Client.World
             if (dt <= 0) return;
             Clock += dt;
             for (int i = 0; i < Walkers.Count; i++) Advance(Walkers[i], dt);
+            if (GatherEvery > 0 && GatherSpot != null) Gatherings();
             if (Clock >= _nextCheck)
             {
                 _nextCheck = Clock + CheckEvery;
@@ -123,7 +149,12 @@ namespace RogueStars.Client.World
         private void Advance(Walker w, float dt)
         {
             w.Hop = w.State == WalkerState.Cheer ? Mathf.Abs(Mathf.Sin(w.Timer * Mathf.PI * 2 / 0.6f))
-                : w.State == WalkerState.Social && w.Timer > 0 ? 0.25f * Mathf.Abs(Mathf.Sin(w.Timer * 9)) : 0;
+                : w.State != WalkerState.Social || w.Timer <= 0 ? 0
+                : w.Activity == "dance" ? 0.5f * Mathf.Abs(Mathf.Sin(w.Timer * 7 + w.Phase * 0.2f))
+                : w.Activity == "highfive" ? (Mathf.Repeat(w.Timer, 1.6f) < 0.45f ? 0.7f * Mathf.Sin(Mathf.Repeat(w.Timer, 1.6f) / 0.45f * Mathf.PI) : 0)
+                : w.Activity == "story" ? (w.Timer < 0.6f ? 0.8f * Mathf.Sin(w.Timer / 0.6f * Mathf.PI) : 0) // the listeners cheer at the end
+                : w.Activity == "chat" ? 0
+                : 0.25f * Mathf.Abs(Mathf.Sin(w.Timer * 9));
             switch (w.State)
             {
                 case WalkerState.Sitting:
@@ -161,6 +192,8 @@ namespace RogueStars.Client.World
                     break;
                 default:
                     w.State = w.Mode == WalkerMode.Sit ? WalkerState.Sitting : WalkerState.Walking;
+                    w.Activity = null;
+                    if (w.CommuteAfter) BackToRoute(w);
                     break;
             }
         }
@@ -195,6 +228,7 @@ namespace RogueStars.Client.World
                 var before = w.Pos;
                 w.Pos = w.Target;
                 Face(w, before, w.Pos);
+                if (w.Meet != 0) { w.MeetArrived = true; w.State = WalkerState.Waiting; w.Timer = 999; return; }
                 if (w.Spots != null && w.Spots.Count > 0)
                 {
                     w.SpotIndex++;
@@ -253,7 +287,7 @@ namespace RogueStars.Client.World
 
         private static long Key(Walker a, Walker b) => a.Id < b.Id ? ((long)a.Id << 32) | (uint)b.Id : ((long)b.Id << 32) | (uint)a.Id;
 
-        private static bool Free(Walker w) => w.State == WalkerState.Walking || w.State == WalkerState.Waiting;
+        private static bool Free(Walker w) => (w.State == WalkerState.Walking || w.State == WalkerState.Waiting) && w.Meet == 0;
 
         /// <summary>Same-pair cooldown left (tests).</summary>
         public float PairWait(Walker a, Walker b) => _pairUntil.TryGetValue(Key(a, b), out var until) ? Mathf.Max(0, until - Clock) : 0;
@@ -294,6 +328,82 @@ namespace RogueStars.Client.World
             a.FacingLeft = b.Pos.x < a.Pos.x;
             b.FacingLeft = a.Pos.x < b.Pos.x;
             Social?.Invoke(a, b, kind);
+        }
+
+        /// <summary>
+        /// Plans a gathering every <see cref="GatherEvery"/> s: 2–4 idle wanderers nearest the kind's spot walk to places round it;
+        /// once all are there (or after <see cref="GatherWait"/> s) they face its centre and spend <see cref="GatherTime"/> s together.
+        /// </summary>
+        private void Gatherings()
+        {
+            if (Clock >= _nextGather && _meetings.Count == 0)
+            {
+                _nextGather = Clock + GatherEvery * (0.7f + 0.6f * Random01());
+                int kind = (int)(Random01() * GatherKinds.Length) % GatherKinds.Length;
+                var centre = GatherSpot(kind);
+                // idle wanderers, and commuters passing near the plaza (they pick their route up again after)
+                var free = Walkers.FindAll(w => Free(w) && w.Visible && (w.Spots == null || w.Spots.Count == 0)
+                    && (w.Mode == WalkerMode.Wander || w.Mode == WalkerMode.Commute && w.Path != null && (w.Pos - centre).sqrMagnitude < GatherReach * GatherReach));
+                free.Sort((a, b) => (a.Pos - centre).sqrMagnitude.CompareTo((b.Pos - centre).sqrMagnitude));
+                int n = Mathf.Min(free.Count, 2 + (int)(Random01() * 3));
+                if (n >= 2)
+                {
+                    var m = new Meeting { Id = ++_meetSeq, Kind = kind, Centre = centre, Walkers = free.GetRange(0, n), Deadline = Clock + GatherWait };
+                    float r = GatherKinds[kind] == "story" ? 0.95f : 0.32f + 0.06f * n, a0 = Random01() * Mathf.PI * 2;
+                    for (int i = 0; i < n; i++)
+                    {
+                        var w = m.Walkers[i];
+                        float a = a0 + i * Mathf.PI * 2 / n;
+                        w.Meet = m.Id; w.MeetArrived = false;
+                        if (w.Mode == WalkerMode.Commute) { w.CommuteAfter = true; w.Mode = WalkerMode.Wander; }
+                        w.State = WalkerState.Walking;
+                        w.Target = centre + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
+                    }
+                    _meetings.Add(m);
+                }
+            }
+            for (int k = _meetings.Count - 1; k >= 0; k--)
+            {
+                var m = _meetings[k];
+                if (!m.Walkers.TrueForAll(w => w.MeetArrived) && Clock < m.Deadline) continue;
+                _meetings.RemoveAt(k);
+                var here = m.Walkers.FindAll(w => w.MeetArrived);
+                foreach (var w in m.Walkers) { w.Meet = 0; w.MeetArrived = false; }
+                if (here.Count >= 2) foreach (var w in m.Walkers) if (w.CommuteAfter && !here.Contains(w)) BackToRoute(w); // never got there
+                if (here.Count < 2)
+                {
+                    foreach (var w in m.Walkers) { if (w.CommuteAfter) BackToRoute(w); else if (w.State == WalkerState.Waiting) w.Timer = 0.5f; }
+                    continue;
+                }
+                foreach (var w in here)
+                {
+                    w.State = WalkerState.Social;
+                    w.Activity = GatherKinds[m.Kind];
+                    w.Timer = GatherTime;
+                    w.FacingLeft = m.Centre.x < w.Pos.x;
+                }
+                GatheringsPlayed++;
+                Gathered?.Invoke(here, m.Centre, m.Kind);
+            }
+        }
+
+        /// <summary>A commuter back from a gathering: on its route again at the point nearest where it stands, on its way.</summary>
+        private static void BackToRoute(Walker w)
+        {
+            w.CommuteAfter = false;
+            w.Mode = WalkerMode.Commute;
+            w.State = WalkerState.Walking;
+            if (w.Path == null || w.Path.Count == 0) return;
+            float best = float.MaxValue, at = 0, s = 0;
+            for (int i = 1; i < w.Path.Count; i++)
+            {
+                var a = w.Path[i - 1]; var b = w.Path[i]; float seg = Vector2.Distance(a, b);
+                float k = seg > 1e-5f ? Mathf.Clamp01(Vector2.Dot(w.Pos - a, b - a) / (seg * seg)) : 0;
+                float d = (Vector2.Lerp(a, b, k) - w.Pos).sqrMagnitude;
+                if (d < best) { best = d; at = s + k * seg; }
+                s += seg;
+            }
+            w.S = at;
         }
 
         /// <summary>Level-up party: walkers within <paramref name="radius"/> of <paramref name="at"/> turn to it, hop twice and cheer.</summary>

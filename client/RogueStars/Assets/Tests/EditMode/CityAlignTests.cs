@@ -79,7 +79,7 @@ namespace RogueStars.Client.Tests
         }
 
         [Test]
-        public void EveryPlate_SpansItsFootprintCornerToCorner_CentredOnIt_EitherRotation()
+        public void EveryPlate_SpansItsFootprint_LessTheGap_CentredOnIt_EitherRotation()
         {
             var c = new ContentDb();
             var go = new GameObject("PlateProbe");
@@ -104,8 +104,10 @@ namespace RogueStars.Client.Tests
                         var r = Placed(sr, sprite, p, p.Right);
                         if (flip) { var t = l; l = r; r = t; }
                         string id = def.Id + (rotated ? " rotated" : "");
-                        Assert.That(l.x, Is.EqualTo(minX).Within(1e-3f), id + ": left plate corner on the left footprint corner");
-                        Assert.That(r.x, Is.EqualTo(maxX).Within(1e-3f), id + ": right plate corner on the right footprint corner");
+                        // owner 2026-12-05: the cells lie CityWorld.Spread apart, the art keeps its size — the plate spans the
+                        // footprint's diamond less the gap (its corners at 1 / Spread of the cells' corners), centred on it
+                        Assert.That(l.x, Is.EqualTo(minX / CityWorld.Spread).Within(1e-3f), id + ": left plate corner, the gap inside the footprint");
+                        Assert.That(r.x, Is.EqualTo(maxX / CityWorld.Spread).Within(1e-3f), id + ": right plate corner, the gap inside the footprint");
                         Assert.That(((l + r) / 2).magnitude, Is.LessThan(1e-3f), id + ": plate centre on the footprint centre");
                         Assert.That(sr.transform.localScale.x, Is.EqualTo(sr.transform.localScale.y).Within(1e-5f), id + ": not distorted");
                     }

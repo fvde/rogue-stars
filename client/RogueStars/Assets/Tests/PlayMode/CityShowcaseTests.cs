@@ -69,7 +69,10 @@ namespace RogueStars.Client.PlayTests
             city.World.Sim.Roll = () => 0.05; // social events whenever two walkers meet (the overview shows one)
             var t = C.CityTuning;
             city.Focus(t.FireX + 0.5f, t.FireY + 0.5f, CityWorld.OverviewWidth);
-            yield return Wait(5f);
+            city.World.Sim.GatherEvery = 3; // a gathering on the plaza in the overview (owner 2026-12-05: social events)
+            for (float w0 = 0; w0 < 20 && city.World.GatheringsShown == 0; w0 += 0.5f) yield return Wait(0.5f);
+            yield return Wait(1.5f);
+            Debug.Log("[CityShowcase] gatherings " + city.World.GatheringsShown + " walkers " + string.Join(", ", city.World.Sim.Walkers.Select(x => x.Mode + "/" + x.State + (x.Spots != null && x.Spots.Count > 0 ? "/spots" : ""))));
             yield return Shot("city_01_overview_day");
             // owner 2026-12-03: the plaza and its buildings must stay put on the ground as the view pans (they turned with the camera)
             city.Focus(t.FireX + 0.5f, t.FireY + 6.5f, CityWorld.OverviewWidth);

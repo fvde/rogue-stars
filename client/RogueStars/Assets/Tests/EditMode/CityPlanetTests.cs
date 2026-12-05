@@ -67,6 +67,37 @@ namespace RogueStars.Client.Tests
             finally { Object.DestroyImmediate(far); Object.DestroyImmediate(near); Object.DestroyImmediate(tex); }
         }
 
+        /// <summary>
+        /// Owner 2026-12-05: "we see the planet turn under them; their own rotation needs to be fixed relative to the planet
+        /// surface": a standing thing keeps its turn on its spot whatever the camera does (it stands on the ground's up there).
+        /// </summary>
+        [Test]
+        public void StandingThings_KeepTheirTurnOnTheirSpot_WhenTheCameraMoves()
+        {
+            _world.EnsureTarget(1080, 2400);
+            _world.SetView(_world.Pos(10, 10), CityWorld.OverviewWidth);
+            var go = new GameObject("Standing");
+            try
+            {
+                go.transform.SetParent(_world.Root.transform, false);
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0), 4);
+                _world.Place(go.transform, _world.Pos(12, 9), sr);
+                _world.PlanetPass();
+                var before = go.transform.localRotation;
+                var at = go.transform.localPosition;
+                _world.SetView(_world.Pos(4, 16), CityWorld.OverviewWidth); // the camera far off: the planet turned under it
+                _world.PlanetPass();
+                Assert.That(Quaternion.Angle(before, go.transform.localRotation), Is.LessThan(0.01f), "its turn is its spot's, not the camera's");
+                Assert.That((go.transform.localPosition - at).magnitude, Is.LessThan(1e-3f), "it stays on its spot");
+                // it stands up from the ground there
+                var up = go.transform.localRotation * Vector3.up;
+                var n = (at - new Vector3(0, -CityWorld.PlanetRadius, 0)).normalized;
+                Assert.That(Vector3.Angle(up, n), Is.LessThan(CityWorld.ViewElevation + 1), "upright on the ground, leaning back to the art's view at most");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
         [Test]
         public void ATapReadsBackTheCityPointUnderIt()
         {

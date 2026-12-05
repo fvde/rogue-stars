@@ -35,7 +35,7 @@ namespace RogueStars.Client.World
         public const float OverviewWidth = 9f, EditWidth = 6.5f, MinWidth = 4.5f, MaxWidth = 20f;
         public const int SpriteBudget = 180;
         public const int MaxLamps = 10, MaxFx = 36;
-        public const float WalkerHeight = 0.74f;
+        public const float WalkerHeight = 1.05f; // owner 2026-12-05: "aliens larger" (was 0.74)
 
         private sealed class BuildingView
         {
@@ -148,12 +148,30 @@ namespace RogueStars.Client.World
             Sim.Delivered += OnDelivered;
             Sim.Social += OnSocial;
             Sim.PairDistance = 0.5f;
+            // planned get-togethers on the plaza (owner 2026-12-05: "social events between aliens"): a story at the fire, chats,
+            // dances and high fives on the plaza
+            Sim.GatherEvery = 14;
+            Sim.GatherSpot = kind =>
+            {
+                var t = _c.CityTuning;
+                if (WalkerSim.GatherKinds[kind] == "story") return new Vector2(t.FireX, t.FireY);
+                float a = Sim.Random01() * Mathf.PI * 2;
+                return new Vector2(t.FireX + Mathf.Cos(a) * 1.15f, t.FireY + Mathf.Sin(a) * 1.15f);
+            };
+            Sim.Gathered += OnGathered;
         }
 
         // ---- projection ----------------------------------------------------------------------------------------------------
 
         /// <summary>World (board-local) position of map point (x, y) on the ground (the City's own 2 : 1 <see cref="CityIso"/>).</summary>
-        public Vector2 Pos(float x, float y) => CityIso.Cell((_gh - 1) - y, (_gw - 1) - x);
+        public Vector2 Pos(float x, float y) => CityIso.Cell((_gh - 1) - y, (_gw - 1) - x) * Spread;
+
+        /// <summary>
+        /// The city's cells lie this much further apart than the art's iso step (owner 2026-12-05: "buildings overlap massively,
+        /// give city tiles generally a bit of space between them"): the land, streets and paths spread with them, the buildings
+        /// keep their size (fitted to the art's footprint, <see cref="CityIso.FootprintWidth"/>), so a gap opens round each.
+        /// </summary>
+        public const float Spread = 1.3f;
 
         /// <summary>Painter's order of something standing on map point (x, y).</summary>
         public int Order(float x, float y) => Iso.Order((_gh - 1) - y, (_gw - 1) - x);
@@ -161,7 +179,7 @@ namespace RogueStars.Client.World
         /// <summary>The map point under a world (board-local) position (inverse of <see cref="Pos"/>).</summary>
         public Vector2 ToGrid(Vector2 local)
         {
-            var g = CityIso.Grid(local);
+            var g = CityIso.Grid(local / Spread);
             return new Vector2((_gw - 1) - g.y, (_gh - 1) - g.x);
         }
 
@@ -345,13 +363,80 @@ namespace RogueStars.Client.World
                 Lit(_plaza);
                 _plaza.sortingOrder = PlazaOrder;
                 FitBuilding(_plaza, plaza, true, t.PlazaSize, t.PlazaSize);
+                // the plaza is a floor: it spreads with the cells (the buildings keep their size)
+                _plaza.transform.localScale *= Spread; _plaza.transform.localPosition *= Spread;
                 PlaceGround(holder.transform, FootprintCentre(t.PlazaX, t.PlazaY, t.PlazaSize, t.PlazaSize), _plaza);
                 // no shadow: a floor (its upright silhouette threw a big dark slab over the ground)
+                Fireplace(_plaza);
                 return;
             }
             _fire = Standing("Fire", CityArt.Fire(), fire, 1.25f, 1.3f, Order(t.FireX, t.FireY) + 5);
             _saucer = Standing("Saucer", CityArt.Saucer(), Pos(t.PlazaX + 0.1f, t.PlazaY + 0.1f), 2.0f, 1.3f, Order(t.PlazaX, t.PlazaY) + 4);
             SelfLight(_fire);
+        }
+
+        /// <summary>
+        /// The plaza's fireplace (owner 2026-12-05: "needs an actual fireplace at the center"): a real fire burning in the plaza
+        /// art's hearth — flames licking up, embers rising, a thin smoke (the lava pack's particles, approved art) — fixed to the
+        /// art's own bowl (<see cref="HearthPx"/>, measured on bp_city_plaza.png), so it stays in it wherever the plaza stands.
+        /// </summary>
+        private void Fireplace(SpriteRenderer plaza)
+        {
+            if (plaza == null || plaza.sprite == null) return;
+            var sp = plaza.sprite;
+            var local = new Vector2((HearthPx.x - sp.pivot.x) / sp.pixelsPerUnit, ((sp.rect.height - HearthPx.y) - sp.pivot.y) / sp.pixelsPerUnit);
+            if (plaza.flipX) local.x = -local.x;
+            var holder = new GameObject("FireFx") { layer = Layer };
+            holder.transform.SetParent(plaza.transform, false);
+            holder.transform.localPosition = local;
+            FireParticles(holder.transform, "fx_flame", true, new Color(1f, 0.8f, 0.5f), 30, 0.55f, 0.85f, 0.6f, 1.1f, 0.42f, 0.7f, 0.16f, 1, 0.3f, 0.2f);
+            FireParticles(holder.transform, "fx_ember", true, new Color(1f, 0.6f, 0.25f), 7, 1f, 1.8f, 0.8f, 1.5f, 0.04f, 0.08f, 0.18f, 1, 0.4f, 0.8f);
+            FireParticles(holder.transform, "fx_smoke", false, new Color(0.35f, 0.32f, 0.33f), 2.5f, 2.6f, 3.6f, 0.35f, 0.55f, 0.35f, 0.6f, 0.1f, 0.3f, 2.2f, 0.25f);
+        }
+
+        /// <summary>The hearth's bowl in the plaza art (pixels from its top-left; the fire's glow measured on bp_city_plaza.png, 964 × 720).</summary>
+        public static readonly Vector2 HearthPx = new Vector2(484, 340);
+
+        private static readonly Dictionary<string, Material> FireMats = new Dictionary<string, Material>();
+
+        private void FireParticles(Transform parent, string tex, bool additive, Color color, float rate, float life0, float life1,
+            float speed0, float speed1, float size0, float size1, float radius, float alpha, float growTo, float noise)
+        {
+            var go = new GameObject("Fire:" + tex) { layer = Layer };
+            go.transform.SetParent(parent, false);
+            go.transform.localRotation = Quaternion.LookRotation(Vector3.up); // the cone emits along the holder's up
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var m = ps.main;
+            m.simulationSpace = ParticleSystemSimulationSpace.World;
+            m.startLifetime = new ParticleSystem.MinMaxCurve(life0, life1);
+            m.startSpeed = new ParticleSystem.MinMaxCurve(speed0, speed1);
+            m.startSize = new ParticleSystem.MinMaxCurve(size0, size1);
+            m.startRotation = new ParticleSystem.MinMaxCurve(0, 6.28f);
+            m.startColor = color;
+            m.maxParticles = 80;
+            var shape = ps.shape; shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 12; shape.radius = radius;
+            var e = ps.emission; e.rateOverTime = rate;
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var grad = new Gradient();
+            grad.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
+                new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(alpha, 0.15f), new GradientAlphaKey(alpha * 0.6f, 0.6f), new GradientAlphaKey(0, 1) });
+            col.color = new ParticleSystem.MinMaxGradient(grad);
+            var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, 1, 1, growTo));
+            if (noise > 0) { var n = ps.noise; n.enabled = true; n.strength = noise; n.frequency = 0.8f; }
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            string key = tex + (additive ? "+" : "");
+            if (!FireMats.TryGetValue(key, out var mat) || mat == null)
+            {
+                mat = new Material(Resources.Load<Shader>("Planet/ParticleSprite")) { mainTexture = Resources.Load<Texture2D>("Art/Lava3D/" + tex), name = "city_" + key };
+                mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                mat.SetFloat("_DstBlend", additive ? (float)UnityEngine.Rendering.BlendMode.One : (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                FireMats[key] = mat;
+            }
+            r.sharedMaterial = mat;
+            r.sortingOrder = 32150;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            ps.Play();
         }
 
         private void SyncFeatures(GameState s, ContentDb c, CityGrid g)
@@ -840,6 +925,41 @@ namespace RogueStars.Client.World
             SocialShown++;
         }
 
+        /// <summary>A gathering on the plaza: its bubbles come one after another over its walkers while it lasts.</summary>
+        private sealed class GatherShow { public List<Walker> W; public int Kind; public float Left, Next; public int Turn; }
+        private readonly List<GatherShow> _gatherings = new List<GatherShow>();
+
+        private void OnGathered(List<Walker> walkers, Vector2 centre, int kind)
+        {
+            _gatherings.Add(new GatherShow { W = walkers, Kind = kind, Left = Sim.GatherTime, Next = 0.2f });
+            GatheringsShown++;
+        }
+
+        /// <summary>Each gathering's bubbles: a chat passes between its aliens, a story comes from the teller with cheers at the end,
+        /// a dance shows its notes, high fives at each jump.</summary>
+        private void UpdateGatherings(float dt)
+        {
+            for (int k = _gatherings.Count - 1; k >= 0; k--)
+            {
+                var g = _gatherings[k];
+                g.Left -= dt; g.Next -= dt;
+                if (g.Left <= 0) { _gatherings.RemoveAt(k); continue; }
+                if (g.Next > 0) continue;
+                string kind = WalkerSim.GatherKinds[g.Kind];
+                var who = kind == "story" ? g.W[0] : g.W[g.Turn % g.W.Count];
+                string bubble = kind == "chat" ? (g.Turn % 3 == 2 ? "heart" : "gossip") : kind == "dance" ? "dance" : kind == "highfive" ? "highfive" : g.Left < 1.2f ? "heart" : "gossip";
+                if (kind == "story" && g.Left < 1.2f) who = g.W[1 + g.Turn % Mathf.Max(1, g.W.Count - 1)];
+                var at = Pos(who.Pos.x, who.Pos.y) + new Vector2(0, WalkerHeight + 0.2f);
+                var fx = Spawn("bubble:" + bubble, at, new Vector2(0, 0.1f), 1.1f, 0.22f, 0.5f, Color.white, 32200);
+                if (fx != null) fx.Gravity = 0;
+                g.Turn++;
+                g.Next = kind == "dance" ? 1.4f : kind == "highfive" ? 1.6f : 1.05f;
+            }
+        }
+
+        /// <summary>Gatherings started (tests / showcase).</summary>
+        public int GatheringsShown { get; private set; }
+
         /// <summary>Social bubbles shown (tests / showcase).</summary>
         public int SocialShown { get; private set; }
 
@@ -876,6 +996,7 @@ namespace RogueStars.Client.World
             if (Disposed) return;
             Sim.Step(dt);
             UpdateWalkers();
+            UpdateGatherings(dt);
             _fireClock += dt;
             if (_fire != null) _fire.transform.parent.localScale = new Vector3(1, 1 + 0.04f * Mathf.Sin(_fireClock * 11), 1);
             if (_fireGlow != null) _fireGlow.transform.localScale = Vector3.one * (2.6f + 0.15f * Mathf.Sin(_fireClock * 7.3f));
