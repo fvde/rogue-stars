@@ -156,6 +156,24 @@ namespace RogueStars.Client.Tests
             Assert.That(all.Any(t => System.Text.RegularExpressions.Regex.IsMatch(t, @"\d (Schematic|Signal)s?\b") || t.Contains("Data")), Is.False, string.Join(" | ", all.Where(t => t.Contains("Day"))));
         }
 
+        /// <summary>Owner 2026-12-05: the Week 1 quests grouped by the day they unlock, Day 1 to Day 7 (days to come: when they open).</summary>
+        [Test]
+        public void Week1_QuestsGroupedByDay_OneToSeven()
+        {
+            _f.App.Open("quests");
+            var all = AllTabTexts("Week 1");
+            var days = all.Where(t => System.Text.RegularExpressions.Regex.IsMatch(t, @"^Day \d")).ToList();
+            Assert.That(days.Count, Is.EqualTo(C.Retention.NewPlayerEventDays), string.Join(" | ", days));
+            for (int d = 1; d <= C.Retention.NewPlayerEventDays; d++) Assert.That(days[d - 1], Does.StartWith("Day " + d), string.Join(" | ", days));
+            Assert.That(days.Skip(1).All(t => t.Contains("unlocks")), Is.True, "on day 1 the later days show when they open");
+            // the day's quests come under its heading
+            var root = _f.App.Router.Current.Root;
+            var order = root.GetComponentsInChildren<RectTransform>(true).Select(r => r.name).Where(n => n.StartsWith("Week1Day:") || n.StartsWith("Quest:np_")).ToList();
+            Assert.That(order.First(), Is.EqualTo("Week1Day:1"));
+            Assert.That(order.IndexOf("Quest:np_login_1"), Is.GreaterThan(order.IndexOf("Week1Day:1")));
+            Assert.That(order.IndexOf("Quest:np_login_1"), Is.LessThan(order.IndexOf("Week1Day:2")));
+        }
+
         [Test]
         public void Shop_HidesOffersAndItemsForLockedFeatures()
         {

@@ -90,9 +90,12 @@ namespace RogueStars.Client.Screens
         {
             var list = QuestSystem.Visible(State, Content, kind, Now);
             if (list.Count == 0) Note(body, "No quests available.");
+            int dayShown = 0;
             foreach (var quest in list)
             {
                 var q = quest;
+                // Week 1: grouped by the day each quest unlocks (owner 2026-12-05: "Day 1 - Day 7")
+                if (kind == QuestKind.NewPlayer && q.Day != dayShown) { dayShown = q.Day; DayHeader(body, q.Day, true); }
                 bool claimed = q.Every == 0 && State.Quests.Claimed.Contains(q.Id);
                 long progress = QuestSystem.Progress(State, q);
                 bool can = !claimed && QuestSystem.CanClaim(State, Content, q, Now);
@@ -447,6 +450,18 @@ namespace RogueStars.Client.Screens
             }, "Week1Snake");
             KitMeta.TitleBanner(body, Kit3Art.Banners + "banner_chapter", "Week 1 quests", 640, "NewPlayerQuests", 40);
             QuestList(body, QuestKind.NewPlayer);
+            // the days still to come: their heading, when they open
+            for (int d = Mathf.Max(1, today + 1); d <= Content.Retention.NewPlayerEventDays; d++)
+                DayHeader(body, d, false, d - today == 1 ? "unlocks tomorrow" : "unlocks in " + (d - today) + " days");
+        }
+
+        /// <summary>A Week 1 day's heading over its quests ("Day 3"), dim with when it opens for a day still to come.</summary>
+        private static void DayHeader(RectTransform body, int day, bool open, string note = null)
+        {
+            var t = KitLabel.Label(body, "Day " + day + (note != null ? "  ·  " + note : ""), 34, open ? Theme.Gold : Theme.TextDim,
+                TMPro.TextAlignmentOptions.MidlineLeft, true, KitLabelStyle.Outlined, "Week1Day:" + day);
+            var le = t.gameObject.GetComponent<LayoutElement>() ?? t.gameObject.AddComponent<LayoutElement>();
+            le.minHeight = 52;
         }
     }
 }
