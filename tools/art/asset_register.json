@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-04",
+ "updated": "2026-12-05",
  "entries": [
   {
    "path": "Boards/alien_jungle/background",
@@ -1265,6 +1265,318 @@
    "path": "Enemies/boss_the_wall",
    "status": "hq-confirmed",
    "note": "owner 2026-12-05: kept the existing high-quality art over batch 03",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/magma_slug",
+   "status": "replaced",
+   "note": "new design approved by the owner (package 01); legacy sprite in ~/AI/assets-old/replaced-2026-12-05",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/obsidian_crab",
+   "status": "replaced",
+   "note": "new design approved by the owner (package 01); legacy sprite in ~/AI/assets-old/replaced-2026-12-05",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/lantern_angler",
+   "status": "replaced",
+   "note": "new design approved by the owner (package 01); legacy sprite in ~/AI/assets-old/replaced-2026-12-05",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/kelp_strangler",
+   "status": "replaced",
+   "note": "new design approved by the owner (package 01); legacy sprite in ~/AI/assets-old/replaced-2026-12-05",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/ember_imp",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (package 01 delivered it unchanged)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/cinder_hound",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (package 01 delivered it unchanged)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/ash_wraith",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (package 01 delivered it unchanged)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/flare_ray",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (package 01 delivered it unchanged)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/rig_raider",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (package 01 delivered it unchanged)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/sand_scarab",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (package 01 delivered it unchanged)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/dune_serpent",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (package 01 delivered it unchanged)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/wrapped_husk",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (package 01 delivered it unchanged)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/ice_crawler",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (package 01 delivered it unchanged)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/snow_lurker",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (package 01 delivered it unchanged)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/glacier_golem",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (package 01 delivered it unchanged)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/sky_ray",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (package 01 delivered it unchanged)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/tusk_seal",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (package 01 delivered it unchanged)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/shard_penguin",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (package 01 delivered it unchanged)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/puffer_mine",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (package 01 delivered it unchanged)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/spine_urchin",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (package 01 delivered it unchanged)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/reef_shark",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (preview package 2; package pending)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/spark_drone",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (preview package 2; package pending)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/volt_beetle",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (preview package 2; package pending)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/static_eel",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (preview package 2; package pending)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/snap_orchid",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (preview package 2; package pending)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/spark_monkey",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (preview package 2; package pending)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/void_spawn",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (preview package 2; package pending)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/burrow_grub",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (preview package 2; package pending)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/puffball",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (preview package 2; package pending)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/myco_beetle",
+   "status": "hq-confirmed",
+   "note": "owner approved the game's sprite as it is (preview package 2; package pending)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/boss_magma_tyrant",
+   "status": "hq-confirmed",
+   "note": "owner: approved sample, do not redraw",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/boss_frost_leviathan",
+   "status": "hq-confirmed",
+   "note": "owner: approved sample, do not redraw",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/boss_gloop_matriarch",
+   "status": "hq-confirmed",
+   "note": "owner: approved sample, do not redraw",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/security_bot",
+   "status": "refresh-queued",
+   "note": "owner preview review: recover or generate (preview package 2, art session)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/lab_rat",
+   "status": "refresh-queued",
+   "note": "owner preview review: recover or generate (preview package 2, art session)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/neon_ganger",
+   "status": "refresh-queued",
+   "note": "owner preview review: recover or generate (preview package 2, art session)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/holo_hound",
+   "status": "refresh-queued",
+   "note": "owner preview review: recover or generate (preview package 2, art session)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/rust_leech",
+   "status": "refresh-queued",
+   "note": "owner preview review: recover or generate (preview package 2, art session)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/scrap_crab",
+   "status": "refresh-queued",
+   "note": "owner preview review: recover or generate (preview package 2, art session)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/bog_toad",
+   "status": "refresh-queued",
+   "note": "owner preview review: recover or generate (preview package 2, art session)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/mire_gator",
+   "status": "refresh-queued",
+   "note": "owner preview review: recover or generate (preview package 2, art session)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/tunnel_stalker",
+   "status": "refresh-queued",
+   "note": "owner preview review: regenerate (preview package 2, art session)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/null_shade",
+   "status": "refresh-queued",
+   "note": "owner preview review: regenerate (preview package 2, art session)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/shroom_walker",
+   "status": "refresh-queued",
+   "note": "owner preview review: recover or generate (preview package 3, art session)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/tick_mite",
+   "status": "refresh-queued",
+   "note": "owner preview review: recover or generate (preview package 3, art session)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/crystal_bat",
+   "status": "refresh-queued",
+   "note": "owner preview review: recover or generate (preview package 3, art session)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/geode_crawler",
+   "status": "refresh-queued",
+   "note": "owner preview review: recover or generate (preview package 3, art session)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/cog_soldier",
+   "status": "refresh-queued",
+   "note": "owner preview review: recover or generate (preview package 3, art session)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/steam_hound",
+   "status": "refresh-queued",
+   "note": "owner preview review: recover or generate (preview package 3, art session)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/spring_hopper",
+   "status": "refresh-queued",
+   "note": "owner preview review: recover or generate (preview package 3, art session)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/stasis_drone",
+   "status": "refresh-queued",
+   "note": "owner preview review: recover or generate (preview package 3, art session)",
+   "date": "2026-12-05"
+  },
+  {
+   "path": "Enemies/chrome_sentry",
+   "status": "refresh-queued",
+   "note": "owner preview review: recover or generate (preview package 3, art session)",
    "date": "2026-12-05"
   }
  ]

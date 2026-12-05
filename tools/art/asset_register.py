@@ -2,7 +2,7 @@
 
 The register records the quality status of every game art file that is not plainly current: legacy (pre-ChatGPT) art and
 what happened to it. Statuses:
-  refresh-queued  legacy, requested again in a legacy_* package (tools/art/gpt_packages.py LEGACY_REFRESH)
+  refresh-queued  legacy, requested again: a legacy_* package (tools/art/gpt_packages.py LEGACY_REFRESH) or the art session's package register
   superseded      a high-quality replacement is drawn instead (kit v3, modular tiles and bars, crates)
   replaced        the file was overwritten with high-quality art
   hq-confirmed    the owner confirmed the existing file as high quality
